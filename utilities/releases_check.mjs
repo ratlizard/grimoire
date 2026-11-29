@@ -253,6 +253,32 @@ const notes = ev(`(() => {
     if (!a || !b) return false;
     return !(a.data.length === b.data.length && a.data.every((v, i) => v === b.data[i])); })();
 
+  /* The device's picture, General Graphic 52 (0x8F34), pixel by pixel.
+     "Touched up the shadow on the Seldane device (so there is no white rim
+     on it)" is a 1.0.3 line. The carrier test below checks only that 0x8F34
+     changed, and the reading of 7 November 2026 called the line a change
+     not in 1.0.3's files, having looked for pictures among the forks' PICTs.
+     Counted here: the pixels that differ, how many were white (index 0) in
+     1.0.2 and became 255, and how many of the changed pixels sat on 1.0.2's
+     outline, a pixel other than 255 with a 255 or the picture's edge beside
+     it. 255 draws black (the palette's 000000), so 1.0.3 swaps the white
+     edge for a dark one. */
+  out.deviceRim = (() => {
+    const g = (v) => { const r = spec(v).resources.find(x => x.resid === 0x8F34); return r && decodeResource(null, r.data, 142); };
+    const a = g('1.0.2'), b = g('1.0.3');
+    if (!a || !b || a.W !== b.W || a.H !== b.H) return null;
+    const W = a.W, H = a.H, solid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && a.image[y * W + x] !== 255;
+    let changed = 0, whiteGone = 0, onOutline = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (a.image[i] === b.image[i]) continue;
+      changed++;
+      if (a.image[i] === 0 && b.image[i] === 255) whiteGone++;
+      if (!solid(x + 1, y) || !solid(x - 1, y) || !solid(x, y + 1) || !solid(x, y - 1)) onOutline++;
+    }
+    return [changed, whiteGone, onOutline].join(' ');
+  })();
+
   // --- the file-level shape of each release ---
   out.files = {};
   for (const [x, y] of [['1.0.1','1.0.2'], ['1.0.2','1.0.3'], ['1.0.3','1.0.4']]) {
@@ -543,6 +569,10 @@ eq('DisplayManagerAware is set in 1.0.3 and not before',
  * change made in 1.0.3. It is the only entry in the whole history whose change
  * is not in the release that lists it. */
 eq('the strange device class is untouched in 1.0.3', notes.strangeDeviceChanged, false);
+/* The other Seldane line of 1.0.3, the device's white rim, is in 1.0.3:
+   of the 358 pixels of General Graphic 52 that changed, 224 white ones
+   became 255 (black), and 348 of all 358 sat on 1.0.2's outline. */
+eq('the device picture loses its white rim in 1.0.3 (changed, white to black, on the outline)', notes.deviceRim, '358 224 348');
 eq('and no heap routine changed in 1.0.3', notes.heap23.length, 0);
 eq('every heap change is 1.0.2 (recompiled)', notes.heap12.join(', '),
    'THeap::Allocate(long), THeap::Free(HeapHeader*), THeap::Load(TSegFile*)');
