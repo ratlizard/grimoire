@@ -378,7 +378,8 @@ const CHECKS = [
   /* Can the page write what it reads? js/delv-asm.js assembles one
      instruction a line and relinks a resource around a splice; the check
      assembles every instruction in the archive back to its bytes, relinks
-     every resource with a header four bytes on and reads it back from
+     every resource with a header four bytes on and every one-function
+     resource with a branch to its next instruction, reads each back from
      outside, and makes the relinker drop one kind of target to prove the
      reading back can fail. See the harness header. */
   {page: 'viewer', name: 'script writing',

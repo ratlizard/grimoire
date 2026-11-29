@@ -14,10 +14,11 @@
    2. A splice of nothing leaves a resource as it was.
 
    3. The relinker, measured from outside itself. Each resource with a
-      header (one that is a single function from offset 0 has nowhere
-      neutral to pad) is rebuilt
-      with four bytes of padding in front of its first object (shiftAt, so
-      everything after moves), and the rebuilt resource is disassembled
+      header is rebuilt with four bytes of padding in front of its first
+      object (shiftAt, so everything after moves). A single function from
+      offset 0 has nowhere neutral to pad. It is rebuilt with a branch op
+      to the next instruction after the function's head instead, which
+      changes nothing the function does. The rebuilt resource is disassembled
       afresh: it must have the same objects four bytes on, the same
       instructions in each, and every target a jump, a case, a subroutine
       call, a response or a near word prints, and every `here:` pointer,
@@ -129,17 +130,39 @@ const run = forget => ev(`(() => {
           const same = dvmRelink(b, resid, objs[0][0], 0, new Uint8Array(0)).bytes;
           if (hex(same) !== hex(b)) out.identityBad.push(resid.toString(16));
         } catch (err) { out.identityBad.push(resid.toString(16) + ' ' + err.message); }
-        // 3: four bytes in front of the first object, read back from outside.
-        // A resource that is one function from offset 0 has no header and no
-        // neutral place to put them; counted, and left to measurements 1-2.
-        if (objs[0][0] === 0) { out.headless++; continue; }
-        const at = objs[0][0];
+        // 3: bytes spliced in at a neutral place, read back from outside.
+        // In a resource with a header, four bytes of padding go in front of
+        // its first object, where no instruction reads them. A resource that
+        // is one function from offset 0 has no such place: padding there
+        // would sit inside the function and be read as code. In its place
+        // the splice is a branch op to the very next instruction (0x88 and a
+        // target, three bytes) after the function's 3-byte subroutine
+        // head, which runs on to exactly where the function would have gone
+        // without it. The splice is at the first statement, so every target
+        // at or past it moves by three. The branch's target is a label, and
+        // the relinker writes it. Until 29 November 2026 these resources were
+        // counted and left to measurements 1-2 (grimoire/patches-qnj7dn).
+        const headless = objs[0][0] === 0;
+        if (headless && !(b[0] === 0x81 && objs.length === 1)) { out.relinkBad.push(resid.toString(16) + ' starts at 0 but is not one function with a subroutine head'); continue; }
+        const at = headless ? 3 : objs[0][0];
+        const insert = headless ? { bytes: Uint8Array.of(0x88, 0, 0), sites: [{ at: 1, size: 2, value: 3, label: true }] } : new Uint8Array(4);
+        const by = headless ? 3 : 4;
+        // What the listing must read after the splice: every op at or past
+        // the splice moved on by the splice's length, its targets moved, and for a headless
+        // resource the one new line where the splice went.
+        const expected = [];
+        for (const o of listing) {
+          if (headless && o.at >= at && !expected.some(e => e.added)) expected.push({ at, mn: 'branch', text: 'branch 0x' + (at + by).toString(16).toUpperCase().padStart(4, '0'), added: true });
+          const text = o.mn === 'data' ? shiftedData(o.text, resid, at, by) : (TARGETS.test(o.mn) || /here:/.test(o.text)) ? shifted(o.text, at, by) : o.text;
+          expected.push({ at: o.at >= at ? o.at + by : o.at, mn: o.mn, text });
+        }
         let nb;
-        try { const rl = dvmRelink(b, resid, at, 0, new Uint8Array(4), { shiftAt: true }); nb = rl.bytes; out.moved += rl.moved; }
+        try { const rl = dvmRelink(b, resid, at, 0, insert, { shiftAt: true }); nb = rl.bytes; out.moved += rl.moved; }
         catch (err) { if (!${JSON.stringify(forget)}) out.relinkBad.push(resid.toString(16) + ' relink: ' + err.message); continue; }
-        out.relinked++;
+        if (headless) out.headless++;
+        else out.relinked++;
         const nobjs = dvmExtents(nb, resid);
-        const was = objs.map(o => (o[0] + 4) + ':' + o[2]).join(), now = nobjs.map(o => o[0] + ':' + o[2]).join();
+        const was = objs.map(o => (headless ? o[0] : o[0] + 4) + ':' + o[2]).join(), now = nobjs.map(o => o[0] + ':' + o[2]).join();
         if (was !== now) { out.relinkBad.push(resid.toString(16) + ' objects ' + was.slice(0, 60) + ' became ' + now.slice(0, 60)); continue; }
         const again = [];
         for (const [st, en, kind] of nobjs) {
@@ -149,12 +172,11 @@ const run = forget => ev(`(() => {
           let r; try { r = dvmDisassemble(seg, 3); } catch (err) { continue; }
           for (const op of r.ops) if (op[2] !== '??') again.push({ at: st + op[0], mn: op[2], text: lineOf(op, seg) });
         }
-        if (again.length !== listing.length) { out.relinkBad.push(resid.toString(16) + ' ' + listing.length + ' ops became ' + again.length); continue; }
-        for (let i = 0; i < listing.length; i++) {
-          const o = listing[i], q = again[i];
-          const expect = o.mn === 'data' ? shiftedData(o.text, resid, at, 4) : (TARGETS.test(o.mn) || /here:/.test(o.text)) ? shifted(o.text, at, 4) : o.text;
-          if (q.at !== o.at + 4 || q.mn !== o.mn || q.text !== expect) {
-            out.relinkBad.push(resid.toString(16) + '@' + o.at.toString(16) + ' ' + expect.slice(0, 50) + ' read back as ' + q.text.slice(0, 50));
+        if (again.length !== expected.length) { out.relinkBad.push(resid.toString(16) + ' ' + expected.length + ' ops expected, ' + again.length + ' read back'); continue; }
+        for (let i = 0; i < expected.length; i++) {
+          const e = expected[i], q = again[i];
+          if (q.at !== e.at || q.mn !== e.mn || q.text !== e.text) {
+            out.relinkBad.push(resid.toString(16) + '@' + e.at.toString(16) + ' ' + e.text.slice(0, 50) + ' read back as ' + q.text.slice(0, 50) + ' at 0x' + q.at.toString(16));
             break;
           }
         }
@@ -175,5 +197,5 @@ if (!r.moved) fail('relink', 'nothing moved, so the shift measured nothing');
 // The control: forgetting `then` must be seen from outside.
 const c = run('then');
 if (!c.relinkBad.length) fail('control', 'the relinker was made to drop every `then` and measurement 3 still passed');
-if (!failures) console.log(`script writing: ${r.ops} instructions in ${r.functions} functions of ${r.resources} resources assemble back to their bytes; all ${r.relinked} with a header relink four bytes on, ${r.moved} offsets moved and read back (${r.headless} are one function from offset 0); the control is caught (${c.relinkBad.length} resources)`);
+if (!failures) console.log(`script writing: ${r.ops} instructions in ${r.functions} functions of ${r.resources} resources assemble back to their bytes. All ${r.relinked} with a header relink four bytes on and all ${r.headless} that are one function from offset 0 relink with a branch to the next instruction, ${r.moved} offsets moved and read back. The control is caught (${c.relinkBad.length} resources)`);
 process.exit(failures ? 1 : 0);
