@@ -4702,8 +4702,43 @@ function renderMechanicsSheet(value) {
       return '<tr><td class="num">' + propWordHex(b.bit) + '</td>' + num(b.character.length) + '<td>' + character(b.character, b.bit) + '</td>' +
         (ic ? '<td>' + (moved ? srcNum(moved.cacheBit, propWordHex(moved.cacheBit.v)) : '<span class="mechSub" style="display:inline">not cached</span>') + '</td><td>' + (moved ? testedBy(moved.cacheBit.v) : '') + '</td>' : '') + '</tr>';
     });
-    const hasRows = ic ? ic.has.map(h => '<tr><td>' + srcNum({ exe: h.keyOp.at }, keyName(h.key)) + '</td><td class="num">' + srcNum(h.cacheBit, propWordHex(h.cacheBit.v)) + '</td><td>' + testedBy(h.cacheBit.v) + '</td></tr>') : [];
-    const stackRows = ic ? ic.bits.filter(x => x.key !== 39).map(x => '<tr><td>' + keyName(x.key) + (x.tag ? ', not a plain number' : ' bit ' + propWordHex(x.mask.v)) + '</td><td class="num">' + srcNum(x.cacheBit, propWordHex(x.cacheBit.v)) + '</td><td>' + testedBy(x.cacheBit.v) + '</td></tr>') : [];
+    /* What each cached entry does in play, read at the tests on 29 November
+       2026 (grimoire/puzzles-kzwaiu; the workbench's doc/functions has each
+       routine). Keyed by the class entry and, for Stacking, the entry's
+       bit, so a row the routine no longer caches has no words.
+       Weight: TGameSys::IsTakable returns the bit, TDroppableWindow::
+       MouseRoutine drags a thing with it or with key 37, TViewer::SetStage
+       ranks it 5 (4 on a tile with flag 0x200) among the things on a square,
+       and both MagicMaps paint it in color 13. Key 55: SetStage ranks it 7,
+       and TViewer::InteractProps sets its frame from its neighbors and
+       seats. Portal: TGameSys::MoveCommand uses a thing the leader steps
+       onto unless bit 2 of its first Portal value is set, SetStage ranks it
+       8 (with Stacking 0x10) on a tile without flag 0x100000, and the
+       MagicMaps paint it in color 12. Mirror: InteractProps sets the
+       mirror's frame to its second value while a thing stands in the square
+       below, to its third while one stands to the right if the second is 0,
+       and to its first otherwise, and leaves the frame alone when it equals
+       the fourth. Played in the fork on the 68K slice (29 November 2026):
+       a mirror staged at frame 0 in the square above the hero showed frame
+       1 after 20 turns, and one staged at frame 1 with nothing below it,
+       inside the view, showed 0. Stacking 0x40: TGameViewer::ShowMagic and TViewer::Render
+       shift the thing by the quarter-square offset in its byte 6, as they
+       shift a walking character. A click on a square reaches the thing of
+       the highest rank (TViewer::GetBestPropRel). No shipped class has key
+       37 or Stacking 0x40, so those two tests never pass in the shipped
+       game. */
+    const DOES_HAS = { 36: 'The hero can take it and drag it. A click picks it over scenery. It shows on the magic map.',
+      37: 'The hero can drag it. It shows on the magic map. No class in the shipped game has this.',
+      55: 'A click picks it over most things. The game seats it and fits its picture to its neighbors.',
+      38: '', 58: 'A step onto it uses it. A click picks it first.',
+      35: 'Its picture changes while something stands in front of it.', 21: 'It receives signals.' };
+    const DOES_BIT = { 0x01: 'A count up to 255.', 0x02: 'A count up to 65,535 and no quality.', 0x04: 'A letter under its picture.',
+      0x10: 'A click picks it first.', 0x20: 'A picture by its count. Stacks of other pictures join it.',
+      0x40: 'The game draws it between squares like a walking character. No class in the shipped game has this.' };
+    const does = text => '<td>' + (text ? svEsc(text) : '') + '</td>';
+    const hasRows = ic ? ic.has.map(h => '<tr><td>' + srcNum({ exe: h.keyOp.at }, keyName(h.key)) + '</td><td class="num">' + srcNum(h.cacheBit, propWordHex(h.cacheBit.v)) + '</td>' + does(DOES_HAS[h.key]) + '<td>' + testedBy(h.cacheBit.v) + '</td></tr>') : [];
+    const stackRows = ic ? ic.bits.filter(x => x.key !== 39).map(x => '<tr><td>' + keyName(x.key) + (x.tag ? ', not a plain number' : ' bit ' + propWordHex(x.mask.v)) + '</td><td class="num">' + srcNum(x.cacheBit, propWordHex(x.cacheBit.v)) + '</td>' +
+      does(x.tag ? (x.key === 36 ? 'The game reads the weight from the class each time.' : '') : x.key === 40 ? DOES_BIT[x.mask.v] : '') + '<td>' + testedBy(x.cacheBit.v) + '</td></tr>') : [];
     const seat = ic ? exeSeatRule() : null;
     const tableRows = ic ? ic.tables.map(t => { const rs = exeTocReaders(t.disp.v).filter((x, i, a) => a.findIndex(y => y.routine === x.routine) === i); return '<tr><td>' + srcNum({ exe: t.keyOp.at }, keyName(t.key)) + (t.plusOne ? ' plus one' : '') + '</td><td>' + (t.width === 1 ? 'one byte' : 'two bytes') + ' for each class, ' + srcNum(t.disp, 'at ' + t.disp.v + ' off the TOC') + '</td><td>' + (rs.length ? rs.map(r => srcNum({ exe: r.at }, r.routine)).join(', ') : '') +
       (t.key === 34 && seat ? '<br><span class="mechSub" style="display:inline">which seats a ' + srcNum(seat.facings, seat.facings.v + '-way') + ' sprite standing on it: a value of 0 uses the seat’s aspect as the direction faced and ' + srcNum(seat.ownAspect, 'column three') + ' as the pose. Values 1 to 4 are frames ' + seat.fixed.map(f => srcNum(f, String(f.v))).join(', ') + ' for north, east, south, and west</span>' : '') +
@@ -4778,8 +4813,8 @@ function renderMechanicsSheet(value) {
       ].filter(Boolean),
       '<div class="mechSub">The flags</div>' +
       table(ic ? ['#flag', '#classes', 'on', 'cached as', 'read by'] : ['#flag', '#classes', 'on'], rows) +
-      (hasRows.length ? '<div class="mechSub">Class entries the program checks for</div>' + table(['entry', '#cached as', 'read by'], hasRows) : '') +
-      (stackRows.length ? '<div class="mechSub">Other class data the program caches</div>' + table(['from', '#cached as', 'read by'], stackRows) : '') +
+      (hasRows.length ? '<div class="mechSub">Class entries the program checks for</div>' + table(['entry', '#cached as', 'in play', 'read by'], hasRows) : '') +
+      (stackRows.length ? '<div class="mechSub">Other class data the program caches</div>' + table(['from', '#cached as', 'in play', 'read by'], stackRows) : '') +
       (tableRows.length ? '<div class="mechSub">Numbers the program stores for each class</div>' + table(['from', 'stored as', 'read by'], tableRows) : ''));
   }
 
