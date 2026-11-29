@@ -4732,7 +4732,12 @@ function renderMechanicsSheet(value) {
        inside the view, showed 0. Stacking 0x40: TGameViewer::ShowMagic and TViewer::Render
        shift the thing by the quarter-square offset in its byte 6, as they
        shift a walking character. A click on a square reaches the thing of
-       the highest rank (TViewer::GetBestPropRel). No shipped class has key
+       the highest rank (TViewer::GetBestPropRel). Played in the fork on
+       the 68K slice (29 November 2026) with a one-shot Look at a square
+       holding two staged things, in both list orders: a key (5) over an
+       easel (3) and an easel over a lamp post (1, its tile has flag 0x10)
+       either way, and of two at rank 3 (a distiller and an easel) the
+       record staged second. No shipped class has key
        37 or Stacking 0x40, so those two tests never pass in the shipped
        game. */
     const DOES_HAS = { 36: 'The hero can take it and drag it. A click picks it over scenery. It shows on the magic map.',
