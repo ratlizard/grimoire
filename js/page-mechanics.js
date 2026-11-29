@@ -4710,8 +4710,16 @@ function renderMechanicsSheet(value) {
        MouseRoutine drags a thing with it or with key 37, TViewer::SetStage
        ranks it 5 (4 on a tile with flag 0x200) among the things on a square,
        and both MagicMaps paint it in color 13. Key 55: SetStage ranks it 7,
-       and TViewer::InteractProps sets its frame from its neighbors and
-       seats. Portal: TGameSys::MoveCommand uses a thing the leader steps
+       and for a creature (bit 0x04 of the record's first byte)
+       TViewer::InteractProps jumps on the first key-55 value through the
+       14 words at toc +3460. Values 1, 2, 5, 6, 11, 12 and 13 set the low
+       bits of the frame from the view's frame counter at +186 (2 and 12
+       swing 0 to 3 and back, 6 and 13 cycle 0 to 3, 1, 5 and 11 flip one
+       bit), 8 joins the frame to the four neighbors with the same picture,
+       and 0, 3, 4, 7, 9 and 10 do nothing. The shipped values are 2 (bird,
+       land jellyfish, tentacle), 6 (polyp), 8 (ooze), 13 (hydra), and 0, 3,
+       4, 7 or 10 for the rest. Seating reads the key-55 byte table, not
+       this bit. Portal: TGameSys::MoveCommand uses a thing the leader steps
        onto unless bit 2 of its first Portal value is set, SetStage ranks it
        8 (with Stacking 0x10) on a tile without flag 0x100000, and the
        MagicMaps paint it in color 12. Mirror: InteractProps sets the
@@ -4729,7 +4737,7 @@ function renderMechanicsSheet(value) {
        game. */
     const DOES_HAS = { 36: 'The hero can take it and drag it. A click picks it over scenery. It shows on the magic map.',
       37: 'The hero can drag it. It shows on the magic map. No class in the shipped game has this.',
-      55: 'A click picks it over most things. The game seats it and fits its picture to its neighbors.',
+      55: 'A click picks it over most things. Some creatures move their picture in a loop while they stand. The ooze joins its picture to the ooze beside it.',
       38: '', 58: 'A step onto it uses it. A click picks it first.',
       35: 'Its picture changes while something stands in front of it.', 21: 'It receives signals.' };
     const DOES_BIT = { 0x01: 'A count up to 255.', 0x02: 'A count up to 65,535 and no quality.', 0x04: 'A letter under its picture.',
