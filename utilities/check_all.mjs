@@ -539,7 +539,7 @@ const CHECKS = [
      counts every import at eight, which the rule must catch. */
   {page: 'viewer', name: 'pseudo-code', requiredInputs: [APP_DATA],
    cmd: ['utilities/pseudo_check.mjs', 'index.html', APP_DATA], grep: /PSEUDO [^\n]*/,
-   expect: 'PSEUDO 1664 checked, 0 over, 66917 lines, 17507 register lines, 39 at eight'},
+   expect: 'PSEUDO 1664 checked, 0 over, 66918 lines, 17497 register lines, 39 at eight'},
   {page: 'viewer', name: 'pseudo-code control', requiredInputs: [APP_DATA],
    cmd: ['utilities/pseudo_check.mjs', 'index.html', APP_DATA, '--control'], grep: /PSEUDO control: [^\n]*/,
    expect: 'PSEUDO control: 69 routines over with every import at eight'},
@@ -557,10 +557,20 @@ const CHECKS = [
      and lines pinned in three routines; three controls. */
   {page: 'viewer', name: 'pseudo-code fields', requiredInputs: [APP_DATA, DELV],
    cmd: ['utilities/pseudo_fields_check.mjs', 'index.html', APP_DATA, DELV], grep: /FIELDS \d[^\n]*/,
-   expect: 'FIELDS 30 fields in 4 tables, 2 record types, 781 of 66917 lines name a field'},
+   expect: 'FIELDS 30 fields in 4 tables, 2 record types, 781 of 66918 lines name a field'},
   {page: 'viewer', name: 'pseudo-code fields controls', requiredInputs: [APP_DATA, DELV],
    cmd: ['utilities/pseudo_fields_check.mjs', 'index.html', APP_DATA, DELV, '--controls'], grep: /FIELDS controls: [^\n]*/,
    expect: 'FIELDS controls: all 3 fail their assertion'},
+  /* A method's members: `this` followed from r3, named only by a getter, a
+     setter or a type the program's routine names give, and the notes'
+     sentences that cite each offset; lines pinned in five routines and
+     three controls. */
+  {page: 'viewer', name: 'pseudo-code members', requiredInputs: [APP_DATA],
+   cmd: ['utilities/pseudo_members_check.mjs', 'index.html', APP_DATA], grep: /MEMBERS \d[^\n]*/,
+   expect: 'MEMBERS 737 members of 130 classes, 40 bases, 2 getters, 0 setters, 45 typed, 528 cited by a note, 4451 of 66918 lines name this'},
+  {page: 'viewer', name: 'pseudo-code members controls', requiredInputs: [APP_DATA],
+   cmd: ['utilities/pseudo_members_check.mjs', 'index.html', APP_DATA, '--controls'], grep: /MEMBERS controls: [^\n]*/,
+   expect: 'MEMBERS controls: all 3 fail their assertion'},
   /* js/mac-ppc.js against LLVM's PowerPC disassembler, word for word: the
      application's code section when it is there, every branch-field
      combination, and 300,000 generated words. A word read differently, or

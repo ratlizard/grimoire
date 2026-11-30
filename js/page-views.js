@@ -918,6 +918,9 @@ function exeRecFacts(r, flow, RF) {
       list.forEach((t, i) => { const k = RF.types.get(t.replace(/^const /, '').replace(/&$/, '*')); if (k && 3 + skip + i <= 10) start[3 + skip + i] = k; });
     }
   }
+  // A method's object, where it is not one of the records above: `this|C`
+  // in r3 at the entry, carried by `mr` like any fact (exeThisClass).
+  if (!start[3]) { const c = exeThisClass(r); if (c) start[3] = 'this|' + c; }
   const at = new Map([[0, start]]);
   const preds = B.map(() => []);
   B.forEach((b, i) => { for (const q of b.succ) preds[q].push(i); });
@@ -943,6 +946,26 @@ function exeRecFacts(r, flow, RF) {
     });
   }
   return at;
+}
+/* The class whose object a routine is handed in r3, or null: a routine
+   named C::m(...) whose code reads one more argument than its name lists.
+   The class is the name up to its last `::` before the arguments, as the
+   routine list groups them, so `TToDo::ToDoEntry::ToDoEntry` belongs to
+   `TToDo::ToDoEntry`. A routine whose code never reads r3 has no object
+   here, which is what a static routine looks like too. */
+function exeThisClass(r) {
+  if (!r || !r.name) return null;
+  if (r.thisClass !== undefined) return r.thisClass;
+  // While the counts are being solved, a count read is 0 and would stick.
+  const pef = appPef();
+  if (pef && pef.argSolving) return null;
+  const paren = r.name.indexOf('('), cut = paren < 0 ? -1 : r.name.lastIndexOf('::', paren);
+  let c = null;
+  if (cut > 0) {
+    const list = exeArgList(r.name);
+    if (list && exeArgCount(r) === list.length + 1) c = r.name.slice(0, cut);
+  }
+  return (r.thisClass = c);
 }
 // A demangled name's argument list, split at its top-level commas.
 function exeArgList(name) {
@@ -1088,6 +1111,189 @@ function exeRecordFields() {
     }
   } finally { RF.learning = false; }
   return RF;
+}
+/* A CLASS'S MEMBERS, learned once for the program (grimoire/listing-hl26zm).
+
+   The program has no member names. Its symbols are the routines' mangled
+   names, which give a class, a method and the types of the arguments, and
+   nothing at an offset into an object. So a member is named here only by
+   what those names give, never by a word made up or typed into a table
+   (the maintainer, 29 November 2026):
+
+   - a getter: a method of five instructions or fewer, with no call, that
+     loads one member into r3 and returns, names that member after itself
+     (`TMemoryStream::GetPos` the word at +12);
+   - a setter: one that stores its one argument (r4) into one member and
+     returns;
+   - a type: a member's word handed to a routine whose mangled name gives
+     the argument's type (`TPrefs*`), or used as the object of a method of
+     class X (X*), or a typed argument stored into it.
+
+   Every member is also matched with the sentences of the class's notes
+   (ROUTINE_NOTES, the opening and the routines' texts) that cite its
+   offset, `+20`. A sentence that cites the offset of something else ("+4
+   of prop n's record", "+34 of the device") is left out. Those sentences
+   are the notes' readings, shown beside the offset, and no word of them
+   becomes a name.
+
+   A class's base is the class whose constructor its constructor calls
+   with the same object, so a member a base's routines read is looked up
+   there too. A method starts with `this` as the fact in r3 (exeRecFacts).
+
+   On the program shipped, about 700 members of 120 classes are read or
+   written through `this` in a straight walk of each routine (the probe of
+   29 November 2026). Names and types reach some 56 of them and the notes
+   about 500. The game's classes (TActiveMonster, TGameViewer) have no
+   getter or typed member, and a note cites every one of their members the
+   probe found. */
+function exeMembers() {
+  const pef = appPef();
+  if (!pef) return null;
+  if (pef.members) return pef.members;
+  // `by` each member by "class|offset", `base` each class's base, and
+  // `inRoutine` the members each routine reads or writes, by its entry.
+  const M = pef.members = { by: new Map(), base: new Map(), inRoutine: new Map() };
+  const RF = exeRecordFields(), strideOf = exeRecStrides(RF);
+  const memberOf = (c, off) => { const k = c + '|' + off; if (!M.by.has(k)) M.by.set(k, { cls: c, off, widths: new Set(), loads: 0, stores: 0, getter: null, setter: null, types: new Set() }); return M.by.get(k); };
+  const lastSeg = c => { const i = c.lastIndexOf('::'); return i < 0 ? c : c.slice(i + 2); };
+  const shortName = r => { const paren = r.name.indexOf('('); return r.name.slice(r.name.lastIndexOf('::', paren) + 2, paren); };
+  for (const r of pef.routines) {
+    const cls = exeThisClass(r);
+    if (!cls) continue;
+    let flow, facts;
+    try { flow = exeFlow(r, false, true); facts = exeRecFacts(r, flow, RF); } catch (e) { quiet(e, 'the members ' + r.name + ' reads'); continue; }
+    const { ops, B } = flow;
+    const list = exeArgList(r.name) || [];
+    let count = 0, calls = 0, ends = false;
+    const touched = [];
+    for (const b of B) {
+      const st = (facts.get(b.s) || new Array(32).fill(null)).slice();
+      // A register's value, where it is a member's word (`mem`) or a typed
+      // argument (`arg`), for the types; kept within the block.
+      const val = new Array(32).fill(null);
+      if (b.s === 0) list.forEach((t, i) => { if (4 + i <= 10) val[4 + i] = { arg: t.replace(/^const /, '') }; });
+      for (let k = b.s; k <= b.e; k++) {
+        const o = ops[k], d = o.d;
+        if (!d) continue;
+        count++;
+        const m = EXE_MEM.exec(d.mn);
+        const thisAt = m && m[2] !== 'mw' && !m[5] && typeof st[d.ra] === 'string' && st[d.ra].slice(0, 5) === 'this|' ? st[d.ra].slice(5) : null;
+        if (thisAt !== null) {
+          const x = memberOf(thisAt, d.d);
+          x.widths.add(m[2]);
+          if (!M.inRoutine.has(r.offset)) M.inRoutine.set(r.offset, new Set());
+          M.inRoutine.get(r.offset).add(x);
+          if (m[1] === 'l') { x.loads++; touched.push({ x, load: true, reg: d.rt }); }
+          else {
+            x.stores++; touched.push({ x, load: false, reg: d.rt });
+            const v = val[d.rt];
+            if (v && v.arg && /\*$/.test(v.arg) && m[2] === 'w') x.types.add(v.arg);
+          }
+        }
+        if (d.branch && d.lk) {
+          calls++;
+          const e = !d.indirect && o.to !== null ? exeOpEntry(o) : null;
+          if (e && e.name) {
+            const el = exeArgList(e.name), ec = exeThisClass(e);
+            const skip = el ? exeArgCount(e) - el.length : 0;
+            if (ec && val[3] && val[3].mem && val[3].mem.wide) val[3].mem.x.types.add(ec + '*');
+            if (el) el.forEach((t, i) => { const q = 3 + skip + i, v = val[q]; if (q <= 10 && v && v.mem && v.mem.wide && /\*$/.test(t)) v.mem.x.types.add(t.replace(/^const /, '')); });
+            // A constructor that hands its object to another class's
+            // constructor first: that class is its base.
+            const ctor = shortName(r) === lastSeg(cls);
+            if (ctor && ec && ec !== cls && shortName(e) === lastSeg(ec) && st[3] === 'this|' + cls && !M.base.has(cls)) M.base.set(cls, ec);
+          }
+        }
+        if (d.branch && d.indirect === 'lr' && !exeConditional(d)) ends = true;
+        // The values, then the facts, after the instruction.
+        if (d.branch && d.lk) for (const q of [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) val[q] = null;
+        else if (d.mn === 'mr') val[d.ra] = val[d.rs];
+        else {
+          for (const w of exeRegUse(d).w) val[w] = null;
+          if (thisAt !== null && m[1] === 'l') val[d.rt] = { mem: { x: memberOf(thisAt, d.d), wide: m[2] === 'w' } };
+        }
+        exeRecStep(st, d, strideOf);
+      }
+    }
+    // A getter or a setter: short, no call, one member, and a return.
+    if (count <= 5 && !calls && ends && touched.length === 1) {
+      const t = touched[0], nm = shortName(r);
+      if (t.load && t.reg === 3) t.x.getter = t.x.getter || { name: nm, at: r.offset };
+      if (!t.load && t.reg === 4 && list.length === 1) t.x.setter = t.x.setter || { name: nm, at: r.offset };
+    }
+  }
+  return M;
+}
+// The class and its bases, nearest first, at most eight deep.
+function exeClassChain(cls) {
+  const M = exeMembers(), out = [];
+  for (let c = cls; c && out.length < 8 && !out.includes(c); c = M && M.base.get(c)) out.push(c);
+  return out;
+}
+// A member as the program names it: the record of its class or the nearest
+// base that has a name or a type at that offset.
+function exeMemberFor(cls, off) {
+  const M = exeMembers();
+  if (!M) return null;
+  for (const c of exeClassChain(cls)) { const x = M.by.get(c + '|' + off); if (x && (x.getter || x.setter || x.types.size)) return x; }
+  return M.by.get(cls + '|' + off) || null;
+}
+/* The sentences of the notes of a class and its bases that cite an
+   offset into the object: each { text, from, cls }, `from` the routine
+   whose text it is, or null for the class's opening. */
+function exeMemberNotes(cls, off) {
+  if (typeof ROUTINE_NOTES === 'undefined') return [];
+  const out = [];
+  const cites = s => {
+    for (const m of s.matchAll(/`?\+(0x[0-9A-Fa-f]+|\d+)\b`?(\s+of\s+(the object|`this`|this)\b|\s+of\s)?/g)) {
+      if (parseInt(m[1]) !== off) continue;
+      if (m[2] && !m[3]) continue;
+      return true;
+    }
+    return false;
+  };
+  const sentences = t => t.replace(/\n/g, ' ').split(/(?<=[.)])\s+(?=[A-Z`(])/);
+  for (const c of exeClassChain(cls)) {
+    const n = ROUTINE_NOTES[c];
+    if (!n) continue;
+    for (const s of sentences(n.opening || '')) if (cites(s)) out.push({ text: s, from: null, cls: c });
+    for (const r of n.routines || []) for (const s of sentences(r.text || '')) if (cites(s)) out.push({ text: s, from: r.name, cls: c });
+  }
+  return out;
+}
+/* The routine page's Members part: each member of the object the routine
+   reads or writes, by its offset, with its size, the program's name or
+   type for it, and the notes' sentences that cite it. A member's offset in
+   the pseudo-code links here (exeMemberLinks). */
+function exeMembersHTML(r) {
+  const M = exeMembers(), cls = exeThisClass(r), used = M && M.inRoutine.get(r.offset);
+  if (!cls || !used || !used.size) return '';
+  const SIZE = { b: 'byte', h: 'half', w: 'word' };
+  const rows = [...used].sort((a, b) => a.off - b.off).map(x => {
+    const named = exeMemberFor(cls, x.off) || x;
+    const prog = [];
+    if (named.getter) prog.push('read by ' + codeLink(named.cls + '::' + named.getter.name, 'jumpToExeAt(' + named.getter.at + ')'));
+    if (named.setter) prog.push('written by ' + codeLink(named.cls + '::' + named.setter.name, 'jumpToExeAt(' + named.setter.at + ')'));
+    if (named.types.size) prog.push([...named.types].map(codeWord).join(' or '));
+    const notes = exeMemberNotes(cls, x.off).map(n => routineNoteHTML(n.text).replace(/<\/p>$/, '') + ' <span class="inspDim">(' + (n.from ? svEsc(n.from) : svEsc(n.cls) + ', its description') + ')</span></p>');
+    return '<tr id="exeMember' + x.off + '"><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
+  });
+  return '<div class="mechSub">Members</div><p class="mechLede">The parts of the ' + codeWord(cls) + ' object that this routine reads or writes. A name or a type is from the program. A sentence is from the descriptions.</p>' +
+    '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><thead><tr><th class="num">at</th><th>size</th><th>in the program</th><th>in the descriptions</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+}
+// A member's offset in a pseudo-code line, `word[this + 20]`, as a link to its row.
+function exeMemberLinks(html) {
+  return html.replace(/\b(byte|half|word)\[this( [+-] \d+)?\]/g, (all, w, k) => {
+    const off = k ? (k[1] === '-' ? -1 : 1) * parseInt(k.slice(3), 10) : 0;
+    return codeLink(all, 'exeShowMember(' + off + ')');
+  });
+}
+function exeShowMember(off) {
+  const row = document.getElementById('exeMember' + off);
+  if (!row) return;
+  for (const x of document.querySelectorAll('tr.listingHit')) x.classList.remove('listingHit');
+  row.classList.add('listingHit');
+  if (row.scrollIntoView) row.scrollIntoView({ block: 'center' });
 }
 function exePseudo(r) {
   if (r.pseudo) return r.pseudo;
@@ -1252,6 +1458,8 @@ function exePseudoLines(r, RF) {
     st = (facts.get(blk.s) || new Array(32).fill(null)).slice();
     for (let i = 0; i < 32; i++) reg.push(atom('r' + i));
     if (blk.s === 0) for (let i = 3; i <= 10; i++) reg[i] = atom('arg' + (i - 2));
+    // A method's object is `this` in r3 at the entry (exeRecFacts).
+    if (blk.s === 0 && typeof st[3] === 'string' && st[3].slice(0, 5) === 'this|') reg[3] = atom('this');
     const fresh = new Set();
     let cond = blk.s > 0 && !target[blk.s] ? carry : null, at = 0, to = null;
     carry = null;
@@ -1261,7 +1469,10 @@ function exePseudoLines(r, RF) {
     // `val` is the value a store writes, which exeRecordFields reads.
     const addLine = (text, link, flow, val) => lines.push({ at, text, to: link === undefined ? null : link, flow: flow || null, val: val || null });
     const name = q => 'r' + q;
-    const settle = q => { if (reg[q].k === undefined && reg[q].s === name(q)) return; addLine(name(q) + ' = ' + str(reg[q])); reg[q] = atom(name(q)); };
+    // A member's word with a type the program gives (exeMembers) is cast
+    // where a register is set to it alone.
+    const typed = e => e.cast ? '(' + e.cast + ') ' + str(e) : str(e);
+    const settle = q => { if (reg[q].k === undefined && reg[q].s === name(q)) return; addLine(name(q) + ' = ' + typed(reg[q])); reg[q] = atom(name(q)); };
     // Whether a register's value is read from instruction `from` on: later
     // in the block before it is replaced, or after the block.
     const isUsedLater = (q, from) => {
@@ -1283,7 +1494,7 @@ function exePseudoLines(r, RF) {
       // An expression that reads the register it is going into is written out
       // immediately.
       if (!vol(q) || (e.k === undefined && (mentions(name(q))(e) || e.s.length > 64))) {
-        if (!(e.k === undefined && e.s === name(q))) addLine(name(q) + ' = ' + str(e));
+        if (!(e.k === undefined && e.s === name(q))) addLine(name(q) + ' = ' + typed(e));
         reg[q] = atom(name(q));
       } else reg[q] = e;
       fresh.add(q);
@@ -1365,7 +1576,20 @@ function exePseudoLines(r, RF) {
           let cell = memOf(m[2], base, m[5] ? 0 : d.d);
           const rf = recCell(d, m);
           if (rf) cell = Object.assign(cell, { bits: rf.bits, fld: rf.fld }, rf.plain ? { s: rf.plain } : {}, fieldName(rf.fld, rf.bits) || {});
+          // A member of the method's object (exeMembers) prints as
+          // `word[this + 20]` in any register, with a getter's or a setter's
+          // name where the program has one, and a type it gives as a cast.
+          const own = !rf && !m[5] && typeof st[d.ra] === 'string' && st[d.ra].slice(0, 5) === 'this|' ? exeMemberFor(st[d.ra].slice(5), d.d) || { getter: null, setter: null, types: new Set() } : null;
+          if (own) {
+            cell = { s: WIDTH[m[2]] + '[this' + (d.d > 0 ? ' + ' + d.d : d.d < 0 ? ' - ' + -d.d : '') + ']', p: 0, mem: true };
+            if (m[1] === 'l' && own.getter) cell.s = 'this->' + own.getter.name + '()';
+            // The type goes on a line that sets a register to the member
+            // alone (`settle`, `set`). Inside a longer expression a cast
+            // repeated at every use made lines long enough to break apart.
+            else if (m[1] === 'l' && m[2] === 'w' && own.types.size === 1) cell.cast = [...own.types][0];
+          }
           if (m[1] === 'l') { dest = d.rt; res = (!m[5] && d.d === 0 && m[2] === 'w' && /^toc:/.test(st[d.ra] || '') && tableStart('glob:' + st[d.ra].slice(4))) || cell; }
+          else if (own && own.setter) { const v = str(reg[d.rt]); before(e => e.mem); stale(e => e.mem); addLine('this->' + own.setter.name + '(' + v + ')', undefined, undefined, reg[d.rt]); }
           else { const v = str(reg[d.rt]); before(e => e.mem); stale(e => e.mem); addLine(cell.s + ' = ' + v, undefined, undefined, reg[d.rt]); }
         } else if (mn === 'li') { dest = d.rd; res = konst(d.imm); }
         else if (mn === 'lis') { dest = d.rd; res = konst(d.imm << 16); }
@@ -2079,7 +2303,7 @@ function exePseudoHTML(r, ringAt, why) {
     // A switch's case is the label of the line it jumps to, with its numbers.
     if (l.text === '\u0002') line = '<span class="refnote">' + off(l.at).trim() + ':' + (l.cases ? ' ' + [l.cases.filter(c => c !== 'default').join(', ')].filter(x => x).map(x => 'case ' + x).concat(l.cases.includes('default') ? ['default'] : []).join(', ') : '') + '</span>';
     else if (l.text[0] === '\u0003') line = off(l.at) + '  ' + pad + '<span class="refnote">' + svEsc(l.text.slice(1)).replace('\u0001', l.to !== null ? exeTargetHTML(r, l.to) : '') + '</span>';
-    else line = off(l.at) + '  ' + pad + svEsc(l.text).replace('\u0001', l.to !== null ? exeTargetHTML(r, l.to) : '');
+    else line = off(l.at) + '  ' + pad + exeMemberLinks(svEsc(l.text)).replace('\u0001', l.to !== null ? exeTargetHTML(r, l.to) : '');
     if (i !== ringLine) return line;
     const o = ops[(ringAt - r.offset) >> 2];
     const note = (why ? 'The link \u201c' + svEsc(why) + '\u201d leads here. ' : '') + 'The line above has the instruction at +0x' + (ringAt - r.offset).toString(16).toUpperCase() +
@@ -2185,6 +2409,7 @@ function renderAppPefSheet() {
       (view.mangled !== view.name ? ' <span class="inspDim">(' + codeWord(view.mangled) + ')</span>' : '') + '. A jump or a call links to where it goes. A slot in the program’s table of addresses shows what the game stores there when it starts.</p>' +
       (note ? '<div class="mechSub">Description</div>' + routineNoteHTML(note.text) : '') +
       '<div class="mechSub">Callers</div>' + routineCallersHTML(view) +
+      exeMembersHTML(view) +
       '<div class="mechSub">Instructions</div>' +
       exeListingHTML(view, window.PEF_VIEW.at, window.PEF_VIEW.why);
     grid.appendChild(box);
