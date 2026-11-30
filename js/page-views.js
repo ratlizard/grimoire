@@ -1467,6 +1467,9 @@ function exePseudoLines(r, RF) {
     if (blk.s === 0) for (let i = 3; i <= 10; i++) reg[i] = atom('arg' + (i - 2));
     // A method's object is `this` in r3 at the entry (exeRecFacts).
     if (blk.s === 0 && typeof st[3] === 'string' && st[3].slice(0, 5) === 'this|') reg[3] = atom('this');
+    // A saved register with the object at a block's start (on every way
+    // in, exeRecFacts) reads as `this` through the block.
+    for (let q = 13; q < 32; q++) if (typeof st[q] === 'string' && st[q].slice(0, 5) === 'this|') reg[q] = atom('this');
     const fresh = new Set();
     let cond = blk.s > 0 && !target[blk.s] ? carry : null, at = 0, to = null;
     carry = null;
@@ -1502,7 +1505,11 @@ function exePseudoLines(r, RF) {
       // immediately.
       if (!vol(q) || (e.k === undefined && (mentions(name(q))(e) || e.s.length > 64))) {
         if (!(e.k === undefined && e.s === name(q))) addLine(name(q) + ' = ' + typed(e));
-        reg[q] = atom(name(q));
+        // A saved register given the method's object stays `this` after
+        // its line (`r31 = this`), so `r31 + 84` reads `this + 84`. Nothing
+        // waits on a saved register's name (`before` and `settle` see only
+        // the volatile ones), so the change touches no other line.
+        reg[q] = !vol(q) && e.k === undefined && e.s === 'this' ? atom('this') : atom(name(q));
       } else reg[q] = e;
       fresh.add(q);
     };
