@@ -749,7 +749,7 @@ function syncDeepLink() {
   // A member's row followed from the pseudo-code (exeShowMember) is a view
   // too, so back returns to the line the link was on (the maintainer, 29
   // November 2026).
-  if (cat.value === 'APPPEF' && window.PEF_VIEW && Number.isFinite(window.PEF_VIEW.member)) h += '&m=' + window.PEF_VIEW.member;
+  if (cat.value === 'APPPEF' && window.PEF_VIEW && typeof window.PEF_VIEW.member === 'string') h += '&m=' + encodeURIComponent(window.PEF_VIEW.member);
   if (h === location.hash) return;
   // The view being left is the one to come back to -- every view, a gallery
   // included. Galleries were once left out ("the gallery button already
@@ -895,8 +895,9 @@ function applyDeepLink(q) {
   if (q.c === 'WORLD' && showCategory('WORLD')) return true;
   if (q.c === 'APPPEF') {
     const at = q.x ? parseInt(q.x, 16) : NaN;
-    const member = q.m !== undefined ? parseInt(q.m, 10) : NaN;
-    window.PEF_VIEW = Number.isFinite(at) ? Object.assign({ at, why: '' }, Number.isFinite(member) ? { member } : {}) : null;
+    // A member is "class|offset" (exeShowMember).
+    const member = typeof q.m === 'string' && /\|-?\d+$/.test(q.m) ? q.m : null;
+    window.PEF_VIEW = Number.isFinite(at) ? Object.assign({ at, why: '' }, member ? { member } : {}) : null;
     if (window.CUR_SUBN === 'APPPEF') { renderAppPefSheet(); return true; }
     return showCategory('APPPEF');
   }

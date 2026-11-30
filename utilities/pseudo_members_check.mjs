@@ -23,7 +23,13 @@
 //            stores into `word[this + 148]` and tests it; THeapList::Append
 //            reads `this->Length()` (the getter THeapList::Length);
 //            TApp::HandleIdle sets a register to `(TWindow*) word[this + 48]`;
-//            TActiveMonster::CanMove tests `half[this + 8]`.
+//            TActiveMonster::CanMove tests `half[this + 8]`; TRunStart's
+//            constructor hands `this + 84` to a call and stores into
+//            `word[this + (r30 << 2) + 152]` (a saved register that has the
+//            object reads as `this`); and three cells link to their member,
+//            two of them through an argument whose mangled type is one of
+//            the classes (`word[arg2 + 16]` of T7Adapter::DrawRoutine's
+//            TApWindow*, `byte[r24 + 2]` of SaveToFile's TSegFile*).
 //   program  the word at +0 of a THeapList is read by its getter Length;
 //            TRunStart's base is TWindow, and TStatusWindow's chain is
 //            TDroppableWindow then TWindow; TApp's +48 is a TWindow*.
@@ -38,7 +44,8 @@
 //   this   exeThisClass gives null, so no method has `this`; lines must fail;
 //   base   no constructor is read for a base; program must fail;
 //   of     an offset followed by "of" something else is cited anyway; notes
-//          must fail.
+//          must fail;
+//   obj    no argument is read as an object of its type; lines must fail.
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { pageSource } from './page_scripts.mjs';
@@ -55,6 +62,7 @@ const CONTROLS = {
   this: { mustFail: 'lines', code: `(() => { exeThisClass = function () { return null; }; })();` },
   base: { mustFail: 'program', patch: src => src.split("if (ctor && ec && ec !== cls").join("if (false && ctor && ec && ec !== cls") },
   of: { mustFail: 'notes', patch: src => src.split("if (m[2] && !m[3]) continue;").join('') },
+  obj: { mustFail: 'lines', patch: src => src.split("if (q <= 10 && !start[q] && m && known.has(m[1])) start[q] = 'obj|' + m[1];").join('') },
 };
 
 function run(control) {
@@ -80,7 +88,18 @@ function run(control) {
     ['TApp::HandleIdle()', /^r\d+ = \(TWindow\*\) word\[this \+ 48\]$/m, 'sets a register to (TWindow*) word[this + 48]'],
     ['TActiveMonster::CanMove(short&, short&, short&, short&)', /half\[this \+ 8\]/, 'tests half[this + 8]'],
   ];
+  pins.push(
+    ['TRunStart::TRunStart()', /\(word\[r29\] \+ 2, this \+ 84, 64\)/, 'hands this + 84 to a call'],
+    ['TRunStart::TRunStart()', /^word\[this \+ \(r30 << 2\) \+ 152\] = r3$/m, 'stores into word[this + (r30 << 2) + 152]']);
   for (const [name, re, what] of pins) if (!re.test(text(name))) bad.lines.push(name + ' no longer ' + what);
+  // A typed argument's cells, recorded for their links (memberRefs).
+  const refOf = (name, cell) => { const r = ctx.exeRoutineNamed(name); return r ? ctx.exePseudo(r).lines.memberRefs.get(cell) : undefined; };
+  const typedPins = [
+    ['T7Adapter::DrawRoutine(TApWindow*)', 'word[arg2 + 16]', 'TApWindow|16'],
+    ['TDelverApp::SaveToFile(FSSpec&, TSegFile*, unsigned char)', 'byte[r24 + 2]', 'TSegFile|2'],
+    ['TApp::HandleIdle()', 'word[this + 48]', 'TApp|48'],
+  ];
+  for (const [name, cell, key] of typedPins) { const got = refOf(name, cell); if (got !== key) bad.lines.push(name + '’s ' + cell + ' links to ' + got + ', not ' + key); }
   // ---- what the program gives ----
   const len = M.by.get('THeapList|0');
   if (!len || !len.getter || len.getter.name !== 'Length') bad.program.push('THeapList +0 is not read by its getter Length');
