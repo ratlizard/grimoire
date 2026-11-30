@@ -858,7 +858,17 @@ function exeScaledOf(f) { if (typeof f !== 'string' || f.slice(0, 7) !== 'scaled
    Prop 256. A record pointer moved by a whole record is still one, so a
    pointer a loop steps by 16 through the props is a record pointer
    throughout. */
-function exeRecStep(st, d, strideOf) {
+/* The class of an object fact: `this|C` (a method's object), `obj|T` (an
+   argument of a class type) and `objm|T` (a word loaded from a member whose
+   type is T*, exeMembers' `typeAt`), or null. */
+function exeObjClass(f) {
+  if (typeof f !== 'string') return null;
+  const bar = f.indexOf('|'), kind = bar > 0 ? f.slice(0, bar) : '';
+  return kind === 'this' || kind === 'obj' || kind === 'objm' ? f.slice(bar + 1) : null;
+}
+// `typeAt(cls, off)`, where given, gives the class of the object at the
+// address in a member's word.
+function exeRecStep(st, d, strideOf, typeAt) {
   if (!d) return;
   if (d.branch) { if (d.lk) for (const q of [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) st[q] = null; return; }
   const m = EXE_MEM.exec(d.mn);
@@ -868,6 +878,7 @@ function exeRecStep(st, d, strideOf) {
       let v = null;
       if (!m[5] && d.ra === 2) v = 'toc:' + d.d;
       else if (!m[5] && d.d === 0 && m[2] === 'w' && /^toc:/.test(st[d.ra] || '')) v = 'glob:' + st[d.ra].slice(4);
+      else if (typeAt && !m[5] && !m[4] && m[2] === 'w') { const c = exeObjClass(st[d.ra]), t = c && typeAt(c, d.d); if (t) v = 'objm|' + t; }
       if (m[4] && d.ra) st[d.ra] = null;
       st[d.rt] = v;
     } else if (m[4] && d.ra) st[d.ra] = null;
@@ -906,7 +917,7 @@ function exeRecStrides(RF) {
 /* The facts at the start of each block of `flow` (exeFlow's), by the
    block's first instruction: a register has a fact where every block
    leading there ends with it. Block 0 starts with the record arguments. */
-function exeRecFacts(r, flow, RF) {
+function exeRecFacts(r, flow, RF, typeAt) {
   const { ops, B } = flow, strideOf = exeRecStrides(RF);
   const start = new Array(32).fill(null);
   if (RF && RF.types.size) {
@@ -953,7 +964,7 @@ function exeRecFacts(r, flow, RF) {
         st = ins[0].map((f, q) => ins.every(x => x[q] === f) ? f : ins.every(x => norm(x[q]) === norm(f)) ? norm(f) : null);
       }
       at.set(b.s, st.slice());
-      for (let k = b.s; k <= b.e; k++) exeRecStep(st, ops[k].d, strideOf);
+      for (let k = b.s; k <= b.e; k++) exeRecStep(st, ops[k].d, strideOf, typeAt);
       if (!out[i] || out[i].some((f, q) => f !== st[q])) { out[i] = st; again = true; }
     });
   }
@@ -1269,37 +1280,40 @@ function exeMembers() {
   }
   /* THE SECOND WALK. A member's type is known only once the whole program
      has been read, so a register loaded from a typed member
-     (`r29 = (TWindow*) word[this + 48]`) is an object for the lines after
-     it in a second walk, of the routines that load such a member alone.
-     Within a block, as the values above are: a call or a write ends it. */
+     (`r29 = (TWindow*) word[this + 48]`) is an object in a second walk of
+     the routines that load such a member. With `typeAt` the load sets a
+     fact, `objm|TWindow` (exeRecStep), and exeRecFacts merges it across
+     blocks like any other: the register is the object from the load on,
+     on every path where nothing replaces it. The walk counts the accesses
+     through an `objm` fact alone, since the first walk counted the rest. */
   const known = exeClassNames();
   const typeOf = x => { if (!x || x.types.size !== 1) return null; const t = /^([A-Za-z_][\w:]*)\*$/.exec([...x.types][0]); return t && known.has(t[1]) ? t[1] : null; };
-  M.heldType = typeOf;
+  const typeAt = (c, off) => typeOf(exeMemberFor(c, off));
+  M.typeAt = typeAt;
+  const viaLoad = f => typeof f === 'string' && f.slice(0, 5) === 'objm|' ? f.slice(5) : null;
   for (const r of pef.routines) {
     const used = M.inRoutine.get(r.offset);
     if (!used || ![...used].some(typeOf)) continue;
     let flow, facts;
-    try { flow = exeFlow(r, false, true); facts = exeRecFacts(r, flow, RF); } catch (e) { quiet(e, 'the second walk of ' + r.name); continue; }
+    try { flow = exeFlow(r, false, true); facts = exeRecFacts(r, flow, RF, typeAt); } catch (e) { quiet(e, 'the second walk of ' + r.name); continue; }
     const { ops, B } = flow;
     for (const b of B) {
-      const st = (facts.get(b.s) || new Array(32).fill(null)).slice(), held = new Array(32).fill(null);
+      const st = (facts.get(b.s) || new Array(32).fill(null)).slice();
       for (let k = b.s; k <= b.e; k++) {
         const d = ops[k].d;
         if (!d) continue;
         const m = EXE_MEM.exec(d.mn);
         const flat = m && m[2] !== 'mw' && !m[5];
-        const via = flat ? objOf(st[d.ra]) : null, through = flat && via === null ? held[d.ra] : null;
-        let next = null;
-        if (through) {
-          const x = memberOf(through, d.d);
+        const through = flat ? viaLoad(st[d.ra]) : null;
+        const arr = m && m[2] !== 'mw' && m[5] ? exeIndexedMember(st[d.ra], st[d.rb], viaLoad) : null;
+        const x = through ? memberOf(through, d.d) : arr ? memberOf(arr.cls, arr.off) : null;
+        if (x) {
           x.widths.add(m[2]);
+          if (arr) x.strides.add(arr.stride);
           if (m[1] === 'l') x.loads++; else x.stores++;
           used.add(x);
-        } else if (via !== null && m[1] === 'l' && m[2] === 'w') next = typeOf(M.by.get(via + '|' + d.d));
-        if (d.branch && d.lk) for (const q of [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) held[q] = null;
-        else if (d.mn === 'mr') held[d.ra] = held[d.rs];
-        else { for (const w of exeRegUse(d).w) held[w] = null; if (next) held[d.rt] = next; }
-        exeRecStep(st, d, strideOf);
+        }
+        exeRecStep(st, d, strideOf, typeAt);
       }
     }
   }
@@ -1367,6 +1381,20 @@ function exeMembersHTML(r) {
   const byCls = new Map();
   for (const x of used) { if (!byCls.has(x.cls)) byCls.set(x.cls, []); byCls.get(x.cls).push(x); }
   const order = [...byCls.keys()].sort((a, b) => (a === mineCls ? -1 : b === mineCls ? 1 : a.localeCompare(b)));
+  /* An array of records reads its fields through one index, so its fields
+     are members with the same stride less than an element apart (the
+     8-byte records at TStatusWindow's +64 are read at +64, +66, +68 and
+     +70). The index gives no way to separate the array's start from a
+     field's offset, so a row gives the other offsets that may be fields of
+     the same records. */
+  const arraySiblings = x => {
+    const s = [...x.strides][0], near = [];
+    for (const y of M.by.values()) if (y !== x && y.cls === x.cls && y.strides && y.strides.has(s) && Math.abs(y.off - x.off) < s) near.push(y.off);
+    if (!near.length) return '';
+    near.sort((a, b) => a - b);
+    const list = near.map(o => codeWord('+' + o));
+    return ', alongside ' + (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]) + ' at the same spacing';
+  };
   const table = cls => byCls.get(cls).sort((a, b) => a.off - b.off).map(x => {
     const named = exeMemberFor(cls, x.off) || x, key = cls + '|' + x.off;
     const prog = [];
@@ -1375,7 +1403,7 @@ function exeMembersHTML(r) {
     if (named.types.size) prog.push([...named.types].map(codeWord).join(' or '));
     const notes = exeMemberNotes(cls, x.off).map(n => routineNoteHTML(n.text).replace(/<\/p>$/, '') + ' <span class="inspDim">(' + (n.from ? svEsc(n.from) : svEsc(n.cls) + ', its description') + ')</span></p>');
     const ringed = window.PEF_VIEW && window.PEF_VIEW.member === key;
-    return '<tr id="' + exeMemberRowId(key) + '"' + (ringed ? ' class="listingHit"' : '') + '><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + (x.strides && x.strides.size ? ', an array with elements ' + [...x.strides].join(' or ') + ' bytes apart' : '') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
+    return '<tr id="' + exeMemberRowId(key) + '"' + (ringed ? ' class="listingHit"' : '') + '><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + (x.strides && x.strides.size ? ', an array with elements ' + [...x.strides].join(' or ') + ' bytes apart' + arraySiblings(x) : '') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
   }).join('');
   return '<div class="mechSub">Members</div><p class="mechLede">The parts of each object that this routine reads or writes. A name or a type is from the program. A sentence is from the descriptions.</p>' +
     order.map(cls => '<div class="partsTitle">' + codeWord(cls) + (cls === mineCls ? ' (this)' : '') + '</div>' +
@@ -1415,7 +1443,11 @@ function exePseudo(r) {
 function exePseudoLines(r, RF) {
   const img = appImage();
   const flow = exeFlow(r, false), { ops, N, ud, target, B, MEM, tables, inside } = flow;
-  const facts = exeRecFacts(r, flow, RF);
+  // A typed member's word loaded into a register makes it that class's
+  // object (exeMembers' `typeAt`), once GetField's fields are learned, so
+  // the member table is never built from a half-learned one.
+  const M = RF && !RF.learning ? exeMembers() : null, typeAt = M ? M.typeAt : null;
+  const facts = exeRecFacts(r, flow, RF, typeAt);
   const vol = n => n === 0 || (n >= 3 && n <= 12);
   // ---- expressions ----
   const hexOf = v => '0x' + (v >>> 0).toString(16).toUpperCase();
@@ -1581,10 +1613,6 @@ function exePseudoLines(r, RF) {
     // in, exeRecFacts) reads as `this` through the block.
     for (let q = 13; q < 32; q++) if (typeof st[q] === 'string' && st[q].slice(0, 5) === 'this|') reg[q] = atom('this');
     const fresh = new Set();
-    // Each register's class where a typed member was loaded into it in this
-    // block (exeMembers' second walk), and the one the instruction loads.
-    const held = new Array(32).fill(null);
-    let heldNext = null;
     let cond = blk.s > 0 && !target[blk.s] ? carry : null, at = 0, to = null;
     carry = null;
     // `flow` is what the line does to the order the code runs in, for
@@ -1637,7 +1665,6 @@ function exePseudoLines(r, RF) {
         const mn = d.mn, bare = mn.replace(/\.$/, ''), dot = bare !== mn;
         const m = MEM.exec(mn);
         let res = null, dest = -1;
-        heldNext = null;
         if (d.branch) {
           if (d.lk) {
             let freshMask = 0;
@@ -1711,12 +1738,10 @@ function exePseudoLines(r, RF) {
           // An argument typed as one of the classes (`obj|T`) prints as its
           // register, `word[r30 + 8]`, with a getter's name where the
           // program has one; either kind is recorded for its link.
-          // A register loaded from a typed member in this block (`held`,
-          // exeMembers' second walk) reads the same way.
-          const objF = !rf && !m[5] && typeof st[d.ra] === 'string' && (st[d.ra].slice(0, 5) === 'this|' || st[d.ra].slice(0, 4) === 'obj|') ? st[d.ra] : null;
-          const objCls = objF ? objF.slice(objF.indexOf('|') + 1) : !rf && !m[5] ? held[d.ra] : null, isThis = !!objF && objF[0] === 't';
+          // A register loaded from a typed member (`objm|T`, exeMembers'
+          // second walk) reads the same way.
+          const objCls = !rf && !m[5] ? exeObjClass(st[d.ra]) : null, isThis = objCls !== null && st[d.ra].slice(0, 5) === 'this|';
           const own = objCls ? exeMemberFor(objCls, d.d) || { getter: null, setter: null, types: new Set() } : null;
-          if (own && m[1] === 'l' && m[2] === 'w' && own.types.size === 1) heldNext = { q: d.rt, cls: exeMembers().heldType(own) };
           if (own) {
             const who = isThis ? 'this' : str(reg[d.ra]);
             if (isThis) cell = { s: WIDTH[m[2]] + '[this' + (d.d > 0 ? ' + ' + d.d : d.d < 0 ? ' - ' + -d.d : '') + ']', p: 0, mem: true };
@@ -1729,8 +1754,7 @@ function exePseudoLines(r, RF) {
           } else if (!rf) {
             // An array member through an object, `word[this + (r30 << 2) +
             // 152]`, links to the array's row (exeIndexedMember).
-            const objOf = f => typeof f === 'string' && (f.slice(0, 5) === 'this|' || f.slice(0, 4) === 'obj|') ? f.slice(f.indexOf('|') + 1) : null;
-            const arr = m[5] ? exeIndexedMember(st[d.ra], st[d.rb], objOf) : null;
+            const arr = m[5] ? exeIndexedMember(st[d.ra], st[d.rb], exeObjClass) : null;
             noteRef(cell.s, arr ? arr.cls : null, arr ? arr.off : 0);
           }
           if (m[1] === 'l') { dest = d.rt; res = (!m[5] && d.d === 0 && m[2] === 'w' && /^toc:/.test(st[d.ra] || '') && tableStart('glob:' + st[d.ra].slice(4))) || cell; }
@@ -1813,13 +1837,7 @@ function exePseudoLines(r, RF) {
           if (dot) cond = { a: reg[dest].k === undefined && reg[dest].s === name(dest) ? reg[dest] : res, b: konst(0), hexy: /&|\|/.test(res.s || '') };
         }
       }
-      if (d) {
-        if (d.branch && d.lk) for (const q of [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) held[q] = null;
-        else if (d.mn === 'mr') held[d.ra] = held[d.rs];
-        else { for (const w of exeRegUse(d).w) held[w] = null; if (heldNext && heldNext.cls) held[heldNext.q] = heldNext.cls; }
-      }
-      heldNext = null;
-      exeRecStep(st, d, strideOf);
+      exeRecStep(st, d, strideOf, typeAt);
       // A block that runs on into the next writes out every register read after it.
       if (i === blk.e && !(d && d.branch && !d.lk)) for (let q = 0; q < 32; q++) if (vol(q) && (blk.out >>> q & 1)) settle(q);
     }
