@@ -1276,7 +1276,8 @@ function exeMembersHTML(r) {
     if (named.setter) prog.push('written by ' + codeLink(named.cls + '::' + named.setter.name, 'jumpToExeAt(' + named.setter.at + ')'));
     if (named.types.size) prog.push([...named.types].map(codeWord).join(' or '));
     const notes = exeMemberNotes(cls, x.off).map(n => routineNoteHTML(n.text).replace(/<\/p>$/, '') + ' <span class="inspDim">(' + (n.from ? svEsc(n.from) : svEsc(n.cls) + ', its description') + ')</span></p>');
-    return '<tr id="exeMember' + x.off + '"><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
+    const ringed = window.PEF_VIEW && window.PEF_VIEW.member === x.off;
+    return '<tr id="exeMember' + x.off + '"' + (ringed ? ' class="listingHit"' : '') + '><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
   });
   return '<div class="mechSub">Members</div><p class="mechLede">The parts of the ' + codeWord(cls) + ' object that this routine reads or writes. A name or a type is from the program. A sentence is from the descriptions.</p>' +
     '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><thead><tr><th class="num">at</th><th>size</th><th>in the program</th><th>in the descriptions</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
@@ -1288,9 +1289,15 @@ function exeMemberLinks(html) {
     return codeLink(all, 'exeShowMember(' + off + ')');
   });
 }
+/* A member's row, followed from its offset in the pseudo-code. The row has
+   an address (`&m=`, syncDeepLink), so the browser's back returns to the
+   line the link was on and forward comes back to the row. syncDeepLink
+   runs before the page moves, which is when it records where the view
+   being left sits. */
 function exeShowMember(off) {
   const row = document.getElementById('exeMember' + off);
   if (!row) return;
+  if (window.PEF_VIEW) { window.PEF_VIEW = Object.assign({}, window.PEF_VIEW, { member: off }); syncDeepLink(); }
   for (const x of document.querySelectorAll('tr.listingHit')) x.classList.remove('listingHit');
   row.classList.add('listingHit');
   if (row.scrollIntoView) row.scrollIntoView({ block: 'center' });

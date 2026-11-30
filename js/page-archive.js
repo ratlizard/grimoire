@@ -746,6 +746,10 @@ function syncDeepLink() {
   // routine was one address, so back skipped the routines followed and a
   // return to the sheet showed whichever routine was open last.
   if (cat.value === 'APPPEF' && window.PEF_VIEW) h += '&x=' + window.PEF_VIEW.at.toString(16).toUpperCase();
+  // A member's row followed from the pseudo-code (exeShowMember) is a view
+  // too, so back returns to the line the link was on (the maintainer, 29
+  // November 2026).
+  if (cat.value === 'APPPEF' && window.PEF_VIEW && Number.isFinite(window.PEF_VIEW.member)) h += '&m=' + window.PEF_VIEW.member;
   if (h === location.hash) return;
   // The view being left is the one to come back to -- every view, a gallery
   // included. Galleries were once left out ("the gallery button already
@@ -891,7 +895,8 @@ function applyDeepLink(q) {
   if (q.c === 'WORLD' && showCategory('WORLD')) return true;
   if (q.c === 'APPPEF') {
     const at = q.x ? parseInt(q.x, 16) : NaN;
-    window.PEF_VIEW = Number.isFinite(at) ? { at, why: '' } : null;
+    const member = q.m !== undefined ? parseInt(q.m, 10) : NaN;
+    window.PEF_VIEW = Number.isFinite(at) ? Object.assign({ at, why: '' }, Number.isFinite(member) ? { member } : {}) : null;
     if (window.CUR_SUBN === 'APPPEF') { renderAppPefSheet(); return true; }
     return showCategory('APPPEF');
   }
