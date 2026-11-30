@@ -2028,6 +2028,35 @@ const DATA_FIXES = [
       }
       return { edits };
     } },
+  // A computer caster's line for a cast it did not pay for (workbench
+  // bugs.md, *Found playing a companion on the Healer strategy*). The cast
+  // task (0xC4C) prints "<caster> casts <spell> on <target>." for a party
+  // member whatever happened. A companion on the Healer strategy with
+  // Healing and less magic than its cost tries it, CastSpell returns false
+  // without adding to the timing, and the AI chooses it again: 46 lines in
+  // the fork, nine between two of the ruffian's blows. Use's answer is the
+  // same for a paid cast and an unpaid one: with spell-cost-after-target
+  // Use always answers and the cost is paid in UseOn, which answers 0 on
+  // both files. The caster's magic differs: it is stored in a fifth local
+  // before Use, and the line prints only when the magic after UseOn is
+  // lower. A spell paid for that fails its roll still prints its line. The
+  // AI still chooses the unpaid cast again; that turn uses no time, and
+  // nothing on the screen shows it.
+  { id: 'unpaid-cast-line', group: 'rules', stage: 'further', title: 'A companion who cannot pay for a spell prints nothing, instead of “casts” lines for it again and again',
+    plan: (s) => {
+      const R = 0x0C4C;
+      const said = dataPatchPlace(s, 'the cast line’s test', R, ['if_not', 'call_resource 0xF13', 'arg Arg00', 'end', 'then ->', 'print', 'arg Arg00']);
+      const use = dataPatchPlace(s, 'the call to Use', R, ['set_local 0x02', 'method Use', 'local Var01', 'end', 'end']);
+      return {
+        edits: [
+          { what: 'the line prints only when the caster’s magic went down', resid: R, at: said.at(4), expect: said.expect,
+            code: ['arg Arg00', 'get_field magic (0x1E)', 'local Var04', 'lt', 'and'].join('\n') },
+          { what: 'the caster’s magic before Use', resid: R, at: use.at(0), expect: use.expect,
+            code: ['set_local 0x04', 'arg Arg00', 'get_field magic (0x1E)', 'end'].join('\n') },
+        ],
+        dataEdits: [dataFixLocals(s, 'the cast task has a fifth local', R, use.at(0), 4, 5)],
+      };
+    } },
   // Three lines that print a name and end without a full stop, the last
   // part a separate string: Selinus's line with the hero's name in it, and
   // a computer character's cast with no target, "X casts Y" (0xC4B,
