@@ -1255,6 +1255,42 @@ function exeMembers() {
       if (!t.load && t.reg === 4 && list.length === 1) t.x.setter = t.x.setter || { name: nm, at: r.offset };
     }
   }
+  /* THE SECOND WALK. A member's type is known only once the whole program
+     has been read, so a register loaded from a typed member
+     (`r29 = (TWindow*) word[this + 48]`) is an object for the lines after
+     it in a second walk, of the routines that load such a member alone.
+     Within a block, as the values above are: a call or a write ends it. */
+  const known = exeClassNames();
+  const typeOf = x => { if (!x || x.types.size !== 1) return null; const t = /^([A-Za-z_][\w:]*)\*$/.exec([...x.types][0]); return t && known.has(t[1]) ? t[1] : null; };
+  M.heldType = typeOf;
+  for (const r of pef.routines) {
+    const used = M.inRoutine.get(r.offset);
+    if (!used || ![...used].some(typeOf)) continue;
+    let flow, facts;
+    try { flow = exeFlow(r, false, true); facts = exeRecFacts(r, flow, RF); } catch (e) { quiet(e, 'the second walk of ' + r.name); continue; }
+    const { ops, B } = flow;
+    for (const b of B) {
+      const st = (facts.get(b.s) || new Array(32).fill(null)).slice(), held = new Array(32).fill(null);
+      for (let k = b.s; k <= b.e; k++) {
+        const d = ops[k].d;
+        if (!d) continue;
+        const m = EXE_MEM.exec(d.mn);
+        const flat = m && m[2] !== 'mw' && !m[5];
+        const via = flat ? objOf(st[d.ra]) : null, through = flat && via === null ? held[d.ra] : null;
+        let next = null;
+        if (through) {
+          const x = memberOf(through, d.d);
+          x.widths.add(m[2]);
+          if (m[1] === 'l') x.loads++; else x.stores++;
+          used.add(x);
+        } else if (via !== null && m[1] === 'l' && m[2] === 'w') next = typeOf(M.by.get(via + '|' + d.d));
+        if (d.branch && d.lk) for (const q of [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) held[q] = null;
+        else if (d.mn === 'mr') held[d.ra] = held[d.rs];
+        else { for (const w of exeRegUse(d).w) held[w] = null; if (next) held[d.rt] = next; }
+        exeRecStep(st, d, strideOf);
+      }
+    }
+  }
   return M;
 }
 // The class and its bases, nearest first, at most eight deep.
@@ -1521,6 +1557,10 @@ function exePseudoLines(r, RF) {
     // in, exeRecFacts) reads as `this` through the block.
     for (let q = 13; q < 32; q++) if (typeof st[q] === 'string' && st[q].slice(0, 5) === 'this|') reg[q] = atom('this');
     const fresh = new Set();
+    // Each register's class where a typed member was loaded into it in this
+    // block (exeMembers' second walk), and the one the instruction loads.
+    const held = new Array(32).fill(null);
+    let heldNext = null;
     let cond = blk.s > 0 && !target[blk.s] ? carry : null, at = 0, to = null;
     carry = null;
     // `flow` is what the line does to the order the code runs in, for
@@ -1573,6 +1613,7 @@ function exePseudoLines(r, RF) {
         const mn = d.mn, bare = mn.replace(/\.$/, ''), dot = bare !== mn;
         const m = MEM.exec(mn);
         let res = null, dest = -1;
+        heldNext = null;
         if (d.branch) {
           if (d.lk) {
             let freshMask = 0;
@@ -1646,9 +1687,12 @@ function exePseudoLines(r, RF) {
           // An argument typed as one of the classes (`obj|T`) prints as its
           // register, `word[r30 + 8]`, with a getter's name where the
           // program has one; either kind is recorded for its link.
+          // A register loaded from a typed member in this block (`held`,
+          // exeMembers' second walk) reads the same way.
           const objF = !rf && !m[5] && typeof st[d.ra] === 'string' && (st[d.ra].slice(0, 5) === 'this|' || st[d.ra].slice(0, 4) === 'obj|') ? st[d.ra] : null;
-          const objCls = objF ? objF.slice(objF.indexOf('|') + 1) : null, isThis = !!objF && objF[0] === 't';
-          const own = objF ? exeMemberFor(objCls, d.d) || { getter: null, setter: null, types: new Set() } : null;
+          const objCls = objF ? objF.slice(objF.indexOf('|') + 1) : !rf && !m[5] ? held[d.ra] : null, isThis = !!objF && objF[0] === 't';
+          const own = objCls ? exeMemberFor(objCls, d.d) || { getter: null, setter: null, types: new Set() } : null;
+          if (own && m[1] === 'l' && m[2] === 'w' && own.types.size === 1) heldNext = { q: d.rt, cls: exeMembers().heldType(own) };
           if (own) {
             const who = isThis ? 'this' : str(reg[d.ra]);
             if (isThis) cell = { s: WIDTH[m[2]] + '[this' + (d.d > 0 ? ' + ' + d.d : d.d < 0 ? ' - ' + -d.d : '') + ']', p: 0, mem: true };
@@ -1739,6 +1783,12 @@ function exePseudoLines(r, RF) {
           if (dot) cond = { a: reg[dest].k === undefined && reg[dest].s === name(dest) ? reg[dest] : res, b: konst(0), hexy: /&|\|/.test(res.s || '') };
         }
       }
+      if (d) {
+        if (d.branch && d.lk) for (const q of [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) held[q] = null;
+        else if (d.mn === 'mr') held[d.ra] = held[d.rs];
+        else { for (const w of exeRegUse(d).w) held[w] = null; if (heldNext && heldNext.cls) held[heldNext.q] = heldNext.cls; }
+      }
+      heldNext = null;
       exeRecStep(st, d, strideOf);
       // A block that runs on into the next writes out every register read after it.
       if (i === blk.e && !(d && d.branch && !d.lk)) for (let q = 0; q < 32; q++) if (vol(q) && (blk.out >>> q & 1)) settle(q);

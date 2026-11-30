@@ -29,7 +29,10 @@
 //            object reads as `this`); and three cells link to their member,
 //            two of them through an argument whose mangled type is one of
 //            the classes (`word[arg2 + 16]` of T7Adapter::DrawRoutine's
-//            TApWindow*, `byte[r24 + 2]` of SaveToFile's TSegFile*).
+//            TApWindow*, `byte[r24 + 2]` of SaveToFile's TSegFile*); and
+//            TCachedSegFiles::Flush's `byte[r31 + 2]` links to TSegFile +2,
+//            through a register loaded from a member typed TSegFile* (the
+//            second walk).
 //   program  the word at +0 of a THeapList is read by its getter Length;
 //            TRunStart's base is TWindow, and TStatusWindow's chain is
 //            TDroppableWindow then TWindow; TApp's +48 is a TWindow*.
@@ -45,7 +48,9 @@
 //   base   no constructor is read for a base; program must fail;
 //   of     an offset followed by "of" something else is cited anyway; notes
 //          must fail;
-//   obj    no argument is read as an object of its type; lines must fail.
+//   obj    no argument is read as an object of its type; lines must fail;
+//   held   no register loaded from a typed member is read as an object;
+//          lines must fail.
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { pageSource } from './page_scripts.mjs';
@@ -63,6 +68,7 @@ const CONTROLS = {
   base: { mustFail: 'program', patch: src => src.split("if (ctor && ec && ec !== cls").join("if (false && ctor && ec && ec !== cls") },
   of: { mustFail: 'notes', patch: src => src.split("if (m[2] && !m[3]) continue;").join('') },
   obj: { mustFail: 'lines', patch: src => src.split("if (q <= 10 && !start[q] && m && known.has(m[1])) start[q] = 'obj|' + m[1];").join('') },
+  held: { mustFail: 'lines', patch: src => src.split(": !rf && !m[5] ? held[d.ra] : null, isThis").join(": null, isThis") },
 };
 
 function run(control) {
@@ -98,6 +104,7 @@ function run(control) {
     ['T7Adapter::DrawRoutine(TApWindow*)', 'word[arg2 + 16]', 'TApWindow|16'],
     ['TDelverApp::SaveToFile(FSSpec&, TSegFile*, unsigned char)', 'byte[r24 + 2]', 'TSegFile|2'],
     ['TApp::HandleIdle()', 'word[this + 48]', 'TApp|48'],
+    ['TCachedSegFiles::Flush()', 'byte[r31 + 2]', 'TSegFile|2'],
   ];
   for (const [name, cell, key] of typedPins) { const got = refOf(name, cell); if (got !== key) bad.lines.push(name + '’s ' + cell + ' links to ' + got + ', not ' + key); }
   // ---- what the program gives ----
