@@ -5383,6 +5383,32 @@ function convEverythingHtml(resid, conv, ordered) {
   return html;
 }
 
+/* The script's strings that are in no topic and not in the greeting, in a
+   card after the topics. The topics replace the flat list, and without
+   this card these strings were on no view but the listing: a shop's menu
+   ("Lock Picking", "Cast which spell?"), a meal, a bark for walking about,
+   the lines of a function with no conversation_response in it. Thirty
+   characters had one to seven such strings (utilities/conv_probe.mjs).
+   The string of a conversation_response starts one byte after its opcode
+   while dvmStringObjects gives the string's start, so an offset within a
+   byte of an entry's counts as the same string. */
+function convOtherLines(data, resid, conv) {
+  const held = [];
+  const walk = e => { for (const t of e.text) held.push(t.off); e.sub.forEach(walk); };
+  conv.entries.forEach(walk);
+  if (conv.preamble) walk(conv.preamble);
+  let owned = [];
+  try { owned = dvmStringObjects(ARCHIVE, data, resid); } catch (e) { quiet(e, 'the strings of a conversation'); }
+  return owned.filter(s => /[A-Za-z]{2}/.test(s.str) && !held.some(h => Math.abs(h - s.offset) <= 1))
+    .map(s => ({ offset: s.offset, text: s.str }));
+}
+function convOtherLinesHtml(data, resid, conv) {
+  const lines = convOtherLines(data, resid, conv);
+  if (!lines.length) return '';
+  return '<div class="convCard" id="conv-' + resid + '-other"><span class="convKw">other lines</span>' +
+    dlgLinesHtml(lines, resid) + '</div>';
+}
+
 function renderConversationPane(data, subn, resid) {
   let conv = null;
   try { conv = dvmConversation(data, resid); } catch (e) { quiet(e); }
@@ -5407,6 +5433,7 @@ function renderConversationPane(data, subn, resid) {
   const ordered = conv.entries.filter(e => e.kw !== '*').concat(conv.entries.filter(e => e.kw === '*'));
   if (subn === 8) for (const e of ordered) html += convCardHtml(resid, e, 0);
   else html += convEverythingHtml(resid, conv, ordered);
+  html += convOtherLinesHtml(data, resid, conv);
   wrap.innerHTML = html;
   wrap.style.display = '';
   window.DLG_LAST = [renderConversationPane, data, subn, resid];
@@ -5483,6 +5510,14 @@ function renderDialoguePane(data, subn, resid) {
     lines = stitchDialogue(extractPascalStrings(data).filter(e => /[A-Za-z]{2}/.test(e.str)));
   }
   if (!lines.length) return;
+  wrap.innerHTML = dlgToolsHtml() + dlgLinesHtml(lines, resid);
+  window.DLG_LAST = [renderDialoguePane, data, subn, resid];
+  dlgFilter();
+}
+/* Lines of a script, one paragraph each with the offset and, while Edit
+   Text is on, an edit button: the flat view, and the conversation's Other
+   Lines card. */
+function dlgLinesHtml(lines, resid) {
   let html = '';
   for (const ln of lines) {
     // '*' separates alternate/among-many responses in the same block.
@@ -5501,9 +5536,7 @@ function renderDialoguePane(data, subn, resid) {
       html += '<p class="dlgLine">' + tag + body + edit + '</p>';
     });
   }
-  wrap.innerHTML = dlgToolsHtml() + html;
-  window.DLG_LAST = [renderDialoguePane, data, subn, resid];
-  dlgFilter();
+  return html;
 }
 
 // One pane visible at a time; a tab with nothing behind it is dimmed rather

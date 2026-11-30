@@ -1157,11 +1157,16 @@ function dvmShapeSummary(b, resid) {
    at a time) but branch targets are resource-relative, so `target - st`
    closes an entry and `st + at` addresses a string for the in-place editor.
 
-   The six resources whose nested subroutines defeat the disassembler (the
-   Strange Device and the Tros/Palaestra/Pheres lectures, plus two broken
-   ones -- Bryce's list) come out partial here, never complete. That is
-   expected; the caller should fall back to the flat string view when this
-   returns little.
+   Twelve dialogue scripts have no conversation_response at all, and this
+   returns null for them: seven one-line descriptions, two vendors who
+   go straight to their shop (0x1839, 0x183A), the gate guard at Larisa's
+   site (0x1809), the old woman with only random lines (0x184B) and 0x1801,
+   the deaths and the Strange Device's face. The caller shows their strings
+   flat. A `data` op (0x45) is an object inside the function, an array of
+   a shop's records or of lines to pick from, which delvmod reads as a
+   nested object (read_DVMObj) and dvmDisassemble skips; its strings are in
+   no entry, and the pane's "other lines" card shows them
+   (convOtherLines).
 --------------------------------------------------------------------------- */
 const DVM_CONV_CONDS = new Set(['sys TestFlag', 'sys GetState', 'sys GetStateFlag',
   'sys IsInParty', 'sys TalkParticipant', 'sys Random', 'sys WhoHasItem', 'sys GetSkill']);
