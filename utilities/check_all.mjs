@@ -567,10 +567,10 @@ const CHECKS = [
      three controls. */
   {page: 'viewer', name: 'pseudo-code members', requiredInputs: [APP_DATA],
    cmd: ['utilities/pseudo_members_check.mjs', 'index.html', APP_DATA], grep: /MEMBERS \d[^\n]*/,
-   expect: 'MEMBERS 770 members of 130 classes, 40 bases, 2 getters, 0 setters, 47 typed, 540 cited by a note, 6007 of 66921 lines name this'},
+   expect: 'MEMBERS 797 members of 130 classes, 40 bases, 2 getters, 0 setters, 47 typed, 560 cited by a note, 6007 of 66921 lines name this'},
   {page: 'viewer', name: 'pseudo-code members controls', requiredInputs: [APP_DATA],
    cmd: ['utilities/pseudo_members_check.mjs', 'index.html', APP_DATA, '--controls'], grep: /MEMBERS controls: [^\n]*/,
-   expect: 'MEMBERS controls: all 5 fail their assertion'},
+   expect: 'MEMBERS controls: all 6 fail their assertion'},
   /* js/mac-ppc.js against LLVM's PowerPC disassembler, word for word: the
      application's code section when it is there, every branch-field
      combination, and 300,000 generated words. A word read differently, or

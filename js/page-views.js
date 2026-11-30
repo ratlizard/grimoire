@@ -1182,7 +1182,9 @@ function exeMembers() {
   // `inRoutine` the members each routine reads or writes, by its entry.
   const M = pef.members = { by: new Map(), base: new Map(), inRoutine: new Map() };
   const RF = exeRecordFields(), strideOf = exeRecStrides(RF);
-  const memberOf = (c, off) => { const k = c + '|' + off; if (!M.by.has(k)) M.by.set(k, { cls: c, off, widths: new Set(), loads: 0, stores: 0, getter: null, setter: null, types: new Set() }); return M.by.get(k); };
+  // `strides` is set for an array member, read through an index scaled to
+  // its element's size (exeIndexedMember).
+  const memberOf = (c, off) => { const k = c + '|' + off; if (!M.by.has(k)) M.by.set(k, { cls: c, off, widths: new Set(), loads: 0, stores: 0, getter: null, setter: null, types: new Set(), strides: new Set() }); return M.by.get(k); };
   const lastSeg = c => { const i = c.lastIndexOf('::'); return i < 0 ? c : c.slice(i + 2); };
   const shortName = r => { const paren = r.name.indexOf('('); return r.name.slice(r.name.lastIndexOf('::', paren) + 2, paren); };
   // Every routine: a method's object is `this|C`, and an argument typed
@@ -1210,6 +1212,16 @@ function exeMembers() {
         count++;
         const m = EXE_MEM.exec(d.mn);
         const thisAt = m && m[2] !== 'mw' && !m[5] ? objOf(st[d.ra]) : null;
+        // An array member: the object in one register and an index scaled
+        // to the element's size, plus the array's offset, in the other.
+        const arr = m && m[2] !== 'mw' && m[5] ? exeIndexedMember(st[d.ra], st[d.rb], objOf) : null;
+        if (arr) {
+          const x = memberOf(arr.cls, arr.off);
+          x.widths.add(m[2]); x.strides.add(arr.stride);
+          if (m[1] === 'l') x.loads++; else x.stores++;
+          if (!M.inRoutine.has(r.offset)) M.inRoutine.set(r.offset, new Set());
+          M.inRoutine.get(r.offset).add(x);
+        }
         const mine = thisAt !== null && st[d.ra].slice(0, 5) === 'this|';
         if (thisAt !== null) {
           const x = memberOf(thisAt, d.d);
@@ -1293,6 +1305,18 @@ function exeMembers() {
   }
   return M;
 }
+/* An indexed load or store through an object, `lwzx rT, rA, rB` with the
+   object (`this|C`, `obj|T`) in one register and a scaled index in the
+   other (exeRecStep's `scaled:4:152`, an index shifted by 2 with 152
+   added): the member is the array at +152, its elements 4 apart. An index
+   with no scaling gives no offset, so its access is left out. */
+function exeIndexedMember(fa, fb, objOf) {
+  for (const [o, i] of [[fa, fb], [fb, fa]]) {
+    const cls = objOf(o), s = exeScaledOf(i);
+    if (cls && s) return { cls, off: s.off, stride: s.stride };
+  }
+  return null;
+}
 // The class and its bases, nearest first, at most eight deep.
 function exeClassChain(cls) {
   const M = exeMembers(), out = [];
@@ -1351,7 +1375,7 @@ function exeMembersHTML(r) {
     if (named.types.size) prog.push([...named.types].map(codeWord).join(' or '));
     const notes = exeMemberNotes(cls, x.off).map(n => routineNoteHTML(n.text).replace(/<\/p>$/, '') + ' <span class="inspDim">(' + (n.from ? svEsc(n.from) : svEsc(n.cls) + ', its description') + ')</span></p>');
     const ringed = window.PEF_VIEW && window.PEF_VIEW.member === key;
-    return '<tr id="' + exeMemberRowId(key) + '"' + (ringed ? ' class="listingHit"' : '') + '><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
+    return '<tr id="' + exeMemberRowId(key) + '"' + (ringed ? ' class="listingHit"' : '') + '><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + (x.strides && x.strides.size ? ', an array with elements ' + [...x.strides].join(' or ') + ' bytes apart' : '') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
   }).join('');
   return '<div class="mechSub">Members</div><p class="mechLede">The parts of each object that this routine reads or writes. A name or a type is from the program. A sentence is from the descriptions.</p>' +
     order.map(cls => '<div class="partsTitle">' + codeWord(cls) + (cls === mineCls ? ' (this)' : '') + '</div>' +
@@ -1702,7 +1726,13 @@ function exePseudoLines(r, RF) {
             // alone (`settle`, `set`). Inside a longer expression a cast
             // repeated at every use made lines long enough to break apart.
             else if (m[1] === 'l' && m[2] === 'w' && own.types.size === 1) cell.cast = [...own.types][0];
-          } else if (!rf) noteRef(cell.s, null, 0);
+          } else if (!rf) {
+            // An array member through an object, `word[this + (r30 << 2) +
+            // 152]`, links to the array's row (exeIndexedMember).
+            const objOf = f => typeof f === 'string' && (f.slice(0, 5) === 'this|' || f.slice(0, 4) === 'obj|') ? f.slice(f.indexOf('|') + 1) : null;
+            const arr = m[5] ? exeIndexedMember(st[d.ra], st[d.rb], objOf) : null;
+            noteRef(cell.s, arr ? arr.cls : null, arr ? arr.off : 0);
+          }
           if (m[1] === 'l') { dest = d.rt; res = (!m[5] && d.d === 0 && m[2] === 'w' && /^toc:/.test(st[d.ra] || '') && tableStart('glob:' + st[d.ra].slice(4))) || cell; }
           else if (own && own.setter && /^(this|r\d+|arg\d+)$/.test(isThis ? 'this' : str(reg[d.ra]))) { const v = str(reg[d.rt]); before(e => e.mem); stale(e => e.mem); addLine((isThis ? 'this' : str(reg[d.ra])) + '->' + own.setter.name + '(' + v + ')', undefined, undefined, reg[d.rt]); }
           else { const v = str(reg[d.rt]); before(e => e.mem); stale(e => e.mem); addLine(cell.s + ' = ' + v, undefined, undefined, reg[d.rt]); }
