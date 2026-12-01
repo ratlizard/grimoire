@@ -259,6 +259,30 @@ if (delvPath && dataPath) {
   }
 }
 
+// The community's notes beside the cards (convNotesParse, convNotesFor).
+// Naxos's file is read as a visitor's pick would be. His BEROSSUS card
+// shows the murder's two notes, and his BORUS card, whose block has none,
+// shows nothing. The second is the control: a matcher that matched every
+// block would give BORUS the murder.
+let notesNote = 'community notes not checked (no collection)';
+const naxosFile = join(oracleDir, 'Cademia', 'Naxos.txt');
+if (existsSync(naxosFile)) {
+  sandbox.__naxos = readFileSync(naxosFile, 'latin1');
+  const got = JSON.parse(ev(`(() => {
+    DERIVED.CONV_NOTES = new Map([['naxos', convNotesParse(__naxos)]]);
+    const c = dvmConversation(smartDecrypt(getResourceBytes(ARCHIVE, 0x180B), 0x180B).data, 0x180B);
+    const find = w => c.entries.find(e => String(e.kw).split(',').some(k => convKwMatches(k, w)));
+    const r = { name: characterName(11), bero: convNotesFor(0x180B, find('berossus').kw), borus: convNotesFor(0x180B, find('borus').kw) };
+    DERIVED.CONV_NOTES = null;
+    return JSON.stringify(r);
+  })()`));
+  if (got.bero.join('|') !== 'Before the murder|After the murder| Without Ascertainment| With Ascertainment')
+    fail('community notes', `${got.name}'s BEROSSUS notes are ${JSON.stringify(got.bero)}`);
+  else if (got.borus.length) fail('community notes', `${got.name}'s BORUS card has notes ${JSON.stringify(got.borus)}`);
+  else notesNote = `community notes: ${got.name}'s BEROSSUS card has ${got.bero.length}, BORUS none`;
+}
+console.log(notesNote);
+
 console.log(`${withTopics.length} characters, ${topics} topics; ${oracleNote}; ${delvmodNote}`);
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }
 console.log('dialogue extraction verified');

@@ -5336,7 +5336,7 @@ function convCardHtml(resid, e, depth) {
   let html = '<div class="convCard' + (depth ? ' convSub' : '') + '" id="conv-' + resid + '-' + e.at + '">' +
     kws + condBadges.map(b => '<span class="convBadge">' + b + '</span>').join('') +
     badges.map(b => '<span class="convBadge">' + svEsc(b) + '</span>').join('') +
-    convTextHtml(resid, e, seen);
+    convNotesHtml(resid, e) + convTextHtml(resid, e, seen);
   for (const s of e.sub) html += convCardHtml(resid, s, depth + 1);
   return html + '</div>';
 }
@@ -5456,7 +5456,51 @@ window.DLG_EDIT = window.DLG_EDIT || false;
 window.DLG_Q = window.DLG_Q || '';
 function dlgToolsHtml() {
   return '<div class="dlgTools"><input type="search" class="dlgFilter" placeholder="Filter the lines" aria-label="filter the lines" value="' + svEsc(window.DLG_Q) + '" oninput="window.DLG_Q = this.value; dlgFilter()">' +
-    '<button class="linkbtn dlgEditToggle" onclick="dlgEditToggle()">' + (window.DLG_EDIT ? 'Done Editing' : 'Edit Text') + '</button></div>';
+    '<button class="linkbtn dlgEditToggle" onclick="dlgEditToggle()">' + (window.DLG_EDIT ? 'Done Editing' : 'Edit Text') + '</button>' +
+    '<label class="linkbtn dlgNotesPick" title="Pick the Cythera Guides dialogue files, one a character, to see their notes on when each answer comes">Community Notes' +
+    '<input type="file" accept=".txt" multiple hidden onchange="convNotesLoad(this)"></label></div>';
+}
+/* The community's trigger notes beside the cards (the maintainer's list of
+   22 September 2026). The Cythera Guides dialogue set, collected in play by
+   BreadWorldMercy453, has a file a character ("Naxos.txt"), a block a
+   prompt ("BEROSSUS:"), and the conditions it found in brackets
+   ("[Before the murder]", "[[With Ascertainment]]"). The page never fetches
+   it: a visitor picks the files, which are read for the session and kept
+   in DERIVED. A card shows the notes of every block whose prompt the
+   card's keyword matches (convKwMatches, the game's four-letter rule),
+   from the file named as the character is. */
+function convNotesParse(text) {
+  const out = new Map();
+  let kw = null;
+  for (const raw of String(text).split(/\r?\n/)) {
+    const head = /^\*?([A-Z][A-Z0-9 ,'/-]*):\s*$/.exec(raw);
+    if (head) { kw = head[1].trim().toLowerCase(); if (!out.has(kw)) out.set(kw, []); continue; }
+    if (!kw) continue;
+    const m = /^\s*(\[\[?)([^\[\]]+)\]\]?\s*$/.exec(raw);
+    if (m) { const n = (m[1] === '[[' ? ' ' : '') + m[2].trim(); if (!out.get(kw).includes(n)) out.get(kw).push(n); }
+  }
+  return out;
+}
+function convNotesLoad(input) {
+  const files = [...(input.files || [])];
+  DERIVED.CONV_NOTES = DERIVED.CONV_NOTES || new Map();
+  Promise.all(files.map(f => f.text().then(t => DERIVED.CONV_NOTES.set(f.name.replace(/\.txt$/i, '').toLowerCase(), convNotesParse(t)))))
+    .then(() => { const last = window.DLG_LAST; if (last) last[0](last[1], last[2], last[3]); })
+    .catch(e => quiet(e, 'the community dialogue files'));
+}
+function convNotesFor(resid, kw) {
+  const all = DERIVED.CONV_NOTES;
+  if (!all || !all.size || kw === '*') return [];
+  const nm = String((resid >> 8) === 0x18 ? characterName(resid - 0x1800) : (DIALOGUE_GROUP_NAMES[resid] || '')).toLowerCase();
+  const file = nm && all.get(nm);
+  if (!file) return [];
+  const notes = [];
+  for (const [k, ns] of file) if (String(kw).split(',').some(s => convKwMatches(s, k))) for (const n of ns) if (!notes.includes(n)) notes.push(n);
+  return notes;
+}
+function convNotesHtml(resid, e) {
+  const ns = convNotesFor(resid, e.kw);
+  return ns.length ? '<div class="convNotes">' + ns.map(n => svEsc(n)).join('<br>') + '</div>' : '';
 }
 function dlgEditToggle() {
   window.DLG_EDIT = !window.DLG_EDIT;
