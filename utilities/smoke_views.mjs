@@ -911,6 +911,31 @@ try {
   else console.log('  draw passes: Land King Hall\'s carpet goes under its arch, the world\'s mountain under the arch into the hall');
 } catch (e) { fail('draw passes', e); }
 
+/* People between the chairs and the arches, 30 November 2026
+   (enginePass, drawOverPeople). A person is a kind-4 entry, drawn in pass
+   4: after chair 220 (pass 3), before Land King Hall's archway at (44,33)
+   (pass 5), as frames of the fork show. drawOverPeople draws the pass-5
+   pieces on a person's square and the eight around it again over the
+   character layer: the archway's square for someone standing in it, and no
+   square farther than one from them, which is the control. */
+try {
+  const tl = ctx.getPropTileList();
+  const person = ctx.enginePass(tl[32] + 11, 0, true), chair = ctx.enginePass(tl[220] + 2, 0, false);
+  const ops = ctx.renderMapUncached(0x8003).result.overOps;
+  const archSq = ops.some(op => op.x === 44 && op.y === 33);
+  const drawn = [];
+  const real = ctx.drawTileAt;
+  ctx.drawTileAt = (c, tile, x, y) => { drawn.push([x / 32, y / 32]); };
+  ctx.drawOverPeople(null, 32, [{ x: 44, y: 33 }], ops);
+  ctx.drawTileAt = real;
+  const far = drawn.filter(([x, y]) => Math.abs(Math.round(x) - 44) > 2 || Math.abs(Math.round(y) - 33) > 2);
+  if (!(person === 4 && chair === 3)) fail('people and arches', `a person is in pass ${person} and chair 220 in ${chair}, not 4 and 3`);
+  else if (!archSq) fail('people and arches', 'the archway at (44,33) has no piece in pass 5');
+  else if (!drawn.length) fail('people and arches', 'nothing was drawn over a person in the archway');
+  else if (far.length) fail('people and arches', `pieces were drawn far from the person, at ${JSON.stringify(far)}`);
+  else console.log(`  people and arches: a person in pass 4 over chair 220, ${drawn.length} pieces of pass 5 drawn over someone in the archway at (44,33)`);
+} catch (e) { fail('people and arches', e); }
+
 /* Square by square, and last first, 23 September 2026 (propPieceList,
    renderMapVisual). TViewer::Render tests each square of a prop against its
    own tile's pass and walks its list from the end. Cademia's pool at

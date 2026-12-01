@@ -102,9 +102,9 @@ let _fauxPropCache = null;
      pass  flags & mask == value   attributes & mask == value
       0    & 0x9E == 0             & 0x100000 == 0x100000   flat: floors, rugs, blood, runes, mountains
       1    & 0x9E == 0             & 0x100210 == 0x200
-      2    the living, from a separate list
+      2    1 & 1 == 0, never
       3    & 0x9E == 0             & 0x100210 == 0
-      4    & 0x44 == 4             anything                 records flagged 4 or 0x24
+      4    & 0x44 == 4             anything                 the people, flagged 4, and records flagged 4 or 0x24
       5    & 0x9E == 0             & 0x10 == 0x10           arches, walls, the tall
 
    so a pass is a layer over the whole map. The attributes are tested a
@@ -120,17 +120,24 @@ let _fauxPropCache = null;
    arch it runs under in Land King Hall (42,18) and the world's mountains
    over the arch into it at (163,20) (the maintainer, 22 September 2026).
    A flat tile with 0x10 is drawn in pass 0 and again in 5, which comes to
-   the same pixels as drawing it once in 5. Pass 2's flag is set by a loop
-   this reading did not follow; the living are put there because nothing
-   else in the passes includes them; Render's test for pass 2 can never
-   match a prop on its list. TViewer::SetStage also gives every prop a
+   the same pixels as drawing it once in 5. Pass 2 draws nothing: its
+   second test is 1 & 1 == 0, the 1 a constant (`li 14,1` at 0x067A4C, the
+   slot's only store). The people are in pass 4 (30 November 2026): the
+   hero's entry in 0xF306 has kind 4, which every other pass but 5 leaves
+   out (4 & 0x9E is not 0), and pass 4 tests no tile bits. So a person is
+   drawn over a chair, a table or a bed (pass 3) and under an archway or a
+   doorway's top (pass 5), as frames of the fork show for the hero on a
+   chair at Land King Hall (38,12) and in its archway at (44,33). They were
+   in pass 2 here until then, under the chairs. The scheduled people are
+   drawn on the character layer, above the map, and drawOverPeople draws
+   pass 5 over them. TViewer::SetStage also gives every prop a
    layer from the class's flags (the table FillIntfCache builds), and that
    is not a draw order: it picks the one prop a square answers with to a
    look, a search, a use or a click (GetBestProp, GetBestTile), and Render
    never reads it. */
 function enginePass(tileId, flags, living) {
   if ((flags & 0x44) === 4) return 4;
-  if (living) return 2;
+  if (living) return 4;
   const a = getTileAttributes(ARCHIVE)[tileId] || 0;
   if (a & 0x10) return 5;
   if (a & 0x100000) return 0;
@@ -632,6 +639,32 @@ function deconflictPositions(people) {
   }
 }
 
+/* What the game draws over its people, drawn again over the character
+   layer's. TViewer::Render draws a person, a kind-4 entry, in pass 4, and
+   the pieces whose tile has 0x10 in pass 5, after them (enginePass): an
+   archway, a doorway's top, a wall's upper edge. A frame of the fork, the
+   hero standing in Land King Hall's archway at (44,33), shows the arch over
+   all of him but a few pixels of hair (GRIMOIRE-NOTES, 30 November 2026,
+   the seated figure). The page draws its people on a layer above the whole
+   map, so without this a person stood in front of the arch. Only the pieces
+   on a person's square and the eight around it are drawn again, since a
+   sprite overhangs its square by its offset and no farther; they go in the
+   render's order. `ops` is the render's overOps; ox and oy are where the
+   map's corner is on the canvas. */
+function drawOverPeople(ctx, TS, people, ops, ox = 0, oy = 0) {
+  if (!ops || !ops.length || !people.length) return;
+  const near = new Set();
+  for (const c of people) {
+    const fx = (c.fx !== undefined ? c.fx : c.x) + (c.nudgeX || 0), fy = (c.fy !== undefined ? c.fy : c.y) + (c.nudgeY || 0);
+    for (let y = Math.floor(fy) - 1; y <= Math.ceil(fy) + 1; y++)
+      for (let x = Math.floor(fx) - 1; x <= Math.ceil(fx) + 1; x++) near.add(x + ',' + y);
+  }
+  const s = TS / 32;
+  for (const op of ops)
+    if (near.has(op.x + ',' + op.y))
+      drawTileAt(ctx, op.tile, ox + op.x * TS - op.ox * s, oy + op.y * TS - op.oy * s, true, TS, 0, op.rot);
+}
+
 function drawCharacterLayer(lensCtx, lensTS) {
   const cm = window.CUR_MAP;
   if (!cm) return;
@@ -689,6 +722,7 @@ function drawCharacterLayer(lensCtx, lensTS) {
     }
     drawTileAt(ctx, c.tile, cx*TS + dx + nx, cy*TS + dy + ny + sy, true, TS);
   }
+  drawOverPeople(ctx, TS, people, cm.overOps);
   if (window.SHOW_CHAR_NAMES) {
     ctx.font = Math.max(10, Math.round(TS * 0.42)) + 'px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -1588,6 +1622,7 @@ function rerenderMapTerrain() {
   cm.canvas = result.canvas;
   cm.props = result.props;
   cm.drawOps = result.drawOps;
+  cm.overOps = result.overOps;
   cm.allProps = result.allProps;
   cm.animCells = result.animCells;
   cm.animReplay = result.animReplay;
@@ -3296,7 +3331,7 @@ function* renderMapVisualSteps(resid, mapData, opts) {
   // what it landed on. The prop list is the richest structured data in the
   // archive and it was once drawn and then thrown away.
   const drawnProps = [];
-  let drawOps = [];
+  let drawOps = [], overOps = [];
   if (propDataRaw) {
     const { data: propData } = smartDecrypt(propDataRaw, propResid);
     const recs = parseDelverPropList(propData);
@@ -3413,6 +3448,11 @@ function* renderMapVisualSteps(resid, mapData, opts) {
     // The records' squares in the order they were drawn, for the region
     // painter and for what a square's marks call hidden.
     drawOps = ops.filter(op => op.d);
+    // The pieces of pass 5, records' and faux props' both, in the order
+    // drawn: the character layer draws them again over its people
+    // (drawOverPeople).
+    overOps = ops.filter(op => op.pass === 5).map(op => ({ x: op.x, y: op.y, tile: op.tile,
+      rot: op.d ? op.d.rec.rotated : op.rot, ox: op.ox, oy: op.oy }));
     // One entry a prop, in the order its corner was drawn.
     drawnProps.sort((a, b) => (a.pass - b.pass) || (b.i - a.i));
   } else {
@@ -3492,7 +3532,7 @@ function* renderMapVisualSteps(resid, mapData, opts) {
   });
   return {canvas, width:m.width, height:m.height, propCount, tileSize:TS, m, animCells,
           animReplay, backdrop, backdropCells,
-          props: drawnProps, drawOps, propResid, allProps: allRecs, wallsHidden: suppressed.length};
+          props: drawnProps, drawOps, overOps, propResid, allProps: allRecs, wallsHidden: suppressed.length};
 }
 /* ---------------------------------------------------------------------------
    The detail lens

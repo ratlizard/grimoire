@@ -1707,6 +1707,7 @@ function atlasPeople(ctx, node, r, ppt) {
     drawTileAt(ctx, base + c.aspect, r.x + x - pox * scale, r.y + y - poy * scale,
                true, per, 0, c.rotated);
   }
+  drawOverPeople(ctx, per, folk, e.result.overOps, r.x, r.y);
   ctx.imageSmoothingEnabled = true;
 }
 
