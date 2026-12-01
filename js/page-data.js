@@ -209,9 +209,10 @@ function backdropCanvas(resid, phase) {
    is f times the fraction of a square stepped, so a view between squares
    is the same expression with a fractional center. The main map passes
    the middle of what is on screen (backdropView), at the maintainer's
-   word of 30 November 2026, so the swirls move as the map scrolls.
-   Without a view each swirl is drawn centered on its egg's square, as the
-   World tab draws it. */
+   word of 30 November 2026, so the swirls move as the map scrolls, and
+   the World tab passes the middle of its screen in the zone's squares
+   (atlasAnimateRender). Without a view each swirl is drawn centered on
+   its egg's square, as a render is first drawn. */
 function paintBackdrop(ctx, backdrop, TS, phase, x0, y0, x1, y1, view) {
   ctx.fillStyle = '#000';
   ctx.fillRect(x0 * TS, y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS);

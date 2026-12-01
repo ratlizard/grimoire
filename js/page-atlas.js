@@ -1072,15 +1072,25 @@ function atlasMip(canvas, targetW) {
    of ATLAS_TILE_ANIM_MIN_TS or more a square drawn at half its size or
    more (below that the scene draws a mip of it, made at whatever frame
    the render was at), and no more than ATLAS_TILE_ANIM_SQUARES moving. */
+/* The swirls behind a zone's void move with this tab's view as they do on
+   the Zones view (paintBackdrop's parallax, at the maintainer's word of 30
+   November 2026): the view is the middle of the screen in the zone's
+   squares, and a change of it paints the void squares again, with the
+   animation off as well, at the resting colors. The repaint waits for the
+   view to settle, as the palette frames do. */
 function atlasAnimateRender(res, r, vw, vh) {
-  if (!window.MAP_ANIM || !res || !res.canvas || !res.m || !atlasSettled()) return;
-  const TS = res.tileSize, frame = mapAnimFrame || 8;
+  if (!res || !res.canvas || !res.m || !atlasSettled()) return;
+  const swirls = !!(res.backdrop && res.backdropCells && res.backdropCells.length);
+  if (!window.MAP_ANIM && !swirls) return;
+  const TS = res.tileSize, frame = window.MAP_ANIM ? (mapAnimFrame || 8) : 0;
   if (!(TS >= ATLAS_TILE_ANIM_MIN_TS) || r.w < res.canvas.width / 2) return;
-  if (!((res.animCells && res.animCells.length) || (res.backdropCells && res.backdropCells.length))) return;
+  if (!((res.animCells && res.animCells.length) || swirls)) return;
   const per = r.w / res.m.width;
   const x0 = Math.floor(-r.x / per) - 2, y0 = Math.floor(-r.y / per) - 2;
   const x1 = Math.ceil((vw - r.x) / per) + 2, y1 = Math.ceil((vh - r.y) / per) + 2;
-  const win = x0 + ',' + y0 + ',' + x1 + ',' + y1;
+  const view = swirls ? { x: (vw / 2 - r.x) / per, y: (vh / 2 - r.y) / per } : null;
+  // The view to the nearest pixel of the art, so a still view repaints nothing.
+  const win = x0 + ',' + y0 + ',' + x1 + ',' + y1 + (view ? ',' + Math.round(view.x * 32) + ',' + Math.round(view.y * 32) : '');
   if (res._atlasAnimFrame === frame && res._atlasAnimWin === win) return;
   const inWin = (tx, ty) => tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1;
   let moving = 0;
@@ -1090,7 +1100,7 @@ function atlasAnimateRender(res, r, vw, vh) {
   const g = res.canvas.getContext('2d');
   if (!g) return;
   try {
-    paintMapAnimFrame(g, { TS, animCells: res.animCells, backdrop: res.backdrop, backdropCells: res.backdropCells, animReplay: res.animReplay }, frame, inWin);
+    paintMapAnimFrame(g, { TS, animCells: res.animCells, backdrop: res.backdrop, backdropCells: res.backdropCells, animReplay: res.animReplay }, frame, inWin, view);
   } catch (e) { quiet(e, 'a palette frame on a zone’s render'); }
   res._atlasAnimFrame = frame; res._atlasAnimWin = win;
 }

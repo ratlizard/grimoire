@@ -872,7 +872,8 @@ function paintMapAnimFrame(ctx, cm, frame, inWin, view) {
   // The backdrop behind the void, at this palette frame, repainted only
   // under the transparent squares that show it. The props over those
   // squares are in the replay below, so they come back on top. `view` is
-  // backdropView's, for the parallax; the World tab passes none.
+  // the point the parallax is measured from: backdropView's on the Zones
+  // view, the middle of the screen on the World tab.
   if (cm.backdrop && cm.backdropCells && cm.backdropCells.length) {
     for (const [tx, ty, t] of cm.backdropCells) {
       if (!inWin(tx, ty)) continue;
