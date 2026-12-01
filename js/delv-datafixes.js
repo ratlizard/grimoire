@@ -2037,21 +2037,38 @@ const DATA_FIXES = [
   // the fork, nine between two of the ruffian's blows. Use's answer is the
   // same for a paid cast and an unpaid one: with spell-cost-after-target
   // Use always answers and the cost is paid in UseOn, which answers 0 on
-  // both files. The caster's magic differs: it is stored in a fifth local
-  // before Use, and the line prints only when the magic after UseOn is
-  // lower. A spell paid for that fails its roll still prints its line. The
-  // AI still chooses the unpaid cast again; that turn uses no time, and
-  // nothing on the screen shows it.
-  { id: 'unpaid-cast-line', group: 'rules', stage: 'further', title: 'A companion who cannot pay for a spell prints nothing, instead of “casts” lines for it again and again',
-    played: 'fork, 68K, 30 November 2026, alone. Aethon in the party on the Healer strategy, with Healing and 2 of 30 magic, beside a hero at 30 health and a ruffian. The shipped file printed “a man casts Healing on Bellerophon.” 46 times, and the fixed file printed no such line. Both left his magic at 2 and the hero at 30. With 30 magic both printed the line five times and healed the hero to 58',
+  // both files. CastSpell (0xEA1) subtracts the cost of a cast it accepts
+  // and returns false for one it cannot pay, but a Monster with SpellsKnown
+  // casts free, its magic and timing untouched. So a cast is paid when the
+  // caster's magic went down or the caster casts free: the magic is stored
+  // in a fifth local before Use, and the line prints only for a paid cast.
+  // A spell paid for that fails its roll still prints its line.
+  // The AI chose the unpaid cast again because the task ended (0xC4C
+  // answers True) with no time passed: a task's helper is done when it
+  // answers True (the workbench's table of tasks, under *Tasks*), and only
+  // CastSpell's paid path adds to the timing. An unpaid cast now adds 10 to
+  // the caster's timing, as Pass(10) does (0xC42), the pass that the
+  // Healer's rules make below 10 magic. The companion loses that turn, as
+  // a companion who passes does, and the fight goes on.
+  { id: 'unpaid-cast-line', group: 'rules', stage: 'further', title: 'A companion who cannot pay for a spell loses the turn, instead of printing “casts” lines for it again and again with no time passing',
+    played: 'fork, 68K, 30 November 2026, alone. Aethon in the party on the Healer strategy, with Healing and 2 of 30 magic, beside a hero at 30 health and a ruffian. The shipped file printed “a man casts Healing on Bellerophon.” 46 times. The fixed file printed no such line, and a copy marking each wait showed 8 unpaid tries, each a lost turn, while the ruffian fought on. With 30 magic both files printed the line five times and healed the hero to 58, and the marked copy waited no times',
     plan: (s) => {
       const R = 0x0C4C;
       const said = dataPatchPlace(s, 'the cast line’s test', R, ['if_not', 'call_resource 0xF13', 'arg Arg00', 'end', 'then ->', 'print', 'arg Arg00']);
       const use = dataPatchPlace(s, 'the call to Use', R, ['set_local 0x02', 'method Use', 'local Var01', 'end', 'end']);
+      const after = dataPatchPlace(s, 'the end of the cast', R, ['sys Delete', 'local Var01', 'end', 'if_not', 'local Var02']);
+      // Paid: the magic went down, or the caster casts free (CastSpell's test).
+      const paid = ['arg Arg00', 'get_field magic (0x1E)', 'local Var04', 'lt',
+        'arg Arg00', 'cast Monster (0x48)', 'has_member SpellsKnown (0x44)', 'or'];
       return {
         edits: [
-          { what: 'the line prints only when the caster’s magic went down', resid: R, at: said.at(4), expect: said.expect,
-            code: ['arg Arg00', 'get_field magic (0x1E)', 'local Var04', 'lt', 'and'].join('\n') },
+          // The highest offset first. The jumps to the Delete land on the
+          // new code, so a cast with its line and one without both reach it.
+          { what: 'an unpaid cast uses the time of a pass', resid: R, at: after.at(0), expect: after.expect,
+            code: ['if_not', ...paid, 'not', 'then -> paid', 'set_field timing (0x23)', 'arg Arg00', 'end',
+              'arg Arg00', 'get_field timing (0x23)', 'byte 0x0A', 'add', 'end', 'paid:'].join('\n') },
+          { what: 'the line prints only for a paid cast', resid: R, at: said.at(4), expect: said.expect,
+            code: [...paid, 'and'].join('\n') },
           { what: 'the caster’s magic before Use', resid: R, at: use.at(0), expect: use.expect,
             code: ['set_local 0x04', 'arg Arg00', 'get_field magic (0x1E)', 'end'].join('\n') },
         ],
