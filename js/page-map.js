@@ -632,33 +632,6 @@ function deconflictPositions(people) {
   }
 }
 
-/* How the game puts a figure on a seat, read out of TViewer::Render
-   (GRIMOIRE-NOTES, the seated figure, 30 November 2026).
-   Render draws the props in six passes, 0 to 5, and a prop's pass comes
-   from its tile's flag word (resource 0xF002, which LoadGlobals reads into
-   the table at toc -30316): pass 0 for 0x100000, pass 1 for 0x200 without
-   0x100000 or 0x10, pass 3 for none of the three, pass 5 (after the
-   missiles) for 0x10. Pass 2 draws nothing. 0x200 is the blocking bit, and
-   every person's seated frames have it, so they draw in pass 1, and a
-   plain chair (types 12 and 220) in pass 3, over the sitter; chair 227
-   draws in pass 5. The character layer here is drawn above the props, so
-   the seat is drawn again over a sitter when its pass is the later one.
-   In one pass the order is the visible prop list's, which the page does
-   not model, and the sitter stays on top. */
-function spritePass(flags) {
-  if (flags & 0x100000) return 0;
-  if (flags & 0x10) return 5;
-  if (flags & 0x200) return 1;
-  return 3;
-}
-function seatOverSitter(seat, sitterTile) {
-  const base = getPropTileList()[seat.proptype];
-  if (base === undefined) return null;
-  const attrs = getTileAttributes(ARCHIVE);
-  const st = base + seat.aspect;
-  return spritePass(attrs[st & 0x1FFF] >>> 0) > spritePass(attrs[sitterTile & 0x1FFF] >>> 0) ? st : null;
-}
-
 function drawCharacterLayer(lensCtx, lensTS) {
   const cm = window.CUR_MAP;
   if (!cm) return;
@@ -715,14 +688,6 @@ function drawCharacterLayer(lensCtx, lensTS) {
       }
     }
     drawTileAt(ctx, c.tile, cx*TS + dx + nx, cy*TS + dy + ny + sy, true, TS);
-    // The seat over its sitter, where the game draws it later.
-    if (c.seat) {
-      const st = seatOverSitter(c.seat, c.tile);
-      if (st !== null) {
-        const [sox, soy] = propOffsetFor(c.seat.proptype, c.seat.aspect, 0);
-        drawTileAt(ctx, st, cx*TS - sox * scale + nx, cy*TS - soy * scale + ny, true, TS);
-      }
-    }
   }
   if (window.SHOW_CHAR_NAMES) {
     ctx.font = Math.max(10, Math.round(TS * 0.42)) + 'px system-ui, sans-serif';
@@ -3132,7 +3097,6 @@ function charactersOnLevel(level, hour) {
     out.push({ index: i, name: characterName(i), x: w.x, y: w.y, mode: e.mode,
                fx: w.fx !== undefined ? w.fx : w.x, fy: w.fy !== undefined ? w.fy : w.y,
                walking: !!w.walking, dir: w.dir, sitting: !!sitting, asleep,
-               seat: sitting ? { proptype: sitting.proptype, aspect: sitting.aspect } : null,
                standingAsleep: !asleep && !w.walking && !!rule && e.mode === rule.behavior,
                seat: sitting || null, path: w.path || null, pi: w.i,
                proptype: asleep ? sa.type : c.proptype, aspect, base: base0, tile: base0 + aspect });

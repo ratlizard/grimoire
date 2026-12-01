@@ -1031,22 +1031,6 @@ try {
   else console.log('  barks: ' + by.size + ' characters speak their own lines; ' + ctx.characterName(vendor[0]) + ' says "' + one[0] + '", character ' + silent + ' nothing');
 } catch (e) { fail('barks', e); }
 
-/* A seat over its sitter (seatOverSitter), in the order TViewer::Render
-   draws them: the king's seated frame blocks and draws in pass 1, chair
-   220 at aspect 0 in pass 3, after him, and the throne at aspect 1 in
-   pass 1 with him, so the king stays on top of it. Both answers come
-   from the tile flags, so a flag table read wrong turns one of them. */
-try {
-  const king = ctx.getPropTileList()[0x22] + 11;
-  const pass = ctx.spritePass(ctx.getTileAttributes(peek('ARCHIVE'))[king] >>> 0);
-  const chair = ctx.seatOverSitter({ proptype: 220, aspect: 0 }, king);
-  const throne = ctx.seatOverSitter({ proptype: 41, aspect: 1 }, king);
-  if (pass !== 1) fail('seats', 'the king seated is in pass ' + pass + ', not 1');
-  else if (chair === null) fail('seats', 'chair 220 is not drawn over its sitter');
-  else if (throne !== null) fail('seats', 'the throne at aspect 1, in the sitter\'s pass, is drawn over him');
-  else console.log('  seats: chair 220 drawn over the seated king, the throne at aspect 1 under him');
-} catch (e) { fail('seats', e); }
-
 /* The letter a key wears (itemLetter). The class's member 40 bit 0x04 sets
    it can wear one, and byte 6 of the record which: 'A' plus the byte. The
    keys in the scenario wear letters and each key ring label shows its letter;
