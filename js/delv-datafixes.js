@@ -2043,6 +2043,7 @@ const DATA_FIXES = [
   // AI still chooses the unpaid cast again; that turn uses no time, and
   // nothing on the screen shows it.
   { id: 'unpaid-cast-line', group: 'rules', stage: 'further', title: 'A companion who cannot pay for a spell prints nothing, instead of “casts” lines for it again and again',
+    played: 'fork, 68K, 30 November 2026, alone. Aethon in the party on the Healer strategy, with Healing and 2 of 30 magic, beside a hero at 30 health and a ruffian. The shipped file printed “a man casts Healing on Bellerophon.” 46 times, and the fixed file printed no such line. Both left his magic at 2 and the hero at 30. With 30 magic both printed the line five times and healed the hero to 58',
     plan: (s) => {
       const R = 0x0C4C;
       const said = dataPatchPlace(s, 'the cast line’s test', R, ['if_not', 'call_resource 0xF13', 'arg Arg00', 'end', 'then ->', 'print', 'arg Arg00']);
