@@ -3201,9 +3201,11 @@ function setupAtlasInteraction() {
       if (town) { lastTap = { t: tapT, x: p.x, y: p.y, kind: 'enter' }; atlasGesture.active = false; atlasZoomIntoTown(town); return; }
       lastTap = { t: tapT, x: p.x, y: p.y, kind: 'pick' };
       atlasInspect(p.x, p.y);
-      // A tap is the hover on a touch screen -- see the map panel's
-      // clearPointer for the reasoning; this is the same gesture.
-      if (e.pointerType !== 'mouse') atlasHover(e.clientX, e.clientY, true);
+      // A tap opens the square's popup and no hover card. The popup has
+      // everything the card had, and the two over the map covered each
+      // other on a phone (the maintainer, 30 November 2026). The map panel's
+      // clearPointer does the same; press and hold still moves a card.
+      hideAtlasHover();
     }
     if (!pts.size) atlasGestureEnd();
     // A drag let go while moving flings; one let go still, and the fling

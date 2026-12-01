@@ -298,7 +298,15 @@ try {
     const clock = ctx.performance, stoppedNow = clock.now;
     let T = 1e6; clock.now = () => (T += 4);
     const tap = (x, y) => { on.pointerdown(ev(1, x, y)); on.pointerup(ev(1, x, y)); return peek('window.ATLAS_SEL'); };
+    // A tap opens the square's popup and puts away the hover card, which
+    // covered it on a phone (the maintainer, 30 November 2026). The card is
+    // up before the tap, so a tap that left it alone fails.
+    const hov = ctx.document.getElementById('atlasHover');
+    if (hov) hov.style.display = 'flex';
     const picked = spot && tap(spot.x, spot.y);
+    const cardAfterTap = hov ? hov.style.display : 'no card';
+    if (hov && cardAfterTap !== 'none') fail('atlas tap card', 'a tap left the hover card up over the square’s popup (' + cardAfterTap + ')');
+    else if (hov) console.log('  atlas: a tap puts the hover card away and opens only the square’s popup');
     T += 1000;
     const cleared = spot && tap(spot.x, spot.y);
     T += 1000;

@@ -326,11 +326,12 @@ function setupMapViewportInteraction() {
     if (e.type === 'pointerup' && wasDragging && moved < 6) {
       const sq = mapSquareFromClient(e.clientX, e.clientY);
       if (sq) inspectMapSquare(sq.tx, sq.ty);
-      // On a touch screen a tap IS the hover. There is no resting pointer to
-      // ask with, and press-and-hold -- the gesture that was once the only
-      // way -- puts the card under the thumb that asked for it. Asked, so the
-      // card speaks over bare ground as well.
-      if (sq && e.pointerType !== 'mouse') updateMapHover(e.clientX, e.clientY, true);
+      // A tap opens the square's popup and no hover card. The card was the
+      // tap's answer while the square's details sat below the map; since 28
+      // October 2026 they are a popup over it, and the two covered each
+      // other on a phone (the maintainer, 30 November 2026). Press and hold
+      // still moves a card with the finger (peeking, above).
+      if (sq && e.pointerType !== 'mouse') hideMapHover();
     }
   };
   // A touch pointer leaves the element the moment it lifts, which would take
