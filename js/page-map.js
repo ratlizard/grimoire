@@ -827,16 +827,67 @@ function animWindow(cm) {
   };
 }
 
-/* The point the viewport is centered on, in squares of the open map and
-   fractions of one. paintBackdrop measures the void's parallax from this
-   point. Null for any map but the open one, and before the viewport is
-   laid out, which draws each swirl on its egg's square. */
+/* The point paintBackdrop measures the void's parallax from, in squares and
+   fractions of one.
+
+   It is the middle of the screen, as the game's is the middle of its view,
+   except through a zoom. A zoom anchored on the pointer moves the middle
+   of the screen, and so does a map zoomed out past the viewport, which is
+   held centered, and the swirls slid against the ground at every zoom. The
+   maintainer's choice of 30 November 2026: they hold still while the scale
+   changes, and once it has been still for SWIRL_SETTLE_MS they glide to
+   where the middle of the screen puts them, over SWIRL_GLIDE_MS. Freezing
+   them for good was the other way, and it left the swirls placed for the
+   whole-zone view after a zoom into a corner, which put Land King Hall's
+   deep swirls squares away from the void and the void drawn empty.
+
+   A pan moves the point with the middle of the screen, the same distance,
+   and during a glide the glide's end is the middle of the screen itself, so
+   a pan is in it. A frame that both zooms and pans (a pinch) counts as a
+   zoom. A call with the view unchanged changes nothing, so the animation
+   loop, the lens and a pan can all call it. The state is stored on
+   `holder` (the open map, or a zone's render on the World tab), and
+   `repaint` is what draws the swirls again for each frame of a glide. */
+const SWIRL_SETTLE_MS = 180, SWIRL_GLIDE_MS = 500;
+function swirlAnchor(holder, mid, scale, repaint) {
+  let a = holder._swirl;
+  const now = performance.now();
+  const glideAt = () => {
+    const t = Math.min(1, (now - a.glide.t0) / SWIRL_GLIDE_MS), e = t * t * (3 - 2 * t);
+    return { t, at: { x: a.glide.from.x + (a.mid.x - a.glide.from.x) * e, y: a.glide.from.y + (a.mid.y - a.glide.from.y) * e } };
+  };
+  if (!a) a = holder._swirl = { ref: { x: mid.x, y: mid.y }, mid, scale, glide: null, timer: 0 };
+  else if (Math.abs(scale - a.scale) >= 1e-9) {
+    // A zoom: the swirls stay where they are drawn now, a glide included.
+    if (a.glide) { a.ref = glideAt().at; a.glide = null; }
+    clearTimeout(a.timer);
+    a.timer = setTimeout(() => {
+      a.timer = 0;
+      a.glide = { from: a.ref, t0: performance.now() };
+      const step = () => { if (!a.glide) return; if (a.repaint) a.repaint(); requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, SWIRL_SETTLE_MS);
+  } else if (!a.glide && !a.timer) a.ref = { x: a.ref.x + mid.x - a.mid.x, y: a.ref.y + mid.y - a.mid.y };
+  a.mid = mid; a.scale = scale;
+  if (repaint) a.repaint = repaint;
+  if (a.glide) {
+    const g = glideAt();
+    if (g.t < 1) return g.at;
+    a.ref = { x: mid.x, y: mid.y }; a.glide = null;
+  }
+  return a.ref;
+}
+/* The open map's point for the parallax (swirlAnchor). Null for any map but
+   the open one, and before the viewport is laid out, which draws each
+   swirl on its egg's square. A glide's frames paint the base's void squares
+   and the lens's. */
 function backdropView(cm) {
   if (!cm || cm !== window.CUR_MAP || !cm.TS || !(mapView.scale > 0)) return null;
   const vp = document.getElementById('mapViewport');
   if (!vp || vp.clientWidth < 40 || vp.clientHeight < 40) return null;
   const spt = cm.TS * mapView.scale;
-  return { x: (vp.clientWidth / 2 - mapView.x) / spt, y: (vp.clientHeight / 2 - mapView.y) / spt };
+  return swirlAnchor(cm, { x: (vp.clientWidth / 2 - mapView.x) / spt, y: (vp.clientHeight / 2 - mapView.y) / spt }, mapView.scale,
+    () => { scheduleBackdropPan(); repaintLensAnim(window.MAP_ANIM ? (mapAnimFrame || 8) : 0); });
 }
 /* A pan or zoom moves the view, and with it every swirl behind the void, so
    the squares that show them are painted again, once a frame at most, at

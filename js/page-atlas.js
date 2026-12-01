@@ -1088,7 +1088,9 @@ function atlasAnimateRender(res, r, vw, vh) {
   const per = r.w / res.m.width;
   const x0 = Math.floor(-r.x / per) - 2, y0 = Math.floor(-r.y / per) - 2;
   const x1 = Math.ceil((vw - r.x) / per) + 2, y1 = Math.ceil((vh - r.y) / per) + 2;
-  const view = swirls ? { x: (vw / 2 - r.x) / per, y: (vh / 2 - r.y) / per } : null;
+  // The swirls stand still through a zoom and then glide (swirlAnchor); each
+  // frame of a glide draws the scene again, which calls this again.
+  const view = swirls ? swirlAnchor(res, { x: (vw / 2 - r.x) / per, y: (vh / 2 - r.y) / per }, per, () => paintAtlas()) : null;
   // The view to the nearest pixel of the art, so a still view repaints nothing.
   const win = x0 + ',' + y0 + ',' + x1 + ',' + y1 + (view ? ',' + Math.round(view.x * 32) + ',' + Math.round(view.y * 32) : '');
   if (res._atlasAnimFrame === frame && res._atlasAnimWin === win) return;
