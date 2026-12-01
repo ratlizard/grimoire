@@ -35,6 +35,8 @@ function applyMapTransform() {
   const wrap = document.getElementById('mapCanvasWrap');
   wrap.style.transform = 'translate(' + mapView.x + 'px,' + mapView.y + 'px) scale(' + mapView.scale + ')';
   scheduleLensPaint();
+  // The swirls behind the void move with the view (paintBackdrop).
+  if (typeof scheduleBackdropPan === 'function') scheduleBackdropPan();
   // The path's hours are page text over the map, moved with it; its dots
   // are a size on the screen (drawSchedulePath), so the marks are drawn
   // again once a zoom settles at a new scale.

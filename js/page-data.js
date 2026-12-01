@@ -195,15 +195,37 @@ function backdropCanvas(resid, phase) {
 /* The erase colour and the swirls over squares x0..x1, y0..y1 of a map
    drawn at TS pixels a square, at a phase of the palette clock. Each
    picture is cut to the rectangle by its source, so nothing is clipped
-   and nothing spills onto the squares around. */
-function paintBackdrop(ctx, backdrop, TS, phase, x0, y0, x1, y1) {
+   and nothing spills onto the squares around.
+
+   `view`, when given, is the point the view is centered on, in squares
+   and fractions of one ({x, y}; the middle of square 3 is 3.5), and the
+   swirls are drawn with the parallax TViewer::Render gives them. With D
+   the egg's depth, f = 2D + 34 is how far a swirl moves for each square
+   the ground moves 32 pixels, measured from the middle of the view. A
+   swirl stands where its egg puts it when the view is centered on the
+   egg's square, and slides slower than the ground as the view leaves it
+   (f is 32 at depth -1, in step with the ground, and 12 at -11). The
+   game adds P*c for each of the four stages of a step, P = 8 - f/4; that
+   is f times the fraction of a square stepped, so a view between squares
+   is the same expression with a fractional center. The main map passes
+   the middle of what is on screen (backdropView), at the maintainer's
+   word of 30 November 2026, so the swirls move as the map scrolls.
+   Without a view each swirl is drawn centered on its egg's square, as the
+   World tab draws it. */
+function paintBackdrop(ctx, backdrop, TS, phase, x0, y0, x1, y1, view) {
   ctx.fillStyle = '#000';
   ctx.fillRect(x0 * TS, y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS);
   const k = TS / 32, L = x0 * 32, T = y0 * 32, R = (x1 + 1) * 32, B = (y1 + 1) * 32;
   for (const b of backdrop) {
     const c = backdropCanvas(b.resid, phase);
     if (!c) continue;
-    const bx = b.x * 32 + 16 - (c.width >> 1), by = b.y * 32 + 16 - (c.height >> 1);
+    let cx = b.x * 32 + 16, cy = b.y * 32 + 16;
+    if (view) {
+      const f = 2 * b.depth + 34;
+      cx = view.x * 32 + f * (b.x + 0.5 - view.x);
+      cy = view.y * 32 + f * (b.y + 0.5 - view.y);
+    }
+    const bx = Math.round(cx) - (c.width >> 1), by = Math.round(cy) - (c.height >> 1);
     const ix0 = Math.max(L, bx), iy0 = Math.max(T, by), ix1 = Math.min(R, bx + c.width), iy1 = Math.min(B, by + c.height);
     if (ix1 <= ix0 || iy1 <= iy0) continue;
     ctx.drawImage(c, ix0 - bx, iy0 - by, ix1 - ix0, iy1 - iy0, ix0 * k, iy0 * k, (ix1 - ix0) * k, (iy1 - iy0) * k);

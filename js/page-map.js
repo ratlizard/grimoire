@@ -827,13 +827,43 @@ function animWindow(cm) {
   };
 }
 
+/* The point the viewport is centered on, in squares of the open map and
+   fractions of one. paintBackdrop measures the void's parallax from this
+   point. Null for any map but the open one, and before the viewport is
+   laid out, which draws each swirl on its egg's square. */
+function backdropView(cm) {
+  if (!cm || cm !== window.CUR_MAP || !cm.TS || !(mapView.scale > 0)) return null;
+  const vp = document.getElementById('mapViewport');
+  if (!vp || vp.clientWidth < 40 || vp.clientHeight < 40) return null;
+  const spt = cm.TS * mapView.scale;
+  return { x: (vp.clientWidth / 2 - mapView.x) / spt, y: (vp.clientHeight / 2 - mapView.y) / spt };
+}
+/* A pan or zoom moves the view, and with it every swirl behind the void, so
+   the squares that show them are painted again, once a frame at most, at
+   the palette frame on screen (the resting colors with the animation off).
+   Only the squares on screen, as the animation loop does. The lens is
+   painted again by paintDetailLens, which scheduleLensPaint sets off on the
+   same pan. */
+let backdropPanFrame = 0;
+function scheduleBackdropPan() {
+  const cm = window.CUR_MAP;
+  if (backdropPanFrame || !cm || !cm.canvas || !cm.backdrop || !cm.backdropCells || !cm.backdropCells.length) return;
+  backdropPanFrame = requestAnimationFrame(() => {
+    backdropPanFrame = 0;
+    if (cm !== window.CUR_MAP) return;
+    const win = animWindow(cm);
+    const inWin = (tx, ty) => !win || (tx >= win.x0 && tx <= win.x1 && ty >= win.y0 && ty <= win.y1);
+    paintMapAnimFrame(cm.canvas.getContext('2d'), cm, window.MAP_ANIM ? (mapAnimFrame || 8) : 0, inWin, backdropView(cm));
+  });
+}
+
 /* One palette frame onto a map's render, over the squares inWin passes:
    the terrain that cycles or steps, the void's backdrop, then whatever
    was drawn over them. It was the body of startMapAnimation's tick, and
    is a function since 6 October 2026 so the World tab can run it on a
    zone it draws from the zone's render (atlasAnimateRender), where
    Land King Hall's water and fountains stood still. */
-function paintMapAnimFrame(ctx, cm, frame, inWin) {
+function paintMapAnimFrame(ctx, cm, frame, inWin, view) {
   const TS = cm.TS;
   for (const [tx, ty, t] of (cm.animCells || [])) {
     if (!inWin(tx, ty)) continue;
@@ -841,11 +871,12 @@ function paintMapAnimFrame(ctx, cm, frame, inWin) {
   }
   // The backdrop behind the void, at this palette frame, repainted only
   // under the transparent squares that show it. The props over those
-  // squares are in the replay below, so they come back on top.
+  // squares are in the replay below, so they come back on top. `view` is
+  // backdropView's, for the parallax; the World tab passes none.
   if (cm.backdrop && cm.backdropCells && cm.backdropCells.length) {
     for (const [tx, ty, t] of cm.backdropCells) {
       if (!inWin(tx, ty)) continue;
-      paintBackdrop(ctx, cm.backdrop, TS, frame, tx, ty, tx, ty);
+      paintBackdrop(ctx, cm.backdrop, TS, frame, tx, ty, tx, ty, view);
       drawTileAt(ctx, t, tx*TS, ty*TS, true, TS, frame);
     }
   }
@@ -899,7 +930,7 @@ function startMapAnimation() {
          not the parts of it nobody is looking at. */
       const win = animWindow(cm);
       const inWin = (tx, ty) => !win || (tx >= win.x0 && tx <= win.x1 && ty >= win.y0 && ty <= win.y1);
-      paintMapAnimFrame(ctx, cm, mapAnimFrame || 8, inWin);
+      paintMapAnimFrame(ctx, cm, mapAnimFrame || 8, inWin, backdropView(cm));
       // The base is what was just repainted, and whenever the detail lens is
       // showing the base is not what anyone is looking at -- so the water
       // stood still until a drag forced the lens to repaint, which is exactly
@@ -3790,7 +3821,10 @@ function paintMapBaseRegion(ctx, TS, x0, y0, x1, y1, src, frame) {
   ctx.fillStyle = '#000';
   ctx.fillRect(x0 * TS, y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS);
   const backdrop = cm.backdrop || null;
-  if (backdrop) paintBackdrop(ctx, backdrop, TS, frame || 0, x0, y0, x1, y1);
+  // The lens paints the open map (no `src`), seen through the viewport, so
+  // its swirls take the viewport's parallax. The World tab's country is
+  // drawn with each swirl on its egg's square.
+  if (backdrop) paintBackdrop(ctx, backdrop, TS, frame || 0, x0, y0, x1, y1, src ? null : backdropView(cm));
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const t = u16be(mapData, m.mapDataOffset + (x + y * m.width) * 2);
@@ -3917,9 +3951,10 @@ function repaintLensAnim(frame) {
   const y1 = Math.min(cm.tilesH - 1, Math.ceil((vh + my - mapView.y) / spt) + 2);
   const faux = getFauxProps(), fauxTiles = getPropTileList();
   // The void's backdrop cycles in the lens as it does on the base.
+  const view = backdropView(cm);
   if (cm.backdrop && cm.backdropCells) for (const [tx, ty, t] of cm.backdropCells) {
     if (tx < x0 || tx > x1 || ty < y0 || ty > y1) continue;
-    paintBackdrop(ctx, cm.backdrop, LENS_TS, frame, tx, ty, tx, ty);
+    paintBackdrop(ctx, cm.backdrop, LENS_TS, frame, tx, ty, tx, ty, view);
     drawTileAt(ctx, t, tx * LENS_TS, ty * LENS_TS, true, LENS_TS, frame);
   }
   for (const [tx, ty, t] of (cm.animCells || [])) {

@@ -1227,6 +1227,38 @@ if (take()) try {
   else console.log('  void pictures: 12 behind Land King Hall, seen through the ethereal void alone');
 } catch (e) { fail('void pictures', e); }
 
+/* The swirls' parallax, 30 November 2026 (paintBackdrop's `view`).
+
+   With the view centered on a swirl's square the swirl stands where its
+   egg puts it, as it did before there was a view. A view one square to
+   the east moves it east by 32 - f pixels of the map, f = 2D + 34, since
+   the ground moved 32 and the swirl f. The control is a depth of -1, where
+   f is 32 and the swirl moves in step with the ground: a rule that moved
+   every swirl alike would fail it. Read from the drawImage calls on a
+   recording context, over a rectangle wide enough that nothing is cut. */
+if (take()) try {
+  const sw = ctx.zoneBackdrop(3) || [];
+  const deep = sw.find(b => b.depth < -1);
+  const at = (b, view) => {
+    const xs = [];
+    const rec = { fillRect() {}, set fillStyle(v) {}, drawImage(c, sx, sy, sw2, sh, dx) { xs.push(dx - sx); } };
+    ctx.paintBackdrop(rec, [b], 32, 0, b.x - 12, b.y - 12, b.x + 12, b.y + 12, view);
+    return xs[0];
+  };
+  if (!deep) fail('void parallax', 'Land King Hall has no swirl deeper than -1 to measure');
+  else {
+    const still = at(deep, null), own = at(deep, { x: deep.x + 0.5, y: deep.y + 0.5 }), east = at(deep, { x: deep.x + 1.5, y: deep.y + 0.5 });
+    const shallow = Object.assign({}, deep, { depth: -1 });
+    const sStill = at(shallow, { x: deep.x + 0.5, y: deep.y + 0.5 }), sEast = at(shallow, { x: deep.x + 1.5, y: deep.y + 0.5 });
+    const f = 2 * deep.depth + 34;
+    if (still === undefined) fail('void parallax', 'nothing was drawn for the swirl');
+    else if (own !== still) fail('void parallax', 'a view on the egg’s square draws the swirl at ' + own + ', not at ' + still);
+    else if (east - own !== 32 - f) fail('void parallax', 'a view a square east moves a swirl of depth ' + deep.depth + ' by ' + (east - own) + ', not ' + (32 - f));
+    else if (sEast !== sStill) fail('void parallax', 'a swirl of depth -1 moved ' + (sEast - sStill) + ' against the view, where it moves in step with the ground');
+    else console.log('  void parallax: depth ' + deep.depth + ' moves ' + (32 - f) + ' a square of view, depth -1 none');
+  }
+} catch (e) { fail('void parallax', e); }
+
 /* A route belongs to the map it was found through, 13 September 2026.
 
    findPath's cache key was the endpoints and the map's width. Two maps of
