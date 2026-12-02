@@ -2046,7 +2046,7 @@ const DATA_FIXES = [
   // a computer character's cast with no target, "X casts Y" (0xC4B,
   // 0xEA3), where the cast with a target (0xC4C) has one.
   { id: 'printed-name-stops', group: 'text', stage: 'further', title: 'Three lines that end on a name or a spell end with a period, and a potion\u2019s line ends with a line break',
-    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with \u201cAll Fixes\u201d, for Selinus\u2019s line and the potion. Given the name \u201cbob\u201d, Selinus answers \u201cI\u2019ll remember that, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. After the hero drinks a Mage\u2019s Friend Potion, \u201cNothing seems to happen.\u201d ends its line, where on the shipped file the next line, a Look, runs on after it. The two casts with no target were not seen',
+    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with \u201cAll Fixes\u201d, for Selinus\u2019s line and the potion. Given the name \u201cbob\u201d, Selinus\u2019s answer ends \u201cthat, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. After the hero drinks a Mage\u2019s Friend Potion, \u201cNothing seems to happen.\u201d ends its line, where on the shipped file the next line, a Look, runs on after it. The two casts with no target were not seen',
     plan: (s) => ({ edits: [
       // The Mage's Friend Potion's first "Nothing seems to happen." ends
       // without the line break its second has, so the next message runs on
