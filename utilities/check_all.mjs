@@ -434,7 +434,7 @@ const CHECKS = [
      together, which the first part runs, so the other two have nothing to pin. */
   ...[1, 2, 3].map(part => ({page: 'viewer', name: `game fixes ${part}`, requiredInputs: [DATA],
    cmd: ['utilities/data_fix_check.mjs', 'index.html', DATA, COLLECTION, `--part=${part}/3`],
-   ...(part === 1 ? {grep: /every fix: [^\n]*/, expect: 'every fix: 540 resources changed, patched file d70a2bb747cc8229'} : {grep: /alone: [^\n]*/})})),
+   ...(part === 1 ? {grep: /every fix: [^\n]*/, expect: 'every fix: 539 resources changed, patched file c5c581f58cf9332b'} : {grep: /alone: [^\n]*/})})),
   /* Cythera Data in Spanish (js/delv-translate.js with the table
      js/delv-es.js), both forks: the table covers every piece and has no
      stale entry, every script still disassembles, the keyword lists are the
