@@ -347,6 +347,7 @@ const DATA_FIXES = [
   // maintainer's list of 28 October 2026; every tile's name and article
   // listed to find these.)
   { id: 'plural-article', group: 'text', stage: 'found', title: 'Looking at candles or footprints gives “you see candles”, instead of “you see a candles”',
+    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”, for the candles. The hero put at (47,18) of Cademia and a Look at the candles at (48,18) gave “Look - you see candles.”, against “Look - you see a candles.” on the shipped file. The footprints were not looked at',
     dataEdits: [
       { what: 'the plural names’ article', resid: 0xF002, fn: (b) => {
           const tiles = [663, 664, 665, 2080, 2081, 2082, 2083, 2084, 2085];
@@ -1655,6 +1656,7 @@ const DATA_FIXES = [
   // middle of a line (0x1856, 0x185B) come before the hero's name, which has
   // no article, and are left.
   { id: 'missed-capital', group: 'text', stage: 'further', title: 'Misses and parries in combat now read “missed a ruffian”, instead of “missed A ruffian”',
+    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”, for a miss. A fight in Land King Hall printed “--Bellerophon missed a fighter.--”, against “--Bellerophon missed A fighter.--” on the shipped file. No parry came in the fight',
     plan: () => ({ textEdits: [
       { what: 'the target of a miss in small letters', resid: 0x0E87, find: ' missed ^', replace: ' missed ', count: 1 },
       { what: 'the attacker in a parry in small letters', resid: 0x0E87, find: ' parries ^', replace: ' parries ', count: 1 },
@@ -1671,6 +1673,7 @@ const DATA_FIXES = [
   // Antenor's is the only "hebe" answer in the game. The @ goes and the
   // name's letters stay.
   { id: 'ake-hebe', group: 'talk', stage: 'further', title: 'Ake no longer highlights “Hebe”, a name she has no answer for',
+    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Ake’s answer on thread, “Sorry, but I buy my thread directly from Hebe.”, is one plain run, where the shipped file draws “Hebe” as a highlighted word',
     plan: () => ({ textEdits: [dataFixT('Ake on Hebe', 0x1820, 'directly from @Hebe.', 'directly from Hebe.', 1)] }) },
   // Glaucus's "North Shore @Vineyard" and the family group's answer are
   // keyed "viny", which "vineyard" can never match; "vine".
@@ -1772,6 +1775,7 @@ const DATA_FIXES = [
   // crate the trap is in. Item and iterator slot are two locals the
   // function did not have, 7 and 8.
   { id: 'secrets-traps', group: 'rules', stage: 'further', title: 'Detect Secrets now finds traps inside chests and crates, instead of missing them',
+    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Detect Secrets performed beside a crate with a poison trap inside it printed “Poison trap detected!”, against “Nothing detected.” on the shipped file',
     plan: (s) => {
       const isTrap = ['short 0x0160', 'short 0x0161', 'short 0x0163', 'short 0x00E6']
         .map((t, k) => ['local Var07', 'get_field obj_type (0x4)', t, 'eq'].concat(k ? ['or'] : [])).flat();
@@ -1945,6 +1949,7 @@ const DATA_FIXES = [
   // acquaintance and the reverse, and Eurybates, whose first greeting sets
   // the flag, set it only on the second meeting. Each test is made `if`.
   { id: 'greetings-backwards', group: 'talk', stage: 'further', title: 'Eurybates and Sardis introduce themselves at the first meeting and greet the hero as an acquaintance after, instead of the other way around',
+    played: 'fork, 1 December 2026, alone and on “All Fixes”, each with his flag 7 clear and set. Sardis’s greeting in Catamarca (68K) reads “Hello, good man. how can I be of service?” before they meet and “Hello again, good man.” after, the reverse of the shipped file. Eurybates’s in the Mining Camp (PowerPC, reached by the cheat jump) reads “You’re new around here - allow me to introduce myself.  I’m Eurybates.” before and “Howdy stranger.” after, the reverse of the shipped file',
     plan: (s) => ({ edits: [
       dataFixReplaceOp(s, 'Eurybates’s first greeting', 0x1818, ['if_not', 'call_resource 0xF02', 'arg Arg00', 'byte 0x07', 'end', 'then ->', 'string(implicit) "\\"You\'re new around here'], 0, 'if'),
       dataFixReplaceOp(s, 'Sardis’s first greeting', 0x181F, ['if_not', 'call_resource 0xF02', 'arg Arg00', 'byte 0x07', 'end', 'then ->', 'string(implicit) "\\"Hello, "'], 0, 'if'),
@@ -1959,6 +1964,7 @@ const DATA_FIXES = [
   // farewell's, put in first (the stage sorts from the highest offset
   // down), is moved by the greeting's too.
   { id: 'opheltius-friend', group: 'talk', stage: 'further', title: 'Opheltius addresses the hero as \u201cfriend\u201d, instead of \u201cfriendcitizen\u201d or \u201cfriendstranger\u201d',
+    played: 'fork, 68K, 1 December 2026, alone and on \u201cAll Fixes\u201d. Opheltius brought to the hero in Cademia with his flags 1 and 7 set and quest value 1 at 3 said \u201cGood morning, friend.\u201d and \u201cFarewell, friend.\u201d, against \u201cGood morning, friendcitizen.\u201d and \u201cFarewell, friendcitizen.\u201d on the shipped file',
     plan: (s) => {
       const what = k => 'Opheltius’s ' + k + ', "friend" alone';
       return { edits: ['greeting', 'farewell'].map((k, i) => {
@@ -2040,6 +2046,7 @@ const DATA_FIXES = [
   // a computer character's cast with no target, "X casts Y" (0xC4B,
   // 0xEA3), where the cast with a target (0xC4C) has one.
   { id: 'printed-name-stops', group: 'text', stage: 'further', title: 'Three lines that end on a name or a spell end with a period, and a potion\u2019s line ends with a line break',
+    played: 'in part, fork, PowerPC, 1 December 2026, alone and on \u201cAll Fixes\u201d, for Selinus\u2019s line. Told the name \u201cbob\u201d, he said \u201cI\u2019ll remember that, Bob.\u201d, against \u201cI\u2019ll remember that, Bob\u201d on the shipped file. The potion\u2019s line break and the two casts with no target were not seen',
     plan: (s) => ({ edits: [
       // The Mage's Friend Potion's first "Nothing seems to happen." ends
       // without the line break its second has, so the next message runs on
@@ -2058,6 +2065,7 @@ const DATA_FIXES = [
   // this is a reading, which is why it is a design change. No bust has
   // Data1 3, so the inscription stays unseen.
   { id: 'bust-subjects', group: 'design', stage: 'further', title: 'Every bust has a line when examined, instead of twelve of the seventeen showing nothing',
+    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. A Look at the bust at (21,33) of Cademia (Data1 2) added “It is a bust of Alaric.”, and at the bust at (19,14) of Catamarca (Data1 1) “The craftsmanship isn’t very good...”. The shipped file printed only “Look - you see bust.” for both',
     note: 'The busts with Data1 1 get the line about poor craftsmanship, and those with Data1 2 the line about Alaric. The file does not say which line belongs to which bust, so the fix works it out from the busts placed.',
     plan: (s) => {
       const what = 'the bust’s tests', seq = ['if_not', 'arg Arg00', 'get_field data2', 'byte 0x01', 'eq', 'then ->', 'string(implicit) "The craftsmanship isn\'t very good',
@@ -2233,11 +2241,13 @@ const DATA_FIXES = [
   // House Comana"; the Where Is heading "Myus of Comana"). The words missing
   // from the same line are the text fix's.
   { id: 'bryaxis-comana', group: 'facts', stage: 'text', title: 'Bryaxis sold his last lock to Myus of House Comana, instead of House Kosha',
+    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Bryaxis’s answer after the topics music and success reads “The last one I sold was Myus of House Comana”, against “Myus of House Kosha” on the shipped file',
     plan: () => ({ textEdits: [dataFixT('Bryaxis, "House Kosha"', 0x184C, 'Myus of House Kosha', 'Myus of House Comana', 1)] }) },
   // Magpie's "tale" (0x1803): the tale is Magpie's, and the narration has
   // Alaric laugh and caper as if the joke were his, then "again" beam after
   // Magpie's riddle. Alaric need not be in the room.
   { id: 'magpie-tale', group: 'facts', stage: 'text', title: 'In Magpie’s tale, Magpie laughs, capers and beams, instead of Alaric',
+    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Magpie’s tale, in Land King Hall, narrates “Magpie laughs and capers” and “Magpie again beams with delight.”, against “Alaric” in both on the shipped file',
     plan: () => ({ textEdits: [
       dataFixT('Magpie’s tale, "Alaric laughs"', 0x1803, 'Alaric laughs and capers', 'Magpie laughs and capers', 1),
       dataFixT('Magpie’s tale, "Alaric again beams"', 0x1803, 'Alaric again beams', 'Magpie again beams', 1),
