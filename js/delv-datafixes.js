@@ -1964,7 +1964,7 @@ const DATA_FIXES = [
   // farewell's, put in first (the stage sorts from the highest offset
   // down), is moved by the greeting's too.
   { id: 'opheltius-friend', group: 'talk', stage: 'further', title: 'Opheltius addresses the hero as \u201cfriend\u201d, instead of \u201cfriendcitizen\u201d or \u201cfriendstranger\u201d',
-    played: 'fork, 68K, 1 December 2026, alone and on \u201cAll Fixes\u201d. Opheltius brought to the hero in Cademia with his flags 1 and 7 set and quest value 1 at 3 said \u201cGood morning, friend.\u201d and \u201cFarewell, friend.\u201d, against \u201cGood morning, friendcitizen.\u201d and \u201cFarewell, friendcitizen.\u201d on the shipped file',
+    played: 'fork, 68K, 1 December 2026, alone and on \u201cAll Fixes\u201d. With Opheltius brought to the hero in Cademia, his flags 1 and 7 set and quest value 1 at 3, his greeting reads \u201cGood morning, friend.\u201d and his farewell \u201cFarewell, friend.\u201d, against \u201cfriendcitizen\u201d in both on the shipped file',
     plan: (s) => {
       const what = k => 'Opheltius’s ' + k + ', "friend" alone';
       return { edits: ['greeting', 'farewell'].map((k, i) => {
@@ -2046,7 +2046,7 @@ const DATA_FIXES = [
   // a computer character's cast with no target, "X casts Y" (0xC4B,
   // 0xEA3), where the cast with a target (0xC4C) has one.
   { id: 'printed-name-stops', group: 'text', stage: 'further', title: 'Three lines that end on a name or a spell end with a period, and a potion\u2019s line ends with a line break',
-    played: 'in part, fork, PowerPC, 1 December 2026, alone and on \u201cAll Fixes\u201d, for Selinus\u2019s line. Told the name \u201cbob\u201d, he said \u201cI\u2019ll remember that, Bob.\u201d, against \u201cI\u2019ll remember that, Bob\u201d on the shipped file. The potion\u2019s line break and the two casts with no target were not seen',
+    played: 'in part, fork, PowerPC, 1 December 2026, alone and on \u201cAll Fixes\u201d, for Selinus\u2019s line. Given the name \u201cbob\u201d, his answer ends \u201cthat, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. The potion\u2019s line break and the two casts with no target were not seen',
     plan: (s) => ({ edits: [
       // The Mage's Friend Potion's first "Nothing seems to happen." ends
       // without the line break its second has, so the next message runs on
