@@ -153,6 +153,35 @@ const APP_FIXES = [
     cave: ['slwi 6, 0, 4', 'cmpwi 6, 0', 'bnelr', 'li 0, 255             ; the first slot after the characters, marked free',
            'stb 0, 0(5)', 'li 6, 16', 'blr'] },
 
+  // A crash in the middle of a save. TDelverApp::SaveToFile writes the game
+  // into the player's file itself, a segment at a time, and the file's
+  // table (page 0) last. TSegFile::SaveSegment writes a segment no longer
+  // than before over its old bytes and moves a longer one to the end of
+  // the file. So a crash between two segments leaves the old table over a
+  // mix of new and old segments, and a thing taken in one zone and carried
+  // into another is in neither zone's list: it is lost from its place and
+  // from the pack, as a player lost the mystic spear (the workbench's
+  // bugs.md, and tools/save-runs/save-crash/sweep-two-zones.sh, which
+  // stops the fork between the two writes). Here every segment written to
+  // a file other than the scratch file goes to the end, as a longer one
+  // does. The old table then points at the old segments, whole, until
+  // SaveTOC writes the new table, and a crash leaves the previous save as
+  // it was. TSegFile::Compact, which Command-S runs after every save,
+  // copies the file without the space the old segments had. The scratch
+  // file ("Delver Temp", the word at data+0x181F4 through toc -30028, as
+  // SaveToFile reads it at 0x012F90) is written at every zone change and
+  // never compacted, so its writes go where they went. A player's file is
+  // written by the save path alone.
+  { id: 'save-whole', kind: 'fix', title: 'A crash in the middle of a save leaves the save before it whole, instead of losing a thing taken into another zone since',
+    bug: 'A crash during a save loses a thing taken into another zone since the save before, as a player lost the mystic spear',
+    played: 'fork, PowerPC, 1 December 2026, alone. The hero picked up Cademia’s bread, jumped to Odemia and saved, and the fork was stopped every 10,000 instructions across the save. On the stock program the file stopped from 2,639,900K to 2,639,920K has the bread in neither zone’s list, and the game opens it and saves it with the bread gone. With the fix every file stopped before the new table reads as the save before, the bread on its square, and the game opens the one stopped at 2,639,960K and saves it with the bread on its square. A finished save is the stock program’s byte for byte after compaction. Mac OS 8.5, 1 December 2026, alone, two saves in Cademia written and read back, the file compacted to its size',
+    sites: [{ at: 0x7A570, was: [0x7C030000, 0x40810078],
+              asm: ['b @cave               ; was cmpw 3, 0, the new length against the entry’s', 'nop                   ; was ble @0x7A5EC, in place'] }],
+    cave: ['lwz 12, -30028(2)     ; the scratch file’s pointer, as SaveToFile reads it', 'lwz 12, 0(12)', 'cmplw 30, 12',
+           'bne @move             ; any other file goes to the end', 'cmpw 3, 0', 'bgt @move',
+           'b @0x7A5EC            ; the scratch file, no longer, in place as before', 'move:',
+           'b @0x7A578            ; to the end of the file'] },
+
   { id: 'books-window', kind: 'fix', title: 'Taking a thing out redraws the window of whatever held it',
     played: 'fork, PowerPC, 30 September 2026: a book handed to Selinus from an open pouch leaves its window',
     bug: 'The hero can hand in Sapphire Books in a container again and again',
