@@ -261,7 +261,7 @@ const APP_FIXES = [
   // ways from it write r0 before reading it (workbench GRIMOIRE-NOTES,
   // grimoire/roster-art-fnlojp).
   { id: 'roster-pose', kind: 'fix', title: 'The game draws a party member whose type has no figure frame at its first frame, or blank, instead of the tile before its sheet',
-    played: 'fork, PowerPC, 3 October 2026: Aeneas and Omen forced into the party, Aeneas drawn as his corpse and Omen blank, against a golem and static unpatched',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. With Aeneas and Omen put in the party, the party bar draws Aeneas as his corpse and Omen as an empty box, against a golem and static on the stock program',
     sites: [{ at: 0x34160, was: [0x54632036, 0x7C632670, 0x7C630734],
       asm: ['srwi 0, 3, 23          ; 0 for a number, 160 for None, True or False', 'slw 3, 3, 0           ; the frame, or 0 when the shift is 32 or more', 'extsh 3, 3'] }] },
 
@@ -557,7 +557,7 @@ const APP_FIXES = [
   // light out. Character 0 is nobody, so nothing of a creature's is
   // filed under it; the call is skipped for 0 and made as before otherwise.
   { id: 'corpse-light', kind: 'fix', title: 'Killing a creature that leaves a corpse no longer ends Embrightenment or Daylight',
-    played: 'fork, PowerPC, 30 September 2026: a chicken killed with the light on, which the unpatched game put out',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone. A chicken killed with Embrightenment on leaves the light on, which the stock program put out. With every fix the chicken was not killed in twelve attacks',
     bug: 'Killing certain creatures ends Embrightenment and Daylight',
     sites: [{ at: 0x464EC, was: [0xA87D0008], asm: ['b @cave               ; was lha 3, 8(29)'] }],
     cave: ['lha 3, 8(29)', 'cmpwi 3, 0', 'beq @skip              ; a corpse’s creature: none under 0',
@@ -1189,7 +1189,7 @@ const APP_FIXES = [
 
   // ---- Text and menus -------------------------------------------------------------
   { id: 'text-wieldable', kind: 'text', title: '"weildable" [sic] reads "wieldable"',
-    played: 'fork, PowerPC, 30 September 2026: the drag verdict',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A pomegranate held over the hand slot shows “(Not wieldable)” in the status line, against “(Not weildable)” on the stock program',
     data: [{ at: 0xC953C, was: '(Not weildable)', now: '(Not wieldable)' }] },
   { id: 'text-yourself', kind: 'text', title: '"your self" [sic] reads "yourself"',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. Attack on the hero prints “It isn’t worth killing yourself over...”, against “your self” on the stock program',
