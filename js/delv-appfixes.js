@@ -92,7 +92,7 @@ const APP_FIXES_TARGET = {
 const APP_FIXES = [
   // ---- In place ------------------------------------------------------------
   { id: 'option-p', kind: 'fix', title: 'Option-p prints the prop record and stops, without toggling regeneration',
-    played: 'fork, PowerPC, 30 September 2026: the saved record still has regeneration off',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. With cheat mode on, Option-p for prop 1 prints the record and the saved hero’s regeneration stays off (byte 7 0x01), where the stock program turns it on (0x11)',
     bug: 'option-p also toggles regeneration',
     sites: [{ at: 0x4448C, was: [0x60000000], asm: ['b @0x446B4            ; the exit the other cases take'] }] },
 
@@ -557,7 +557,7 @@ const APP_FIXES = [
   // light out. Character 0 is nobody, so nothing of a creature's is
   // filed under it; the call is skipped for 0 and made as before otherwise.
   { id: 'corpse-light', kind: 'fix', title: 'Killing a creature that leaves a corpse no longer ends Embrightenment or Daylight',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone. A chicken killed with Embrightenment on leaves the light on, which the stock program put out. With every fix the chicken was not killed in twelve attacks',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A chicken killed with Embrightenment on leaves the light on, which the stock program put out',
     bug: 'Killing certain creatures ends Embrightenment and Daylight',
     sites: [{ at: 0x464EC, was: [0xA87D0008], asm: ['b @cave               ; was lha 3, 8(29)'] }],
     cave: ['lha 3, 8(29)', 'cmpwi 3, 0', 'beq @skip              ; a corpse’s creature: none under 0',
@@ -609,7 +609,7 @@ const APP_FIXES = [
   // 316(1), which the branch passes to the Attack of a square), and ends
   // as before, which disarms the command: press the key again to go on.
   { id: 'walk-to', kind: 'fix', title: 'A command clicked on something out of reach makes the hero step toward it, instead of doing nothing, and so does a touch spell, which the game still cancels',
-    played: 'fork, PowerPC, 30 September 2026: Use from the popup and by U, Take by G; Paralyze on a student two squares off steps once and cancels, as the unpatched game cancels without the step',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix, for Use by U. U on a paper three squares off steps the hero one square toward it, where the stock program leaves him on his square. In the fork on 30 September 2026, Use from the popup, Take by G, and Paralyze on a student two squares off, which steps once and cancels, as the unpatched game cancels without the step',
     bug: 'Touch spells only work on someone next to the caster',
     sites: [{ at: 0x50E5C, was: [0x38600000], asm: ['b @cave               ; was li 3, 0 (and blr)'] },
             { at: 0x5A9AC, was: [0x2C0000FF], asm: ['cmpwi 0, -1           ; the start square, as FindPath marks it'] },
@@ -1200,7 +1200,7 @@ const APP_FIXES = [
     data: [{ at: 0xC8B9D, was: 'This patch is not compatible this scenario', now: 'This patch is not compatible with scenario' },
            { at: 0xC8C57, was: 'This player is not compatible this scenario', now: 'This player is not compatible with scenario' }] },
   { id: 'text-berserk', kind: 'text', title: 'The strategy "Beserk" [sic] reads "Berserk"',
-    played: 'fork, PowerPC, 30 September 2026: a companion’s Strategy tab',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. Opheltius’s Strategy tab, with him in the party, lists “Berserk”, against “Beserk” on the stock program',
     bug: '"Beserker" [sic] and "Beserk" [sic]',
     rsrc: [{ type: 'STR#', id: 502, index: 4, was: 'Beserk', now: 'Berserk' }] },
   { id: 'text-celestial', kind: 'text', title: '"celstial" [sic] reads "celestial" in the landscape strip’s balloon help',
@@ -1240,14 +1240,14 @@ const APP_FIXES = [
   // stays in step with the stream. The second branches past ChainFreeProps's
   // deletion, so what is still flagged stays, flag and all.
   { id: 'level-keep-place', kind: 'change', title: 'Entering a level leaves its doors, and the things it began with that moved in play, as the hero left them, instead of setting them back',
-    played: 'fork, PowerPC, 1 October 2026: jumping into Land King Hall, a door left open stays open and a slid chair stays where it was; a rock made in play is still removed, as on the stock program, which also shuts the door and puts the chair back',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone. After a cheat jump out of Land King Hall and back, a door left open stays open and a slid chair stays where it was. A thing made in play is still removed, as on the stock program, which also shuts the door and puts the chair back',
     sites: [
       { at: 0x7588, was: [0x80610060, 0x80010064, 0x907F0000, 0x901F0004, 0x80610068, 0x8001006C, 0x907F0008, 0x901F000C],
         asm: ['lbz 3, 0(31)', 'andi. 3, 3, 223       ; clear the moved-in-play flag instead of the copy', 'stb 3, 0(31)',
               'nop', 'nop', 'nop', 'nop', 'nop'] },
       { at: 0x75B4, was: [0x408200D4], asm: ['b @0x7688             ; never the door path: skip its record in the stream'] }] },
   { id: 'level-keep-made', kind: 'change', title: 'Entering a level leaves in place what play made or left there, corpses among them, instead of removing what the level did not begin with',
-    played: 'fork, PowerPC, 1 October 2026: jumping into Land King Hall, a rock made in play stays where the stock program removes it; the patched program sets the door and the slid chair back, as the stock one does',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone. After a cheat jump out of Land King Hall and back, a thing made in play stays where the stock program removes it. The patched program sets the door and the slid chair back, as the stock one does',
     sites: [{ at: 0x788C, was: [0x41820038], asm: ['b @0x78C4             ; never delete what play made or moved'] }] },
   /* A seat of two or four squares seats a person on any of them (the
      maintainer, 9 November 2026, for Deiphobus and Paris, whose schedules
