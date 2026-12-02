@@ -869,7 +869,7 @@ const APP_FIXES = [
   // man's body where the one unit that fix gives 209 is a woman's (the
   // maintainer, 10 November 2026).
   { id: 'sleeper-unit', kind: 'fix', title: 'A character made while asleep has the right unit, so they leave their body, not a man’s or a random thing',
-    played: 'fork, PowerPC, 30 September 2026, a sleeping guard and Lindus asleep, loaded from saves and killed, leave their bodies, where the unpatched game left none. The sleeping Seldane (type 209, added 10 November 2026) not played on either program',
+    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A sleeping guard in the Odemia barracks, killed, leaves blood and a corpse, where the stock program leaves blood and no body. Lindus asleep was played in the fork on 30 September 2026 and not on Mac OS, and the sleeping Seldane (type 209, added 10 November 2026) on neither',
     bug: 'NPCs killed in one hit or asleep turn into other objects',
     sites: [
       { at: 0x44C00, was: [0x4BFFFE61], asm: ['bl @named             ; was bl ObjToMonst'] },
@@ -905,7 +905,7 @@ const APP_FIXES = [
   // the night guards keeping the hero's unit until a trace showed r12 at
   // 0x3FF; add and a displacement load take r0 as the register it is.
   { id: 'unit-guard', kind: 'fix', title: 'A creature whose type has no unit gets one (the night guard gets a guard’s), instead of reading its stats and corpse from nowhere',
-    played: 'fork, PowerPC, 30 September 2026: Odemia’s night guards hatch with a guard’s stats and side and leave a guard’s body, where they had 1 health and left none',
+    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. Odemia’s two night guards, hatched at midnight beside the hero, have 32 and 37 health, against 1 and 1 on the stock program. Their side and their body were not looked at on Mac OS. In the fork on 30 September 2026 they hatched with a guard’s side and left a guard’s body, where they left none',
     bug: 'NPCs killed in one hit or asleep turn into other objects',
     sites: [
       { at: 0x44C08, was: [0x907E0004], asm: ['b @made               ; was stw 3, 4(30)'] },
@@ -971,7 +971,7 @@ const APP_FIXES = [
   // list of what to draw stops at 4,096 without a throw (SetStage), so a
   // square piled past that draws some of its things and not others.
   { id: 'hood-size', kind: 'fix', title: 'The list of things near the party has room for every thing in the game, instead of stopping at 2,048',
-    played: 'fork, PowerPC, 30 September 2026: 4,000 half disks saved',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A save with 4,000 half disks on the square beside the hero opens, plays and saves them all, where the stock program goes black in the load and never reaches play',
     bug: 'Buying about 17,000 oboloi of flax quits the game',
     sites: [
       { at: 0x6CB20, was: [0x4BFFFB1D], asm: ['b @init               ; was bl THood::THood'] },
