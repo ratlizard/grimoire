@@ -97,7 +97,7 @@ const APP_FIXES = [
     sites: [{ at: 0x4448C, was: [0x60000000], asm: ['b @0x446B4            ; the exit the other cases take'] }] },
 
   { id: 'drag-northwest', kind: 'fix', title: 'A one-square drag to the north-west slides the thing, as the other seven directions do',
-    played: 'fork, PowerPC, 30 September 2026: the paper slides north-west',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A paper dragged one square north-west slides there with “North West”, where the stock program leaves it on its square and prints nothing. The same drag north moves it on the stock program',
     bug: 'A one-square drag to the north-west does nothing',
     sites: [{ at: 0x28838, was: [0x41820064], asm: ['beq @0x28858          ; cursor 22 slides too'] }] },
 
@@ -266,7 +266,7 @@ const APP_FIXES = [
       asm: ['srwi 0, 3, 23          ; 0 for a number, 160 for None, True or False', 'slw 3, 3, 0           ; the frame, or 0 when the shift is 32 or more', 'extsh 3, 3'] }] },
 
   { id: 'tab-pane', kind: 'fix', title: 'A click on the last pixel of a character window’s tabs opens the right-hand tab, instead of blanking the window',
-    played: 'fork, PowerPC, 30 September 2026: the last pixel opens Abilities',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A click on the last column of the hero window’s tab strip opens Abilities, where the stock program blanks the window and its tabs',
     bug: 'Clicking one pixel blanks the status window',
     sites: [{ at: 0x2F17C, was: [0x54030FFE, 0x7C001A14, 0x7C000734, 0xB0010098, 0x7FE3FB78, 0xA8810098],
       asm: ['mr 4, 0               ; the pane, h / 73', 'cmpwi 4, 2', 'ble @0x2F18C', 'li 4, 2               ; h 219, past the third', 'mr 3, 31', 'nop'] }] },
@@ -290,7 +290,7 @@ const APP_FIXES = [
   // routine writes). No script clears the alive bit. A save has the records
   // it was written with until the party next changes zone.
   { id: 'corner-body', kind: 'fix', title: 'The dead body named “Nothing” is no longer in the north-west corner of every town',
-    played: 'fork, PowerPC and 68K, 19 October 2026, alone and with every fix: the world seed, the hero at (200,59) and the right arrow into Odemia, saved; all 127 dead characters’ map records hidden (0xFF), against blank (0) at (0,0) unpatched, and no other record different. From each save, the hero put at (1,1) and a Look at (0,0) (PowerPC): “Look - you see grass.”, against “Look - you see Nothing.” and a character window “Nothing”, Status Dead, Peirithous’s portrait, unpatched',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. From the world seed the hero walked into Odemia and the game was saved on each disk. From each save, with the hero put at (1,1), a Look at (0,0) printed “Look - you see grass.”, against “Look - you see Nothing.” on the stock program. In the fork on 19 October 2026 the same entry hid all 127 dead characters’ map records (0xFF), against blank (0) at (0,0) unpatched, and changed no other record',
     bug: '“Nothing”, a dead body in the north-west corner of every town',
     sites: [
       { at: 0x805C, was: [0x3BE00000], asm: ['li 31, 1              ; from character 1'] },
@@ -339,7 +339,7 @@ const APP_FIXES = [
   // the plus 4 goes in there too, in place of an extsh of the quotient that
   // a row count cannot need, since the halfword store uses the low half.
   { id: 'menu-scroll', kind: 'fix', title: 'Long lists of dialogue choices (like Where Is\u2026) now scroll to the last entry instead of stopping two short',
-    played: 'fork, PowerPC, 30 September 2026: Pnyx’s list reaches Kosha, Cademia’s its last; a page’s length read, not seen',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, with menu-items and with every fix. Antenor’s Where Is list in Cademia, 21 places, scrolls to its last, Kosha, where the stock program stops at Catamarca, the 18th',
     bug: '"Where Is" lists stop short',
     sites: [
       { at: 0x3F9DC, was: [0xA81F001C, 0xA8810048, 0xA8630004, 0x833F0014, 0x7C641850],
@@ -940,7 +940,7 @@ const APP_FIXES = [
   // program builds the shipped array of 20 unchanged. r25 is free until
   // 0x96AAC sets it.
   { id: 'menu-items', kind: 'fix', title: 'Long lists of dialogue choices (like Where Is\u2026) now show up to 64 entries instead of stopping at 20',
-    played: 'fork, PowerPC, 30 September 2026: Antenor offers Cademia’s 21, with menu-scroll',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, with menu-scroll and with every fix. Antenor’s Where Is list in Cademia offers all 21 places, to Kosha, where the stock program stops at Catamarca, the 18th',
     bug: '"Where Is" lists stop short',
     sites: [
       { at: 0x968A4, was: [0x80828D9C], asm: ['b @init               ; was lwz 4, -29284(2)'] },
@@ -1192,7 +1192,7 @@ const APP_FIXES = [
     played: 'fork, PowerPC, 30 September 2026: the drag verdict',
     data: [{ at: 0xC953C, was: '(Not weildable)', now: '(Not wieldable)' }] },
   { id: 'text-yourself', kind: 'text', title: '"your self" [sic] reads "yourself"',
-    played: 'fork, PowerPC, 30 September 2026: Attack on the hero',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. Attack on the hero prints “It isn’t worth killing yourself over...”, against “your self” on the stock program',
     data: [{ at: 0xC9FF8, was: 'It isn\'t worth killing your self over...\n', now: 'It isn\'t worth killing yourself over...\n' }] },
   { id: 'text-monitor', kind: 'text', title: '"currently monitor" [sic] reads "monitor currently"',
     data: [{ at: 0xC8901, was: 'No suitable currently monitor available', now: 'No suitable monitor currently available' }] },
@@ -1206,7 +1206,7 @@ const APP_FIXES = [
   { id: 'text-celestial', kind: 'text', title: '"celstial" [sic] reads "celestial" in the landscape strip’s balloon help',
     rsrc: [{ type: 'STR#', id: 503, index: 5, was: 'celstial', now: 'celestial' }] },
   { id: 'menus', kind: 'menu', title: 'The Audio and Preferences menus in the menu bar, and with them the frame-rate limit',
-    played: 'fork, PowerPC, 30 September 2026: both menus, a choice saved',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. With the pointer at the top edge the bar shows Apple, File, Audio, Preferences and Help, against Apple, File and Help on the stock program. Audio opens with Sound 5 and Ambient Sound checked, and Preferences with Auto-Place Containers, Fastest Movement and Limit to 10 FPS. In the fork on 30 September 2026 a choice in Preferences was saved',
     bug: 'Hidden menus',
     rsrc: [{ type: 'MBAR', id: 128, was: [0x00, 0x02, 0x00, 0x80, 0x00, 0x81], now: [0x00, 0x04, 0x00, 0x80, 0x00, 0x81, 0x00, 0x83, 0x00, 0x88] }] },
 
@@ -1287,7 +1287,7 @@ const APP_FIXES = [
      (0x06A2F8, `li 4, 11`, frame 11) calls `across`, which gives frame 7,
      east, when r12 is 1. Nothing between the two reads or writes r12. */
   { id: 'seat-pieces', kind: 'change', title: 'A person sits on any square of a seat that covers more than one, such as either half of a bed made a seat, facing east on the top half of a bed laid north to south',
-    played: 'fork, PowerPC, 9 November 2026, with the data fix bed-chest-seats, from played saves in Cademia and Pnyx with the clock set to just before 8 am and the hero moved into the room. Deiphobus at (35,56) and Paris at (10,53), on the left half of a bed laid east to west, are saved at aspect 11, seated facing south, and Niobe at (13,51), on the top half of a bed laid north to south, at aspect 7, seated facing east, before her first turn. After thirty turns she is saved as the sleeper (type 264). On the stock program and file the three are saved standing. Nobody is scheduled on the bottom half of a bed laid north to south. The hero, moved onto the bottom half of Niobe’s bed at (13,52) and one turn passed, is saved at aspect 11, seated facing south, against aspect 5, standing, on the stock program and file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, with the data fix bed-chest-seats. From 7:59 with thirty turns passed, Deiphobus at (35,56) in Cademia and Paris at (10,53) in Pnyx are saved seated facing south at 8:03, against standing on the stock program and file, and the hero standing on the right half of Paris’s bed is saved seated facing south. In the fork on 9 November 2026, from played saves in Cademia and Pnyx with the clock set to just before 8 am and the hero moved into the room. Deiphobus at (35,56) and Paris at (10,53), on the left half of a bed laid east to west, are saved at aspect 11, seated facing south, and Niobe at (13,51), on the top half of a bed laid north to south, at aspect 7, seated facing east, before her first turn. After thirty turns she is saved as the sleeper (type 264). On the stock program and file the three are saved standing. Nobody is scheduled on the bottom half of a bed laid north to south. The hero, moved onto the bottom half of Niobe’s bed at (13,52) and one turn passed, is saved at aspect 11, seated facing south, against aspect 5, standing, on the stock program and file',
     sites: [{ at: 0x6A234, was: [0x7EA30735, 0x418200E0],
       asm: ['b @cave               ; was extsh. 3, 21: whoever stands on the seat’s square', 'nop'] },
       { at: 0x6A2F8, was: [0x3880000B], asm: ['bl @across             ; was li 4, 11, frame 11, south'] }],

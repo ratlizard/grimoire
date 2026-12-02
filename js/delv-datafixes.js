@@ -347,7 +347,7 @@ const DATA_FIXES = [
   // maintainer's list of 28 October 2026; every tile's name and article
   // listed to find these.)
   { id: 'plural-article', group: 'text', stage: 'found', title: 'Looking at candles or footprints gives “you see candles”, instead of “you see a candles”',
-    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”, for the candles. The hero put at (47,18) of Cademia and a Look at the candles at (48,18) gave “Look - you see candles.”, against “Look - you see a candles.” on the shipped file. The footprints were not looked at',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”, for the candles. With the hero put at (47,18) of Cademia, a Look at the candles at (48,18) gave “Look - you see candles.”, against “Look - you see a candles.” on the shipped file. The footprints were not looked at',
     dataEdits: [
       { what: 'the plural names’ article', resid: 0xF002, fn: (b) => {
           const tiles = [663, 664, 665, 2080, 2081, 2082, 2083, 2084, 2085];
@@ -787,7 +787,7 @@ const DATA_FIXES = [
   // the desk beside Paris that "is immovable and unusable". Each is given
   // the type whose picture it wears, at that type's first aspect.
   { id: 'furniture-types', newGame: [3, 6, 12], group: 'items', stage: 'community', title: 'Three end tables that were chairs underneath can no longer be carried off, and a desk in Pnyx that was an end table underneath now opens',
-    played: 'Mac OS 8.5, 12 October 2026, the fix alone and with every fix, each installed by Magpie, in a save that had never held Catamarca or Pnyx. Take on the end table at (26,37) of Catamarca drew the game\u2019s line for a thing with no weight and left the record on the floor, against \u201cYour deeds stain your soul.\u201d and the record carried unpatched. Use on the desk at (16,51) of Pnyx opens its drawer, against nothing unpatched. In the fork on 68K the same day, the stock file, the fix alone and every fix gave the same lines and the desk\u2019s window. A save that already has a zone has that zone\u2019s records as they were, so the hall\u2019s end table stays a chair in a save made there. In the fork on PowerPC on 2 December 2026, in new games on the shipped file, the fix alone and every fix, the hall\u2019s end table at (33,20) is the end table type with the fix, and Take on it drew that same line and left it on the floor, where the shipped file let the hero carry it. Catamarca\u2019s second end table, at (21,49), drew that line with the fix and on every fix, against \u201cYour deeds stain your soul.\u201d unpatched',
+    played: 'Mac OS 8.5, 12 October 2026, the fix alone and with every fix, each installed by Magpie, in a save that had never held Catamarca or Pnyx. Take on the end table at (26,37) of Catamarca drew the game\u2019s line for a thing with no weight and left the record on the floor, against \u201cYour deeds stain your soul.\u201d and the record carried unpatched. Use on the desk at (16,51) of Pnyx opens its drawer, against nothing unpatched. In the fork on 68K the same day, the stock file, the fix alone and every fix gave the same lines and the desk\u2019s window. A save that already has a zone has that zone\u2019s records as they were, so the hall\u2019s end table stays a chair in a save made there. On Mac OS 8.5 in SheepShaver on 2 December 2026, new games were made on the shipped file, the fix alone and every fix. The hall\u2019s end table at (33,20) is the end table type with the fix, and Take on it gave that same line, where the shipped file gave none. Catamarca\u2019s second end table, at (21,49), gave that line with the fix and on every fix, in a save that had never held Catamarca, against \u201cYour deeds stain your soul.\u201d unpatched',
     dataEdits: [[0x8103, 34, 0x100C, 0x000D, 'the end table in Land King Hall'], [0x8106, 46, 0x100C, 0x000D, 'an end table in Catamarca'],
                 [0x8106, 48, 0x100C, 0x000D, 'another end table in Catamarca'], [0x810C, 321, 0x040D, 0x0011, 'the desk in Pnyx']].map(([resid, rec, was, now, what]) => (
       { what, resid, fn: new Function('b', `const p = ${rec} * 16; if ((b[p + 4] << 8 | b[p + 5]) !== ${was}) throw new Error('record ${rec} is not the type and aspect the page read'); b[p + 4] = ${now >> 8}; b[p + 5] = ${now & 0xFF}; return 'record ${rec} given the type its picture is of';`) })) },
@@ -1183,7 +1183,7 @@ const DATA_FIXES = [
   // maintainer, 9 November 2026: "Opheltius position make it separate
   // patch").
   { id: 'opheltius-chair', group: 'world', stage: 'bugfix', title: 'Opheltius sits in the chair beside Thuria at one o\u2019clock, instead of on the courtyard railing',
-    played: 'fork, PowerPC, 9 November 2026, alone: a played save in Cademia with the clock set to just before 1 pm and the hero at (100,95), and thirty turns passed; Opheltius is saved in the chair at (100,93) at aspect 3, seated facing north, against (99,97) at aspect 6, standing short of the railing, on the shipped file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. In Cademia with the clock set to 12:59 and the hero at (100,95), thirty turns passed and the game saved at 13:02. Opheltius is saved in the chair at (100,93) at aspect 3, seated facing north, against (99,97) at aspect 5, standing short of the chair, on the shipped file',
     dataEdits: [dataFixMovePost('the chair', 51, 8, 99, 92, 13, 100, 93)] },
   /* The Seldane asleep (the maintainer, 10 November 2026). Unhayt (122,
      type 85), Seqedher (123) and Uset (124, both type 86) each have one
@@ -1221,7 +1221,7 @@ const DATA_FIXES = [
      0x3020 are `late`, so eat-to-heal's edit of a later stage, at a number
      read off the shipped file, is carried past them. */
   { id: 'seldane-asleep', group: 'world', stage: 'bugfix', title: 'The Seldane are drawn asleep on their pallets, instead of standing on them',
-    played: 'in part, fork, PowerPC, 10 November 2026, alone. In Pnyx, a pallet laid north to south with an egg on its south half hatching a Seldane woman (type 86) asleep, and one laid east to west with an egg on its east half hatching a man (type 85) asleep, the hero beside them, thirty turns passed. With the fix both are drawn under a sheet covering the whole pallet, the woman with her hair spread at the north end and the man at the west end, against standing on the bare pallets on the shipped file. The same save given an awake behavior wakes both, standing again and walking off. Unhayt, Seqedher and Uset in their cave were not played, since their eggs did not hatch for a hero put there by an edit',
+    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. In Pnyx, a pallet laid north to south with an egg on its south half hatching a Seldane woman (type 86) asleep, and one laid east to west with an egg on its east half hatching a man (type 85) asleep, the hero beside them, thirty turns passed. With the fix both are drawn under a sheet covering the whole pallet, the woman with her hair spread at the north end and the man at the west end, against standing on the bare pallets on the shipped file. The same save given an awake behavior wakes both, standing again and walking off. Unhayt, Seqedher and Uset in their cave were not played, since their eggs did not hatch for a hero put there by an edit',
     plan: (s) => {
       const R = 0x3020, ptype = 176, stype = 209;
       const word = (a, t) => dataFixHex((a << 10) | t);
@@ -1656,7 +1656,7 @@ const DATA_FIXES = [
   // middle of a line (0x1856, 0x185B) come before the hero's name, which has
   // no article, and are left.
   { id: 'missed-capital', group: 'text', stage: 'further', title: 'Misses and parries in combat now read “missed a ruffian”, instead of “missed A ruffian”',
-    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”, for a miss. A fight in Land King Hall printed “--Bellerophon missed a fighter.--”, against “--Bellerophon missed A fighter.--” on the shipped file. No parry came in the fight',
+    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”, for a miss. The hero attacking a ruffian in Cademia every turn printed “--Bellerophon missed a ruffian.--”, against “--Bellerophon missed A ruffian.--” on the shipped file. No parry came in the three fights',
     plan: () => ({ textEdits: [
       { what: 'the target of a miss in small letters', resid: 0x0E87, find: ' missed ^', replace: ' missed ', count: 1 },
       { what: 'the attacker in a parry in small letters', resid: 0x0E87, find: ' parries ^', replace: ' parries ', count: 1 },
@@ -1673,7 +1673,7 @@ const DATA_FIXES = [
   // Antenor's is the only "hebe" answer in the game. The @ goes and the
   // name's letters stay.
   { id: 'ake-hebe', group: 'talk', stage: 'further', title: 'Ake no longer highlights “Hebe”, a name she has no answer for',
-    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Ake’s answer on thread, “Sorry, but I buy my thread directly from Hebe.”, is one plain run, where the shipped file draws “Hebe” as a highlighted word',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. Ake’s answer on thread, “Sorry, but I buy my thread directly from Hebe.”, is one plain run, where the shipped file draws “Hebe” as a highlighted word and adds Hebe to the topics',
     plan: () => ({ textEdits: [dataFixT('Ake on Hebe', 0x1820, 'directly from @Hebe.', 'directly from Hebe.', 1)] }) },
   // Glaucus's "North Shore @Vineyard" and the family group's answer are
   // keyed "viny", which "vineyard" can never match; "vine".
@@ -1775,7 +1775,7 @@ const DATA_FIXES = [
   // crate the trap is in. Item and iterator slot are two locals the
   // function did not have, 7 and 8.
   { id: 'secrets-traps', group: 'rules', stage: 'further', title: 'Detect Secrets now finds traps inside chests and crates, instead of missing them',
-    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Detect Secrets performed beside a crate with a poison trap inside it printed “Poison trap detected!”, against “Nothing detected.” on the shipped file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. Detect Secrets performed beside a crate with a poison trap inside it printed “Poison trap detected!”, against “Nothing detected.” on the shipped file',
     plan: (s) => {
       const isTrap = ['short 0x0160', 'short 0x0161', 'short 0x0163', 'short 0x00E6']
         .map((t, k) => ['local Var07', 'get_field obj_type (0x4)', t, 'eq'].concat(k ? ['or'] : [])).flat();
@@ -1949,7 +1949,7 @@ const DATA_FIXES = [
   // acquaintance and the reverse, and Eurybates, whose first greeting sets
   // the flag, set it only on the second meeting. Each test is made `if`.
   { id: 'greetings-backwards', group: 'talk', stage: 'further', title: 'Eurybates and Sardis introduce themselves at the first meeting and greet the hero as an acquaintance after, instead of the other way around',
-    played: 'fork, 1 December 2026, alone and on “All Fixes”, each with his flag 7 clear and set. Sardis’s greeting in Catamarca (68K) reads “Hello, good man. how can I be of service?” before they meet and “Hello again, good man.” after, the reverse of the shipped file. Eurybates’s in the Mining Camp (PowerPC, reached by the cheat jump) reads “You’re new around here - allow me to introduce myself.  I’m Eurybates.” before and “Howdy stranger.” after, the reverse of the shipped file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”, each with his flag 7 clear and set. Sardis’s greeting in Catamarca reads “Hello, good man. how can I be of service?” before they meet and “Hello again, good man.” after, the reverse of the shipped file. Eurybates’s in the Mining Camp reads “You’re new around here - allow me to introduce myself.  I’m Eurybates.” before and “Howdy stranger.” after, the reverse of the shipped file',
     plan: (s) => ({ edits: [
       dataFixReplaceOp(s, 'Eurybates’s first greeting', 0x1818, ['if_not', 'call_resource 0xF02', 'arg Arg00', 'byte 0x07', 'end', 'then ->', 'string(implicit) "\\"You\'re new around here'], 0, 'if'),
       dataFixReplaceOp(s, 'Sardis’s first greeting', 0x181F, ['if_not', 'call_resource 0xF02', 'arg Arg00', 'byte 0x07', 'end', 'then ->', 'string(implicit) "\\"Hello, "'], 0, 'if'),
@@ -1964,7 +1964,7 @@ const DATA_FIXES = [
   // farewell's, put in first (the stage sorts from the highest offset
   // down), is moved by the greeting's too.
   { id: 'opheltius-friend', group: 'talk', stage: 'further', title: 'Opheltius addresses the hero as \u201cfriend\u201d, instead of \u201cfriendcitizen\u201d or \u201cfriendstranger\u201d',
-    played: 'fork, 68K, 1 December 2026, alone and on \u201cAll Fixes\u201d. With Opheltius brought to the hero in Cademia, his flags 1 and 7 set and quest value 1 at 3, his greeting reads \u201cGood morning, friend.\u201d and his farewell \u201cFarewell, friend.\u201d, against \u201cfriendcitizen\u201d in both on the shipped file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with \u201cAll Fixes\u201d. With Opheltius brought to the hero in Cademia, his flags 1 and 7 set and quest value 1 at 3, his greeting reads \u201cGood morning, friend.  What can I do for you?\u201d and his farewell \u201cFarewell, friend.\u201d, against \u201cfriendcitizen\u201d in both on the shipped file',
     plan: (s) => {
       const what = k => 'Opheltius’s ' + k + ', "friend" alone';
       return { edits: ['greeting', 'farewell'].map((k, i) => {
@@ -2046,7 +2046,7 @@ const DATA_FIXES = [
   // a computer character's cast with no target, "X casts Y" (0xC4B,
   // 0xEA3), where the cast with a target (0xC4C) has one.
   { id: 'printed-name-stops', group: 'text', stage: 'further', title: 'Three lines that end on a name or a spell end with a period, and a potion\u2019s line ends with a line break',
-    played: 'in part, fork, PowerPC, 1 December 2026, alone and on \u201cAll Fixes\u201d, for Selinus\u2019s line. Given the name \u201cbob\u201d, his answer ends \u201cthat, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. The potion\u2019s line break and the two casts with no target were not seen',
+    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with \u201cAll Fixes\u201d, for Selinus\u2019s line and the potion. Given the name \u201cbob\u201d, Selinus answers \u201cI\u2019ll remember that, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. After the hero drinks a Mage\u2019s Friend Potion, \u201cNothing seems to happen.\u201d ends its line, where on the shipped file the next line, a Look, runs on after it. The two casts with no target were not seen',
     plan: (s) => ({ edits: [
       // The Mage's Friend Potion's first "Nothing seems to happen." ends
       // without the line break its second has, so the next message runs on
@@ -2065,7 +2065,7 @@ const DATA_FIXES = [
   // this is a reading, which is why it is a design change. No bust has
   // Data1 3, so the inscription stays unseen.
   { id: 'bust-subjects', group: 'design', stage: 'further', title: 'Every bust has a line when examined, instead of twelve of the seventeen showing nothing',
-    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. A Look at the bust at (21,33) of Cademia (Data1 2) added “It is a bust of Alaric.”, and at the bust at (19,14) of Catamarca (Data1 1) “The craftsmanship isn’t very good...”. The shipped file printed only “Look - you see bust.” for both',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. A Look at the bust at (21,33) of Cademia (Data1 2) added “It is a bust of Alaric.”, and a Look at the bust at (19,14) of Catamarca (Data1 1) added “The craftsmanship isn’t very good, and you don’t recognize the subject.” The shipped file printed only “Look - you see bust.” for both',
     note: 'The busts with Data1 1 get the line about poor craftsmanship, and those with Data1 2 the line about Alaric. The file does not say which line belongs to which bust, so the fix works it out from the busts placed.',
     plan: (s) => {
       const what = 'the bust’s tests', seq = ['if_not', 'arg Arg00', 'get_field data2', 'byte 0x01', 'eq', 'then ->', 'string(implicit) "The craftsmanship isn\'t very good',
@@ -2241,13 +2241,13 @@ const DATA_FIXES = [
   // House Comana"; the Where Is heading "Myus of Comana"). The words missing
   // from the same line are the text fix's.
   { id: 'bryaxis-comana', group: 'facts', stage: 'text', title: 'Bryaxis sold his last lock to Myus of House Comana, instead of House Kosha',
-    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Bryaxis’s answer after the topics music and success reads “The last one I sold was Myus of House Comana”, against “Myus of House Kosha” on the shipped file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. Bryaxis’s answer after the topics music and success reads “The last one I sold was Myus of House Comana”, against “Myus of House Kosha” on the shipped file',
     plan: () => ({ textEdits: [dataFixT('Bryaxis, "House Kosha"', 0x184C, 'Myus of House Kosha', 'Myus of House Comana', 1)] }) },
   // Magpie's "tale" (0x1803): the tale is Magpie's, and the narration has
   // Alaric laugh and caper as if the joke were his, then "again" beam after
   // Magpie's riddle. Alaric need not be in the room.
   { id: 'magpie-tale', group: 'facts', stage: 'text', title: 'In Magpie’s tale, Magpie laughs, capers and beams, instead of Alaric',
-    played: 'fork, 68K, 1 December 2026, alone and on “All Fixes”. Magpie’s tale, in Land King Hall, narrates “Magpie laughs and capers” and “Magpie again beams with delight.”, against “Alaric” in both on the shipped file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. Magpie’s tale, in Land King Hall, narrates “Magpie laughs and capers” and “Magpie again beams with delight.”, against “Alaric” in both on the shipped file',
     plan: () => ({ textEdits: [
       dataFixT('Magpie’s tale, "Alaric laughs"', 0x1803, 'Alaric laughs and capers', 'Magpie laughs and capers', 1),
       dataFixT('Magpie’s tale, "Alaric again beams"', 0x1803, 'Alaric again beams', 'Magpie again beams', 1),
@@ -2621,7 +2621,7 @@ const DATA_FIXES = [
   // by instructions, it then finds only the inn meals' adds. Not `further`,
   // which comes before `apart` for the same reason.
   { id: 'nutrition-cap', group: 'items', stage: 'cost', title: 'Food and inn meals now stop at full, instead of a character who eats past it ending up almost starving',
-    played: 'in part. Fork, 68K, 23 November 2026, alone and with every fix. The hero ate a pomegranate at nutrition 254 and was at 255, against 2 unpatched, and at 100 ate one and was at 104 either way. The inn meals, the hand-baked bread and the mushroom steak were not played',
+    played: 'in part. Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. The hero ate a pomegranate at nutrition 254 and was at 255, against 2 unpatched. In the fork on 23 November, at 100 one pomegranate gave 104 either way. The inn meals, the hand-baked bread and the mushroom steak were not played',
     plan: (s) => {
       const edits = [];
       for (const resid of [0x1045, 0x10D5, 0x10E7, 0x1828, 0x1829, 0x182A, 0x182D, 0x182E, 0x1036, 0x1A11]) {
@@ -2786,7 +2786,7 @@ const DATA_FIXES = [
   // a pallet. A Seldane asleep on one is type 209 (seldane-asleep), which
   // has no class and so no four-way sprite. So a sleeper is never seated.
   { id: 'bed-chest-seats', group: 'design', stage: 'apart', title: 'Beds, pallets and chests are seats, so the people scheduled to sit on them sit, on a bed or a pallet facing south',
-    played: 'in part, fork, PowerPC, 9 November 2026, with the program change seat-pieces. Deiphobus and Paris are saved seated facing south on the left half of their beds at 8 am, against standing on the stock program and file, and the game opens and saves with the file. Antiphus is saved seated on the stock file too (his record is the seated frame), and no chest seat was played. Pallets, 10 November 2026, the same program, with two pallets put in Pnyx by an edit, the hero moved onto each half of each and one turn passed. On one laid north to south the hero is saved at aspect 11 (south) on the south half and 7 (east) on the north half, and on one laid east to west at 11 on both, against aspect 5, standing, on all four on the stock program and file. Deiphobus and the north half were played again with the seat entries laid out before each class table',
+    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, with the program change seat-pieces. From 7:59 with thirty turns passed, Deiphobus in Cademia and Paris in Pnyx are saved seated facing south on the left half of their beds at 8:03, against standing on the stock program and file, and the game opens and saves with the file. The fork runs of 9 and 10 November 2026 follow, on the same program. Antiphus is saved seated on the stock file too (his record is the seated frame), and no chest seat was played. Pallets, 10 November 2026, the same program, with two pallets put in Pnyx by an edit, the hero moved onto each half of each and one turn passed. On one laid north to south the hero is saved at aspect 11 (south) on the south half and 7 (east) on the north half, and on one laid east to west at 11 on both, against aspect 5, standing, on all four on the stock program and file. Deiphobus and the north half were played again with the seat entries laid out before each class table',
     dataEdits: [dataFixSeatClass('the bed', 0x100E, 3), dataFixSeatClass('the pallet', 0x10B0, 3), dataFixSeatClass('the chest', 0x108D, 0)] },
   // A thrown or shot missile's flight sound is one the archive lacks (25
   // October 2026). The ranged attack (0x3042) gives the missile a thrown
