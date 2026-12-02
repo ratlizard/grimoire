@@ -1920,9 +1920,14 @@ function appFixSource() {
 // in some of its places and not the rest is marked that way instead (the
 // maintainer, 13 October 2026: "you can mark patches partially tested"): its
 // `played` begins "in part", which until then left the mark off and let a fix
-// played for four of its nineteen characters read as played.
+// played for four of its nineteen characters read as played. Since 2 December
+// 2026 only a run on Mac OS 8.5 in SheepShaver (or Mac OS 9) counts (the
+// maintainer: "Sheepshaver is the real check"), so a `played` that names
+// neither, a run in the systemless fork alone, leaves the fix untested. The
+// note stays, for where a later run on Mac OS can start.
+function fixPlayed(f) { return /\bMac OS (8\.5|9)\b/.test(f.played || ''); }
 function fixPlayedInPart(f) { return /^in part\b/i.test(f.played || ''); }
-function untestedMark(f) { return !f.played ? ' (untested)' : fixPlayedInPart(f) ? ' (partially tested)' : ''; }
+function untestedMark(f) { return !fixPlayed(f) ? ' (untested)' : fixPlayedInPart(f) ? ' (partially tested)' : ''; }
 // A data fix to something a save has a copy of (`newGame`, js/delv-datafixes.js
 // above DATA_FIXES) is marked so (the maintainer, 3 November 2026): one to
 // the characters needs a new game, one to a zone's things needs a new game
@@ -1941,7 +1946,7 @@ function newGameBadge(f) {
 function appFixMark(f) {
   if (typeof APP_FIXES_68K === 'undefined' || !app68kNames(f.id)) return untestedMark(f);
   const on68 = APP_FIXES_68K.played.includes(f.id);
-  if (!f.played) return on68 ? ' (untested on PowerPC)' : ' (untested)';
+  if (!fixPlayed(f)) return on68 ? ' (untested on PowerPC)' : ' (untested)';
   if (!on68) return fixPlayedInPart(f) ? ' (partially tested and untested on 68K)' : ' (untested on 68K)';
   return untestedMark(f);
 }
@@ -2966,7 +2971,7 @@ function fixFilter(host) {
 function dataFixGroupOff(id) { return !!(DATA_FIX_GROUPS.find(g => g.id === id) || {}).off; }
 function fixPresetSets(key) {
   const tested = key === 'tested';
-  const ok = f => (!tested || !!f.played);
+  const ok = f => (!tested || fixPlayed(f));
   return {
     on: new Set(key === 'none' ? [] : DATA_FIXES.filter(f => ok(f) && !f.choice && !dataFixGroupOff(f.group)).map(f => f.id)
       .concat(DATA_FIX_CHOICES.filter(c => !c.unpicked).map(c => (DATA_FIXES.find(f => f.choice === c.id) || {}).id).filter(Boolean))),
