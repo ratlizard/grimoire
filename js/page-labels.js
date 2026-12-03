@@ -211,8 +211,13 @@ const RSRC_KINDS = [
     note: 'The dialog boxes, alerts, windows, and controls with their colors, backdrop patterns, and palettes.',
     view: 'DIALOGS' },
   { id: 'editor', label: 'Editor', types: ['eSTM', 'eBRS', 'MSta', 'FILT', 'LINF', 'DATA', 'PORT', 'RMAP', 'TMPL'],
+<<<<<<< HEAD
     note: 'What the map editor kept in the data file: stamps and brushes (under Composites), three saved game states (MSta), its tile names, the color cycles, and the ResEdit templates. The displacement filters (FILT) belong to the game and have separate cards. The game reads none of the rest. These readings are estimates. MSta has quest states (Plague Cured is quest value 2 at 10). DATA 260 is an earlier list of tile names. DATA 261 is the color-cycling ramps. PORT 0 and 1 have no structure this page could find.',
     view: 'EDITOR' },
+=======
+    note: 'The map editor kept stamps and brushes (under Composites), three saved game states (MSta), its tile names, the color cycles, and the ResEdit templates in the data file. The displacement filters (FILT) belong to the game and have separate cards. The game reads none of the rest. These readings are estimates. MSta has quest states (Plague Cured is quest value 2 at 10). DATA 260 is an earlier list of tile names. DATA 261 is the color-cycling ramps. PORT 0 is a 64 by 64 drawing of a face. PORT 1 looks like a copy of a block of a Mac’s memory.',
+    view: 'RSRC' },
+>>>>>>> 524fccf (PORT 0 drawn as the face it is, and PORT 1 read as a block of a Mac's memory)
   { id: 'engine', label: 'Engine', types: ['Lite', 'Page', 'TILE', 'Audt', 'Pref', 'MemU', 'Delv', 'vers', 'SIZE', 'cfrg', 'CODE'],
     note: 'What the program reads about itself: the light cones, the Delver engine’s help pages, the preference defaults, the version records, and the program’s code. How much memory it requests is in SIZE.',
     view: 'ENGINE' }

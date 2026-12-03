@@ -1367,13 +1367,68 @@ const _rsrcArtifactCache = new Map();
    the VISE installer's, drawn first under the same key. */
 const _rsrcForkKeys = new WeakMap();
 let _rsrcForkCount = 0;
+
+/* The two PORT resources in Cythera Data's fork, which nothing in the game
+   reads. Both are streams in the archive's picture compression
+   (decompressDCG), with no size header: PORT 0 opens with a run of 256 zeros
+   and both end with a short data of two literals and the end code. The
+   mac-* tier has no reader for Cythera's compression, so the type is read
+   here and not in exportArtifacts (js/mac-rsrc-types.js, a copy of
+   ratlizard/mac-files).
+
+   PORT 0 decodes to 0 and 255 alone, white and black in Cythera's palette
+   and in the Mac's 8-bit table alike, and drawn 64 wide it is a face in
+   profile. PORT 1 decodes to exactly 4,096 bytes across the whole range,
+   and no width from 8 to 512, at 8 bits or 1, makes a picture of it (the
+   probes are the workbench log's, grimoire/fork-joins-8fpo64, 30 November
+   2026). Read as big-endian 4-byte words at every even offset, 188 of them
+   fall in the one 64 KB stretch 0x013E0000 to 0x013EFFFF, and 182 of those
+   point a little past the word's place in the block, as a stack's saved
+   frame pointers do; 38 more are ROM addresses (0x4080xxxx to 0x40BFxxxx),
+   and 'QD3D' appears five times. A shuffle of the same bytes gives 9 words
+   in that stretch, which is the control. So PORT 1 is a copy of a block of
+   the editing Mac's memory, saved through the picture compressor, most
+   likely a 64 by 64 buffer with no drawing in it.
+
+   The memory reading is made from the bytes each time and drops when they
+   do not support it: the most common high half among the words, other
+   than 0x0000 and 0xFFFF, has to hold at least 64 of them. */
+function cytheraForkArtifacts(type, data) {
+  if (type !== 'PORT' || typeof decompressDCG !== 'function') return null;
+  const W = 64, H = 64;
+  let img;
+  try { img = decompressDCG(data, W, H); } catch (e) { quiet(e, 'decoding a PORT'); return null; }
+  if (decompressDCG.lastWarning) return null;
+  if (img.every(v => v === 0 || v === 255)) {
+    const c = document.createElement('canvas');
+    drawToCanvas(c, W, H, img);
+    return [{ ext: 'png', canvas: c }, { ext: 'txt', text: 'A 64 by 64 drawing in black and white.' }];
+  }
+  const highs = new Map();
+  let rom = 0;
+  for (let i = 0; i + 4 <= img.length; i += 2) {
+    const v = ((img[i] << 24) | (img[i + 1] << 16) | (img[i + 2] << 8) | img[i + 3]) >>> 0;
+    const hi = v >>> 16;
+    if (hi >= 0x4080 && hi < 0x40C0) rom++;
+    else if (hi !== 0 && hi !== 0xFFFF) highs.set(hi, (highs.get(hi) || 0) + 1);
+  }
+  let top = 0, topN = 0;
+  for (const [hi, n] of highs) if (n > topN) { top = hi; topN = n; }
+  if (topN < 64) return null;
+  const hex = '0x' + (top * 0x10000).toString(16).toUpperCase().padStart(8, '0');
+  return [{ ext: 'txt', text: img.length.toLocaleString('en-US') + ' bytes that make no picture. They read as a copy of a block of a Mac’s memory. ' +
+    topN + ' of their 4-byte values are addresses in the 64 KB from ' + hex + ', and ' + rom + ' are addresses in the Mac’s ROM.' }];
+}
 function rsrcArtifacts(fork, type, entry) {
   let fk = fork === window.APP_RSRC ? 'a' : fork === window.CYTHERA_RSRC ? 'd' : _rsrcForkKeys.get(fork);
   if (!fk) { fk = 'f' + (++_rsrcForkCount); _rsrcForkKeys.set(fork, fk); }
   const key = fk + ':' + type + ':' + entry.id;
   if (_rsrcArtifactCache.has(key)) return _rsrcArtifactCache.get(key);
   let out = [];
-  try { out = exportArtifacts(fork, type, entry, fork.dataOf(type, entry)) || []; }
+  try {
+    const data = fork.dataOf(type, entry);
+    out = cytheraForkArtifacts(type, data) || exportArtifacts(fork, type, entry, data) || [];
+  }
   catch (e) { out = []; }
   _rsrcArtifactCache.set(key, out);
   return out;

@@ -140,6 +140,11 @@ function describe(type, entry, data) {
     case 'LINF': { const l = G.decodeLINF(data); return l ? text(() => l) : null; }
     case 'DATA': { const t = G.decodeCycleTable(data) || G.decodeIdNameTable(data) || G.allZeroText(data);
       return t ? text(() => t) : null; }
+    // PORT is read by the page (cytheraForkArtifacts in js/page-fork.js),
+    // ahead of exportArtifacts, since the mac-* tier has no reader of
+    // Cythera's picture compression. The warning above applies to it too.
+    case 'PORT': { const out = G.cytheraForkArtifacts(T, data);
+      return out ? out.map(o => o.ext === 'txt' ? text(() => o.text) : `canvas:${canvasSig(o.canvas)}`).join(' ') : null; }
     default:
       if (G.COLOR_TABLE_TYPES && G.COLOR_TABLE_TYPES[T]) { const r = G.decodeClut(data); return `ctab:${r.count}:${canvasSig(r.canvas)}`; }
       // 68K code: CODE and the definition procedures, which are the same thing
