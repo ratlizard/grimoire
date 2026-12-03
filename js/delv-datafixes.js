@@ -1981,6 +1981,7 @@ const DATA_FIXES = [
   // a place ten squares east and one north was "north". The two locals of
   // each of the four comparisons are swapped.
   { id: 'bearing-northeast', group: 'talk', stage: 'further', title: '\u201cWhere Is\u201d directions give the right bearing for places to the north-east, instead of a mirrored one',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with \u201cAll Fixes\u201d. Antenor brought north-west of the hero at (6,62) of Cademia and asked Where Is, the place picked from the list. Dares\u2019 Eatery, at (81,50): \u201cabout seventy paces to the north.\u201d on the shipped file, \u201cto the east.\u201d with the fix. House Comana, at (31,49): \u201cabout twenty paces to the north northeast.\u201d on the shipped file, \u201cto the east northeast.\u201d with the fix',
     plan: (s) => {
       const edits = [];
       for (const [line, a, b] of [['north', 1, 2], ['north northeast', 1, 4], ['northeast', 1, 4], ['east northeast', 1, 4]]) {
