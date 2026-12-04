@@ -2960,6 +2960,58 @@ const DATA_FIXES = [
         ['sys Create', 'short 0x0001', 'short 0x0082', 'byte 0x00', 'short 0x4E20', 'end'].join('\n')),
     ], dataEdits: [dataFixClassElement('the oboloi’s weight', 0x1082, 0x24, 0, 1, 0)] }) },
 
+  // A line in the message pane when the hero or a companion gains a level,
+  // at the maintainer's request of 4 December 2026. The shipped game prints
+  // nothing: no script has a level-up line, the program's one "Level:" is
+  // the cheat jump's prompt, and no tab of the character window shows the
+  // level, so a level-up was seen only as health and magic going up.
+  // Every level-up goes through GainExp (0xE8B), which adds the experience
+  // (capped at 65,535) and calls AdjCharLevel (0xE86) with 1 when it passes
+  // 100 x 2^(level - 1). The other three callers of AdjCharLevel (0xEAF
+  // twice, the trainers, and Alaric's talk 0x1802) pass 0, which only works
+  // out full health and magic again, so this one place is every level-up
+  // and nothing else. The line goes before the call, with the level the
+  // call is about to give, so that it is printed even when the level-up
+  // kills (a full health past 255 stored as a byte; doc/bugs.md in the
+  // workbench, the belt and death).
+  // GainExp is called for whoever lands a blow, missile or spell (0xE87,
+  // 0xE89, 0xEB8), creatures and people outside the party among them, and
+  // by the talk and quest scripts for the hero. The line is printed only
+  // when the one who levels is found walking the party with PartyIterator,
+  // the same walk CountMoneyInParty (0xD04) makes, which counts the hero's
+  // money, so the hero is among them. "IsInParty" would read as the shorter
+  // test and is not one: its syscall (0xBC) is the program's cbnearby. The
+  // walk needs a loop variable and the iterator's position in the slot after
+  // it, so the function's locals go from 1 to 3 (as `strange-device` does).
+  // "--^" opens the line as the blow lines do; the mark capitalises an
+  // article, which a party member's name does not have. print of a number
+  // prints its digits, as 0xE47's "It is 9 in the morning." does. A level-up
+  // in a talk prints into the conversation, since print goes where the
+  // script's text is going.
+  { id: 'level-up-line', group: 'mods', stage: 'mods', name: 'Level Up',
+    played: 'in part, fork, 68K, 4 December 2026, the mod alone. The hero staged at level 3 one point short of the next, a hostile ratlizard beside him and Option and the right arrow: "--Bellerophon hit a ratlizard.--", then "--Bellerophon has reached level 4.--". Meleager at level 10 one point short, ordered to attack a ratlizard: "--Meleager grazed a ratlizard.--", then "--Meleager has reached level 11.--", printed before the level-up kills him. The shipped file prints nothing at either. Unplayed: Mac OS 8.5, the PowerPC slice, a level-up given in a talk, and someone outside the party gaining a level',
+    title: 'The message pane now says when the hero or a companion reaches a new level, instead of the level changing without a word',
+    plan: (s) => {
+      const what = 'the level-up line';
+      const p = dataPatchPlace(s, what, 0xE8B, ['call_resource AdjCharLevel', 'arg Arg00', 'byte 0x01', 'end', 'return']);
+      return { edits: [{ what, resid: 0xE8B, at: p.at(0), expect: p.expect, code: [
+        'set_local 0x01', 'sys PartyIterator', 'word &Var1', 'byte 0x00', 'word True', 'end', 'end',
+        'party:',
+        'if', 'sys PartyIterator', 'word &Var1', 'byte 0x01', 'end', 'then -> done',
+        'if_not', 'local Var01', 'arg Arg00', 'eq', 'then -> next',
+        'string(implicit) "--^"',
+        'print', 'arg Arg00', 'end',
+        'string(implicit) " has reached level "',
+        'print', 'arg Arg00', 'get_field level (0x1B)', 'byte 0x01', 'add', 'end',
+        'string(implicit) ".--\\n"',
+        'branch done',
+        'next:',
+        'set_local 0x01', 'sys PartyIterator', 'word &Var1', 'byte 0x02', 'end', 'end',
+        'branch party',
+        'done:'].join('\n') }],
+        dataEdits: [dataFixLocals(s, 'GainExp’s locals', 0xE8B, p.at(0), 1, 3)] };
+    } },
+
   // The Halloween mod, at the maintainer's request of 28 to 31 October 2026
   // and put here on the 31st. js/delv-halloween.js has every edit and why.
   // Its conversation colors are the program's change 'halloween-colors'.
