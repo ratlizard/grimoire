@@ -276,6 +276,29 @@ const APP_FIXES = [
     sites: [{ at: 0x65F8, was: [0x281C0000, 0x41820018, 0x7F83E378, 0x819C0048, 0x818C0014, 0x480BEADD, 0x80410014, 0x380000FF, 0x981E0000],
       asm: ['li 0, 255', 'clrlwi. 3, 24, 24     ; the post on the party’s level?', 'beq @0x6608', 'li 0, 66', 'stb 0, 0(30)', 'b @0x661C', 'nop', 'nop', 'nop'] }] },
 
+  // RepositionChar, for a character in sight with a creature, sends the
+  // creature to the new hour's post with SetWaypoint (0x6708), and the path
+  // search reads the viewer's stage for which squares are taken
+  // (TGameSys::CanMove through TryMove). The stage is rebuilt by SetStage,
+  // which DrawRoutine and TActiveMonster::MoveAll call. BeginPlay draws, then
+  // runs HeartBeat(15) and only then MoveAll, so an hour turning in a load's
+  // ticks is searched on the stage of the draw before them. Halos, in his
+  // chair at (22,111) at that draw, steps to (22,112) in the ticks. His old
+  // square still reads taken (stage bit 0x200), and it is his only way out,
+  // so the search finds no path, SetWaypoint clears the walk (byte +76 0),
+  // and he stands there eating for the hour (workbench GRIMOIRE-NOTES, under
+  // grimoire/stranded-egg-esaar1, 4 December 2026, traced in the fork). The
+  // stage is now rebuilt first, at the viewer's origin (+8 and +10), as
+  // MoveAll calls it, so the search sees where everyone stands. The branch
+  // at 0x66F0 has passed by then, so cr0 is free, and the replaced
+  // instruction and those after it read only r28 and r29, which the call
+  // preserves.
+  { id: 'hour-walk', kind: 'fix', title: 'A person in sight when the hour turns during a load walks to the new hour’s post, instead of staying put for the hour',
+    played: 'Mac OS 8.5 in SheepShaver, 4 December 2026, alone and with every fix. From the Cademia seed with the clock at 10.998 and the hero at (20,112), forty turns passed and the game was saved. Halos is at his table at (16,98) with his office’s flap and door open, against beside his desk at (22,112) for the whole hour on the stock program',
+    sites: [{ at: 0x66F4, was: [0x57A4A53E], asm: ['b @hourwalk           ; was rlwinm 4, 29, 20, 20, 31'] }],
+    cave: ['hourwalk:', 'lwz 3, -30408(2)      ; the viewer', 'lwz 3, 0(3)', 'lha 4, 8(3)           ; its origin', 'lha 5, 10(3)',
+           'bl @0x65034            ; TViewer::SetStage', 'rlwinm 4, 29, 20, 20, 31', 'b @0x66F8'] },
+
   // In CueCharacters, which a new game and every change of zone run: of the
   // 256 characters, a living one in the zone has its map record drawn (0x42,
   // with its square, look and type) and a living one elsewhere hidden
