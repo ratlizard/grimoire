@@ -1217,6 +1217,7 @@ const APP_FIXES = [
     bug: '"Beserker" [sic] and "Beserk" [sic]',
     rsrc: [{ type: 'STR#', id: 502, index: 4, was: 'Beserk', now: 'Berserk' }] },
   { id: 'text-celestial', kind: 'text', title: '"celstial" [sic] reads "celestial" in the landscape strip’s balloon help',
+    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone. With Show Balloons on, the pointer on the landscape strip above the party bar shows “and other celestial objects.”, against “celstial” on the stock program',
     rsrc: [{ type: 'STR#', id: 503, index: 5, was: 'celstial', now: 'celestial' }] },
   { id: 'menus', kind: 'menu', title: 'The Audio and Preferences menus in the menu bar, and with them the frame-rate limit',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. With the pointer at the top edge the bar shows Apple, File, Audio, Preferences and Help, against Apple, File and Help on the stock program. Audio opens with Sound 5 and Ambient Sound checked, and Preferences with Auto-Place Containers, Fastest Movement and Limit to 10 FPS. In the fork on 30 September 2026 a choice in Preferences was saved',
