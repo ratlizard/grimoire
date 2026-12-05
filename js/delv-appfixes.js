@@ -1192,7 +1192,7 @@ const APP_FIXES = [
 
   { id: 'hook-load', kind: 'hook', method: 243, title: 'Scripts can act each time the player begins, opens or reverts to a game',
     script: 'Method 243, sent to the hero',
-    played: 'fork, PowerPC, 28 September 2026: a 0x30F3 script set a flag',
+    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone, a saved game opened. With a 0x30F3 script that sets state flag 250 in Cythera Data, the save after it had the flag set with the fix and clear on the stock program. The fix without the script opened and saved the game with the flag clear. The new-game and revert paths were not played. In the fork, PowerPC, 28 September 2026, a 0x30F3 script set a flag',
     sites: [{ at: 0x14654, was: [0x80010068], asm: ['b @cave               ; was lwz 0, 104(1)'] }],
     cave: [
       'stwu 1, -64(1)', 'stw 3, 60(1)          ; OpenPlayerFile returns what BeginPlay leaves',
