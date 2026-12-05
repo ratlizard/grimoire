@@ -1042,15 +1042,28 @@ const APP_FIXES = [
            'beq @kept4            ; the player\'s: left as it is', 'sth 29, 0(4)', 'kept4:', 'b @0x65A1C',
            'stage1:', 'lha 0, 0(4)', 'lwz 3, -30356(2)', 'lha 3, 0(3)', 'cmpw 0, 3', 'beq @kept1', 'sth 29, 0(4)', 'kept1:', 'b @0x65B44'] },
 
+  // In cbCastSpellFX, before ShowMagic: a character entry of 256 or more (a
+  // hatched creature) is mapped to the creature's map record. Nothing goes on
+  // the stack across the call to GetCharacter. The routine's frame is 64
+  // bytes, and 56(1) and 60(1) are where it saved its caller's r30 and r31,
+  // so the first form of this fix, which put r0 and r4 there, handed the
+  // script interpreter the glow's color and the prop number in those two
+  // registers, and on Mac OS 8.5 the game stopped at a lich's first spell
+  // (5 December 2026). r31 points at the argument list from 0x9972C on, and
+  // the call does not change it, so the color and the number are read again
+  // from it after the call, as 0x99744 to 0x99750 read them.
   { id: 'spell-glow', kind: 'fix', title: 'The game draws a creature’s spell glow on the creature, not on an unrelated thing that shares its number',
     bug: 'A lich\'s spell glow and lightning come out of a chair',
+    played: 'Mac OS 8.5, 5 December 2026, a lich hatched two squares from the hero in Omen’s Test, thirty turns passed. With the zone’s first thing turned into a rug, the stock program crashed at the lich’s first spell, the registers filled with the glow’s checkerboard. The program with the fix alone went through about twenty spells, Fear and Paralyze, to the hero’s death, with the rug and without it',
     sites: [{ at: 0x99750, was: [0x7C640734], asm: ['b @cave               ; was extsh 4, 3'] }],
     cave: ['extsh 4, 3', 'rlwinm 3, 3, 16, 24, 31 ; the reference\'s type', 'cmpwi 3, 64', 'bne @as', 'cmpwi 4, 256', 'bge @creature',
            'as:', 'b @0x99754            ; a thing, or a character: its number is its record',
-           'creature:', 'stw 0, 56(1)', 'stw 4, 60(1)', 'lwz 3, -30352(2)      ; the character table', 'slwi 4, 4, 5', 'add 3, 3, 4',
-           'bl @GetCharacter__14TActiveMonsterFP9CharEntry', 'lwz 4, 60(1)', 'cmplwi 3, 0', 'beq @back',
+           'creature:', 'lwz 3, -30352(2)      ; the character table', 'slwi 4, 4, 5', 'add 3, 3, 4',
+           'bl @GetCharacter__14TActiveMonsterFP9CharEntry',
+           'lwz 0, 4(31)          ; the color again', 'slwi 0, 0, 4', 'lwz 4, 0(31)          ; the number again', 'extsh 4, 4',
+           'cmplwi 3, 0', 'beq @back',
            'lwz 4, 16(3)          ; its map record', 'lwz 5, -30268(2)', 'lwz 5, 0(5)           ; the prop table', 'sub 4, 4, 5', 'srawi 4, 4, 4',
-           'back:', 'lwz 0, 56(1)', 'lwz 5, -30408(2)', 'li 6, 1', 'b @0x99754'] },
+           'back:', 'lwz 5, -30408(2)', 'li 6, 1', 'b @0x99754'] },
 
   // In TConversation::ShowPortrait. The name is in the frame at 56(1); r28 is
   // the portrait's GWorld, the current port, whose txSize is the halfword at
