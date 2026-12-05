@@ -183,7 +183,7 @@ const APP_FIXES = [
            'b @0x7A578            ; to the end of the file'] },
 
   { id: 'books-window', kind: 'fix', title: 'Taking a thing out redraws the window of whatever held it',
-    played: 'fork, PowerPC, 30 September 2026: a book handed to Selinus from an open pouch leaves its window',
+    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone. Two Sapphire Books in an open sack went to Selinus at “pass”, and both saves after the talk are without them. On the stock program the sack window still drew the two books, and with the fix it was empty. In the fork, PowerPC, 30 September 2026, a book handed to Selinus from an open pouch left its window',
     bug: 'The hero can hand in Sapphire Books in a container again and again',
     sites: [{ at: 0x95344,
       was: [0x7FE3FB78, 0x4BFC0435, 0x60000000, 0x7C630734, 0x7FC00734, 0x7C001800, 0x41800028, 0x7FE3FB78, 0x4BFC0419, 0x60000000, 0x38030000, 0x387D0000,
@@ -227,7 +227,7 @@ const APP_FIXES = [
   // entry, and the party member's branch is taken; the others, and
   // behaviour 146, which enters the tail at its start, are unchanged.
   { id: 'target-hunger', kind: 'fix', title: 'A companion whose target is gone goes back to following, and the game leaves its hunger alone instead of setting it to 30',
-    played: 'fork, PowerPC, 30 September 2026: two companions saved at behavior 113 follow again with their food as it was',
+    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone. Hector, with food set to 200, killed a ratlizard hatched beside the party, and the save after it had his food at 30 on the stock program and at 200 with the fix. Timon, who did not fight, kept his 5 on both. In the fork, PowerPC, 30 September 2026, two companions saved at behavior 113 followed again with their food as it was',
     bug: 'Followers\' hunger and poison clear on their own',
     sites: [
       { at: 0x4C464, was: [0x48000058], asm: ['b @0x4C4C8            ; a party member: past the nutrition'] },
