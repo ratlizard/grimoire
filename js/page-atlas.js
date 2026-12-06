@@ -828,7 +828,18 @@ function paintAtlas() {
   for (const it of items) {
     if (it.node.depth && !bordered) {
       bordered = true;
-      for (const b of items) if (b.border) drawAtlasBorder(ctx, b.node, b.r, b.ppt, b.border, vw, vh);
+      // Each band reaches the screen's edge, so a town far off screen
+      // lays its band over the whole view. The farthest are drawn first
+      // and the town nearest the middle of the screen last, on top: before
+      // 5 December 2026 Cademia's red ground was covered by the green
+      // band of a town 16,000 px away.
+      const off = b => {
+        const dx = Math.max(b.r.x - vw / 2, 0, vw / 2 - (b.r.x + b.r.w));
+        const dy = Math.max(b.r.y - vh / 2, 0, vh / 2 - (b.r.y + b.r.h));
+        return dx * dx + dy * dy;
+      };
+      const bands = items.filter(b => b.border).sort((a, b) => off(b) - off(a));
+      for (const b of bands) drawAtlasBorder(ctx, b.node, b.r, b.ppt, b.border, vw, vh);
     }
     if (it.seen && drawAtlasNode(ctx, it.node, it.r, it.ppt, it.alpha, vw, vh)) drawn.push({ node: it.node, r: it.r, ppt: it.ppt, alpha: it.alpha });
   }
@@ -1131,9 +1142,21 @@ function drawRenderWithMargin(ctx, node, r, canvas, alpha, roofT) {
    kept.
 
    TViewer::DimOffLevel then darkens every off-map square and the map's
-   outermost row and column on each side, by taking 3 from each light cell,
-   on the 0 to 32 scale drawLighting reads as (32 - level) / 32; that is
-   dimAtlasBorder, drawn after the town so the town's edge row is darkened too.
+   outermost row and column on each side, by taking 3 from each light cell.
+   The darkening is not a blend. TViewer::ApplyLight runs a block of light
+   29 through the first of sixteen shade tables TViewer::BuildFilters
+   fills, which moves a palette color one place along its row of 16 and
+   the last of a row to 255, black (atlasShade). On Mac OS 8.5, 5 December
+   2026, every color of Cademia's repeated rows had moved one place that
+   way, the band's brightness 0.849 of the lit rows', where the wash of
+   3/32 this drew until then gives 0.906 everywhere. So the strips are
+   painted and then put through the table (atlasShadeCanvas), which is
+   exact because they are painted without smoothing, every pixel a palette
+   color. The town's outermost row and column get a wash instead
+   (dimAtlasBorder), drawn after the town so its edge row is darkened
+   too, as deep as the table made that town's strips on average, since
+   the town's render has its things on those squares and the strips have
+   only the terrain.
 
    The band runs to the edge of the screen, as the game's repeat runs
    to the edge of its view, so the world is never seen beside a town drawn
@@ -1154,6 +1177,87 @@ function drawRenderWithMargin(ctx, node, r, canvas, alpha, roofT) {
    side and a corner, however many repeats fit on the screen. */
 const ATLAS_BORDER_DIM = 3 / 32;
 const atlasBorders = derivedMap('atlasBorders');
+
+// Shade table `level` of TViewer::BuildFilters, as a map from a palette
+// color (r | g << 8 | b << 16, the low three bytes of a little-endian
+// RGBA word) to the color it becomes. For each index: 224 and over first
+// become the nearest of 16 to 207 (GetSubTable against the palette without
+// its first 16 and its cycling colors, read here as the nearest by RGB); 0
+// becomes 16; 255 stays; 16 to 223 move `level` places along their row of
+// 16, to 255 past its end; and for what is left, 1 to 15, the HSL
+// lightness is multiplied by (15 - level) / 15 and the nearest palette
+// color is the result (Color2Index). Where two indices share a color the
+// lower index gives the result, as canvasToIndexed has it.
+const atlasShadeMaps = new Map();
+function atlasShade(level) {
+  if (atlasShadeMaps.has(level)) return atlasShadeMaps.get(level);
+  const P = PAL_RGB;
+  const nearest = (c, from, to) => {
+    let best = from, bd = Infinity;
+    for (let j = from; j <= to; j++) {
+      const d = (P[j][0] - c[0]) ** 2 + (P[j][1] - c[1]) ** 2 + (P[j][2] - c[2]) ** 2;
+      if (d < bd) { bd = d; best = j; }
+    }
+    return best;
+  };
+  const darker = (c, k) => {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    if (mx === mn) { const v = Math.round(l * k * 255); return [v, v, v]; }
+    const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const L = l * k, q = L < 0.5 ? L * (1 + s) : L + s - L * s, p = 2 * L - q;
+    const t = x => { x = (x + 6) % 6; return x < 1 ? p + (q - p) * x : x < 3 ? q : x < 4 ? p + (q - p) * (4 - x) : p; };
+    return [t(h + 2), t(h), t(h - 2)].map(x => Math.round(x * 255));
+  };
+  const key = c => c[0] | (c[1] << 8) | (c[2] << 16);
+  const map = new Map();
+  for (let c = 255; c >= 0; c--) {
+    let v = c < 224 ? c : nearest(P[c], 16, 207);
+    if (v === 0) v = 16;
+    let to;
+    if (v === 255) to = 255;
+    else if (v >= 16 && v < 224) to = (v & 15) + level > 15 ? 255 : v + level;
+    else to = nearest(darker(P[c], (15 - level) / 15), 0, 255);
+    map.set(key(P[c]), key(P[to]));
+  }
+  atlasShadeMaps.set(level, map);
+  return map;
+}
+// A canvas painted in palette colors, through shade table 1 in place.
+// Returns the brightness kept, the darkened sum over the original, for
+// the wash over the town's edge squares; null when the pixels cannot be
+// read.
+function atlasShadeCanvas(cv) {
+  const g = cv.getContext('2d');
+  let img;
+  try { img = g.getImageData(0, 0, cv.width, cv.height); } catch (e) { quiet(e, 'reading a border strip'); return null; }
+  if (!img || !img.data || img.data.length !== cv.width * cv.height * 4) return null;
+  const map = atlasShade(1), px = new Uint32Array(img.data.buffer, img.data.byteOffset, img.data.length >> 2);
+  let before = 0, after = 0, lastIn = -1, lastOut = 0;
+  for (let i = 0; i < px.length; i++) {
+    const w = px[i];
+    if ((w >>> 24) < 128) continue;
+    const c = w & 0xFFFFFF;
+    let o;
+    if (c === lastIn) o = lastOut;
+    else {
+      o = map.get(c);
+      if (o === undefined) {
+        // Not a palette color, which an unsmoothed paint does not make;
+        // darkened by the band's measured average rather than left lit.
+        const k = 0.85;
+        o = Math.round((c & 255) * k) | (Math.round(((c >> 8) & 255) * k) << 8) | (Math.round(((c >> 16) & 255) * k) << 16);
+      }
+      lastIn = c; lastOut = o;
+    }
+    before += (c & 255) + ((c >> 8) & 255) + ((c >> 16) & 255);
+    after += (o & 255) + ((o >> 8) & 255) + ((o >> 16) & 255);
+    px[i] = ((w & 0xFF000000) | o) >>> 0;
+  }
+  g.putImageData(img, 0, 0);
+  return before ? after / before : null;
+}
 // The opacity a town's border is drawn at, or 0 for none: its margin's,
 // and only while its margin is drawn (drawAtlasNode uses the render or
 // the tiles, not the miniature, once the render is kept).
@@ -1186,8 +1290,11 @@ function atlasBorderStrips(node, TS) {
     g.setTransform(1, 0, 0, 1, -x0 * TS, -y0 * TS);
     g.imageSmoothingEnabled = false;
     paintMapBaseRegion(g, TS, x0, y0, x1, y1, src, 0);
+    const k = atlasShadeCanvas(cv);
+    if (k !== null) shades.push(k);
     return cv;
   };
+  const shades = [];
   let out = null;
   try {
     out = { res, p, q, W, H,
@@ -1195,6 +1302,11 @@ function atlasBorderStrips(node, TS) {
       top: strip(0, 0, W - 1, q - 1), bottom: strip(0, H - q, W - 1, H - 1),
       tl: strip(0, 0, p - 1, q - 1), tr: strip(W - p, 0, W - 1, q - 1),
       bl: strip(0, H - q, p - 1, H - 1), br: strip(W - p, H - q, W - 1, H - 1) };
+    // The band's darkness is in the shaded strips' pixels, and their
+    // average depth is the wash for the town's edge squares. Strips that
+    // could not be read stay lit and the wash covers them, at 3/32.
+    out.shaded = shades.length === 8;
+    out.dim = out.shaded ? 1 - shades.reduce((t, k) => t + k, 0) / shades.length : ATLAS_BORDER_DIM;
   } catch (err) { quiet(err, 'the repeated border of 0x' + node.resid.toString(16)); return null; }
   atlasBorders.set(key, out);
   return out;
@@ -1240,19 +1352,30 @@ function drawAtlasBorder(ctx, node, r, ppt, alpha, vw, vh) {
   lay(s.bl, 'repeat', 0, H, 0, 2);      lay(s.br, 'repeat', W, H, 2, 2);
   ctx.restore();
 }
-// Off the map and its outermost ring, to the screen's edge, cut round
-// every other place on screen.
+// The town's outermost ring, and with strips that could not be shaded
+// everything off the map as well, to the screen's edge, cut around every
+// other place on screen.
 function dimAtlasBorder(ctx, node, r, alpha, vw, vh, items) {
   const per = r.w / node.w, W = node.w, H = node.h;
   const dpr = atlasDpr;
   const X = sx => Math.round((r.x + sx * per) * dpr) / dpr, Y = sy => Math.round((r.y + sy * per) * dpr) / dpr;
+  // With shaded strips only the town's outermost ring is washed, and at
+  // the depth the table gave its strips; otherwise everything off the map
+  // as well, at 3/32.
+  const s = atlasBorderStrips(node, node.ts);
+  const shaded = !!(s && s.shaded);
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(4,3,14,' + ATLAS_BORDER_DIM + ')';
+  ctx.fillStyle = 'rgba(0,0,0,' + (shaded ? s.dim : ATLAS_BORDER_DIM).toFixed(3) + ')';
   ctx.beginPath();
-  ctx.rect(-1, -1, vw + 2, vh + 2);
+  if (shaded) ctx.rect(X(0), Y(0), X(W) - X(0), Y(H) - Y(0));
+  else ctx.rect(-1, -1, vw + 2, vh + 2);
   ctx.rect(X(1), Y(1), X(W - 1) - X(1), Y(H - 1) - Y(1));
-  for (const o of items) if (o.node !== node && o.node.depth && o.seen) ctx.rect(o.r.x, o.r.y, o.r.w, o.r.h);
+  // The cuts around the other places make holes only inside the
+  // screen-wide rectangle. Under even-odd a place's rectangle outside the
+  // ring is filled instead, which is how a town off screen darkened the
+  // town on screen, so the ring alone has none.
+  if (!shaded) for (const o of items) if (o.node !== node && o.node.depth && o.seen) ctx.rect(o.r.x, o.r.y, o.r.w, o.r.h);
   ctx.fill('evenodd');
   ctx.restore();
 }
