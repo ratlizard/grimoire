@@ -804,9 +804,8 @@ function inspectMapSquare(tx, ty) {
     parts.push('<div class="inspCard"><b>Open ' + SIDE_WORDS[e.side] + ' edge</b> ' +
       '<span class="inspDim">map header exit through zoneport 0x' + e.idx.toString(16).toUpperCase() +
       (z ? ' to ' + svEsc(z.name) : '') + '</span><div class="inspDim">The whole ' +
-      (e.side === 'N' || e.side === 'S' ? 'row' : 'column') + ' is a way out and not just this square. Walking far enough ' +
-      SIDE_WORDS[e.side] + ' at any ' + (e.side === 'N' || e.side === 'S' ? 'column' : 'row') +
-      ' leaves the map here.</div></div>');
+      (e.side === 'N' || e.side === 'S' ? 'row' : 'column') + ' is a way out and not just this square. One step ' +
+      SIDE_WORDS[e.side] + ' from any square of it leaves the map.</div></div>');
   }
 
   if (requiresRope) {

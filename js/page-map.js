@@ -1777,6 +1777,18 @@ function mapExitSquares(resid) {
 // column, not a square. Where it is zero the edge is sealed and nothing is
 // drawn. (0x8026, the Sitia bridge, has only east and west set, which is what
 // a bridge is.)
+//
+// The band is the last row or column the hero can stand on, from which one
+// more step that way leaves. TGameSys::MoveCommand tests the square after the
+// step: y at or under 0 leaves north, x at or under 0 west, y at or over the
+// height south, x at or over the width east. So row 0 and column 0 are never
+// stood on (stepping onto them is the leaving), and the band there is row or
+// column 1; on the south and east it is the map's last row or column. Played
+// on Mac OS 8.5, 5 December 2026, in Cademia (128 by 128): two squares in
+// from the north or west edge the second step leaves, and from the south or
+// east the third. Until then the bands were row and column 0 on all four
+// sides, which put the north and west ones a square past where the hero
+// stands and the south and east ones on it.
 function mapExitEdges(resid, m) {
   if (!m) return [];
   const sides = [
@@ -1787,9 +1799,9 @@ function mapExitEdges(resid, m) {
   for (const [side, idx] of sides) {
     if (!idx) continue;
     const cells = [];
-    if (side === 'N') for (let x = 0; x < m.width; x++) cells.push([x, 0]);
+    if (side === 'N') for (let x = 0; x < m.width; x++) cells.push([x, 1]);
     if (side === 'S') for (let x = 0; x < m.width; x++) cells.push([x, m.height - 1]);
-    if (side === 'W') for (let y = 0; y < m.height; y++) cells.push([0, y]);
+    if (side === 'W') for (let y = 0; y < m.height; y++) cells.push([1, y]);
     if (side === 'E') for (let y = 0; y < m.height; y++) cells.push([m.width - 1, y]);
     out.push({ side, idx, cells });
   }

@@ -355,6 +355,12 @@ try {
   const edges = ctx.mapExitEdges(0x8002, ctx.CUR_MAP.m);
   if (edges.length !== 4) fail('map marks', `Odemia reported ${edges.length} open edges, expected 4`);
   if (edges.some(e => !e.cells.length)) fail('map marks', 'an open edge marked no squares');
+  // The last row or column stood on before a step leaves, as played on 8.5
+  // (mapExitEdges): row 1 on the north, the last row on the south.
+  const band = side => (edges.find(e => e.side === side) || { cells: [[-1, -1]] }).cells[0];
+  const mh = ctx.CUR_MAP.m.height, mw = ctx.CUR_MAP.m.width;
+  if (band('N')[1] !== 1 || band('W')[0] !== 1 || band('S')[1] !== mh - 1 || band('E')[0] !== mw - 1)
+    fail('map marks', `Odemia's edge bands at N ${band('N')}, W ${band('W')}, S ${band('S')}, E ${band('E')}`);
   if (ctx.mapExitSquares(0x8000).length > 32)
     fail('map marks', 'zoneport padding is still being read as exits on 0x8000');
   const ropes = ctx.ropeSquares(0x8008);          // Cademia
