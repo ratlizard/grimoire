@@ -1655,7 +1655,7 @@ const DATA_FIXES = [
   // middle of a line (0x1856, 0x185B) come before the hero's name, which has
   // no article, and are left.
   { id: 'missed-capital', group: 'text', stage: 'further', title: 'Misses and parries in combat now read “missed a ruffian”, instead of “missed A ruffian”',
-    played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”, for a miss. The hero attacking a ruffian in Cademia every turn printed “--Bellerophon missed a ruffian.--”, against “--Bellerophon missed A ruffian.--” on the shipped file. No parry came in the three fights',
+    played: 'Mac OS 8.5 in SheepShaver, alone and with “All Fixes”. For a miss, on 2 December 2026, the hero attacking a ruffian in Cademia every turn printed “--Bellerophon missed a ruffian.--”, against “--Bellerophon missed A ruffian.--” on the shipped file. For a parry, on 5 December 2026, the hero with a full shield in a Ready slot and the Shield skill, beaten by two ruffians, printed “--Bellerophon parries a ruffian--”, against “--Bellerophon parries A ruffian--”',
     plan: () => ({ textEdits: [
       { what: 'the target of a miss in small letters', resid: 0x0E87, find: ' missed ^', replace: ' missed ', count: 1 },
       { what: 'the attacker in a parry in small letters', resid: 0x0E87, find: ' parries ^', replace: ' parries ', count: 1 },
