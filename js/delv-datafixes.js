@@ -1622,7 +1622,7 @@ const DATA_FIXES = [
   // by as much of the text before it as makes it the only one, or the only
   // ones, in its script.
   { id: 'pause-keeps-letter', group: 'text', stage: 'further', title: 'The game now draws the period or letter before a pause, instead of dropping it',
-    played: 'in part: Mac OS 8.5, 13 October 2026, installed by Magpie alone and as \u201cAll Fixes\u201d: Hadrian met for the first time, "You see an older warrior, with a proud demeanor." with its full stop, against the same line without it unpatched from the same save. One place of 126; fork, 68K, 13 October 2026, alone and on \u201cAll Fixes\u201d: the same line, with and without its full stop',
+    played: 'in part, three places of 126, on Mac OS 8.5. On 13 October 2026, installed by Magpie alone and as \u201cAll Fixes\u201d, Hadrian met for the first time, "You see an older warrior, with a proud demeanor." with its full stop, and the same line from the same save unpatched without it. On 5 December 2026, alone, the flatbread dropped on the pedestal with Jhiaxus\u2019s flag 1 set, "A vision appears before you", where unpatched it ends "yo", and in a new game Omen\u2019s first vision, "...before you...", where unpatched it ends "you..". In the fork, 68K, 13 October 2026, alone and on \u201cAll Fixes\u201d, Hadrian\u2019s line with and without its full stop',
     plan: (s) => {
       const texts = dataPatchTexts(s), textEdits = [];
       const times = (t, f) => { let n = 0; for (let i = t.indexOf(f); i >= 0; i = t.indexOf(f, i + 1)) n++; return n; };
