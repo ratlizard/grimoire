@@ -2989,8 +2989,8 @@ const DATA_FIXES = [
   // in a talk prints into the conversation, since print goes where the
   // script's text is going.
   { id: 'level-up-line', group: 'mods', stage: 'mods', name: 'Level Up',
-    played: 'in part, fork, 68K, 4 December 2026, the mod alone. The hero staged at level 3 one point short of the next, a hostile ratlizard beside him and Option and the right arrow: "--Bellerophon hit a ratlizard.--", then "--Bellerophon has reached level 4.--". Meleager at level 10 one point short, ordered to attack a ratlizard: "--Meleager grazed a ratlizard.--", then "--Meleager has reached level 11.--", printed before the level-up kills him. The shipped file prints nothing at either. Unplayed: Mac OS 8.5, the PowerPC slice, a level-up given in a talk, and someone outside the party gaining a level',
-    title: 'The message pane now says when the hero or a companion reaches a new level, instead of the level changing without a word',
+    played: 'in part, fork, 68K, 4 December 2026, the mod alone. With the hero staged at level 3 one point short of the next, a hostile ratlizard beside him, Option and the right arrow printed "--Bellerophon hit a ratlizard.--", then "--Bellerophon has reached level 4.--". With Meleager at level 10 one point short and ordered to attack a ratlizard, the pane printed "--Meleager grazed a ratlizard.--", then "--Meleager has reached level 11.--", before the level-up kills him. The shipped file prints nothing at either. Unplayed: Mac OS 8.5, the PowerPC slice, a level-up given in a talk, and someone outside the party gaining a level',
+    title: 'The message pane now prints a line when the hero or a companion reaches a new level, instead of the level changing without a word',
     plan: (s) => {
       const what = 'the level-up line';
       const p = dataPatchPlace(s, what, 0xE8B, ['call_resource AdjCharLevel', 'arg Arg00', 'byte 0x01', 'end', 'return']);
