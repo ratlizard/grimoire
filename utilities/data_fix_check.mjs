@@ -262,6 +262,37 @@ if (!takeSection()) { /* another part runs this one */ } else if (collDir && exi
   if (same(read, off)) fail('control: a changed pair passed the comparison');
 } else console.log('  community list: the collection is not here, so it is not compared');
 
+// ---- 7. every shelved fix alone (7 December 2026) ---------------------------
+// SHELVED_DATA_FIXES (js/delv-datafixes.js, after DATA_FIXES) has the fixes
+// taken off the site and kept to bring back. The page never reads the list,
+// so nothing else here would notice an entry that had stopped applying, and
+// the day it went back into DATA_FIXES would be the first anyone heard of
+// it. Each one is put into DATA_FIXES for its build and taken out again, and
+// held to the same three things as a live fix alone: it applies, its patch
+// merges back, and its `newGame` is what it changes. An id in both lists
+// fails, since the page would then offer a fix this comment calls shelved.
+// It is the last section, so the parts' share of the sections before it is
+// as it was. Control, run by hand on 7 December 2026: one record's expected
+// type in `castoffs` changed by one failed here, naming the fix and the
+// record.
+if (takeSection()) {
+  const shelved = JSON.parse(vm.runInContext('JSON.stringify(SHELVED_DATA_FIXES.map(f => ({ id: f.id, newGame: f.newGame || null })))', ctx));
+  let held = 0;
+  for (const f of shelved) {
+    if (FIXES.some(x => x.id === f.id)) { fail('shelved: ' + f.id + ' is in DATA_FIXES as well'); continue; }
+    vm.runInContext(`DATA_FIXES.push(SHELVED_DATA_FIXES.find(f => f.id === ${JSON.stringify(f.id)}))`, ctx);
+    let r;
+    try { r = build([f.id]); } finally { vm.runInContext(`DATA_FIXES.splice(DATA_FIXES.findIndex(f => f.id === ${JSON.stringify(f.id)}), 1)`, ctx); }
+    if (!r.ok) fail('shelved: ' + f.id + ' did not apply: ' + r.why);
+    else if (!r.same) fail('shelved: ' + f.id + '’s patch does not merge back to the patched file');
+    else if (JSON.stringify(newGameOf([...r.changedIds])) !== JSON.stringify(f.newGame))
+      fail('shelved: ' + f.id + '’s newGame is ' + JSON.stringify(f.newGame) + ', and what it changes makes it ' + JSON.stringify(newGameOf([...r.changedIds])));
+    else held++;
+  }
+  if (vm.runInContext('DATA_FIXES.length', ctx) !== FIXES.length) fail('shelved: DATA_FIXES was left a different length after the shelved builds');
+  console.log(`  shelved: ${held} of ${shelved.length} shelved fixes apply alone and merge back (${shelved.map(f => f.id).join(', ') || 'none'})`);
+}
+
 console.log(`  ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 if (failed) { console.log(`FAIL: ${failed}`); process.exit(1); }
 console.log('OK');
