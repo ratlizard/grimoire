@@ -730,7 +730,11 @@ const TAB_TREE = [
          several values and syncTabsTo draws a chip for each, which is how
          Misc has three galleries -- so the tab is one tab with one icon,
          as asked, and the #c=CHEATS deep link still lands. */
-      { id: 'hackery', label: 'Hackery', tile: 0x207, values: ['HACKERY', 'CHEATS'] } ] },   // the hatchet, the picture no class owns, the maintainer's pick, 16 September 2026; it was the strange device (0x266), which Puzzles wears now
+      // ENGINE is the program's resources about itself (the light cones,
+      // the help pages, the preference defaults, the version records, the
+      // code), a home outside Data for a kind of the forks
+      // (grimoire/fork-homes-b2vtjc, FORK_VIEWS).
+      { id: 'hackery', label: 'Hackery', tile: 0x207, values: ['HACKERY', 'CHEATS', 'ENGINE'] } ] },   // the hatchet, the picture no class owns, the maintainer's pick, 16 September 2026; it was the strange device (0x266), which Puzzles wears now
   { id: 'components', label: 'Components', tile: 0x301, tileOpen: 0x300, children: [  // the crate
       { id: 'text', label: 'Text', tile: 0x4D5, children: [                                   // graffiti, the maintainer's pick, 16 September 2026; it was the tombstone's second frame (0x3AE)
           { id: 'labels',   label: 'Labels',   tile: 0x4B0, values: ['STRINGS'] },                          // a poster; the forks' string lists
@@ -767,7 +771,16 @@ const TAB_TREE = [
          in. A figure on a Scenario page lands here on its
          record and the record links on to the fork (the maintainer,
          20 September 2026). */
-      { id: 'records', label: 'Records', tile: 0x265, values: ['RECORDS'] },                                 // the magic map, the maintainer's pick, 27 September 2026; it was the tome (0x227)
+      // EDITOR is what the map editor left in the forks beyond its stamps
+      // and brushes: its saved game states, its tile names, the color
+      // cycles and the ResEdit templates (FORK_VIEWS).
+      { id: 'records', label: 'Records', tile: 0x265, values: ['RECORDS', 'EDITOR'] },                       // the magic map, the maintainer's pick, 27 September 2026; it was the tome (0x227)
+      /* The program's menus, dialogs and windows, cursors and icons, a
+         chip each, the home outside Data the maintainer asked every kind of
+         the forks to have (29 November 2026, grimoire/fork-homes-b2vtjc).
+         The tile is the old Interface tab's, the strange device (prop
+         262), and the maintainer chooses the tab's tile. */
+      { id: 'interface', label: 'Interface', tile: 0x770, values: ['MENUS', 'DIALOGS', 'CURSORS', 'ICONS'] },
       { id: 'graphics', label: 'Graphics', tile: 0x861, children: [                           // the easel, with its painting
           { id: 'portraits',  label: 'Portraits',  tile: 0x33F, values: ['135'] },                      // the mirror
           { id: 'landscapes', label: 'Landscapes', tile: 0x890, values: ['131'] },                      // the landscape painting

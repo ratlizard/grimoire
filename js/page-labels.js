@@ -200,22 +200,22 @@ const RSRC_KINDS = [
     view: 'APPSND' },
   { id: 'icons', label: 'Finder and command icons', types: ['ICN#', 'icl4', 'icl8', 'ics#', 'ics4', 'ics8', 'cicn', 'BNDL', 'FREF'],
     note: 'The Finder icons for the program, the data file, a saved game, and a patch. The command icons for move, take, look, talk, and attack are here too.',
-    view: null },
+    view: 'ICONS' },
   { id: 'cursors', label: 'Cursors', types: ['crsr', 'CURS', 'acur'],
     note: 'The pointer in every state: the walking directions, the hand, the eye, the speech bubble, the sword, the magnifier, the pointing finger, and the spinning ball.',
-    view: null },
+    view: 'CURSORS' },
   { id: 'menus', label: 'Menus', types: ['MENU', 'MBAR', 'xmnu', 'CMNU', 'mctb', 'MDEF'],
     note: 'Every menu the game can show, with its keyboard shortcuts, and the two menu bars.',
-    view: null },
+    view: 'MENUS' },
   { id: 'dialogs', label: 'Dialogs and windows', types: ['DLOG', 'DITL', 'ALRT', 'WIND', 'CNTL', 'dctb', 'actb', 'nrct', 'CDEF', 'WDEF', 'LDEF', 'ppat', 'pltt', 'clut'],
     note: 'The dialog boxes, alerts, windows, and controls with their colors, backdrop patterns, and palettes.',
-    view: null },
+    view: 'DIALOGS' },
   { id: 'editor', label: 'Editor', types: ['eSTM', 'eBRS', 'MSta', 'FILT', 'LINF', 'DATA', 'PORT', 'RMAP', 'TMPL'],
     note: 'What the map editor kept in the data file: stamps and brushes (under Composites), three saved game states (MSta), its tile names, the color cycles, and the ResEdit templates. The displacement filters (FILT) belong to the game and have separate cards. The game reads none of the rest. These readings are estimates. MSta has quest states (Plague Cured is quest value 2 at 10). DATA 260 is an earlier list of tile names. DATA 261 is the color-cycling ramps. PORT 0 and 1 have no structure this page could find.',
-    view: 'RSRC' },
+    view: 'EDITOR' },
   { id: 'engine', label: 'Engine', types: ['Lite', 'Page', 'TILE', 'Audt', 'Pref', 'MemU', 'Delv', 'vers', 'SIZE', 'cfrg', 'CODE'],
     note: 'What the program reads about itself: the light cones, the Delver engine’s help pages, the preference defaults, the version records, and the program’s code. How much memory it requests is in SIZE.',
-    view: null }
+    view: 'ENGINE' }
 ];
 const RSRC_KIND_OF = new Map();
 for (const k of RSRC_KINDS) for (const t of k.types) RSRC_KIND_OF.set(t, k);
@@ -227,10 +227,23 @@ const FORK_VIEWS = {
   FONTS:     { source: 'both', kinds: ['fonts'] },
   STRINGS:   { source: 'both', kinds: ['strings'] },
   APPSND:    { source: 'app',  kinds: ['sounds'] },
-  // The application's icons, cursors, menus and dialogs had views of their
-  // own under an Interface tab until 10 September 2026; they are kinds in
-  // the application's Resource Fork gallery, which showed them as well, so
-  // the tab was the same thing twice.
+  /* Every kind has a home in the main sections as well as in Data (the
+     maintainer, 29 November 2026, grimoire/fork-homes-b2vtjc: under a new
+     tab where none fits). The program's icons, cursors, menus and dialogs
+     are Components > Interface, the four chips of one tab, as they were
+     until 10 September 2026, when the tab went because the Resource Fork
+     gallery showed the same things. The engine's resources are a chip of
+     Hackery, and the editor's are a chip of Records. A view is the gallery
+     filtered, and the Data galleries show every resource whatever the
+     views. `skip` leaves types of a kind out: the editor's stamps and
+     brushes are Scenery's (RSRC), and the Editor view has the rest of the
+     kind. */
+  MENUS:     { source: 'app',  kinds: ['menus'] },
+  DIALOGS:   { source: 'both', kinds: ['dialogs'] },
+  CURSORS:   { source: 'app',  kinds: ['cursors'] },
+  ICONS:     { source: 'app',  kinds: ['icons'] },
+  ENGINE:    { source: 'both', kinds: ['engine'] },
+  EDITOR:    { source: 'both', kinds: ['editor'], skip: ['eSTM', 'eBRS'] },
 };
 
 const CATEGORY_NAMES = { 0:"Global Symbols & Scripts", 1:"Text & Names", 135:"Character Portraits", 137:"Skill & Spell Icons", 141:"Tile Graphics", 131:"Landscape Graphics", 142:"General Graphics", 144:"Sounds", 127:"Maps", 128:"Prop Lists", 239:"Game Data Tables",

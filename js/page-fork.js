@@ -1451,6 +1451,7 @@ function renderMacRsrcSheet() {
                  rsrcTypeLabel(it.type).toLowerCase().includes(q))) continue;
       const k = RSRC_KIND_OF.get(it.type) || null;
       if (kinds && !kinds.includes(k)) continue;
+      if (view && view.skip && view.skip.includes(it.type)) continue;
       const key = k ? k.id : 'other';
       if (!byKind.has(key)) byKind.set(key, []);
       byKind.get(key).push(it);
