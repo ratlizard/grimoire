@@ -1390,9 +1390,29 @@ let _rsrcForkCount = 0;
    the editing Mac's memory, saved through the picture compressor, most
    likely a 64 by 64 buffer with no drawing in it.
 
-   The memory reading is made from the bytes each time and drops when they
-   do not support it: the most common high half among the words, other
-   than 0x0000 and 0xFFFF, has to hold at least 64 of them. */
+   PORT is most likely short for portrait. Every portrait in the game is
+   64 by 64 and PORT 0 is a face. No code reads the type, and the editor
+   that wrote it is not on disk. PORT 0's outline matches none of the
+   game's 142 portraits, so it reads as a sketch made in the editor.
+
+   PORT 1, read again on 8 December 2026 (the workbench log, under
+   grimoire/fork-joins-8fpo64), is a PowerPC stack. Taken as memory from
+   0x013E74EE, 79 words at 16-byte-aligned addresses hold the address of
+   another such word 64, 80 or 96 bytes further on, and one chain runs 12
+   long. Those are the back chains of the Mac OS PowerPC calling
+   convention, whose frames are 16-byte aligned and 64 bytes at least.
+   Shuffling the bytes in 16-byte rows leaves no such chain. So the editor
+   most likely kept the portrait in a 4 KB local array that it never
+   cleared. Its saved return addresses fit the game's PowerPC code at no
+   load address better than jittered ones do, and no 12-byte stretch of it
+   is in either of the game's files outside PORT 1 itself.
+
+   The reading is made from the bytes each time and drops when they do
+   not support it. The most common high half among the words, other than
+   0x0000 and 0xFFFF, has to hold at least 64 of them, and at least 32 of
+   those have to lead to another. The block's address is the one under
+   which the most of them lead to another, tried for each word at the
+   addresses that put its target 16, 32 or 48 bytes past it. */
 function cytheraForkArtifacts(type, data) {
   if (type !== 'PORT' || typeof decompressDCG !== 'function') return null;
   const W = 64, H = 64;
@@ -1404,20 +1424,34 @@ function cytheraForkArtifacts(type, data) {
     drawToCanvas(c, W, H, img);
     return [{ ext: 'png', canvas: c }, { ext: 'txt', text: 'A 64 by 64 drawing in black and white.' }];
   }
-  const highs = new Map();
+  const highs = new Map(), words = [];
   let rom = 0;
   for (let i = 0; i + 4 <= img.length; i += 2) {
     const v = ((img[i] << 24) | (img[i + 1] << 16) | (img[i + 2] << 8) | img[i + 3]) >>> 0;
     const hi = v >>> 16;
+    words.push([i, v]);
     if (hi >= 0x4080 && hi < 0x40C0) rom++;
     else if (hi !== 0 && hi !== 0xFFFF) highs.set(hi, (highs.get(hi) || 0) + 1);
   }
   let top = 0, topN = 0;
   for (const [hi, n] of highs) if (n > topN) { top = hi; topN = n; }
   if (topN < 64) return null;
-  const hex = '0x' + (top * 0x10000).toString(16).toUpperCase().padStart(8, '0');
-  return [{ ext: 'txt', text: img.length.toLocaleString('en-US') + ' bytes that make no picture. They read as a copy of a block of a Mac’s memory. ' +
-    topN + ' of their 4-byte values are addresses in the 64 KB from ' + hex + ', and ' + rom + ' are addresses in the Mac’s ROM.' }];
+  const inTop = new Map(words.filter(([, v]) => v >>> 16 === top));
+  let base = 0, links = 0;
+  const tried = new Set();
+  for (const [o, v] of inTop) for (let k = 1; k <= 3; k++) {
+    const A = v - o - 16 * k;
+    if (tried.has(A)) continue;
+    tried.add(A);
+    let n = 0;
+    for (const [o2, v2] of inTop) { const t = v2 - A; if (t > o2 && inTop.has(t)) n++; }
+    if (n > links) { links = n; base = A; }
+  }
+  if (links < 32) return null;
+  const hex = '0x' + base.toString(16).toUpperCase().padStart(8, '0');
+  return [{ ext: 'txt', text: img.length.toLocaleString('en-US') + ' bytes that make no picture. The editor most likely saved this portrait with nothing drawn in it, ' +
+    'so the bytes are a copy of the Mac’s memory at ' + hex + '. ' + links + ' of their 4-byte values give the address of another a little further on, ' +
+    'as the frames of a stack do. ' + rom + ' more are addresses in the Mac’s ROM.' }];
 }
 function rsrcArtifacts(fork, type, entry) {
   let fk = fork === window.APP_RSRC ? 'a' : fork === window.CYTHERA_RSRC ? 'd' : _rsrcForkKeys.get(fork);
