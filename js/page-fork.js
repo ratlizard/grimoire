@@ -962,6 +962,36 @@ function installGameFont() {
   } catch (e) { window.GAME_FONT_STATE = 'FontFace: ' + e.message; }
 }
 
+/* Bitmap fonts draw black ink on a clear ground (decodeNFNT), which on the
+   page's dark panels is black on near black, so the maintainer could not
+   read them (8 December 2026). Their pictures sit on white on the page. The
+   saved PNG still has a clear ground. */
+const RSRC_ON_PAPER = new Set(['NFNT', 'FONT']);
+
+/* An sfnt resource's preview is text set in the font itself. Each TrueType
+   file the page made of one (sfntToTrueType, an artifact of rsrcArtifacts)
+   is loaded once as a FontFace under a new family name, so two fonts open
+   together never share a name, and the game's font (ArgosGame,
+   installGameFont) is left as it is. Text set in the family before the face
+   has loaded is drawn again in it once document.fonts has it. Null where
+   the browser cannot load a font from bytes. */
+const _sfntPreviewFaces = new WeakMap();
+let _sfntPreviewCount = 0;
+function sfntPreviewFamily(art) {
+  if (_sfntPreviewFaces.has(art)) return _sfntPreviewFaces.get(art);
+  let fam = null;
+  if (typeof FontFace !== 'undefined' && document.fonts) {
+    try {
+      const b = art.bytes;
+      fam = 'SfntPreview' + (++_sfntPreviewCount);
+      const face = new FontFace(fam, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+      face.load().then(f => document.fonts.add(f)).catch(e => quiet(e, 'loading an sfnt for its preview'));
+    } catch (e) { quiet(e, 'making a FontFace of an sfnt'); fam = null; }
+  }
+  _sfntPreviewFaces.set(art, fam);
+  return fam;
+}
+
 const RSRC_DELVER_TYPES = {
   eSTM: 'editor stamp',
   eBRS: 'editor brush',
@@ -1697,6 +1727,9 @@ function renderMacRsrcSheet() {
             drawable++;
             canvas.width = pic.canvas.width; canvas.height = pic.canvas.height;
             canvas.getContext('2d').drawImage(pic.canvas, 0, 0);
+            // .cell canvas is transparent !important in index.html, which only
+            // an inline !important outranks.
+            if (RSRC_ON_PAPER.has(it.type)) canvas.style.setProperty('background', '#fff', 'important');
             const scale = Math.min(84 / canvas.width, 96 / canvas.height, 4);
             canvas.style.width = Math.round(canvas.width * scale) + 'px';
             canvas.style.height = Math.round(canvas.height * scale) + 'px';
@@ -1704,6 +1737,15 @@ function renderMacRsrcSheet() {
             imgwrap.removeChild(canvas);
             const note = document.createElement('div');
             const txt = arts.find(a => a.text);
+            const ttf = arts.find(a => a.ext === 'ttf' && a.bytes);
+            const fam = ttf && sfntPreviewFamily(ttf);
+            if (fam) {
+              drawable++;
+              note.textContent = 'Aa Bb Cc';
+              note.style.cssText = 'font-family:' + fam + ',serif;font-size:1.5rem;color:#fff;padding:6px';
+              imgwrap.appendChild(note);
+              return;
+            }
             if (txt) { textual++; note.textContent = txt.text.slice(0, 120); }
             else { raw++; note.textContent = fmtBytes(fork.sizeOf(it.type, it.entry)); }
             note.style.cssText = 'font-size:0.6875rem;color:var(--gold);opacity:.72;padding:6px;max-height:96px;overflow:hidden;white-space:pre-wrap';
@@ -1903,6 +1945,7 @@ function showMacRsrcDetail(type, id, source) {
       cv.style.height = Math.round(cv.height * scale) + 'px';
       cv.style.border = '1px solid #9b8850';
       cv.style.imageRendering = 'pixelated';
+      if (RSRC_ON_PAPER.has(type)) cv.style.background = '#fff';
       box.appendChild(cv);
       if (a.tag) {
         const t = document.createElement('div');
@@ -1958,6 +2001,21 @@ function showMacRsrcDetail(type, id, source) {
           '. Open a frame to see its fields. A <span class="byteUnread">not read</span> marks bytes this reading does not explain.' +
           (gaps ? ' ' + gaps + ' stretches have no field. That is a fault in this page’s reading.' : '') + '</div>' + byteMapTableHTML(a.byteMap.fields);
         box.appendChild(bm);
+      }
+    } else if (a.ext === 'ttf' && a.bytes) {
+      // Every character the font has from 0x20 up, in Mac Roman order, at
+      // two sizes, set in the font itself (sfntPreviewFamily).
+      const fam = sfntPreviewFamily(a);
+      if (!fam) continue;
+      const codes = [];
+      for (let c = 0x20; c < 0x100; c++) if (c !== 0x7F) codes.push(c);
+      const chars = decodeMacRoman(Uint8Array.from(codes));
+      for (const size of ['1.25rem', '2.25rem']) {
+        const s = document.createElement('div');
+        s.style.cssText = 'font-family:' + fam + ',serif;font-size:' + size + ';color:#fff;line-height:1.4;max-width:820px;margin:0 auto 12px;' +
+          'text-align:left;overflow-wrap:anywhere;border:1px solid #6b6b6b;padding:10px';
+        s.textContent = chars;
+        box.appendChild(s);
       }
     } else if (a.blob || a.wav) {
       if (a.ext === 'wav') {
