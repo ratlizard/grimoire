@@ -1424,13 +1424,40 @@ function cytheraForkArtifacts(type, data) {
     drawToCanvas(c, W, H, img);
     return [{ ext: 'png', canvas: c }, { ext: 'txt', text: 'A 64 by 64 drawing in black and white.' }];
   }
+  const r = portMemoryReading(img);
+  if (!r) return null;
+  return [{ ext: 'txt', byteMap: r.map, text: img.length.toLocaleString('en-US') + ' bytes that make no picture. The editor most likely saved this portrait with nothing drawn in it, ' +
+    'so the bytes are a copy of the Mac’s memory at ' + r.addr(0) + '. ' + r.links + ' of their 4-byte values give the address of another a little further on, ' +
+    'as the frames of a stack do. ' + r.frames.length + ' of those start a frame on a 16-byte boundary as a PowerPC program’s frames do. The longest chain of them is ' +
+    r.chain.length + ' frames long. ' + r.rom + ' more values are addresses in the Mac’s ROM.' }];
+}
+
+/* PORT 1's bytes as memory, every byte in a field of the save's byte map
+   (byteMapPart and byteMapTableHTML in js/page-data.js), so the table
+   under the reading shows which bytes each figure in it counts. It is
+   there at the maintainer's request (8 December 2026).
+
+   The block's address and the linked words are found as in the comment
+   above. A frame is a linked word on a 16-byte boundary. It runs to the
+   word its back chain gives, or to the next frame if that comes first,
+   since a stale stack leaves frames of earlier calls inside later ones.
+   The Mac OS PowerPC convention puts the caller's frame address at 0, the
+   saved condition register at 4 and the saved return address at 8. A
+   routine fills the last two only when it needs to, so some hold stale
+   values from an earlier call. The rest of a frame is the routine's saved
+   registers and local values, which nothing here reads. Anywhere in the
+   block, a word in the ROM's range (0x40800000 to 0x40BFFFFF), a word in
+   the block's 64 KB and the letters QD3D and LDEF have separate fields,
+   and every other byte is in a field marked unread. */
+function portMemoryReading(img) {
+  const u32 = i => ((img[i] << 24) | (img[i + 1] << 16) | (img[i + 2] << 8) | img[i + 3]) >>> 0;
+  const isRom = v => v >= 0x40800000 && v < 0x40C00000;
   const highs = new Map(), words = [];
   let rom = 0;
   for (let i = 0; i + 4 <= img.length; i += 2) {
-    const v = ((img[i] << 24) | (img[i + 1] << 16) | (img[i + 2] << 8) | img[i + 3]) >>> 0;
-    const hi = v >>> 16;
+    const v = u32(i), hi = v >>> 16;
     words.push([i, v]);
-    if (hi >= 0x4080 && hi < 0x40C0) rom++;
+    if (isRom(v)) rom++;
     else if (hi !== 0 && hi !== 0xFFFF) highs.set(hi, (highs.get(hi) || 0) + 1);
   }
   let top = 0, topN = 0;
@@ -1448,10 +1475,64 @@ function cytheraForkArtifacts(type, data) {
     if (n > links) { links = n; base = A; }
   }
   if (links < 32) return null;
-  const hex = '0x' + base.toString(16).toUpperCase().padStart(8, '0');
-  return [{ ext: 'txt', text: img.length.toLocaleString('en-US') + ' bytes that make no picture. The editor most likely saved this portrait with nothing drawn in it, ' +
-    'so the bytes are a copy of the Mac’s memory at ' + hex + '. ' + links + ' of their 4-byte values give the address of another a little further on, ' +
-    'as the frames of a stack do. ' + rom + ' more are addresses in the Mac’s ROM.' }];
+
+  const linked = new Map();
+  for (const [o, v] of inTop) { const t = v - base; if (t > o && inTop.has(t)) linked.set(o, t); }
+  // A frame is 16 bytes at least, so the next one starts no closer and
+  // each frame has room for its three fields.
+  const frames = [...linked.keys()].filter(o => (base + o) % 16 === 0 && linked.get(o) - o >= 16).sort((a, b) => a - b);
+  let chain = [];
+  for (const o of frames) {
+    const ch = [o];
+    while (linked.has(ch[ch.length - 1])) ch.push(linked.get(ch[ch.length - 1]));
+    if (ch.length > chain.length) chain = ch;
+  }
+  const inChain = new Map(chain.map((o, k) => [o, k + 1]));
+  const hex8 = v => '0x' + v.toString(16).toUpperCase().padStart(8, '0');
+  const addr = o => hex8(base + o);
+
+  // The words and letters with a field wherever they are.
+  const marks = [];
+  for (let o = 0; o + 4 <= img.length; o += 2) {
+    const v = u32(o), s = String.fromCharCode(img[o], img[o + 1], img[o + 2], img[o + 3]);
+    if (s === 'QD3D') marks.push({ at: o, len: 4, name: 'QD3D (the signature of QuickDraw 3D)', value: s });
+    else if (s === 'LDEF') marks.push({ at: o, len: 4, name: 'LDEF (the resource type of a list’s drawing code)', value: s });
+    else if ((base + o) % 4) continue;
+    else if (isRom(v)) marks.push({ at: o, len: 4, name: 'an address in the Mac’s ROM', value: hex8(v) });
+    else if (linked.has(o)) marks.push({ at: o, len: 4, name: 'the address of another linked word ' + (linked.get(o) - o) + ' bytes on', value: hex8(v) });
+    else if (v >>> 16 === top) marks.push({ at: o, len: 4, name: 'an address in the same 64 KB', value: hex8(v) });
+  }
+  // Puts the marks inside [from, to) and fills the stretches between them
+  // with one unread field each. add(at, len, name, o) is given block offsets.
+  const fill = (add, from, to, name) => {
+    let pos = from;
+    for (const m of marks) {
+      if (m.at < pos || m.at + m.len > to) continue;
+      if (m.at > pos) add(pos, m.at - pos, name, { unread: true, value: byteMapHex(img, pos, m.at - pos) });
+      add(m.at, m.len, m.name, { value: m.value });
+      pos = m.at + m.len;
+    }
+    if (to > pos) add(pos, to - pos, name, { unread: true, value: byteMapHex(img, pos, to - pos) });
+  };
+
+  const map = byteMapPart('port1', 'PORT 1 as memory from ' + addr(0), img);
+  let pos = 0;
+  for (let i = 0; i < frames.length; i++) {
+    const o = frames[i], t = linked.get(o), end = Math.min(t, i + 1 < frames.length ? frames[i + 1] : img.length);
+    if (o > pos) fill(map.f, pos, o, 'memory outside the frames');
+    const k = inChain.get(o);
+    const rec = byteMapRecord(map, o, end - o, 'a frame at ' + addr(o) + ' with its caller’s frame ' + (t - o) + ' bytes on' +
+      (k ? ' (call ' + k + ' of the longest chain’s ' + chain.length + ')' : ''));
+    const add = (at, len, name, x) => rec.f(at - o, len, name, x);
+    add(o, 4, 'the back chain to the caller’s frame ' + (t - o) + ' bytes on', { value: hex8(u32(o)) });
+    add(o + 4, 4, 'the saved condition register', { value: hex8(u32(o + 4)) });
+    const lr = u32(o + 8);
+    add(o + 8, 4, 'the saved return address' + (isRom(lr) ? ' in the Mac’s ROM' : ''), { value: hex8(lr) });
+    fill(add, o + 12, end, 'the routine’s saved registers and local values');
+    pos = end;
+  }
+  if (img.length > pos) fill(map.f, pos, img.length, 'memory outside the frames');
+  return { base, links, rom, frames, chain, addr, map };
 }
 function rsrcArtifacts(fork, type, entry) {
   let fk = fork === window.APP_RSRC ? 'a' : fork === window.CYTHERA_RSRC ? 'd' : _rsrcForkKeys.get(fork);
@@ -1868,6 +1949,16 @@ function showMacRsrcDetail(type, id, source) {
         'font-size:0.8125rem;max-height:420px;overflow:auto;border:1px solid #6b6b6b;padding:10px';
       pre.textContent = a.text;
       box.appendChild(pre);
+      // PORT 1: every byte in a field, the frames folded (portMemoryReading).
+      if (a.byteMap) {
+        const gaps = saveByteMapGaps(a.byteMap).length;
+        const bm = document.createElement('div');
+        bm.style.cssText = 'text-align:left;max-width:820px;margin:12px auto 0';
+        bm.innerHTML = '<h4 class="saveH4">Every Byte</h4><div class="saveNote">' + svEsc(a.byteMap.title) +
+          '. Open a frame to see its fields. A <span class="byteUnread">not read</span> marks bytes this reading does not explain.' +
+          (gaps ? ' ' + gaps + ' stretches have no field. That is a fault in this page’s reading.' : '') + '</div>' + byteMapTableHTML(a.byteMap.fields);
+        box.appendChild(bm);
+      }
     } else if (a.blob || a.wav) {
       if (a.ext === 'wav') {
         const wave = document.createElement('canvas');
