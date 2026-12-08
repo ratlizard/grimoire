@@ -730,11 +730,7 @@ const TAB_TREE = [
          several values and syncTabsTo draws a chip for each, which is how
          Misc has three galleries -- so the tab is one tab with one icon,
          as asked, and the #c=CHEATS deep link still lands. */
-      // ENGINE is the program's resources about itself (the light cones,
-      // the help pages, the preference defaults, the version records, the
-      // code), a home outside Data for a kind of the forks
-      // (grimoire/fork-homes-b2vtjc, FORK_VIEWS).
-      { id: 'hackery', label: 'Hackery', tile: 0x207, values: ['HACKERY', 'CHEATS', 'ENGINE'] } ] },   // the hatchet, the picture no class owns, the maintainer's pick, 16 September 2026; it was the strange device (0x266), which Puzzles wears now
+      { id: 'hackery', label: 'Hackery', tile: 0x207, values: ['HACKERY', 'CHEATS'] } ] },   // the hatchet, the picture no class owns, the maintainer's pick, 16 September 2026; it was the strange device (0x266), which Puzzles wears now
   { id: 'components', label: 'Components', tile: 0x301, tileOpen: 0x300, children: [  // the crate
       { id: 'text', label: 'Text', tile: 0x4D5, children: [                                   // graffiti, the maintainer's pick, 16 September 2026; it was the tombstone's second frame (0x3AE)
           { id: 'labels',   label: 'Labels',   tile: 0x4B0, values: ['STRINGS'] },                          // a poster; the forks' string lists
@@ -777,10 +773,8 @@ const TAB_TREE = [
       { id: 'records', label: 'Records', tile: 0x265, values: ['RECORDS', 'EDITOR'] },                       // the magic map, the maintainer's pick, 27 September 2026; it was the tome (0x227)
       /* The program's menus, dialogs and windows, cursors and icons, a
          chip each, the home outside Data the maintainer asked every kind of
-         the forks to have (29 November 2026, grimoire/fork-homes-b2vtjc).
-         The tile is the old Interface tab's, the strange device (prop
-         262), and the maintainer chooses the tab's tile. */
-      { id: 'interface', label: 'Interface', tile: 0x770, values: ['MENUS', 'DIALOGS', 'CURSORS', 'ICONS'] },
+         the forks to have (29 November 2026, grimoire/fork-homes-b2vtjc). */
+      { id: 'interface', label: 'Interface', tile: 0x1AE, values: ['MENUS', 'DIALOGS', 'CURSORS', 'ICONS'] },   // the maintainer's pick, 8 December 2026
       { id: 'graphics', label: 'Graphics', tile: 0x861, children: [                           // the easel, with its painting
           { id: 'portraits',  label: 'Portraits',  tile: 0x33F, values: ['135'] },                      // the mirror
           { id: 'landscapes', label: 'Landscapes', tile: 0x890, values: ['131'] },                      // the landscape painting
@@ -814,10 +808,14 @@ const TAB_TREE = [
           { id: 'places',  label: 'Places',  tile: 0x4A0, values: ['19', '20', '26', '27', '29'] },   // a signpost
           { id: 'effects', label: 'Effects', tile: 0x183, values: ['9'] },                              // the distiller's flasks: eating and potion effects (prop 233)
           // The program's PowerPC routines, the sheet of Data > Cythera
-          // (App) > Data Fork under a second value (PEF_VALUES). The tile is
-          // that tab's, the lit torch, and the maintainer chooses the tab's
-          // tile.
-          { id: 'program', label: 'Program', tile: 0x231, finder: 'APPL', values: ['ROUTINES'] },
+          // (App) > Data Fork under a second value (PEF_VALUES), and ENGINE,
+          // the program's resources about itself (the light cones, the help
+          // pages, the preference defaults, the version records, the 68K
+          // code), the home outside Data the maintainer asked for every kind
+          // of the forks (grimoire/fork-homes-b2vtjc, FORK_VIEWS). Engine
+          // was a chip of Hackery for a day, and the maintainer ruled that
+          // Hackery is not its place (8 December 2026).
+          { id: 'program', label: 'Program', tile: 0x16E, values: ['ROUTINES', 'ENGINE'] },   // the maintainer's pick, 8 December 2026
           { id: 'shared',  label: 'Shared',  tile: 0x3B8, values: ['0', '14', '2', '10', '11', '12', '13'] } ] } ] },// the well, the maintainer's pick, 9 September 2026
   // Data opens on Cythera Data (`last`), whatever comes first in the row:
   // the installer is first because it is where the rest came from, not the

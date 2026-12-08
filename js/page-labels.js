@@ -233,7 +233,8 @@ const FORK_VIEWS = {
      are Components > Interface, the four chips of one tab, as they were
      until 10 September 2026, when the tab went because the Resource Fork
      gallery showed the same things. The engine's resources are a chip of
-     Hackery, and the editor's are a chip of Records. A view is the gallery
+     Components > Functions > Program, beside the routines, and the
+     editor's are a chip of Records. A view is the gallery
      filtered, and the Data galleries show every resource whatever the
      views. `skip` leaves types of a kind out: the editor's stamps and
      brushes are Scenery's (RSRC), and the Editor view has the rest of the
