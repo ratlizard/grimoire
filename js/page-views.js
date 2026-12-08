@@ -41,8 +41,17 @@ function openPefRoutine(name) {
   const r = exeRoutineNamed(name);
   if (r) return jumpToExeAt(r.offset);
   window.PEF_FILTER = name; window.PEF_VIEW = null;
-  showCategory('APPPEF');
+  showCategory(pefValue());
 }
+/* The program's routines have two tabs, Data > Cythera (App) > Data Fork
+   (APPPEF) and Components > Functions > Program (ROUTINES), the same sheet
+   under two values, since a value lights one tab (TAB_LEAF_FOR). ROUTINES is
+   the home outside Data the maintainer asked every reading of the program
+   to have (29 November 2026, grimoire/fork-homes-b2vtjc). A routine followed
+   from either stays on the tab it was followed from, and a link from
+   anywhere else opens Data, as it did before ROUTINES. */
+const PEF_VALUES = new Set(['APPPEF', 'ROUTINES']);
+function pefValue() { return window.CUR_SUBN === 'ROUTINES' ? 'ROUTINES' : 'APPPEF'; }
 // A chip to a routine of the executable, wherever a sheet cites one.
 function pefChip(name) {
   return relChip({ js: 'openPefRoutine(\'' + name.replace(/'/g, '\\\'') + '\')', main: name, sub: 'routine', title: 'Data › Cythera (App) › Data Fork' });
@@ -227,7 +236,7 @@ function jumpToExeAt(at, why) {
   if (window.CUR_SUBN === 'MECHANICS' || MECH_GROUP_BY_VALUE[window.CUR_SUBN]) mechKeepPlace();
   window.PEF_VIEW = { at, why: why || window.SRC_CLICKED || '' };
   window.SRC_CLICKED = '';
-  if (window.CUR_SUBN === 'APPPEF') { renderAppPefSheet(); syncDeepLink(); }
+  if (PEF_VALUES.has(window.CUR_SUBN)) { renderAppPefSheet(); syncDeepLink(); }
   else openVia('APPPEF', () => {});
   setTimeout(() => {
     const hit = document.getElementById('listingHit');

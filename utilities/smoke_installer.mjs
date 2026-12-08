@@ -21,10 +21,11 @@ if (visePath && existsSync(visePath) && !onlyCat) {
     if (!ctx.adoptArchive(bin, 'Cythera.bin', {})) throw new Error(peek('lastArchiveError'));
     if (!ctx.INSTALLER) throw new Error('INSTALLER not set after adopting the installer');
     const drawn = {};
-    // The six views after STRINGS are the kinds given a home outside Data
-    // (grimoire/fork-homes-b2vtjc): each draws its kind from the forks.
+    // The seven views after STRINGS are the homes outside Data
+    // (grimoire/fork-homes-b2vtjc): six kinds of the forks, and the
+    // program's routines under Components > Functions > Program.
     for (const v of ['INSTALLER', 'AISCRIPTS', 'AIRULES', 'APPRSRC', 'APPPEF', 'APPSND', 'SCREENS', 'FONTS', 'STRINGS',
-                     'MENUS', 'DIALOGS', 'CURSORS', 'ICONS', 'ENGINE', 'EDITOR']) {
+                     'MENUS', 'DIALOGS', 'CURSORS', 'ICONS', 'ENGINE', 'EDITOR', 'ROUTINES']) {
       if (!ctx.showCategory(v)) { fail('installer view ' + v, 'rejected'); continue; }
       const grid = REGISTRY.get('sheetGrid');
       const n = (grid.children || []).length;

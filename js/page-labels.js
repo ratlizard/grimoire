@@ -1386,7 +1386,7 @@ const GLOSSARY = [
   { key: 'resource', re: 'resources?', text: 'One numbered piece of a file such as a picture, a script, a tune, or a table.' },
   { key: 'prop type', re: 'prop types?', text: 'Which kind of thing a prop is (a number from 0 to 1,023). The type gives the prop its first picture, its name, and its class.' },
   { key: 'prop', re: 'props?', text: 'Anything placed on a map such as an item, a piece of furniture, a door, a creature, or a person. Each zone has a list of its props.' },
-  { key: 'class', re: 'class(?:es)?', text: 'The script that makes a kind of thing behave as it does. It sets what happens when the hero uses it, picks it up, or wears it. Each prop type has its class.', skipOn: ['APPPEF', 'APPRSRC'] },
+  { key: 'class', re: 'class(?:es)?', text: 'The script that makes a kind of thing behave as it does. It sets what happens when the hero uses it, picks it up, or wears it. Each prop type has its class.', skipOn: ['APPPEF', 'ROUTINES', 'APPRSRC'] },
   { key: 'aspect', re: 'aspects?', text: 'A number on a placed thing that picks which of its type’s pictures and names it shows. The thing behaves the same at any aspect unless its class reads the aspect.' },
   { key: 'Data1', re: 'Data1', text: 'One of two numbers from 0 to 255 on each placed thing (the other is Data2). What they mean depends on the class. A bookshelf’s Data1 is the book on it. A locked door’s Data1 is the signal that opens it.' },
   { key: 'Data2', re: 'Data2', text: 'The second of two numbers from 0 to 255 on each placed thing (the first is Data1). What it means depends on the class.' },

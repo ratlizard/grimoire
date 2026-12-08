@@ -745,11 +745,11 @@ function syncDeepLink() {
   // The program's routine open on its Data Fork sheet. Without it every
   // routine was one address, so back skipped the routines followed and a
   // return to the sheet showed whichever routine was open last.
-  if (cat.value === 'APPPEF' && window.PEF_VIEW) h += '&x=' + window.PEF_VIEW.at.toString(16).toUpperCase();
+  if (PEF_VALUES.has(cat.value) && window.PEF_VIEW) h += '&x=' + window.PEF_VIEW.at.toString(16).toUpperCase();
   // A member's row followed from the pseudo-code (exeShowMember) is a view
   // too, so back returns to the line the link was on (the maintainer, 29
   // November 2026).
-  if (cat.value === 'APPPEF' && window.PEF_VIEW && typeof window.PEF_VIEW.member === 'string') h += '&m=' + encodeURIComponent(window.PEF_VIEW.member);
+  if (PEF_VALUES.has(cat.value) && window.PEF_VIEW && typeof window.PEF_VIEW.member === 'string') h += '&m=' + encodeURIComponent(window.PEF_VIEW.member);
   if (h === location.hash) return;
   // The view being left is the one to come back to -- every view, a gallery
   // included. Galleries were once left out ("the gallery button already
@@ -893,13 +893,13 @@ function applyDeepLink(q) {
     if (open && showCategory(q.c)) { open(STRING_DETAIL_IDS.has(kind) ? id : parseInt(id, 10)); return true; }
   }
   if (q.c === 'WORLD' && showCategory('WORLD')) return true;
-  if (q.c === 'APPPEF') {
+  if (PEF_VALUES.has(q.c)) {
     const at = q.x ? parseInt(q.x, 16) : NaN;
     // A member is "class|offset" (exeShowMember).
     const member = typeof q.m === 'string' && /\|-?\d+$/.test(q.m) ? q.m : null;
     window.PEF_VIEW = Number.isFinite(at) ? Object.assign({ at, why: '' }, member ? { member } : {}) : null;
-    if (window.CUR_SUBN === 'APPPEF') { renderAppPefSheet(); return true; }
-    return showCategory('APPPEF');
+    if (window.CUR_SUBN === q.c) { renderAppPefSheet(); return true; }
+    return showCategory(q.c);
   }
   if (q.r) {
     const resid = parseInt(q.r, 16);

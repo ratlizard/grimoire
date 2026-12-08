@@ -813,6 +813,11 @@ const TAB_TREE = [
           // script, which is what this tab is for.
           { id: 'places',  label: 'Places',  tile: 0x4A0, values: ['19', '20', '26', '27', '29'] },   // a signpost
           { id: 'effects', label: 'Effects', tile: 0x183, values: ['9'] },                              // the distiller's flasks: eating and potion effects (prop 233)
+          // The program's PowerPC routines, the sheet of Data > Cythera
+          // (App) > Data Fork under a second value (PEF_VALUES). The tile is
+          // that tab's, the lit torch, and the maintainer chooses the tab's
+          // tile.
+          { id: 'program', label: 'Program', tile: 0x231, finder: 'APPL', values: ['ROUTINES'] },
           { id: 'shared',  label: 'Shared',  tile: 0x3B8, values: ['0', '14', '2', '10', '11', '12', '13'] } ] } ] },// the well, the maintainer's pick, 9 September 2026
   // Data opens on Cythera Data (`last`), whatever comes first in the row:
   // the installer is first because it is where the rest came from, not the
@@ -903,6 +908,8 @@ const PLACEHOLDER_TABS = {
   AIRULES: 'The rules for writing those scripts (the AI Scripting Document) ' +
     'come with the game as a separate text file outside Cythera Data.',
 };
+// Components > Functions > Program is the same sheet as APPPEF (PEF_VALUES).
+PLACEHOLDER_TABS.ROUTINES = PLACEHOLDER_TABS.APPPEF;
 
 // Added to a placeholder when the file it describes would have come with the
 // installer and the page was opened from something smaller.

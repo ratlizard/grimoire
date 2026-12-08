@@ -2310,7 +2310,7 @@ function setModeImpl(m) {
   if (window.CUR_SUBN === 'INSTALLER') { renderInstallerSheet(); return; }
   if ((window.CUR_SUBN === 'AISCRIPTS' && window.INSTALLER) ||
       (window.CUR_SUBN === 'AIRULES' && (window.INSTALLER || window.APP_RSRC))) { renderCombatAISheet(window.CUR_SUBN); return; }
-  if (window.CUR_SUBN === 'APPPEF' && window.APP_DATA) { renderAppPefSheet(); return; }
+  if (PEF_VALUES.has(window.CUR_SUBN) && window.APP_DATA) { renderAppPefSheet(); return; }
   if (PLACEHOLDER_TABS[window.CUR_SUBN]) { renderPlaceholderSheet(PLACEHOLDER_TABS[window.CUR_SUBN] + NO_INSTALLER_HINT); return; }
   const isComposite = window.CUR_SUBN === 'COMPOSITE';
   // The resource dropdown stays visible in both gallery and detail view now
