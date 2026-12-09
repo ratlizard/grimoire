@@ -629,7 +629,7 @@ const CHECKS = [
   /* Where the Scenario tab's links lead (link_census.mjs): every page of it
      and every character, unit, item and prop type page, each link followed.
      Fails on one that goes from a Scenario page straight to the data file's
-     bytes, skipping the component they belong to, and on a component page
+     bytes, skipping the component they are part of, and on a component page
      it lands on with no link on down to the bytes -- the maintainer's
      Scenario, Components, Data. Before 16 October 2026 a dossier's Record
      chip and a unit's Stats table chip did the first, 253 links, and every

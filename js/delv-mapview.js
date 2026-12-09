@@ -16,7 +16,7 @@
    origin, and it may call functions the inline script declares: classic
    scripts share one global scope and nothing here runs at load time.
 
-   WHAT BELONGS HERE. Something that draws onto the map layers from figures
+   WHAT GOES HERE. Something that draws onto the map layers from figures
    already read, and the small state a control needs. The readers it calls
    (loadSchedules, findPath, buildPropBlockers, characterName) stay in the
    page beside everything else that reads the archive. */

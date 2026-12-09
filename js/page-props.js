@@ -608,7 +608,7 @@ function galleryFrames(e) {
   // across a road and the arch along one, and cycling the two turned the
   // arch round in its cell where the game sets one aspect and leaves it
   // (the maintainer, 16 October 2026). The cell uses the first anchor's
-  // way; a creature uses them all, for its facings belong to it (below).
+  // way; a creature uses them all, since they are its facings (below).
   // The bookshelf's 1, 3 and 5 all span left and still cycle, three
   // shelves of one wall; a full 0xC0 anchor lies neither way and stays.
   let anchors = own.filter(f => (attrs[e.base + f] || 0) & 0xC0);
@@ -1008,7 +1008,7 @@ function showPropTypeDetail(pt) {
     sheet.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px';
     // A 2x2 beast -- the titan -- is four tiles a facing, and the tile
     // attributes (0xC0 on the bottom-right corner) say which three others
-    // belong to it. drawPropSprite assembles the corner; the three pieces
+    // go with it. drawPropSprite assembles the corner; the three pieces
     // are not shown again separately.
     const pieceOf = new Set();
     for (const f of run.frames) {
@@ -2342,8 +2342,8 @@ function showItemDetail(pt) {
   };
 
   // Only the frames the archive still calls by this item's name. Everything
-  // after them belongs to whatever comes next on the sheet, and is named as such
-  // below rather than passed off as another view of this item.
+  // after them is part of whatever comes next on the sheet. The page shows it under that name
+  // below, never as another view of this item.
   const runs = frameRuns(base, info.present);
   const ownFrames = framesSharingName(base, info.present);
   const frameColors = null;   // no colour words on frames, by request
@@ -2603,7 +2603,7 @@ function showItemDetail(pt) {
    conversation keywords on the Dialogue gallery,
    the Finder icons on the installer's rows, and the page's face, which
    is the sfnt in this fork (installGameFont). What needs Cythera's tile
-   system is the four types that belong to Delver:
+   system is the four types that are Delver's:
 
      eSTM  16  editor stamps: an 8x8 patch of terrain the map editor could
                stamp down in one go, with names like "Forest Medium 1"

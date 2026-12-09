@@ -543,7 +543,7 @@ eq('and none of it was in 1.0.1', notes.debugger.inFirst, 0);
 
 /* The three fixes that can be read to the byte, each one a claim in the notes
    proved rather than corroborated. */
-eq('the rogue archetype held the lockpick ITEM where the skill belonged',
+eq('the rogue archetype held the lockpick ITEM where the skill should be',
    notes.rogue.join(' -> '), '265 -> 213');
 eq('the harpy stopped leaving a corpse', notes.harpy.map(h => h.corpse).join(' -> '), '291 -> 0');
 eq('and gained two flag bits', notes.harpy.map(h => '0x' + h.flags.toString(16)).join(' -> '), '0x42 -> 0x3042');

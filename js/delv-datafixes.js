@@ -518,7 +518,7 @@ const DATA_FIXES = [
   // amulet returns before its charge is taken (a rock still costs one, as
   // shipped). Kept in "All Fixes" and in "Cythera Resurrection Fix" both,
   // which is why the resurrection fix finds its place rather than assuming it.
-  { id: 'nobody-corpse', group: 'rules', stage: 'community', title: 'Raising a corpse that belongs to nobody does nothing, instead of making the corpse and everything on it vanish',
+  { id: 'nobody-corpse', group: 'rules', stage: 'community', title: 'Raising a corpse with no owner does nothing, instead of making the corpse and everything on it vanish',
     played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the Land King Amulet used on a corpse with no owner, "Nothing happens." and the corpse left, against "A cave has been brought back from the brink of death." and the corpse gone unpatched; the spell was not cast; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "Nothing happens.", against "A cave has been brought back from the brink of death." unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie, the spell: Resurrection cast on a corpse with no owner, "Nothing happens." and the corpse left, against the corpse gone and no line unpatched',
     edits: [
       { what: 'the spell, a corpse of nobody', resid: 0x1A2F, at: 0x00D5,
@@ -1691,7 +1691,7 @@ const DATA_FIXES = [
   // (RemoveItem, the call Selinus's script uses to remove a book). The
   // scroll's record is checked as well because a scroll read inside the
   // hall leaves the zone unchanged: the party's things leave and come back
-  // after the end, so the scroll's old number then belongs to another of them (the copy, played 20 October 2026, or a companion's
+  // after the end, so the scroll's old number then goes to another of them (the copy, played 20 October 2026, or a companion's
   // thing), while the copy's old slot, freed, still reads the spell's
   // type. Directed Nexus is the one spell that changes zone. The scroll's
   // Use, from the cast to its return, and two more locals.
@@ -2046,7 +2046,7 @@ const DATA_FIXES = [
   // a computer character's cast with no target, "X casts Y" (0xC4B,
   // 0xEA3), where the cast with a target (0xC4C) has one.
   { id: 'printed-name-stops', group: 'text', stage: 'further', title: 'Three lines that end on a name or a spell end with a period, and a potion\u2019s line ends with a line break',
-    played: 'Mac OS 8.5 in SheepShaver, alone and with \u201cAll Fixes\u201d, for Selinus\u2019s line and the potion on 2 December 2026 and a companion\u2019s cast with no target on 5 December. Given the name \u201cbob\u201d, Selinus\u2019s answer ends \u201cthat, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. After the hero drinks a Mage\u2019s Friend Potion, \u201cNothing seems to happen.\u201d ends its line, where on the shipped file the next line, a Look, runs on after it. Hector, on a combat AI that casts Mass Terrorisation, printed “Hector casts Mass Terrorisation.”, against the same line with no full stop on the shipped file. The other cast line belongs to a creature whose class has SpellsKnown, and no class in the shipped game has it',
+    played: 'Mac OS 8.5 in SheepShaver, alone and with \u201cAll Fixes\u201d, for Selinus\u2019s line and the potion on 2 December 2026 and a companion\u2019s cast with no target on 5 December. Given the name \u201cbob\u201d, Selinus\u2019s answer ends \u201cthat, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. After the hero drinks a Mage\u2019s Friend Potion, \u201cNothing seems to happen.\u201d ends its line, where on the shipped file the next line, a Look, runs on after it. Hector, on a combat AI that casts Mass Terrorisation, printed “Hector casts Mass Terrorisation.”, against the same line with no full stop on the shipped file. The other cast line is for a creature whose class has SpellsKnown, and no class in the shipped game has it',
     plan: (s) => ({ edits: [
       // The Mage's Friend Potion's first "Nothing seems to happen." ends
       // without the line break its second has, so the next message runs on
@@ -2066,7 +2066,7 @@ const DATA_FIXES = [
   // Data1 3, so the inscription stays unseen.
   { id: 'bust-subjects', group: 'design', stage: 'further', title: 'Every bust has a line when examined, instead of twelve of the seventeen showing nothing',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. A Look at the bust at (21,33) of Cademia (Data1 2) added “It is a bust of Alaric.”, and a Look at the bust at (19,14) of Catamarca (Data1 1) added “The craftsmanship isn’t very good, and you don’t recognize the subject.” The shipped file printed only “Look - you see bust.” for both',
-    note: 'The busts with Data1 1 get the line about poor craftsmanship, and those with Data1 2 the line about Alaric. The file does not say which line belongs to which bust, so the fix works it out from the busts placed.',
+    note: 'The busts with Data1 1 get the line about poor craftsmanship, and those with Data1 2 the line about Alaric. The file does not say which line goes with which bust, so the fix works it out from the busts placed.',
     plan: (s) => {
       const what = 'the bust’s tests', seq = ['if_not', 'arg Arg00', 'get_field data2', 'byte 0x01', 'eq', 'then ->', 'string(implicit) "The craftsmanship isn\'t very good',
         'branch', 'if_not', 'arg Arg00', 'get_field data3', 'byte 0x02', 'eq', 'then ->', 'string(implicit) "It is a bust of Alaric',
@@ -3924,7 +3924,7 @@ const DATA_FIX_TEXT_BRITISH = (() => {
    js/delv-datapatch.js, unused. */
 
 // The text stage's edits for the options chosen: the list, without the options
-// not chosen, each keeping the option it belongs to for the list of changes
+// not chosen, each with its option, for the list of changes
 // (dataFixTextChanges). And the spelling stage's, for the spelling chosen.
 // An option's row may hold only with the text or only without it
 // (`withText`), where the text's correction comes first in the line.

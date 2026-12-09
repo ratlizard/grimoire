@@ -1086,7 +1086,7 @@ if (take()) try {
    somebody, or "it drew something" proves nothing. And opening the map must
    have chosen that somebody by itself: MAP_MARKS persists across maps, so a
    picker left naming a character from another zone would draw a day that
-   does not belong to the map under it. */
+   is not for the map under it. */
 if (take()) try {
   const marks = peek('MAP_MARKS');
   const before = { ...marks };
@@ -1259,7 +1259,7 @@ if (take()) try {
   }
 } catch (e) { fail('void parallax', e); }
 
-/* A route belongs to the map it was found through, 13 September 2026.
+/* A route goes with the map the search for it started from, 13 September 2026.
 
    findPath's cache key was the endpoints and the map's width. Two maps of
    equal width share that, so the second was handed the first's route --

@@ -13,7 +13,7 @@
    type and creator: what an emulator or the fork reads) and the two forks
    apart as `Cythera.data` and `Cythera.rsrc`, and prints what each fix
    changed. What it writes is the game's program with our words in it, and
-   belongs in no repository.
+   goes in no repository.
 
    Every fix is applied unless --only or --without sets otherwise, but a
    design change (kind 'change', not a bug) only when --only names it; the

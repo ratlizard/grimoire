@@ -34,7 +34,7 @@
    eating and the rest as changed alone and not in the chain.
 
    Writes "<name>", "<name>.bin" and the patched "Cythera Data.data" into
-   the out dir. What it writes is the game's data changed and belongs in no
+   the out dir. What it writes is the game's data changed and goes in no
    repository. */
 import {writeFileSync, mkdirSync} from 'node:fs';
 import {join} from 'node:path';

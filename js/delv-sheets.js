@@ -18,15 +18,15 @@
    file:// origin, and it may call functions the inline script declares:
    classic scripts share one global scope and nothing here runs at load time.
 
-   WHAT BELONGS HERE. A builder that turns already-read figures into a card,
-   and the tables that order them. What does NOT belong here is anything that
+   WHAT GOES HERE. A builder that turns already-read figures into a card,
+   and the tables that order them. What does NOT go here is anything that
    reads the archive: those readers stay in the page beside the sheets that
    call them, until there is a reason to move them too. */
 
 /* A section of a rules sheet, built anywhere.
 
    These were closures inside renderMechanicsSheet, which meant a section
-   could only ever appear on the Mechanics sheet. Five of them belong
+   could only ever appear on the Mechanics sheet. Five of them go
    elsewhere -- the balloons with the Barks, the writing with the Writings,
    the spells and the skills with their tabs, and who answers as whom
    with the Dialogue -- and a real move needs the builder reachable from
@@ -60,11 +60,11 @@ const mechStat = (n, what) => '<span class="mechStat"><b>' + svEsc(String(n)) + 
 const mechSrc = (label, resid) => refExists(resid) ? partChip(label, resid) : '';
 const MECH_NO_APP = 'Open the game from its installer under Settings to read the program’s numbers here.';
 
-/* The sections that belong on another sheet.
+/* The sections that go on another sheet.
 
    Each of these was a block inside renderMechanicsSheet, which meant it could
    only ever appear on the Mechanics sheet. Each is now a builder any renderer
-   can call, because what it describes belongs beside the thing itself: what a
+   can call, because what it describes goes beside the thing itself: what a
    skill is tested for with the skills, the spells with the spells, the talk
    balloons with the barks, the game's writing with the Writings, and who
    answers as whom with the Dialogue.
@@ -241,7 +241,7 @@ function ruleLink(id) {
 
    Both are a class in subindex 25 -- the script that is the thing itself,
    already named on the card's summary as "the script" -- plus the 32x16
-   icon it wears, which is subindex 137, icon n belonging to class 0x1A00|n.
+   icon it wears, which is subindex 137, icon n for class 0x1A00|n.
    The icon is the part that had no way in: until 13 September 2026 no tab
    claimed 137 at all, so nothing could chip at it.
 

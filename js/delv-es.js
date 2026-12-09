@@ -4989,7 +4989,7 @@ Object.assign(DELV_TRANSLATION_ES.text, {
 
 /* ---- rooms: what is seen on looking at one, and what a companion says ---- */
 
-// Each belongs to a room, and several rooms share one; they are kept with
+// Each is a room's, and several rooms share one; they are kept with
 // what is the same everywhere, as none of them means two things.
 Object.assign(DELV_TRANSLATION_ES.text['*'], {
   '4306726c': 'Lo más interesante de esta sala es el suelo de ónice negro con un triángulo luminoso en el centro, rodeado por un banco alto.\n',

@@ -756,7 +756,7 @@ try {
   ctx.jumpToResource(0x987);
   const refs = ctx.document.getElementById('scriptRefs');
   if (!refs || !/Rules on/.test(refs.innerHTML) || !/Names/.test(refs.innerHTML) || refs.style.display === 'none')
-    fail('script page', 'what the script belongs to and names is not below the code');
+    fail('script page', 'what the script is part of and refers to is not below the code');
   if (/Rules on/.test(ctx.document.getElementById('artUsage').innerHTML))
     fail('script page', 'a script\'s usage rows are drawn above the code as well');
   /* A reference lands on its line (23 September 2026): Referenced by opens
@@ -1118,7 +1118,7 @@ try {
 /* A helper's inputs named along the file's calls (dvmArgKindTable,
    `grimoire/script-views-38nbht`, 10 November 2026). The task 0xC81 does
    nothing with its first input that shows its kind, and every call passes
-   the character a character's script belongs to, so it is a character.
+   the character whose script it is, so it is a character.
    The combat helper 0xE88 passes its first two inputs on to helpers that
    read them as characters, and its third to 0xE87's weapon. Before the
    table both read "input 1", which is this block's negative control. */
@@ -1147,7 +1147,7 @@ try {
   if (!on || !/readList/.test(read)) fail('read view', 'the Read view did not show on a script');
   // Flag 22 by the program's name for it since v1.382.0, "Sleep (flag 22)".
   else if (!/Remove ability the target, (\w[\w ]* \(flag 22\)|22)/i.test(read) || !/is awoken/.test(read)) fail('read view', 'Awaken\'s UseOn is not written, and the view reads ' + read.replace(/<[^>]+>/g, ' ').slice(0, 200));
-  // A method's first argument is the thing it belongs to, written "it"; a
+  // A method's first argument is the object it is called on, written "it"; a
   // behaviour the game's Look text names is written with that word; and
   // each function heads with what it does.
   // A function heads "UseOn (it, the target) means:" since 9 November 2026.
@@ -1159,7 +1159,7 @@ try {
   // assignment to Arg01 in the listing and to the target in the Read view.
   else if (!/Arg01 = Character\(Arg01\)/.test(back.replace(/<[^>]+>/g, '')) || !/set the target to the target as character/i.test(read.replace(/<[^>]+>/g, '')))
     fail('read view', 'an assignment to an argument is not spelt as one: ' + (/set [^<]{0,80}as character/.exec(read) || [read.slice(read.indexOf('awoken'), read.indexOf('awoken') + 400)])[0]);
-  else console.log('  read view: Awaken written in sentences, "it" for what the method belongs to, 145 as sleeping by the game\'s Look text, a summary at its head; Structured brings the listing back');
+  else console.log('  read view: Awaken written in sentences, "it" for the object the method is called on, 145 as sleeping by the game\'s Look text, a summary at its head, and Structured brings the listing back');
 } catch (e) { fail('read view', e); }
 /* A conversation read in full: Aethon's Talk shows each answer under the
    prompt as the player types it and as the game stores it, and the test

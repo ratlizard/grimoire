@@ -1155,7 +1155,7 @@ function buildLightSources(resid, m) {
    at night as the routine's does. And the `sum` term is the viewer's, not the
    map's: it is computed from the eleven-by-eleven window around wherever the
    player is standing, so it has no value for a whole-map render and is left
-   out of this layer. It belongs to one square at a time, and the map
+   out of this layer. It is a figure of one square at a time, and the map
    inspector reports it there. It can only make a level lighter, never darker.
 
    The workbench's GRIMOIRE-NOTES.md has the six measurements. */
@@ -3808,7 +3808,7 @@ let lensBox = { mx: 0, my: 0 };
    transform is.
 
    A map point p (in base-canvas pixels) was painted at screen lensView.x +
-   p*lensView.scale and belongs at mapView.x + p*mapView.scale. With
+   p*lensView.scale and goes at mapView.x + p*mapView.scale. With
    r = mapView.scale / lensView.scale that is new = r*old + (mapView.x -
    r*lensView.x); the element's origin sits at screen -mx, which is where
    the mx*(1-r) term comes from. Stale detail, correctly placed, is a far

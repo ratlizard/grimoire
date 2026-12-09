@@ -1572,7 +1572,7 @@ function tabRowMouseScroll(el) {
 
 /* A sheet's table reads as cards on a phone. A wide table used to slide
    sideways, so a bark's line or a rule's note started off the screen and a
-   reader scrolled a row at a time to see what a cell belonged to (the
+   reader scrolled a row at a time to see which column a cell was in (the
    maintainer, 13 and 22 September and 2 October 2026). This gives each cell
    its column's heading as data-label; the stylesheet, under 641px, sets a
    row out as a card: the first cell its title, every other cell a line of

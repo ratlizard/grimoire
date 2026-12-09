@@ -50,7 +50,7 @@ if (SEARCH_CRAWL) history.pushState = (state, title, url) => history.replaceStat
 // written out inline in parseArchiveBytes and had drifted: nine caches were
 // missing from it, including the tile bitmaps, the character table and the
 // schedules -- so a second archive was drawn with the first one's sprites and
-// populated with the first one's people. Anything memoised belongs here.
+// populated with the first one's people. Anything memoized goes here.
 /* The page's open file, ARCHIVE, is declared at the top of js/page-labels.js
    beside the tables that hang off it, and assigned in parseArchiveBytes below
    and nowhere else. */
@@ -709,7 +709,7 @@ function markDetailView(kind, id) {
    Two kinds of back
    ---------------------------------------------------------------------------
    Every gallery and detail view already had a back button, and all of them
-   meant the same thing: up, to the gallery this page belongs to. None of them
+   meant the same thing: up, to the gallery this page is in. None of them
    meant back, to the page you came from -- so following a cross-reference out
    of a dossier into a portrait and then pressing back landed you in the
    portrait gallery, which is not anywhere you had been.
@@ -929,8 +929,8 @@ function parseArchiveBytes(bytes, sourceName, meta) {
      12,542 bytes shorter -- so after one edit `ARCHIVE.bytes` no longer matches
      with anyone's installed copy. Every patch is computed against this. */
   if (meta.via !== 'edit') window.PRISTINE_BYTES = bytes;
-  // What Build a Patch's Apply to Site Data wrote (basketBase) belongs to
-  // the file it was applied to.
+  // What Build a Patch's Apply to Site Data wrote (basketBase) goes with
+  // the file it patched.
   if (meta.via !== 'edit') window.BASKET_APPLIED = null;
   // Kept for the edit path: a rebuild re-enters here and needs the name to
   // keep calling the file what the user called it, and the fork's raw bytes

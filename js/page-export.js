@@ -109,7 +109,7 @@ function cytheraLicenseRead(bytes) {
   return { name: pstring(bytes, 0), hasCode: bytes[256] > 0 };
 }
 // '????', as the real file has and as the game's FSpCreateResFile call
-// passes: it belongs to no application, and the Finder shows it the generic
+// passes: no application opens it, and the Finder shows it the generic
 // document icon accordingly.
 const PREFS_CREATOR = '????';
 const PREFS_VOLUME_NAME = 'Cythera Prefs';

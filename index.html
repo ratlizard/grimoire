@@ -1475,7 +1475,7 @@ details:not([open]) > summary .mechFrom { display:none; }
 /* Columns need edges. Every rule above draws only HORIZONTAL
    lines -- a border-bottom on the head and on each bark row -- and with the
    zebra striping running sideways, a wide row read as one run of words
-   with no telling which column a cell belonged to (the maintainer, 13
+   with no telling which column a cell was in (the maintainer, 13
    September 2026: "tables need vertical dividers").
 
    On the cells rather than the columns, because border-collapse is already
@@ -1491,7 +1491,7 @@ details:not([open]) > summary .mechFrom { display:none; }
 @media (max-width:640px) { .mechSec { padding:10px 8px 8px; } .mechHead h3 { font-size:0.9688rem; } .mechFrom { margin-left:0; } }
 /* Tables on a phone. Every table on these sheets sits in a .tableScroll, so a
    wide one slid sideways and a reader had to scroll a row at a time to see
-   what a number belonged to (the maintainer, 13 September 2026). Three things
+   what a number was for (the maintainer, 13 September 2026). Three things
    fix that without a second table implementation: a header may wrap rather
    than forcing the table wider than the screen, the right-hand padding that
    was sized for a desktop comes off, and a cell may break a word too long

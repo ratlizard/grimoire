@@ -660,7 +660,7 @@ dialog h4{margin:14px 0 5px; font-size:0.7812rem}
     <div class="row advOnly fl"><input type="color" id="mixColour" value="#4a7fb5" aria-label="Mix a color">
       <button type="button" class="btn pri" id="mixAdd">Add to palette</button></div>
     <p class="rh" style="margin:10px 0 0">The first swatch is transparent. Painting with it rubs out.
-      Struck-out colors belong to a turning register.</p>
+      Struck-out colors are in a turning register.</p>
   </div></dialog>
 
 <dialog id="dReg" aria-label="Registers"><div class="dh"><span class="eyebrow">Registers &amp; ramps</span>
@@ -919,7 +919,7 @@ function buildFooterScene(bare) {
   const coolDist = (x,y) => Math.min(
     segDist(x,y,CASC_X,CASC_TOP,CASC_X,SURF), segDist(x,y,212,SURF,508,SURF));
 
-  // A lit surface. The tone comes from the static ramp belonging to whichever
+  // A lit surface. The tone comes from the static ramp of whichever
   // source is winning; then live cycling colours are dithered over it in
   // proportion to the light. Those dithered pixels are the point of the whole
   // exercise: they are what makes stone near the lava breathe, and stone near
@@ -2552,7 +2552,7 @@ function begin(x, y) {
   if (tool === 'pick') {
     var v = idx[y * W + x];
     if (v && rampOf(v)) {
-      // That index belongs to a turning register, so flat paint has no place in it.
+      // That index is in a turning register, so flat paint has no place in it.
       // Take the colour it is showing this frame and give it a still slot.
       still = addColor((PAL[frameMap(frame % LOOP)[v]] || [0, 0, 0]).slice());
       showStatus('that color is turning. Copied it flat as ' + still);
@@ -2978,7 +2978,7 @@ var EFFECTS = [
   { id: 'undead', name: 'Undead',
     help: 'Every register turns at a separate pace and the paces change over time. When it goes off again each color stays where it is.' }
 ];
-/* Each slot is one behaviour wearing two names, and belongs to one of the two
+/* Each slot is one behavior with two names, in one of the two
    families the picker is split by. */
 var TOOLS = [
   { id: 'flow', cat: 'create',

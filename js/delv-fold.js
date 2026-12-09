@@ -97,7 +97,7 @@ function dvmPlainName(arg) {
 
 /* The first token of an operand, dropping the `// note` the listing appends.
    `dvmAnnotateInt` writes those notes and they are worth reading, but they are
-   sentences and belong in the raw view. */
+   sentences and go in the raw view. */
 function dvmBareOperand(arg) {
   const s = String(arg || '').split('  //')[0].trim();
   return s;
@@ -156,7 +156,7 @@ function dvmForest(ops) {
   for (const [at, delta, mn, arg, expect, op] of ops) {
     const frame = stack[stack.length - 1];
     if (delta === -1) {
-      // Close the innermost frame: it belongs to the owner beside it.
+      // Close the innermost frame, the frame of the owner beside it.
       const owner = owners[owners.length - 1];
       if (owner === root) continue;          // a stray 0x40; the raw view shows it
       owner.close.push({ at, mn, arg });
@@ -1784,7 +1784,7 @@ function dvmLoopExits(tree, ctx) {
               if (t === at.exit && at.exit !== null) exits.set(x.stmt, 'break');
               else if (t === at.cont && at.cont !== null) exits.set(x.stmt, 'continue');
             }
-            // A nested loop's statements belong to it, not to this one.
+            // A nested loop's statements are in it, not in this one.
             if (x.kind === 'if' || x.kind === 'ifelse') { direct(x.then); if (x.els) direct(x.els); }
           }
         })(n.body);
@@ -2822,7 +2822,7 @@ function dvmArgKindTable(arc) {
         const resid = ((subn + 1) << 8) | i;
         let b, objs, named;
         try { const raw = getResourceBytes(arc, resid); if (!raw || !raw.length) continue; b = smartDecrypt(raw, resid).data; objs = dvmExtents(b, resid); named = dvmSlotNames(b, resid); } catch (e) { continue; }
-        /* A method's first argument is what it belongs to (dvmReadRender's
+        /* A method's first argument is the object it is called on (dvmReadRender's
            "it"), so its kind is the class's and not its uses'. A character's
            script reads the fields of the character's prop record, and a
            character passed on from there was named a prop (0xC81, a task,
@@ -2943,7 +2943,7 @@ function dvmReadRender(arc, b, resid, opts) {
       continue;
     }
     /* A method is reached through its class's table, and the engine calls it
-       with the object it belongs to first: TInterp::DoInterp pushes its
+       with the object it is called on first: TInterp::DoInterp pushes its
        first address as the first argument and DoInterp0 finds the method
        by that address's class. So in a method Arg00 is "it". A resource
        that is one function is a helper, called with whatever it is given. */

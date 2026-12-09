@@ -3033,7 +3033,7 @@ function basketStatus(m, bad) {
    that name went): a resource changed anywhere on the site (Edit Bytes, a
    map square, a tune brought in from a MIDI file) and the game's font or
    the Seldane script swapped in the resource fork. A resource an Apply to
-   Site Data wrote belongs to the patch and is not an edit. The edits are not
+   Site Data wrote is part of the patch and is not an edit. The edits are not
    a part that can be taken out, since the file the patch is built on already
    has them; reloading the page is what drops them. */
 const byName = (a, b) => a.localeCompare(b, 'en', { numeric: true });
@@ -5475,7 +5475,7 @@ function renderMechanicsSheet(value) {
   /* A section no group names still has to be reachable rather than vanish.
      On the whole sheet it went under Other at the end; with a tab each there
      is no neutral tab to put it on, so it goes to the last one, Hackery,
-     which is where unplaced machinery belongs anyway. The smoke requires
+     which is where unplaced machinery goes anyway. The smoke requires
      this to be empty, so it is a net rather than a habit. */
   const lastGroup = MECH_GROUPS[MECH_GROUPS.length - 1];
   const orphans = sections.filter(s => !MECH_GROUPS.some(g => g.ids.indexOf(s.id) >= 0) && MECH_TOOL_GROUP.ids.indexOf(s.id) < 0);

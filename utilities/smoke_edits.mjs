@@ -66,7 +66,7 @@ if (take()) try {
    present forever, whichever tab is open. Existence is still checked through
    it -- that catches a renamed id -- but which tab a section lands on is
    judged from the freshly walked markup of that tab, by a section title the
-   group owns against one belonging to another group. */
+   group has against one of another group. */
 if (take()) try {
   const groups = peek('MECH_GROUPS') || [];
   const walk = () => (function all(el) { return (el.innerHTML || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
@@ -286,7 +286,7 @@ if (take()) try {
 // applyResourceEdit rebuild the whole archive through writeDelverArchive,
 // and confirm the rebuilt file serves the edit back -- decrypted -- while
 // everything else survives. This is the only check that drives editing, so
-// anything new that writes belongs in it.
+// anything new that writes goes in it.
 if (take()) try {
   // Any resource of subindex 1 (known_encrypted) proves re-encryption.
   const specBefore = peek('delverArchiveSpec')(peek('ARCHIVE.bytes'));
@@ -463,7 +463,7 @@ if (take()) try {
   else console.log(`  components: the dossier shows its parts and reaches its schedule through Components; ${iconChips(skhtml)} skills and ${iconChips(sphtml)} spells chip at their icon`);
 } catch (e) { fail('components', e); }
 
-/* A component names what it belongs to, 16 September 2026. The other half of
+/* A component links to what it is part of, 16 September 2026. The other half of
    the rule above: a page under Components that links nowhere is a tap that
    goes nowhere, and a walk over every one of them found most class scripts,
    every skill icon, every landscape and nearly every room script in that

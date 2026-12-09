@@ -958,8 +958,8 @@ function fixStrayColors(src, W, H, rgba, T, locked, dLocal, dMin){
 /* ------------------------------------------------------------
    Structure-guided upscale.
 
-   Ordinary interpolation has no idea which neighbours belong
-   together, so it rounds off exactly the edges the artist drew.
+   Ordinary interpolation treats every pair of neighbors alike, so it
+   rounds off exactly the edges the artist drew.
    Here the lock mask is available, and it already has the answer: a pixel
    the encoder wrote as a long run is on one side of a boundary,
    its unlocked neighbour is on the other. Not mixing across
@@ -1219,7 +1219,7 @@ function undither(rgba, W, H, p, locked, cls){
 // archive is part of what the answer depends on, through the frame lock,
 // which reads every other portrait in it.
 function unditherIndexed(arc, W, H, image, transparentIndex, palette, key) {
-  // The preset belongs in the key: the same pixels under the other settings
+  // The preset goes in the key: the same pixels under the other settings
   // are a different picture, and a gallery that switched would show the one
   // it had already made.
   if (key) key = ((typeof window !== 'undefined' && window.UNDITHER_PRESET) || 'original') + ':' + key;
@@ -1696,14 +1696,14 @@ function redrawDelverArt(bytes, figures, from) {
    pixels with no layer marked "hair" or "shirt", so the table is the one part
    of this that is a judgement rather than a reading, and it was made by
    looking: every index each sheet uses was drawn in false colour, frame by
-   frame, on 17 September 2026. Most indices belong to one part outright
+   frame, on 17 September 2026. Most indices are in one part outright
    (`sure`). A few are shared, because the artist reached for the same brown
    to shade a forearm and to draw a belt, or the same grey for a halter and a
    boot. Those are settled per connected run of pixels: a run of shared shades
    goes to whichever part its neighbours vote for (`votes`, where a part named
    twice counts twice), and to `otherwise` when nothing it touches has a vote,
    which is what a boot that meets only the black outline and a legging looks
-   like. The black outline and the two near-blacks (0x1D, 0x1E) belong to no
+   like. The black outline and the two near-blacks (0x1D, 0x1E) are in no
    part and are never recoloured, so the silhouette is the shipped one, and
    neither is anything in a figure's `fixed` list.
 
@@ -1747,7 +1747,7 @@ const HERO_SPRITES = [
     ] },
 ];
 
-/* Every pixel of a sheet labelled with the index of the part it belongs to
+/* Every pixel of a sheet labeled with the index of its part
    in def.parts, or -1 for transparency, the outline, the figure's fixed
    indices, and any index that is not in the table. `unknown` counts the last kind, so a caller can distinguish a sheet
    it recognises from one somebody has redrawn. A run of shared shades is

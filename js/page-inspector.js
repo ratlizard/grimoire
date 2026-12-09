@@ -431,7 +431,7 @@ function updateMapHover(clientX, clientY, isTouch) {
   placeHoverCard(el, vp, px, py, isTouch);
 }
 
-/* A tap that lands on a pinned card belongs to the card. Both cards are
+/* A tap that lands on a pinned card goes to the card. Both cards are
    children of their viewport, so without this the viewport's pointerdown
    runs too: on the World tab that calls hideAtlasHover() and begins a
    gesture, which would dismiss the card on the way to the link the reader was
@@ -672,7 +672,7 @@ function buildContainerView(rec, contents) {
     // No weight here. A chest's contents are a picture of what is in the
     // chest; a number after every name turned that into a packing list, and
     // the number it printed was carry weight, which is a fact about the ITEM
-    // and belongs on the item's page. The details are one hover away and
+    // and goes on the item's page. The details are one hover away and
     // that page is one click away instead.
     nm.textContent = (terrainNameFor((tiles[o.proptype] || 0) + o.aspect) ||
                       propDisplayName(o.proptype, base) || ('0x' + o.proptype.toString(16))) +
@@ -1581,7 +1581,7 @@ const THUMB_FADE = [22, 34];      // screen px per world square: none, then full
    continuously under a CSS transform -- so between the two the miniatures and
    the names sat still in screen space while the ground slid out from under
    them, then snapped back. That is the drift, and it is the same problem the
-   detail lens has: the pixels were painted for gateView and belong under
+   detail lens has: the pixels were painted for gateView and go under
    mapView, which is an ordinary similarity, and a similarity is exactly what
    a CSS transform is. A pan is a pure translate, so a pan is now exact. */
 let gateView = { x: 0, y: 0, scale: 0 };

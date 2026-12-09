@@ -40,7 +40,7 @@ const DERIVED = new Proxy({}, {
   deleteProperty: (_, k) => { if (ARCHIVE) ARCHIVE.derived.delete('page:' + k); return true; },
 });
 function derivedMap(name) {
-  const none = new Map();   // with no file open: a Map that belongs to nothing
+  const none = new Map();   // with no file open: a Map of no archive
   const m = () => ARCHIVE ? derivedTable(ARCHIVE, 'page:' + name, () => new Map()) : none;
   return {
     get: k => m().get(k), set(k, v) { m().set(k, v); return this; }, has: k => m().has(k), delete: k => m().delete(k),
@@ -283,7 +283,7 @@ const RESHINTS = {
   0x0218:"Sign Text", 0x0219:"Scroll Text", 0x021A:"To Do Text", 0x021B:"Book Item Text",
   0x021D:"Bookshelf Text", 0x021F:"Ring Inscriptions", 0x0220:"Gravestone Inscriptions",
   0x0241:"Death Text", 0x0242:"Defeat Text", 0x0243:"Victory Text",
-  // Nothing for 0x80xx/0x81xx/0x14xx belongs here: the zone loop below fills
+  // Nothing for 0x80xx/0x81xx/0x14xx goes here: the zone loop below fills
   // all three ranges. Two stale entries used to sit at this spot, labelling
   // 0x8102 a landscape and 0x1402 a portrait. Both were wrong about the
   // subindex -- 0x81xx is subindex 128 (prop lists) and 0x14xx is subindex 19

@@ -2091,7 +2091,7 @@ function renderCharacterSheet() {
     // bottom-right corner rather than cropping either one.
     // The walker orbits the OUTSIDE of the portrait, so the portrait needs a
     // margin of empty space around it to walk on. Frame counts were once
-    // printed above the portrait; they belong on the detail page, not here.
+    // printed above the portrait; they go on the detail page, not here.
     wrap.style.position = 'relative';
     const inner = document.createElement('div');
     inner.className = 'portraitBox';
@@ -2563,7 +2563,7 @@ function setModeImpl(m) {
   document.getElementById('mapPreview').style.display = 'none';
   document.getElementById('artUsage').style.display = 'none';
   document.getElementById('sheetGrid').innerHTML = '';
-  cancelUndither();      // whatever was queued belongs to the view we just left
+  cancelUndither();      // whatever was queued is for the view just left
   updateUnditherBar();
   if (isComposite) { renderCompositeSheet(); return; }
   if (m === 'sheet') { renderContactSheet(); return; }

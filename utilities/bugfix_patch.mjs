@@ -12,7 +12,7 @@
    Writes "Cythera Bugfix Patch" (the bare patch) and "Cythera Bugfix
    Patch.bin" (the same in a MacBinary typed DelP/Delp, as the page's export
    makes it), plus the patched "Cythera Data.data" beside them for the fork.
-   What it writes is the game's data changed and belongs in no repository,
+   What it writes is the game's data changed and goes in no repository,
    the same as ramp_patch.mjs's. */
 import {buildFixes} from './patch_build.mjs';
 const [htmlPath = 'index.html', dataPath, outDir] = process.argv.slice(2);

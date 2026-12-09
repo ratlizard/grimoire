@@ -87,8 +87,8 @@ are re-checkable at any time:
 
 The archive.org count is the usable one, and it is a floor: a remembered copy
 in IndexedDB, `?src=`, and a dropped file all bypass the download, our own
-`utilities/fetch_game.mjs` inflates it, and the item belongs to a third-party
-uploader so there is no per-day page to reach. The repo's *clones* figure
+`utilities/fetch_game.mjs` inflates it, and a third-party
+uploader posted the item, so there is no per-day page to reach. The repo's *clones* figure
 (433, 114 unique in the same fortnight) is mirrors and crawlers, not readers —
 one human viewed the page in that window.
 
@@ -149,7 +149,7 @@ written to. **delvmod** is the correctness oracle for Cythera's own formats;
 **wolflizard** — the fork of benletchford/systemless, and the checkout is
 `wolflizard/` since 8 September 2026 — is where running the game moved, and
 its HFS reader is what the disk-image writer is round-tripped through. Both are forks under `ratlizard/`. They are inputs: a fix to
-one of them belongs in that repository, on a branch there, and never as an
+one of them goes in that repository, on a branch there, and never as an
 edit made from inside this tree — a decoder that has been edited to agree with
 this one has stopped being an oracle, which is the whole of what
 **delvmod is the correctness oracle** below is protecting.
@@ -227,8 +227,8 @@ Consequences you must respect:
 - `utilities/verify_viewer.mjs` and `utilities/page_scripts.mjs` **fail** if a
   module script appears — that check is the enforcement mechanism.
 
-`js/` has three tiers, and the difference matters when deciding where something
-belongs.
+`js/` has three tiers, and the difference matters when choosing where something
+goes.
 
 **Generic classic-Mac formats** — nothing here knows Cythera exists, and that
 is worth keeping true: since 14 October 2026 they are copies of
@@ -595,7 +595,7 @@ page's sandbox: `found_fixes_patch.mjs`, `community_fixes_patch.mjs`,
 with `--write-js` writes its pairs into the catalogue), `map_fixes_patch.mjs`,
 and the three of patches of their own, `karma_patch.mjs`,
 `resurrection_patch.mjs` and `peirithous_patch.mjs`. The fixes and their
-reasoning are in the catalogue, not in the builders. What they write belongs
+reasoning are in the catalog, not in the builders. What they write goes
 in no repository.
 
 `combined_patch.mjs` is a builder too: every fix but the three of patches of
@@ -611,11 +611,11 @@ opening take the text fixes first (`text_fixes_patch.mjs`'s
 `app_patch.mjs` is a builder too: the application with the fixes of
 `js/delv-appfixes.js`, as MacBinary and as its two forks apart, from a
 BinHex or MacBinary copy of the program (`--list`, `--only`, `--without`).
-What it writes is the game's program and belongs in no repository.
+What it writes is the game's program and goes in no repository.
 
 `ramp_patch.mjs` is a **builder, not a check**: it writes a Magpie patch that
 puts every tile on the engine's cycling ramps, leans on the page's writers
-by name, and what it writes is game-derived and belongs in no repository.
+by name, and what it writes is game-derived and goes in no repository.
 
 #### The checks on GitHub
 
@@ -748,7 +748,7 @@ Two things to know before extending it:
 - **The submodule is `ratlizard/delvmod`, not upstream** — a fork that already
   carries the `getargspec` fix internally, so only the parsley stub in
   `delv_compat.py` is doing real work here; the getargspec half is kept for
-  an unpatched checkout reached through `$DELVMOD`. Fixes to delvmod belong in
+  an unpatched checkout reached through `$DELVMOD`. Fixes to delvmod go in
   that fork, not in the submodule working tree: patching the oracle in place
   makes it stop being one, and the change is invisible to everyone else.
 - **Check the harness before believing its failure.** Every disagreement these

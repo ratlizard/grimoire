@@ -2029,8 +2029,8 @@ function atlasEggAt(node, tx, ty, linked) {
   return 'inside a room: ' + eggDetail(room, node._allProps, linked);
 }
 /* The picked square, ringed the way Zones rings its selection (white over a
-   dark edge, corner ticks when small), on whichever drawn node it belongs
-   to. atlasInspect sets ATLAS_SEL; a second tap on the square clears it. */
+   dark edge, corner ticks when small), on whichever drawn node it is
+   in. atlasInspect sets ATLAS_SEL; a second tap on the square clears it. */
 function atlasPaintSelection(ctx, drawn) {
   const sel = window.ATLAS_SEL;
   if (!sel) return;
@@ -2213,8 +2213,8 @@ function hideAtlasHover() {
 /* Opening the tab on the atlas.
 
    Two elements, and they are the whole of the handover: the sheet steps aside
-   and the atlas panel moves into its place in the folder. Nothing belonging to
-   the map panel is touched, so there is nothing to give back -- which is the
+   and the atlas panel moves into its place in the folder. Nothing in
+   the map panel changes, so there is nothing to give back -- which is the
    point. Sharing that panel produced every regression the World tab has had:
    first CUR_MAP, then the panel's elements, then the class that unframed the
    sheet. */
@@ -3226,7 +3226,7 @@ function setupAtlasInteraction() {
   if (!vp || vp.dataset.atlasWired) return;
   vp.dataset.atlasWired = '1';
   const pts = new Map();
-  // `moved` and `multi` belong to the gesture, first finger down to last
+  // `moved` and `multi` are per gesture, first finger down to last
   // finger up, not to a pointer. Until 11 September 2026 every pointerdown
   // reset `moved`, the second finger's included, and a pinch added nothing
   // to it, so lifting out of a pinch read as a tap: the square under the

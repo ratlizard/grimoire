@@ -982,7 +982,7 @@ function exeRecFacts(r, flow, RF, typeAt) {
 /* The class whose object a routine is handed in r3, or null: a routine
    named C::m(...) whose code reads one more argument than its name lists.
    The class is the name up to its last `::` before the arguments, as the
-   routine list groups them, so `TToDo::ToDoEntry::ToDoEntry` belongs to
+   routine list groups them, so `TToDo::ToDoEntry::ToDoEntry` is in
    `TToDo::ToDoEntry`. A routine whose code never reads r3 has no object
    here, which is what a static routine looks like too. */
 function exeThisClass(r) {
@@ -3161,7 +3161,7 @@ function partChip(label, resid) {
   return relChip({ resid, main: label, sub: lbl || '', title: trailForResid(resid) });
 }
 
-/* The row of a table that belongs to a thing, as a part of it: the record under
+/* The row of a table that is part of a thing: the record under
    Components > Records, which steps on down to the bytes. A dossier's and a
    unit's chip opened the whole table in the Data Fork until 16 October
    2026, the one way off a Scenario page that skipped Components (the
@@ -3195,7 +3195,7 @@ function actionChip(label, js, note) {
 }
 
 /* The links on a detail page to other resources -- what it is made of,
-   what it belongs to, who plays or opens or references it -- folded shut
+   what it is part of, who plays or opens or references it -- folded shut
    under one line with their count (the maintainer, 22 September 2026: the
    chips were the bulk of every page and the thing itself came below them).
    Opening one opens them all for the rest of the visit, since a reader who
@@ -3514,7 +3514,7 @@ function soundUsageRows(resid, subn) {
   return rows;
 }
 
-/* ---- What a component belongs to -------------------------------------------
+/* ---- What a component is part of -------------------------------------------
    The maintainer's rule (13 September 2026): tapping almost anything should
    take you somewhere. A walk over every page under Components on 16 September
    found most of them led nowhere but back -- every landscape, every skill
@@ -3544,7 +3544,7 @@ function soundUsageRows(resid, subn) {
                           by buildScriptedWindows
 
    The shared helpers and the default methods at 0x30xx are left out on
-   purpose: they belong to no one thing, and "Referenced by" is already the
+   purpose: they are part of no one thing, and "Referenced by" is already the
    honest row for them. */
 
 // Where a class leads. Through openVia, so the tabs light and the deep link
@@ -3698,7 +3698,7 @@ function ownerRows(resid, subn) {
   if (subn === 1 && HERO_CLASS_TEXT.some(([, r]) => r === resid) && loadCharacterTable()[1])
     rows.push(['Offered to', [characterChip(1)], '']);
   // The compiled combat AI and the scenario's tests and actions are what
-  // the Combat AI section on Mechanics describes; neither belongs to one unit.
+  // the Combat AI section on Mechanics describes; neither is part of one unit.
   if (subn === 3 || subn === 8) rows.push(['Rules on', [combatAiRuleChip()], '']);
   if (subn === 9 && refExists(0x101F)) {
     let potion = null;
@@ -3710,7 +3710,7 @@ function ownerRows(resid, subn) {
 
 function renderUsage(resid, subn) {
   const rows = [];
-  // A portrait or a conversation belongs to a character by its number alone,
+  // A portrait or a conversation goes with a character by its number alone,
   // so the number points at a slot whether or not anyone is in it; an empty
   // slot is labelled empty rather than offered as a person (characterRecord).
   const chars = loadCharacterTable();
@@ -5244,8 +5244,8 @@ function convCondHtml(resid, c, seen) {
     const bare = !other && !/ (?:sets?|clears?) /.test(p) && /^(.+) conversation(?:,\s\w+ about (.+))?$/.exec(p);
     if (bare) { lead.push({ speaker: bare[1], words: bare[2] || null, piece: p }); continue; }
     // On Hadrian's cards the test of his bit has his name in place of
-    // "its", so every bit's setters are read here. A run of prompts belongs
-    // to the bit when the verb after it is "set". After "sets" the setter
+    // "its", so every bit's setters are read here. A run of prompts goes
+    // with the bit when the verb after it is "set". After "sets" the setter
     // is that one prompt alone.
     if (other) {
       const s = /^(.+) conversation,\s\w+ about (.+?) (sets?) bit \d+ of .+ bit flags$/.exec(p);

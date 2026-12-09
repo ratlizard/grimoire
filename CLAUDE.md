@@ -49,7 +49,7 @@ it is gitignored.
 
 ## Working beside the forks
 
-delvmod and wolflizard are inputs: a fix to one belongs in that repository,
+delvmod and wolflizard are inputs. A fix to one goes in that repository,
 never as an edit made from here, because a decoder edited to agree with this
 one has stopped being an oracle. The suite finds each by a file inside it
 (`firstHolding` in `utilities/check_all.mjs`): the `delvmod/` submodule or a
@@ -446,7 +446,7 @@ them*, says which, and what `utilities/addons_check.mjs` proves with them.
 |---|---|
 | What this is, in full | you want the site's reader figures, the push rule's footing, or the version check's history |
 | Working beside the forks, in full | a delvmod or wolflizard check skips or fails, or the suite runs without the game |
-| The classic scripts and the js/ files, tier by tier | you need to know which file holds what, or where a new function belongs |
+| The classic scripts and the js/ files, tier by tier | you look for the file with a given thing in it, or the place for a new function |
 | The checks: data setup, how the harnesses work, and the table | you need to know which check covers a behaviour, or add one |
 | delvmod is the correctness oracle, in full | a delvmod check disagrees, or you extend one |
 | Two implementations, one format, in full | you change a PICT, NFNT, resource-fork or HFS decoder |

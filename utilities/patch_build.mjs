@@ -24,7 +24,7 @@
    Both write "<name>" (the bare patch), "<name>.bin" (MacBinary, DelP) and
    the patched "Cythera Data.data" into outDir, and return false when the
    patch merged back onto the shipped file does not give the patched file
-   byte for byte. What they write is the game's data changed and belongs in
+   byte for byte. What they write is the game's data changed and goes in
    no repository. */
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import vm from 'node:vm';

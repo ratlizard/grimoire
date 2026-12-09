@@ -334,7 +334,7 @@ function mechLink(id, label) {
   return '<button class="navChip" onclick="showCategory(\'' + v + '\'); setTimeout(function(){ mechGo(\'' + id + '\'); }, 60)">' + svEsc(label) + '</button>';
 }
 /* The picture a skill or a spell wears in the game. Subindex 137 is one
-   32x16 icon per class in subindex 25: icon n belongs to class 0x1A00|n,
+   32x16 icon per class in subindex 25: icon n is for class 0x1A00|n,
    the same join skillNameForIcon makes the other way. Drawn once into a
    data URL per resource, like the relation chips' tile icons, and dropped
    with the other archive-keyed caches. A class with no icon is given the
@@ -1483,11 +1483,11 @@ function srcCell(val, text) {
    jumpToResource's; a conversation opens on its dialogue, so the listing
    is brought out from behind the toggle. The ring is painted by
    paintDecodedPane from LISTING_AT, which jumpToResource clears, so it
-   belongs to this one jump and to no later visit of the same script. The
+   lasts for this one jump and for no later visit of the same script. The
    scroll waits a beat because setMode puts a detail view at the top of
    the page on a separate timeout. */
-/* Open a resource's bytes with one of them ringed, at the stride the
-   record it belongs to is read at. The ring is painted by
+/* Open a resource's bytes with one of them ringed, at the stride of its
+   record. The ring is painted by
    renderTableInspector from TABLE_AT, the way a script line's is painted
    from LISTING_AT. */
 window.TABLE_AT = null;
@@ -2382,7 +2382,7 @@ function grantRules() {
    than a target: when its fuse runs out it walks the three by three around
    itself and hands each square a figure, the biggest on the bomb's square. The
    three figures and the damage type are read off the script; which figure
-   belongs to which ring is read off the guards, so the page describes a
+   goes with which ring is read off the guards, so the page describes a
    changed script as it is rather than as this one was. */
 function blastRules() {
   const e = dvmScriptEntry(0x1142);
@@ -3291,7 +3291,7 @@ function looseEnds() {
      false. Thoas says "Farewell.  Please come again." when a local is true
      and "Farewell." otherwise, and the one assignment to that local is
      False; nothing in the buy topic sets it. Scoped per function, since a
-     local belongs to one; an argument (0x30 and up) is not a local. */
+     local is in one; an argument (0x30 and up) is not a local. */
   const localOnlyFalse = [];
   for (const e of buildScriptTextIndex()) {
     let ops; try { ops = dvmOpsOf(e); } catch (err) { continue; }
@@ -5821,7 +5821,7 @@ function characterFlagSites() {
          28, which sets whether Tavara's fortress fades, read as set by
          nothing; one ring in the file has 28. Each placed thing of the
          class with a number in that field is a site of that flag, at the
-         script's line. Read only where the script belongs to the class and the
+         script's line. Read only where the script is the class's and the
          field is Arg00's, the thing itself. */
       const viaField = !lit && kids.length === 3 && kids[1].text === 'arg Arg00' && /^get_field data([12]) /.exec(kids[2].text);
       if (viaField && e.resid >= 0x1000 && e.resid < 0x1800 && (verb === 'set' || verb === 'clear')) {

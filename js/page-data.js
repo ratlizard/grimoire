@@ -519,7 +519,7 @@ function exePrefFields() {
   for (const x of acc.reads) row(x.byte.v, x.bits.v).readers.push(x);
   for (const w of acc.writes) {
     const f = w.bits.v, r = row(w.byte.v, f);
-    // The control this bit belongs to in a dialog that reads it with a label.
+    // The control with this bit, in a dialog that reads it with a label.
     const lab = acc.reads.find(x => x.label && x.byte.v === w.byte.v && x.bits.v[0] <= f[0] && x.bits.v[1] >= f[1]);
     let item = null;
     if (w.menu && w.chosen) {
@@ -2186,7 +2186,7 @@ function toggleCharEdit(index) {
    conversation keeping separate notes there. So a flag under 24 shows the
    places in this character's script, 0x1800 plus the number, and
    wherever another script refers to this character by number; a flag of byte
-   26 belongs to nobody's conversation and shows every script that touches
+   26 is in nobody's conversation and shows every script that touches
    it. One link a script, to the first place, as Loose Ends does. Empty
    when nothing uses the flag for this character. */
 function charFlagUses(index, f) {
@@ -2981,7 +2981,7 @@ function applyCharacterRecordEdit(index, fields, rawBytes) {
      the edit gone -- which is how utilities/game_check.mjs first failed,
      19 September 2026, the first time a save this page wrote was put in
      front of the game. So a square edited here moves the prop record too.
-     A zone is not carried across: a character in another zone belongs in
+     A zone is not carried across: a character in another zone goes in
      that zone's list, which is a move this form does not make. */
   if (ok && (fields.x !== undefined || fields.y !== undefined) && getResourceBytes(ARCHIVE, 0xF306)) {
     const props = parseDelverPropList(smartDecrypt(getResourceBytes(ARCHIVE, 0xF306), 0xF306).data);
@@ -3705,7 +3705,7 @@ function magpieIcon(type) {
    The installer is a Macintosh file like any other and has two kinds of
    icon the tab row can use. Its application icon is in the fork it
    arrived in, through a VIS3 bundle with the same shape as Cythera's; that is
-   the VISE mark, and it belongs on the Installer tab, which had been wearing
+   the VISE mark, and it goes on the Installer tab, which had been wearing
    a game tile because "the installer is a container rather than a Delver file
    type, so there is no icon of its own to take" -- true of the Delver bundle,
    and the installer has a bundle.
@@ -3955,7 +3955,7 @@ function renderCombatAISheet(which) {
 /* ---- Records: the tables the scenario is built from -----------------------
    A figure on a Scenario page is read out of a table, and a table is a
    component of the scenario in the same way a sprite sheet or a script is:
-   the thing the fact belongs to, where the fork is the file the bytes
+   the thing the fact is about, where the fork is the file the bytes
    are in. So the tables have a separate leaf under Components and a
    figure's link lands here, on its record, laid out field by field with
    the byte it came from ringed. The Data Fork is one more step down and
@@ -3975,7 +3975,7 @@ function renderCombatAISheet(which) {
    map.
 
    0xF004, the tile names, joined the tables on 24 November 2026 (the
-   maintainer, closing the question of which other tables belong here
+   maintainer, closing the question of which other tables go here
    under grimoire/linking-round-jcwoaj). It is the game's name for every
    tile, the word Look prints and the name the map gives a place, which is
    a table of things in the game like the other three. The composition

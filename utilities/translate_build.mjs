@@ -17,7 +17,7 @@
    the data file in the same three forms, and gives the names in the data file their
    articles, which the translated program leaves to them; --fixes id,id
    applies those program fixes (js/delv-appfixes.js) in the same pass. What it writes is the
-   game's data changed and belongs in no repository. (29 September 2026.) */
+   game's data changed and goes in no repository. (29 September 2026.) */
 import {readFileSync, writeFileSync, mkdirSync, existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';

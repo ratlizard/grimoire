@@ -82,7 +82,7 @@ const ALLOWED = new Map([
   // preload, the animation checkboxes, the earlier ditherizer and the
   // byte-run patch format among them -- and were deleted on the 25th, each
   // confirmed unreached by this check first (the notes, *Nineteen dead
-  // functions*). A name that belongs here again needs its reason beside it.
+  // functions*). A name that goes here again needs its reason beside it.
 ].map(n => [n, REASON]));
 
 // ---- the corpus ------------------------------------------------------------

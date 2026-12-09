@@ -26,7 +26,7 @@
 //               (dvmInlineHelper) still gives the helper's name, so no call is
 //               hidden by being read through;
 //   self        in a method -- a function its class's table reaches, which the
-//               engine calls with the object it belongs to first -- that first
+//               engine calls with the object it is called on first -- that first
 //               argument is written "it" throughout, and "Arg00" appears nowhere.
 //
 // What it cannot see: whether the words chosen are the right words. A name

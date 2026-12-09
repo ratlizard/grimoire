@@ -85,7 +85,7 @@ const SUBINDEX_PURPOSE = {
   2:   ['Global store', '0x301 has the quality of each inn (four values that any script can read and write). 0x33F is four bytes that nothing uses.'],
   3:   ['AI combat scripts', 'Named behaviors: Attack Nearest, Defend, Beserk [sic], and Healer. The file stores each unencrypted as a name followed by a body that is not script code like the rest of the file.'],
   4:   ['Archetypes', '0x501 is the nine characters a new game offers. Their names are in 0x203 (Explorer, Fighter, Swordsman, Beserker [sic], Mage, Wizard, Mystic, Storyteller, and Rogue) and their descriptions in 0x204 in that order. Each has body, reflex, and mind. The skills it starts with follow. Each is the skill’s number plus 1,024 for each level. A level of 0 means an aptitude for the skill rather than the skill itself. The dialog that creates a character reads this table. 0x500 and 0x540 contain only zeros.'],
-  7:   ['Group dialogue', 'Dialogue shared by a faction or a place rather than belonging to one character.'],
+  7:   ['Group dialogue', 'Dialogue shared by a faction or a place rather than spoken by one character.'],
   8:   ['Combat AI tests and actions', 'The half of the combat AI’s vocabulary that lives in this file (six tests at 0x901 and thirteen actions at 0x981). They are in the order of the program’s lists (STR# 9307 and 9308). This page shows those lists’ names when the game is open. The compiled AI rules that come with the game call them. Four dialogues call two of them directly.'],
   9:   ['Effect scripts', 'Effects of eating and possibly of spells and potions.'],
   10:  ['Stub', 'One function seven bytes long that answers 0. Nothing in the file or the program calls it.'],
@@ -108,7 +108,7 @@ const SUBINDEX_PURPOSE = {
   128: ['Prop lists', 'One for each map with a 16-byte record placing every object, door, and container on it.'],
   131: ['Landscapes', 'Backdrop artwork: 18 images the maps share.'],
   135: ['Portraits', 'Character portrait graphics.'],
-  137: ['Graphics', 'One 32 by 16 icon for each skill and spell. Icon n belongs to 0x1A00 plus n.'],
+  137: ['Graphics', 'One 32 by 16 icon for each skill and spell. Icon n is for 0x1A00 plus n.'],
   141: ['Tile sheets', 'The terrain and object tiles that make up the maps.'],
   142: ['Graphics', 'Sprite and animation frames.'],
   143: ['Music', 'The music as QuickTime Music tunes.'],
@@ -237,7 +237,7 @@ function buildScriptView(o) {
 
   host.innerHTML = h;
   host.style.display = '';
-  /* What the script belongs to and what names it -- the page-wide usage
+  /* What the script is part of and what refers to it -- the page-wide usage
      panel's rows, "Script of", "Rules on", "Referenced by" -- and what it
      names, all below the code rather than above it (the maintainer, 23
      September 2026): the code is what the page is for, and a helper named by
@@ -268,7 +268,7 @@ function buildScriptView(o) {
 // cooler.") and calls StatusEffect. The engine reaches these by method
 // dispatch, not by id.
 //
-// So the link between an effect and the objects it belongs to is SEMANTIC, not
+// So the link between an effect and the objects it is part of is SEMANTIC, not
 // structural: shared syscalls (StatusEffect), shared methods (TakeDamage,
 // ResistDamage, Eat), shared fields (health), and shared words in the text the
 // player sees. Searching the decoded scripts for that shared vocabulary is
@@ -757,13 +757,13 @@ const TAB_TREE = [
           { id: 'barks',    label: 'Barks',    tile: 0x185, values: ['BARKS'] } ] },                          // the maintainer's pick, 8 September; it was the bell (0x488)
       // A schedule is something a character is MADE OF -- where they are at
       // each hour -- rather than a separate thing in the scenario, so it
-      // belongs here beside the other components a dossier chips into
+      // goes here beside the other components a dossier chips into
       // (the maintainer, 13 September 2026). It was under Scenario.
       { id: 'schedules', label: 'Schedules', tile: 0x803, values: ['SCHEDULES'] },                           // the hourglass
       /* The tables a scenario is assembled from -- a unit's statistics, a
          character's record, the prop-tile table, every zone's prop list --
          are components in the same way a sprite sheet or a script is: the
-         thing the fact belongs to, where the fork is the file the bytes are
+         thing the fact is about, where the fork is the file the bytes are
          in. A figure on a Scenario page lands here on its
          record and the record links on to the fork (the maintainer,
          20 September 2026). */
