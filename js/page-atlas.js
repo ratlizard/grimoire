@@ -1843,7 +1843,54 @@ function atlasPeople(ctx, node, r, ppt) {
                true, per, 0, c.rotated);
   }
   drawOverPeople(ctx, per, folk, e.result.overOps, r.x, r.y);
+  atlasHatchlings(ctx, node, r, per, e.result.allProps || [], tiles, scale);
   ctx.imageSmoothingEnabled = true;
+}
+/* What each egg hatches, drawn faded on the egg's square (the maintainer,
+   9 December 2026: "show on the World map the spawned creature wherever it
+   would spawn"). TActiveMonster::HatchEgg tries the egg's square first for
+   the first of each record's count, if nothing stands there, and sends the
+   rest on random steps from it, up to 15 squares off. The egg's square is
+   therefore the one place every hatch tries, and "×n" beside it is the
+   count (the record's Data2). Only the eggs that hatch (kind 0, aspect 0),
+   and each record they hold, a creature or a thing (containerContents, as
+   the egg's card has them). Faded, since a hatchling is not there until the
+   party comes near and the egg's chance and hours allow it; the dotted ring
+   and its card have those. Drawn on the people's layer at the people's
+   zoom, and kept on the node once read. */
+function atlasHatchlings(ctx, node, r, per, allProps, tiles, scale) {
+  if (!node._hatch) {
+    const out = [];
+    for (const g of allProps) {
+      if (g.flags !== 0x42 || g.aspect !== 0) continue;
+      const held = containerContents(g, allProps);
+      held.forEach((h, k) => out.push({ x: g.x, y: g.y, k, proptype: h.proptype, n: h.d2 }));
+    }
+    node._hatch = out;
+  }
+  if (!node._hatch.length) return;
+  const keepAlpha = ctx.globalAlpha;
+  ctx.font = canvasFace(12);
+  ctx.textAlign = 'left';
+  for (const h of node._hatch) {
+    const base = tiles[h.proptype];
+    if (base === undefined) continue;
+    // A second record in one egg sits a quarter square across, so both show.
+    const x = r.x + (h.x + h.k * 0.25) * per, y = r.y + (h.y - h.k * 0.25) * per;
+    if (x < -per || y < -per) continue;
+    const [pox, poy] = propOffsetFor(h.proptype, 0, 0);
+    ctx.globalAlpha = keepAlpha * 0.55;
+    drawTileAt(ctx, base, x - pox * scale, y - poy * scale, true, per, 0, false);
+    if (h.n > 1) {
+      ctx.globalAlpha = keepAlpha;
+      const text = '×' + h.n, tw = atlasTextWidth(ctx, text);
+      ctx.fillStyle = 'rgba(8,7,5,.78)';
+      ctx.fillRect(x + per - tw - 6, y + per - 15, tw + 6, 15);
+      ctx.fillStyle = '#e8dfc0';
+      ctx.fillText(text, x + per - tw - 3, y + per - 4);
+    }
+  }
+  ctx.globalAlpha = keepAlpha;
 }
 
 /* The ways through, marked where they are.
