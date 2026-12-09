@@ -2041,6 +2041,31 @@ const DATA_FIXES = [
         dataEdits: [dataFixLocals(s, 'the cast task has a fifth local', R, use.at(0), 4, 5)],
       };
     } },
+  // Try All Keys with no key (0x1AFA, the Do menu's `k`): the use prints
+  // "Try keys on what?" before the search for a key, and both the line for
+  // no key and the line after a key is found reach `return 32769`. The
+  // program shows the target cursor for a use that returns a plain number
+  // (TGameSys::PostUse), so the cursor comes up with no key to try. The
+  // question now follows the search, and no key prints its line and
+  // returns 0, as Divide Food does with no food (0x1AFB). The jumps to the
+  // test after the search land on the new code, which starts at the same
+  // place.
+  { id: 'keys-none', group: 'rules', stage: 'further', title: 'Try All Keys with no key in the party prints that there are none and stops, instead of showing the question and the target cursor',
+    plan: (s) => {
+      const R = 0x1AFA;
+      const ask = dataPatchPlace(s, 'the question', R, ['string(implicit) "Try keys on what?', 'set_local 0x00', 'word False']);
+      const none = dataPatchPlace(s, 'the test for no key', R, ['if_not', 'local Var00', 'not', 'then ->',
+        'string(implicit) "You don\'t have any keys to use', 'return', 'word 32769', 'end']);
+      return {
+        edits: [
+          { what: 'no key stops the use, and a key prints the question', resid: R, at: none.at(0), to: none.at(7) + 1, expect: none.expect,
+            code: ['if_not', 'local Var00', 'then -> key',
+              'string(implicit) "You don\'t have any keys to use...\\n"', 'return', 'byte 0x00', 'end',
+              'key:', 'string(implicit) "Try keys on what?\\n"', 'return', 'word 32769', 'end'].join('\n') },
+          { what: 'the question before the search', resid: R, at: ask.at(0), to: ask.at(1), expect: ask.expect, code: '' },
+        ],
+      };
+    } },
   // Three lines that print a name and end without a full stop, the last
   // part a separate string: Selinus's line with the hero's name in it, and
   // a computer character's cast with no target, "X casts Y" (0xC4B,
