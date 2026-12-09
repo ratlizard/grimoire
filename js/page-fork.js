@@ -2542,6 +2542,7 @@ function setModeImpl(m) {
   if (window.CUR_SUBN === 'MECHANICS') { renderMechanicsSheet(); return; }
   if (window.CUR_SUBN === 'SKILLS') { renderSkillsSheet(); return; }
   if (window.CUR_SUBN === 'SCHEDULES') { renderSchedulesSheet(); return; }
+  if (window.CUR_SUBN === 'BEHAVIORS') { renderBehaviorsSheet(); return; }
   if (window.CUR_SUBN === 'SPELLS') { renderSpellsSheet(); return; }
   if (window.CUR_SUBN === 'BARKS') { renderBarksSheet(); return; }
   if (window.CUR_SUBN === 'WORLD') { renderAtlasView(); return; }

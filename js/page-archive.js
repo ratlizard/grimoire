@@ -1152,7 +1152,7 @@ function onCategoryChangeImpl() {
   // even without the installer; fetch the fork if it has not been loaded.
   if (rawval === 'AIRULES' && !window.INSTALLER && !window.APP_RSRC) loadApplicationFork();
   // The Data tab's views: not subindexes, no resources to list.
-  if (rawval === 'DATAFORK' || rawval === 'CHANGES' || rawval === 'TOOLS' || rawval === 'INSTALLER' || rawval === 'MECHANICS' || rawval === 'BARKS' || rawval === 'SKILLS' || rawval === 'SPELLS' || rawval === 'SCHEDULES' ||
+  if (rawval === 'DATAFORK' || rawval === 'CHANGES' || rawval === 'TOOLS' || rawval === 'INSTALLER' || rawval === 'MECHANICS' || rawval === 'BARKS' || rawval === 'SKILLS' || rawval === 'SPELLS' || rawval === 'SCHEDULES' || rawval === 'BEHAVIORS' ||
       rawval === 'SAVEGAME' || rawval === 'PREFS' || rawval === 'LICENSE' || rawval === 'PATCHES' || rawval === 'CHEATS' || rawval === 'RECORDS' || MECH_GROUP_BY_VALUE[rawval] ||
       rawval === 'WORLD' || PLACEHOLDER_TABS[rawval]) {
     window.CUR_SUBN = rawval;

@@ -47,6 +47,11 @@
                  September 2026). One that begins "in part" is marked
                  "(partially tested)" (13 October 2026): seen working in
                  some of its places and not the rest.
+     needsApp    [ids]: program fixes (js/delv-appfixes.js) the game must
+                 have for this one to work. The Patches section chooses
+                 them with it, unchooses it with them, and marks it "needs
+                 a fixed program" (9 December 2026, regroup-gather, which
+                 would hang the shipped program).
 
    THE STAGES, AND WHY THIS ORDER (combined_patch.mjs's, 25 September 2026).
    A Magpie patch contains whole resources, so two patches that touch one
@@ -2065,6 +2070,31 @@ const DATA_FIXES = [
           { what: 'the question before the search', resid: R, at: ask.at(0), to: ask.at(1), expect: ask.expect, code: '' },
         ],
       };
+    } },
+  // Regroup (0x1AFE, the Do menu's `r`) sets each member but the leader to
+  // behavior 1 and the leader to 2, then loops while a member is at
+  // behavior 17. Each pass the hero passes 10 (task 66), task 165 sets
+  // quest flag 254, and FinishTasks(254) runs the game until the flag is
+  // set. Nothing sets 17, so the loop ends on its first pass. Behavior 17
+  // is TActiveMonster::DoMove's formation case with a path: FindPath to the
+  // member's place in the formation, a step by FindFirstStep, and behavior
+  // 1 on arrival, when no path is found within FindPath's reach, or when
+  // the step fails. Behavior 1 follows the leader's trail and finds no
+  // path around a wall. The members are now set to 17, so they walk around
+  // walls to their places while the time passes, and the loop ends when
+  // each is at 1 again or a member is at any other behavior (a fight).
+  // FindFirstStep never returns in the shipped program, on PowerPC and on
+  // 68K (a compare of a sign-extended byte with 255), and DoMove's case for
+  // 17 is its one caller. The program fix walk-to corrects the compare, so
+  // this fix needs it (needsApp): with the shipped program a Regroup with a
+  // member in reach of a path hangs the game. The workbench's 68K tool
+  // (tools/app68k/fix68k.py) has walk-to's 68K half, and this site's 68K
+  // list lacks it.
+  { id: 'regroup-gather', group: 'rules', stage: 'further', needsApp: ['walk-to'], title: 'Regroup walks each companion around walls to their place beside the hero, with time passing until all are there, instead of only setting them to follow',
+    plan: (s) => {
+      const R = 0x1AFE;
+      const p = dataPatchPlace(s, 'the members’ behavior', R, ['set_field behavior', 'local Var03', 'end', 'byte 0x01', 'end', 'branch']);
+      return { edits: [dataFixOneOp(p, 'the members are set to behavior 17', R, 3, 'byte 0x11')] };
     } },
   // Three lines that print a name and end without a full stop, the last
   // part a separate string: Selinus's line with the hero's name in it, and

@@ -1927,8 +1927,11 @@ function renderSaveSheet() {
   // set on is in the document, and the edit form is found by id.
   let h = '';
 
-  // The heading: the hero, and the party's location.
-  const face = characterFace(1);
+  // The heading: the hero, and the party's location. The face is a save's
+  // 0x8800, which CreatePlayer writes from the portrait chosen. Cythera
+  // Data's 0x8800 is never shown in the game, so with Cythera Data open the
+  // heading has no face (the maintainer, 9 December 2026).
+  const face = isSave ? characterFace(1) : null;
   h += '<div class="saveHead">' +
     (face ? '<img class="saveFace" src="' + face.url + '" alt="">' : '') +
     '<div><h3>Saved Game</h3>' +

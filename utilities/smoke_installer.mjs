@@ -394,7 +394,25 @@ if (visePath && existsSync(visePath) && !onlyCat) {
           fail('behaviours', 'the Schedules sheet does not say the behaviours with their links');
         else if (/comes to the party leader|jumpToExeAt\(\d+\)[^>]*>144</.test(wh) || !/144 <span>working<\/span>/.test(wh))
           fail('behaviours', 'with no application the Schedules sheet shows more than the game’s words, or not them');
-        else console.log(`  behaviours: ${b.count} cases off DoMove, ${expected.length} pinned with their waits; the Schedules sheet shows them, linked`);
+        else {
+          /* The Behaviors view (9 December 2026): a row for 17, which only
+             the program has (Regroup tests it and nothing sets it), and for
+             112 with the Wait command among the scripts that set it; the
+             values with neither a handler nor a use as ranges; without the
+             program, the file's values alone and no link into DoMove. */
+          ctx.showCategory('BEHAVIORS');
+          const bv = all(REGISTRY.get('sheetGrid'));
+          const bw = withoutApp(() => { ctx.showCategory('BEHAVIORS'); return all(REGISTRY.get('sheetGrid')); });          const row = (html, v) => (html.split('<tr>').find(r => new RegExp('^<td class="num">(<button[^>]*>)?' + v + '<').test(r)) || '');
+          if (!/follows the party leader/.test(row(bv, 17)) || !/jumpToExeAt\(/.test(row(bv, 17)))
+            fail('behaviors view', 'no linked row for 17');
+          else if (!/0x1AF6|Wait/i.test(row(bv, 112)) || !/schedule posts?/.test(row(bv, 145)))
+            fail('behaviors view', 'the uses of 112 or 145 are missing');
+          else if (!/no handler and no use in the file are [^<]*18 to /.test(bv))
+            fail('behaviors view', 'the unused values are missing at the end');
+          else if (row(bw, 17) || /jumpToExeAt\(/.test(bw) || !/Open the program/.test(bw))
+            fail('behaviors view', 'with no application the view shows the program’s rows or links');
+          else console.log(`  behaviors: ${b.count} cases off DoMove, ${expected.length} pinned with their waits. The Schedules sheet shows them linked, and the Behaviors view has a row for each with its uses`);
+        }
       }
     } catch (e) { fail('behaviours', e); }
     /* The sky of the hour, off DrawSky, CalcLocations and gXPos (exeSkyRules).

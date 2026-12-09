@@ -759,7 +759,10 @@ const TAB_TREE = [
       // each hour -- rather than a separate thing in the scenario, so it
       // goes here beside the other components a dossier chips into
       // (the maintainer, 13 September 2026). It was under Scenario.
-      { id: 'schedules', label: 'Schedules', tile: 0x803, values: ['SCHEDULES'] },                           // the hourglass
+      // A post's behavior is what the character does there, so the list of
+      // behaviors is a second view beside the schedules (the maintainer,
+      // 9 December 2026: "Expose the behaviors on grimoire").
+      { id: 'schedules', label: 'Schedules', tile: 0x803, values: ['SCHEDULES', 'BEHAVIORS'] },              // the hourglass
       /* The tables a scenario is assembled from -- a unit's statistics, a
          character's record, the prop-tile table, every zone's prop list --
          are components in the same way a sprite sheet or a script is: the
@@ -991,6 +994,7 @@ const VIEW_DATA_FROM_ARCHIVE = {
   SPELLS: () => refExists(0xEA1),
   SKILLS: () => skillCatalog().length > 0,
   SCHEDULES: () => loadSchedules().length > 0,
+  BEHAVIORS: () => refExists(0xF009),
   BARKS: () => buildBarkCatalog().length > 0,
   RECORDS: () => refExists(0xF000) || refExists(0xF004) || refExists(0xF008) || refExists(0xF009) || refExists(0xF011) || refExists(0xF012),
   MECHANICS: anyScripts, HACKERY: anyScripts,

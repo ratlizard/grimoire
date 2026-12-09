@@ -1968,6 +1968,7 @@ function appFixStatus(m, bad) {
 function appFixToggle(id, on) {
   const off = window.APPFIX_STATE.off;
   if (on) off.delete(id); else off.add(id);
+  fixNeedsSettle(false);
   renderDataFixMaker();
 }
 function appFixOpenFile(file) {
@@ -2483,9 +2484,20 @@ function dataFixStatus(m, bad) {
   const note = document.getElementById('dataFixNote');
   if (note) { note.textContent = m; note.className = bad ? 'mechSub patchBad' : 'mechSub'; }
 }
+/* A data fix with `needsApp` works only with those program fixes
+   (regroup-gather and walk-to: the shipped program hangs on behavior 17).
+   With `keepData` a missing program fix is chosen, as when the data fix
+   was just ticked; otherwise the data fix is unchosen, as when the program
+   fix was just unticked. */
+function fixNeedsSettle(keepData) {
+  const on = window.DATAFIX_STATE.on, off = window.APPFIX_STATE.off;
+  for (const f of DATA_FIXES) if (f.needsApp && on.has(f.id))
+    for (const n of f.needsApp) if (off.has(n)) { if (keepData) off.delete(n); else on.delete(f.id); }
+}
 function dataFixToggle(id, on) {
   const st = window.DATAFIX_STATE.on;
   if (on) st.add(id); else st.delete(id);
+  fixNeedsSettle(on);
   renderDataFixMaker();
 }
 // A list's box: every fix in it, the program's and the resource fork's
@@ -2503,6 +2515,7 @@ function dataFixGroup(group, on) {
     if (on && !c.unpicked) st.on.add(opts[0].id);
   }
   st.skip.clear();
+  fixNeedsSettle(on);
   renderDataFixMaker();
 }
 // How much of a list is chosen: a fix counts, a choice counts when one of
@@ -2863,7 +2876,7 @@ function renderDataFixMaker() {
       fold.d.appendChild(r);
     };
     const badgeOf = mark => mark.trim().replace(/^\(|\)$/g, '');
-    for (const f of list) row(on.has(f.id), function (c) { dataFixToggle(f.id, c); }, f, [badgeOf(untestedMark(f)), newGameBadge(f)], 'Cythera Data', function (h) { fixDataChanges(f, h); });
+    for (const f of list) row(on.has(f.id), function (c) { dataFixToggle(f.id, c); }, f, [badgeOf(untestedMark(f)), newGameBadge(f), f.needsApp ? 'needs a fixed program' : ''], 'Cythera Data', function (h) { fixDataChanges(f, h); });
     for (const f of rsrcs) row(window.BACKSTAGE_CHOSEN.has(f.id), function (c) { backstageToggle(f.id, c); }, f, badgeOf(untestedMark(f)), 'Cythera Data', function (h) {
       const ul = document.createElement('ul'); ul.className = 'ruleList';
       for (const e of f.rsrc) { const li = document.createElement('li'); li.textContent = 'The map editor\u2019s name \u201c' + e.was + '\u201d becomes \u201c' + e.now + '\u201d (' + e.type + ' ' + e.id + ', string ' + e.index + ')'; ul.appendChild(li); }
@@ -2991,6 +3004,7 @@ function fixPreset(key) {
   const p = fixPresetSets(key);
   window.DATAFIX_STATE.on = p.on; window.DATAFIX_STATE.skip = new Set();
   window.APPFIX_STATE.off = p.off; window.BACKSTAGE_CHOSEN = p.rsrc;
+  fixNeedsSettle(false);
   renderDataFixMaker();
   dataFixStatus('');
 }

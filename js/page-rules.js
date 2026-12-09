@@ -635,22 +635,132 @@ function behaviorHTML(v) {
 }
 // Every script site that sets a character's behaviour to `value`: a
 // set_field of the behaviour key followed, within its operands, by that
-// number. One site a script, the first.
+// number. One site a script, the first. Every value's sites are found in one
+// walk of the scripts, which the Behaviors view needs for all 256 together.
 function behaviorSetSites(value) {
-  const cache = DERIVED.BEHAVIOR_SET || (DERIVED.BEHAVIOR_SET = {});
-  if (cache[value]) return cache[value];
-  const out = [], seen = new Set();
-  for (const e of buildScriptTextIndex()) {
-    let ops; try { ops = dvmOpsOf(e); } catch (err) { continue; }
-    for (let i = 0; i < ops.length; i++) {
-      if (!/^set_field behavior\b/.test(ops[i].text) || seen.has(e.resid)) continue;
-      for (let k = i + 1; k < Math.min(ops.length, i + 6); k++) {
-        const m = /^(?:byte|short) (0x[0-9A-F]+|\d+)$/.exec(ops[k].text);
-        if (m && parseInt(m[1], m[1].startsWith('0x') ? 16 : 10) === value) { out.push({ resid: e.resid, at: ops[i].at }); seen.add(e.resid); break; }
+  if (!DERIVED.BEHAVIOR_SET) {
+    const map = new Map();
+    for (const e of buildScriptTextIndex()) {
+      let ops; try { ops = dvmOpsOf(e); } catch (err) { continue; }
+      for (let i = 0; i < ops.length; i++) {
+        if (!/^set_field behavior\b/.test(ops[i].text)) continue;
+        for (let k = i + 1; k < Math.min(ops.length, i + 6); k++) {
+          const m = /^(?:byte|short) (0x[0-9A-F]+|\d+)$/.exec(ops[k].text);
+          if (!m) continue;
+          const v = parseInt(m[1], m[1].startsWith('0x') ? 16 : 10);
+          if (!map.has(v)) map.set(v, []);
+          const list = map.get(v);
+          if (!list.some(s => s.resid === e.resid)) list.push({ resid: e.resid, at: ops[i].at });
+        }
       }
     }
+    DERIVED.BEHAVIOR_SET = map;
   }
-  return (cache[value] = out);
+  return DERIVED.BEHAVIOR_SET.get(value) || [];
+}
+/* THE BEHAVIORS VIEW (the maintainer, 9 December 2026: "Expose the
+   behaviors on grimoire"). One row for each behavior the program has a
+   handler for or the file uses: the game's word for it (dvmBehaviorWords),
+   what the handler does and its wait (behaviorDoes, off
+   TActiveMonster::DoMove), and what in the file starts a character on it:
+   the character records (byte 22), the schedules' posts, the creatures an
+   egg hatches (creatureHatchSites) and the scripts that set it
+   (behaviorSetSites). The values with neither a handler nor a use close
+   the table as ranges. The workbench's note on the behaviors is the
+   reading behind it. */
+function behaviorUses() {
+  if (DERIVED.BEHAVIOR_USES) return DERIVED.BEHAVIOR_USES;
+  const uses = new Map();
+  const at = v => { if (!uses.has(v)) uses.set(v, { chars: [], posts: new Map(), eggs: [] }); return uses.get(v); };
+  try { loadCharacterTable().forEach((c, i) => { if (delverCharacterInUse(c)) at(c.raw[22]).chars.push(i); }); } catch (e) { quiet(e, 'the characters’ behaviors'); }
+  try {
+    loadSchedules().forEach((list, i) => {
+      for (const e of list) if (e.mode !== 0 || e.cond !== 0) { const p = at(e.mode).posts; p.set(i, (p.get(i) || 0) + 1); }
+    });
+  } catch (e) { quiet(e, 'the schedules’ behaviors'); }
+  try {
+    const seen = new Set();
+    for (const r of parseMonsterStats()) {
+      if (r.blank || seen.has(r.proptype)) continue;
+      seen.add(r.proptype);
+      for (const s of creatureHatchSites(r.proptype)) at(s.beh).eggs.push({ unit: r.index, pt: r.proptype, n: s.n });
+    }
+  } catch (e) { quiet(e, 'the eggs’ behaviors'); }
+  return (DERIVED.BEHAVIOR_USES = uses);
+}
+function renderBehaviorsSheet() {
+  stopAllViewActivity();
+  const grid = document.getElementById('sheetGrid');
+  const out = document.getElementById('output');
+  grid.style.display = '';
+  grid.innerHTML = '';
+  document.getElementById('singleControls').style.display = 'none';
+  const box = document.createElement('div');
+  box.className = 'mechView';
+  const b = exeBehaviors();
+  const uses = behaviorUses();
+  const lede = document.createElement('p');
+  lede.className = 'mechLede';
+  lede.innerHTML = 'Byte 22 of a character’s record is its behavior. The game runs the behavior on each turn of a character with no task waiting in its queue. ' +
+    (b ? 'Click a value to see its handler in ' + pefChip('TActiveMonster::DoMove') + '. Values 160 to 170 are also the kinds of a queued task. Values 176 to 255 run the combat program of that number.'
+       : 'Open the program to see what each one does. The values below are the ones the file uses.');
+  box.appendChild(lede);
+  const unitName = pt => { try { return propTypeNameShown(pt) || ('type ' + pt); } catch (e) { return 'type ' + pt; } };
+  const usedBy = (v) => {
+    const u = uses.get(v), scripts = behaviorSetSites(v), parts = [];
+    if (u && u.chars.length) parts.push(countLink(u.chars.length + (u.chars.length === 1 ? ' character' : ' characters'),
+      u.chars.length + ' characters start with behavior ' + v,
+      u.chars.map(i => relChip({ js: 'openCharacter(' + i + ')', main: characterName(i) || ('character ' + i), sub: 'character ' + i, title: 'Scenario › Characters' }))));
+    if (u && u.posts.size) {
+      const n = [...u.posts.values()].reduce((a, c) => a + c, 0);
+      parts.push(countLink(n + (n === 1 ? ' schedule post' : ' schedule posts'), n + ' schedule posts with behavior ' + v,
+        [...u.posts.keys()].map(i => relChip({ js: 'openSchedule(' + i + ')', main: characterName(i) || ('character ' + i), sub: u.posts.get(i) + (u.posts.get(i) === 1 ? ' post' : ' posts'), title: 'Scenario › Schedules' }))));
+    }
+    if (u && u.eggs.length) {
+      const n = u.eggs.reduce((a, c) => a + c.n, 0);
+      parts.push(countLink(n + (n === 1 ? ' creature in an egg' : ' creatures in eggs'), n + ' creatures hatch with behavior ' + v,
+        u.eggs.map(e => relChip({ js: 'openUnit(' + e.unit + ')', main: unitName(e.pt), sub: e.n + ' hatched', title: 'Scenario › Monster Stats' }))));
+    }
+    if (scripts.length) parts.push('set by ' + scripts.map(s => srcNum({ resid: s.resid, at: s.at }, labelFor(s.resid) || propWordHex(s.resid))).join(', '));
+    return parts.join('; ');
+  };
+  const values = [];
+  const lone = [];
+  const top = b ? b.count : 0;
+  for (let v = 0; v < 256; v++) {
+    const handled = b && v < top && b.cases[v];
+    if (handled || uses.has(v) || behaviorSetSites(v).length) values.push(v);
+    else if (b && v < 176) lone.push(v);
+  }
+  let words = null;
+  try { words = refExists(0x3007) ? dvmBehaviorWords(ARCHIVE) : null; } catch (e) { quiet(e, 'the game’s words for the behaviors'); }
+  const rows = values.map(v => {
+    const d = behaviorDoes(v);
+    const num = d && d.at ? srcNum({ v, exe: d.at.exe }, String(v)) : svEsc(String(v));
+    const word = words && words.get(v) ? svEsc(words.get(v)) : '';
+    const wait = d && d.wait ? srcNum(d.wait, String(d.wait.v)) : '';
+    return '<tr><td class="num">' + num + '</td><td>' + word + '</td><td>' + (d ? svEsc(d.does) : '') + '</td><td class="num">' + wait + '</td><td>' + usedBy(v) + '</td></tr>';
+  }).join('');
+  const d = document.createElement('div');
+  d.className = 'tableScroll';
+  d.innerHTML = '<table class="vocabTable barkTable mechTable"><thead><tr><th class="num">value</th><th>the game’s word</th><th>what it does</th>' +
+    '<th class="num">wait</th><th>used by</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  box.appendChild(d);
+  if (lone.length) {
+    const ranges = [];
+    for (let i = 0; i < lone.length; i++) {
+      let j = i;
+      while (j + 1 < lone.length && lone[j + 1] === lone[j] + 1) j++;
+      ranges.push(i === j ? String(lone[i]) : lone[i] + ' to ' + lone[j]);
+      i = j;
+    }
+    const p = document.createElement('p');
+    p.className = 'mechSub';
+    p.innerHTML = svEsc('Values with no handler and no use in the file are ' + ranges.join(', ') + '.');
+    box.appendChild(p);
+  }
+  grid.appendChild(box);
+  out.textContent = values.length + ' behaviors' + (b ? ' with a handler in the program or a use in the file.' : ' used in the file.');
 }
 
 function renderSchedulesSheet() {
