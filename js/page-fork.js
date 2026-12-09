@@ -2262,8 +2262,8 @@ function showCharacterDetail(i) {
               ['Training', r.training, cSrc(28, 'training points')]]) +
     statLine([['Body', r.body, cSrc(9, 'body')], ['Reflex', r.reflex, cSrc(10, 'reflex')],
               ['Mind', r.mind, cSrc(11, 'mind')]]) +
-    statLine([['Health', r.healthMax ? srcNum(cSrc(14, 'health'), String(r.health)) + '/' + srcNum(cSrc(15, 'health at full'), String(r.healthMax)) : 0],
-              ['Magic', r.magicMax ? srcNum(cSrc(16, 'magic'), String(r.magic)) + '/' + srcNum(cSrc(17, 'magic at full'), String(r.magicMax)) : 0]]) +
+    statLine([['Health', r.healthMax ? srcNum(cSrc(14, 'health'), String(r.health)) + '/' + srcNum(cSrc(15, 'maximum health'), String(r.healthMax)) : 0],
+              ['Magic', r.magicMax ? srcNum(cSrc(16, 'magic'), String(r.magic)) + '/' + srcNum(cSrc(17, 'maximum magic'), String(r.magicMax)) : 0]]) +
     // Byte 25, the alignment, named by the combat AI's groups
     // (exeAlignmentNames). Zero is a value here, neutral, so it is shown.
     (r.proptype ? '<b>Alignment</b> ' + alignmentHTML(r.raw[25], cSrc(25, 'the alignment')) + '<br>' : '') +

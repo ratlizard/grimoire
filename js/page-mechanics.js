@@ -4233,21 +4233,21 @@ function renderMechanicsSheet(value) {
   // ---- experience and levels ----
   const xp = experienceRules();
   add('experience', 'Experience and Levels', null, src('every award', 0xE8B) + src('a new level', 0xE86),
-    xp.rule ? 'Fighting and the deeds listed below earn experience. Enough of it raises a character’s level and with it their full health.' : 'This file has no experience script.',
+    xp.rule ? 'Fighting and the deeds listed below earn experience. Enough of it raises a character’s level and with it their maximum health.' : 'This file has no experience script.',
     xp.rule ? [
       'A character gains experience' + (xp.rule.cap ? ' up to <b>' + srcNum(xp.rule.cap, xp.rule.cap.v.toLocaleString('en-US')) + '</b>' : '') + '.' +
         (xp.rule.doubling && xp.rule.base ? ' The level rises by one when experience passes' +
           mechEq('threshold = ' + srcNum(xp.rule.base) + ' × 2<sup>level − ' + srcNum(xp.rule.less, xp.rule.less ? xp.rule.less.v : '') + '</sup>') +
           'The thresholds are ' + [2, 3, 4, 5, 6].map(l => mechLevelThreshold(l - 1, xp.rule.base.v).toLocaleString('en-US') + (l === 2 ? ' for level 2' : l < 5 ? ' for ' + l : '')).join(', ') + ', doubling.' : ''),
-      xp.rule.healthReflexDiv && xp.rule.healthMul && xp.rule.healthDiv ? 'At each new level the game sets full health' +
-        (xp.rule.magicKept ? ', and full magic for a character ' + srcNum(xp.rule.magicKept, 'who already has some') + '. A new level never gives a character magic.' : ' and full magic.') +
-        mechEq('full health = body + ' + mechFrac('reflex', srcNum(xp.rule.healthReflexDiv)) + ' + level + ' + mechFrac('Defense × ' + srcNum(xp.rule.healthMul) + ' × reflex', srcNum(xp.rule.healthDiv))) +
-        mechEq('full magic = mind + Mana') +
-        (xp.rule.magicZero ? 'A character with no Mana and no stand-in for it has full magic ' + srcNum(xp.rule.magicZero) + ', whatever their mind.' : '') : '',
+      xp.rule.healthReflexDiv && xp.rule.healthMul && xp.rule.healthDiv ? 'At each new level the game sets maximum health' +
+        (xp.rule.magicKept ? ', and maximum magic for a character ' + srcNum(xp.rule.magicKept, 'who already has some') + '. A new level never gives a character magic.' : ' and maximum magic.') +
+        mechEq('maximum health = body + ' + mechFrac('reflex', srcNum(xp.rule.healthReflexDiv)) + ' + level + ' + mechFrac('Defense × ' + srcNum(xp.rule.healthMul) + ' × reflex', srcNum(xp.rule.healthDiv))) +
+        mechEq('maximum magic = mind + Mana') +
+        (xp.rule.magicZero ? 'A character with no Mana and no stand-in for it has maximum magic ' + srcNum(xp.rule.magicZero) + ', whatever their mind.' : '') : '',
       xp.rule.defenseStandIn && xp.rule.manaStandIn ? (function () {
         const d = xp.rule.defenseStandIn, m = xp.rule.manaStandIn;
         return 'A character ' + srcNum(d.call, 'without Defense') + ' counts it as nothing, ' + srcNum(d.half, 'half their level') + ', ' + srcNum(d.same, 'their level') + ' or ' + srcNum(d.dbl, 'twice their level') +
-          ', by ' + srcNum(d.bits, 'two bits of their record') + '. A character ' + srcNum(m.call, 'without Mana') + ' counts it ' + srcNum(m.bits, 'the same way') + '. Most of the people who join have neither skill. This is how they grow. The game stores full health in one byte. A total above 255 starts again from 0.';
+          ', by ' + srcNum(d.bits, 'two bits of their record') + '. A character ' + srcNum(m.call, 'without Mana') + ' counts it ' + srcNum(m.bits, 'the same way') + '. Most of the people who join have neither skill. This is how they grow. The game stores maximum health in one byte. A total above 255 starts again from 0.';
       })() : '',
       xp.rule.gapAdd ? 'A blow earns its damage in experience up to the victim’s lead in levels plus ' + srcNum(xp.rule.gapAdd) + (xp.rule.pastGap ? ' or ' + srcNum(xp.rule.pastGap) + ' against a lower-level victim' : '') + '.' : '',
       'The game divides an award to the party among its members.'
@@ -4454,7 +4454,7 @@ function renderMechanicsSheet(value) {
       sl.quarter && sl.hours ? 'The night passes <b>' + srcNum(sl.quarterVal) + ' clock units at a time</b>' + (perHour && sl.quarterVal.v * sl.hoursVal.v === perHour ? ', a ' + (sl.hoursVal.v === 4 ? 'quarter' : '1/' + sl.hoursVal.v) + ' of an hour' : '') + (sl.owner ? ', and if the bed’s owner turns up they throw the hero out (' + srcQuote(sl.owner) + ')' : '') + '.' : '',
       sl.half ? 'Above quality 0' + (sl.soundly ? ' (' + srcQuote(sl.soundly) + ')' : '') + ' the party also gains a bonus in health and magic.' + mechEq('bonus = ' + mechFrac('amount healed overnight × quality', srcNum(sl.div))) + (sl.own !== null ? '<b>The hero’s bed (quality ' + sl.own + ') multiplies the usual healing by ' + (1 + sl.own / sl.div.v) + '.</b>' : '') : '',
       sl.toss ? 'Quality 0 is ' + srcQuote(sl.toss) + ' (the usual rate only).' : '',
-      sl.magicGuard || sl.magicCap ? 'Because of a bug the game caps the magic bonus at ' + srcNum(sl.magicGuard || sl.magicCap, 'full health') + '. A character can then wake with more magic than their maximum.' : ''
+      sl.magicGuard || sl.magicCap ? 'Because of a bug the game caps the magic bonus at ' + srcNum(sl.magicGuard || sl.magicCap, 'maximum health') + '. A character can then wake with more magic than their maximum.' : ''
     ].filter(Boolean) : [],
     (sl ? mechSleepFigure(sl, model) : '') +
     (sl && sl.div && sl.inns.length ? table(['bed', 'where', '#quality', 'healing', '#oboloi a person'], [(sl.own !== null ? '<tr><td>the hero’s</td><td>Land King Hall</td>' + srcCell(sl.ownVal) + '<td>× ' + (1 + sl.own / sl.div.v) + '</td><td></td></tr>' : '')].concat(

@@ -6654,7 +6654,7 @@ function spellEffects() {
         if (full) {
           const t = expr.join(' ');
           const q = /byte (0x[0-9A-F]+) div byte (0x[0-9A-F]+) add/i.exec(t);
-          fx.heals.push({ text: q ? 'health to full ÷ ' + parseInt(q[1]) + ' plus ' + parseInt(q[2]) : !expr.length ? 'health to full' : 'health from full health', at: ops[i].at });
+          fx.heals.push({ text: q ? 'health to full ÷ ' + parseInt(q[1]) + ' plus ' + parseInt(q[2]) : !expr.length ? 'health to full' : 'health from maximum health', at: ops[i].at });
         } else {
           const a = dvmAmountExpr(['byte 0'].concat(expr));   // the current health is the first operand
           if (a) fx.heals.push({ text: 'health + ' + amountWords(a), amount: a, at: ops[i].at });

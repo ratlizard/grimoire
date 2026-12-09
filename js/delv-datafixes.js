@@ -284,7 +284,7 @@ const DATA_FIXES = [
     ] },
   // Sleep's magic bonus (0xE93): the guard and the cap both read full
   // health where full magic is meant; both now read full magic.
-  { id: 'sleep-magic', group: 'rules', stage: 'found', title: 'Sleep now restores magic up to full magic, instead of up to full health',
+  { id: 'sleep-magic', group: 'rules', stage: 'found', title: 'Sleep now restores magic up to maximum magic, instead of up to maximum health',
     played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: a hero with 28 health and 30 of 60 magic slept until midnight in the bed of Land King Hall’s room 2, "You sleep soundly.", and woke with 60 magic, against 45 unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: 30 of 60 magic, the bed of Land King Hall’s room 2, Until Midnight, "You sleep soundly." and 60 of 60',
     edits: [
       { what: 'sleep’s magic cap', resid: 0xE93, at: 0x0248, replaceOp: true, expect: { 0x0248: 'get_field full_health', 0x024E: 'set_field magic' }, code: 'get_field full_magic (0x1F)' },
@@ -301,8 +301,8 @@ const DATA_FIXES = [
   // cast to Skill, as 0xEA3 and the scroll (0x104B) cast theirs.
   // The higher edit goes first, and its two bytes move the branch at 0x00CC
   // on to 0x00E2, which is what the second edit then finds.
-  { id: 'first-mana', group: 'rules', stage: 'found', title: 'A first lesson in Mana now gives full magic of mind plus one, instead of none until a second lesson',
-    played: 'fork, 68K, 10 November 2026, alone and on “All Fixes”. A Fighter of mind 12 with no Mana took Lindus’s Yes and Mana once and had full magic 13 of 13, against 0 of 0 unpatched. A second Mana lesson gave 14 of 14 either way. Mac OS 8.5, 14 November 2026, alone, with the patched Cythera Data on the disk. The same Fighter’s first Mana lesson from Lindus gave Magic 13/13, against 0/0 on the shipped disk',
+  { id: 'first-mana', group: 'rules', stage: 'found', title: 'A first lesson in Mana now gives maximum magic of mind plus one, instead of none until a second lesson',
+    played: 'fork, 68K, 10 November 2026, alone and on “All Fixes”. A Fighter of mind 12 with no Mana took Lindus’s Yes and Mana once and had maximum magic 13 of 13, against 0 of 0 unpatched. A second Mana lesson gave 14 of 14 either way. Mac OS 8.5, 14 November 2026, alone, with the patched Cythera Data on the disk. The same Fighter’s first Mana lesson from Lindus gave Magic 13/13, against 0/0 on the shipped disk',
     edits: [
       { what: 'the new skill record, untrained', resid: 0xEAF, at: 0x00DF, expect: { 0x00D1: 'sys New', 0x00DE: 'end', 0x00DF: 'end', 0x00E0: 'method 0x00' }, code: 'cast Skill (0x50)' },
       { what: 'the new skill record, trained', resid: 0xEAF, at: 0x00CB, expect: { 0x00BD: 'sys New', 0x00CA: 'end', 0x00CB: 'end', 0x00CC: 'branch 0x00E2' }, code: 'cast Skill (0x50)' },

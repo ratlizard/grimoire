@@ -2117,9 +2117,9 @@ const CHAR_GROUPS = [
     { id: 'xp', key: 'xp', label: 'experience', off: 12, width: 2, max: 0xFFFF,
       what: () => { const r = experienceRules().rule; return r && r.cap ? 'the experience script caps it at ' + r.cap.v.toLocaleString('en-US') : ''; } },
     { id: 'health', key: 'health', label: 'health', off: 14, max: 0xFF },
-    { id: 'healthMax', key: 'healthMax', label: 'full health', off: 15, max: 0xFF },
+    { id: 'healthMax', key: 'healthMax', label: 'maximum health', off: 15, max: 0xFF },
     { id: 'magic', key: 'magic', label: 'magic', off: 16, max: 0xFF },
-    { id: 'magicMax', key: 'magicMax', label: 'full magic', off: 17, max: 0xFF },
+    { id: 'magicMax', key: 'magicMax', label: 'maximum magic', off: 17, max: 0xFF },
     { id: 'nutrition', key: 'nutrition', label: 'food', off: 27, max: 0xFF, what: () => {
       const clk = appImage() ? exeClockRules() : null, full = fullStomach();
       return [clk && clk.model ? clk.fall.v + ' comes off each time the clock passes ' + exeClockWords(clk.table.v[clk.model.hungerIndex], clk.unitsPerHour.v) : '',

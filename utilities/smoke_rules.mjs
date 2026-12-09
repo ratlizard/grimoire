@@ -361,7 +361,7 @@ if (take()) try {
   else if ((function () { const xr = ctx.experienceRules().rule, km = ctx.karmaRules();
     return !(km.heroOnly && xr && xr.magicZero && xr.magicZero.v === 0 && xr.magicKept &&
       new RegExp('A kill <button[^>]*jumpToScriptAt\\(' + 0xE8D + ',' + km.heroOnly.at + '\\)[^>]*>by the hero</button> changes it').test(html) && /A kill by a companion leaves it unchanged\./.test(html) &&
-      /who already has some<\/button>\. A new level never gives a character magic\./.test(html) && /has full magic <button[^>]*>0<\/button>, whatever their mind\./.test(html) &&
+      /who already has some<\/button>\. A new level never gives a character magic\./.test(html) && /has maximum magic <button[^>]*>0<\/button>, whatever their mind\./.test(html) &&
       /The worn items that give a status are /.test(html) && !/The worn items that give a status are [^.]*poison trap/.test(html) &&
       /with no limit\. The game stores nutrition in one byte\. A total above 255 starts again from 0/.test(html) &&
       /Any other teacher gives only the first lesson/.test(html)); })())
