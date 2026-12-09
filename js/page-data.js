@@ -1734,7 +1734,7 @@ function byteMapJournalPage(p, carry) {
    map. The resources in a save's fork: SCEN 128, an alias record to the
    scenario; pnot 0, the preview note; PICT, the preview picture. */
 function byteMapResourceFork(raw) {
-  const p = byteMapPart('rsrc', 'the resource fork: which scenario the save belongs to and its preview picture', raw);
+  const p = byteMapPart('rsrc', 'the resource fork: the save’s scenario and its preview picture', raw);
   let fork = null;
   try { fork = openResourceFork(raw); } catch (e) { quiet(e); }
   if (!fork) { p.f(0, raw.length, 'a resource fork that does not parse', { value: byteMapHex(raw, 0, raw.length), unread: true }); return p; }
@@ -4080,17 +4080,27 @@ function recordFieldMap(resid, len) {
     }
     return rows;
   }
-  if (resid === 0xF009) return [
-    { off: 0, width: 1, name: 'Zone' }, { off: 1, width: 3, name: 'Level, x, and y (packed)' },
-    { off: 4, width: 2, name: 'Aspect and prop type' }, { off: 6, width: 2, name: null },
-    { off: 8, width: 1, name: 'State' }, { off: 9, width: 1, name: 'Body' },
-    { off: 10, width: 1, name: 'Reflex' }, { off: 11, width: 1, name: 'Mind' },
-    { off: 12, width: 2, name: 'Experience' }, { off: 14, width: 1, name: 'Health' },
-    { off: 15, width: 1, name: 'Health at full' }, { off: 16, width: 1, name: 'Magic' },
-    { off: 17, width: 1, name: 'Magic at full' }, { off: 18, width: 1, name: 'Party' },
-    { off: 19, width: 1, name: 'Level' }, { off: 20, width: 2, name: 'A second appearance word' },
-    { off: 22, width: 5, name: null }, { off: 27, width: 1, name: 'Nutrition' },
-    { off: 28, width: 1, name: 'Training' }, { off: 29, width: 3, name: null }];
+  /* A character record's rows are the character form's (CHAR_GROUPS,
+     through charRecordLayout), which name all 32 bytes. Until 8 December
+     2026 this table had a separate list written with the Records page. That
+     list named bytes 1 to 3 "Level, x, and y" and left 6, 7, 22 to 26 and
+     29 to 31 unnamed. It also had byte 8 as State and byte 18 as Party
+     where the form had the flags and the move countdown. x and y are 12
+     bits each in bytes 1 to 3 (read_xy24 in delvmod, parseDelverPropList
+     here), so each has a row, and byte 2 is in both. Its top half ends x
+     and its bottom half starts y. */
+  if (resid === 0xF009) {
+    const rows = [];
+    for (const l of charRecordLayout()) {
+      if (l.off === 1) {
+        rows.push({ off: 1, width: 2, shift: 4, mask: 0xFFF, span: '1–2', name: 'x (byte 1 and the top half of byte 2)' },
+                  { off: 2, width: 2, shift: 0, mask: 0xFFF, span: '2–3', name: 'y (the bottom half of byte 2 and byte 3)' });
+        continue;
+      }
+      rows.push({ off: l.off, width: l.w, name: l.name.charAt(0).toUpperCase() + l.name.slice(1) });
+    }
+    return rows;
+  }
   if (resid >= 0x8100 && resid < 0x8200) return [
     { off: 0, width: 1, name: 'Flags' }, { off: 1, width: 3, name: 'x and y or what has it' },
     { off: 4, width: 2, name: 'Aspect and prop type' }, { off: 6, width: 1, name: 'Data1' },
@@ -4240,13 +4250,13 @@ function showRecordDetail(resid, byte) {
     const bytes = [];
     for (let k = 0; k < f.width; k++) bytes.push(hex(f.off + k));
     const hit = byte >= start + f.off && byte < start + f.off + f.width;
-    rows += '<tr' + (hit ? ' class="listingHit"' : '') + '><td class="num">' + f.off + '</td>' +
+    rows += '<tr' + (hit ? ' class="listingHit"' : '') + '><td class="num">' + (f.span || f.off) + '</td>' +
       '<td>' + (f.name ? svEsc(f.name) : '<span style="color:#dcd8cc">unnamed</span>') +
       (f.field !== null && f.field !== undefined ? ' <span style="color:#dcd8cc;font-size:0.6875rem">field ' +
         (f.at ? srcNum({ exe: f.at }, String(f.field)) : f.field) + '</span>' : '') +
       (f.note ? ' <span style="color:#dcd8cc;font-size:0.6875rem">' + svEsc(f.note) + '</span>' : '') + '</td>' +
       (f.text ? '<td>' + (recordText(d, start + f.off, f.width) ? svEsc(recordText(d, start + f.off, f.width)) : '<span style="color:#dcd8cc">empty</span>') + '</td>'
-              : '<td class="num">' + val(f.off, f.width) + '</td>') +
+              : '<td class="num">' + (f.mask ? (val(f.off, f.width) >> f.shift) & f.mask : val(f.off, f.width)) + '</td>') +
       '<td class="num" style="font-family:ui-monospace,Menlo,monospace">' +
       srcNum({ resid, byte: start + f.off, stride: size, what: f.name || ('byte ' + f.off) }, bytes.join(' ')) + '</td></tr>';
   }

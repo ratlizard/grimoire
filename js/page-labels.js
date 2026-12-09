@@ -211,7 +211,7 @@ const RSRC_KINDS = [
     note: 'The dialog boxes, alerts, windows, and controls with their colors, backdrop patterns, and palettes.',
     view: 'DIALOGS' },
   { id: 'editor', label: 'Editor', types: ['eSTM', 'eBRS', 'MSta', 'FILT', 'LINF', 'DATA', 'PORT', 'RMAP', 'TMPL'],
-    note: 'The map editor kept stamps and brushes (under Composites), three saved game states (MSta), its tile names, the color cycles, and the ResEdit templates in the data file. The displacement filters (FILT) belong to the game and have separate cards. The game reads none of the rest. These readings are estimates. MSta has quest states (Plague Cured is quest value 2 at 10). DATA 260 is an earlier list of tile names. DATA 261 is the color-cycling ramps. PORT is most likely short for portrait. Every portrait in the game is 64 by 64. PORT 0 is a 64 by 64 drawing of a face. The editor saved PORT 1 with nothing drawn in it. Its bytes are a copy of the editor’s memory.',
+    note: 'The map editor kept stamps and brushes (under Composites), three saved game states (MSta), its tile names, the color cycles, and the ResEdit templates in the data file. The game reads the displacement filters (FILT) and none of the rest. The filters have separate cards. These readings are estimates. MSta has quest states (Plague Cured is quest value 2 at 10). DATA 260 is an earlier list of tile names. DATA 261 is the color-cycling ramps. PORT is most likely short for portrait. Every portrait in the game is 64 by 64. PORT 0 is a 64 by 64 drawing of a face. The editor saved PORT 1 with nothing drawn in it. Its bytes are a copy of the editor’s memory.',
     view: 'EDITOR' },
   { id: 'engine', label: 'Engine', types: ['Lite', 'Page', 'TILE', 'Audt', 'Pref', 'MemU', 'Delv', 'vers', 'SIZE', 'cfrg', 'CODE'],
     note: 'The light cones, the Delver engine’s help pages, the preference defaults, the version records, and the program’s code. SIZE has the program’s memory size.',
@@ -1391,7 +1391,7 @@ const GLOSSARY = [
   { key: 'aspect', re: 'aspects?', text: 'A number on a placed thing that picks which of its type’s pictures and names it shows. The thing behaves the same at any aspect unless its class reads the aspect.' },
   { key: 'Data1', re: 'Data1', text: 'One of two numbers from 0 to 255 on each placed thing (the other is Data2). What they mean depends on the class. A bookshelf’s Data1 is the book on it. A locked door’s Data1 is the signal that opens it.' },
   { key: 'Data2', re: 'Data2', text: 'The second of two numbers from 0 to 255 on each placed thing (the first is Data1). What it means depends on the class.' },
-  { key: 'zone', re: 'zones?', text: 'One map of the game with the props placed on it and the scripts that belong to it.' },
+  { key: 'zone', re: 'zones?', text: 'One map of the game with its props and scripts.' },
   { key: 'egg', re: 'eggs?', text: 'An invisible trigger placed on a map. An egg can hatch a creature, mark a room, bring nearby things into view, or set both the area’s name and its music as the party comes near.' }
 ];
 const GLOSSARY_RE = new RegExp('\\b(' + GLOSSARY.map(g => g.re).join('|') + ')\\b', 'gi');
