@@ -1590,6 +1590,29 @@ if (take()) try {
   else if (!/Save File Generator/.test(sheet) || !/makeSaveFromForm/.test(sheet)) fail('make a save', 'the Saved Game tab does not offer the maker with a scenario open');
   else {
     console.log(`  make a save: the creation script read with its lines; a new game for NewGame01 in ${spec.resources.length} resources, body ${ha.body}, level ${ha.level}, health ${ha.health}; the two sprites give two heroes`);
+    /* Play as (9 December 2026). A save made as a character with a
+       container among their things (Timon's pouch, the shipped file) must
+       give the hero that character's sprite and health and the hero's
+       alignment, and the hero's zone list must have a copy of each thing,
+       worn ones worn, with the container's contents inside the copy. The
+       plain save above is the control and has nothing for the hero. */
+    try {
+      const listOf = (sp, z) => ctx.parseDelverPropList(sp.resources.find(r => r.resid === 0x8100 + z).data);
+      const pick = ctx.saveMakerPlayAsChoices().find(k => ctx.saveMakerCarried(k.index).some(t => t.inside !== undefined));
+      const src = pick ? ctx.loadCharacterTable()[pick.index] : null, carried = pick ? ctx.saveMakerCarried(pick.index) : [];
+      const ps = pick ? ctx.newGameSaveBytes({ name: 'NewGame01', playAs: pick.index }) : null;
+      const pspec = ps ? ctx.delverArchiveSpec(new Uint8Array(ps)) : null;
+      const ph = pspec ? ctx.parseDelverCharacterRecords(pspec.resources.find(r => r.resid === 0xF009).data)[1] : null;
+      const pl = ph ? listOf(pspec, ph.zone) : [], held = pl.filter(p => p.carriedBy === 1);
+      const inside = pl.filter(p => p.container !== null && held.some(h => h.index === p.container));
+      const plainHeld = listOf(spec, ha.zone).filter(p => p.carriedBy === 1);
+      if (!pick || !ph) fail('make a save', 'no character with a container to play as, or no save made as one');
+      else if (ph.proptype !== src.proptype || ph.aspect !== src.aspect || ph.healthMax !== src.healthMax || ph.raw[25] !== ha.raw[25])
+        fail('make a save', 'the hero made as ' + pick.name + ' lacks their sprite and health, or the hero’s alignment (' + JSON.stringify([ph.proptype, ph.aspect, ph.healthMax, ph.raw[25]]) + ')');
+      else if (held.length !== carried.filter(t => t.inside === undefined).length || !inside.length || held.filter(h => h.equipped).length !== carried.filter(t => t.inside === undefined && (t.flags & 0x18) === 0x18).length || plainHeld.length)
+        fail('make a save', 'the copies of ' + pick.name + '’s things are not the hero’s (' + held.length + ' held, ' + inside.length + ' inside, ' + plainHeld.length + ' in the plain save)');
+      else console.log(`  make a save, play as ${pick.name}. Their sprite and ${ph.healthMax} health, the hero's alignment, ${held.length} things copied to the hero and ${inside.length} inside them`);
+    } catch (e) { fail('make a save', e); }
     /* The second half, 8 October 2026: the place, the hour and day, a named
        state and a companion. The file must have the list and map memory of
        the zone asked for and not the hero's; the hero and the companion

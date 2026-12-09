@@ -2513,17 +2513,52 @@ function saveMakerDefaults() {
    todo ([{ slot, line, done }], lines of the To Do list), party (character
    numbers) }. Null
    when the open file cannot make one, or the square is off the map. */
+/* PLAY AS (the maintainer, 9 December 2026: "start a new game as any
+   character", the world as a new game has it and no quest under way). The
+   game plays the hero as character 1 in every save, so the made save gives
+   the hero character i's sprite, stats, health, magic, level and
+   experience, the portrait the scenario has for i (0x8800 + i - 1, which
+   CreatePlayer would copy to the save's 0x8800), the name, and copies of
+   the things i has in the scenario: every record of i's zone's list held
+   by i, worn ones still worn, and whatever is inside them. The rest of the
+   hero's record is the hero's: alignment (byte 25, who fights whom),
+   behavior and flags. Character i stays in the world with the originals,
+   so every quest that needs i still has them. Their conversations and
+   their class script stay theirs. The cast's records hold no skill in the
+   shipped file, so skills come from the Archetype, as for any made hero. */
+function saveMakerPlayAsChoices() {
+  const out = [];
+  try { loadCharacterTable().forEach((r, i) => { if (i >= 2 && delverCharacterInUse(r)) out.push({ index: i, name: characterName(i) || ('Character ' + i) }); }); }
+  catch (e) { quiet(e, 'the characters to play as'); }
+  return out;
+}
+// The things character i has, as `things` for buildNewGameSave: each
+// container before what is in it, `inside` pointing back at it.
+function saveMakerCarried(i) {
+  const r = loadCharacterTable()[i];
+  if (!r || !refExists(0x8100 + r.zone)) return [];
+  const list = parseDelverPropList(smartDecrypt(getResourceBytes(ARCHIVE, 0x8100 + r.zone), 0x8100 + r.zone).data);
+  const out = [], at = new Map();
+  const add = (p, inside) => {
+    at.set(p.index, out.length);
+    out.push({ type: p.proptype, d3: p.d3, flags: p.flags, aspect: p.aspect, rotated: p.rotated, storeref: p.storeref, tail: p.tail, inside });
+    for (const q of list) if (q.container === p.index && q.flags !== 0xFF && !at.has(q.index)) add(q, at.get(p.index));
+  };
+  for (const p of list) if (p.carriedBy === i && p.flags !== 0xFF) add(p, undefined);
+  return out;
+}
 function newGameSaveBytes(c) {
   const d = saveMakerDefaults();
   if (!d || !ARCHIVE) return null;
-  const sprite = (d.cr.sprites[c.sprite | 0] || d.cr.sprites[0]).v;
+  const as = c.playAs !== undefined && c.playAs !== '' && saveMakerPlayAsChoices().some(k => k.index === +c.playAs) ? loadCharacterTable()[+c.playAs] : null;
+  const sprite = as ? (as.aspect << 10) | as.proptype : (d.cr.sprites[c.sprite | 0] || d.cr.sprites[0]).v;
   const clamp = (v, dflt) => { const n = parseInt(v, 10); return isNaN(n) ? dflt : Math.max(1, Math.min(255, n)); };
   const arch = d.archetypes && c.archetype !== undefined && c.archetype !== '' ? d.archetypes.list[parseInt(c.archetype, 10)] : null;
   const body = clamp(c.body, arch ? arch.body : d.body), reflex = clamp(c.reflex, arch ? arch.reflex : d.reflex), mind = clamp(c.mind, arch ? arch.mind : d.mind), level = clamp(c.level, d.level);
   let xp = null;
   try { xp = experienceRules(); } catch (e) { quiet(e, 'the health formula for a made save'); }
   const div = xp && xp.rule && xp.rule.healthReflexDiv ? xp.rule.healthReflexDiv.v : 0;
-  const health = Math.min(255, body + (div ? Math.floor(reflex / div) : 0) + level);
+  const health = as && as.healthMax ? as.healthMax : Math.min(255, body + (div ? Math.floor(reflex / div) : 0) + level);
   const num = (v, dflt) => { const n = parseInt(v, 10); return isNaN(n) ? dflt : n; };
   const zone = num(c.zone, d.zone), at = saveMakerArrival(zone);
   if (!at) return null;
@@ -2535,6 +2570,7 @@ function newGameSaveBytes(c) {
     .map(([dx, dy]) => ({ x: x + dx, y: y + dy }))
     .filter(q => q.x >= 0 && q.y >= 0 && q.x < m.width && q.y < m.height && tilePassable(u16be(at.raw, m.mapDataOffset + (q.y * m.width + q.x) * 2)));
   for (const i of c.party || []) {
+    if (as && +i === +c.playAs) continue;
     if (!d.companions.some(k => k.index === +i) || !free.length) return null;
     party.push(Object.assign({ index: +i }, free.shift()));
   }
@@ -2543,14 +2579,14 @@ function newGameSaveBytes(c) {
     day: Math.max(1, Math.min(0x7FFF, num(c.day, NEW_GAME_SHIPPED.day))), header4: NEW_GAME_SHIPPED.header4 };
   const kw = c.welcomed && d.welcome ? d.welcome : null;
   return buildNewGameSave(ARCHIVE, Object.assign({ zone, x, y, party, values: story ? story.values : null, name: c.name, portrait: c.portrait || d.portrait,
-    flags: kw ? [kw.flag.v] : null, charFlags: kw ? [{ index: kw.character, flag: kw.charFlag.v }] : null, things: kw ? [kw.gift] : null,
+    flags: kw ? [kw.flag.v] : null, charFlags: kw ? [{ index: kw.character, flag: kw.charFlag.v }] : null, things: (as ? saveMakerCarried(+c.playAs) : []).concat(kw ? [kw.gift] : []),
     // The lines asked for, each one the form offers; the king's own first
     // line where his slot was not asked for otherwise.
     todo: (() => { const todoLines = (c.todo || []).map(t => d.todo.find(k => k.slot === +t.slot && k.line === +t.line) ? { slot: +t.slot, line: +t.line, resid: d.todo[0].resid, done: !!t.done } : null).filter(Boolean);
       return kw && !todoLines.some(t => t.slot === kw.todo.slot) ? todoLines.concat([kw.todo]) : todoLines; })(),
     skills: arch ? arch.skills.map(k => ({ type: k.type, aspect: k.level | d.archetypes.bit.v })) : null, skillFlags: arch ? d.archetypes.flags.v : 0,
-    proptype: sprite & 0x3FF, aspect: (sprite >> 10) & 0x3F, body, reflex, mind, level, xp: 0,
-    health, healthMax: health, magic: 0, magicMax: 0, training: d.cr.training.v, nutrition: d.cr.nutrition.v,
+    proptype: sprite & 0x3FF, aspect: (sprite >> 10) & 0x3F, body, reflex, mind, level, xp: as ? as.xp : 0,
+    health, healthMax: health, magic: as ? as.magicMax : 0, magicMax: as ? as.magicMax : 0, training: d.cr.training.v, nutrition: d.cr.nutrition.v,
     archetype: 0, karma: d.cr.karma.v, difficulty: d.cr.difficulty.v }, when));
 }
 function saveMakerHTML() {
@@ -2560,6 +2596,9 @@ function saveMakerHTML() {
   const spriteName = v => propDisplayName(v.v & 0x3FF) || ('sprite ' + propWordHex(v.v & 0x3FF));
   return '<div class="saveMaker" id="saveMaker"><h3>Save File Generator</h3>' +
     '<div class="mechLede">' + svEsc('Make a saved game with the hero, the place, the hour, a point in the story, and the party. Make the Save opens it here and the forms set the rest.') + '</div>' +
+    (() => { const as = saveMakerPlayAsChoices(); return as.length ? '<div class="mkRow"><label class="mkField">Play as <select id="mkPlayAs" onchange="saveMakerPlayAs()"><option value="">The hero</option>' +
+      as.map(k => '<option value="' + k.index + '">' + svEsc(k.name) + '</option>').join('') + '</select></label>' +
+      '<span class="mechSub" id="mkPlayAsNote" style="display:inline"></span></div>' : ''; })() +
     '<div class="mkRow"><label class="mkField">Name <input type="text" id="mkName" maxlength="31" value="NewGame01"></label>' +
     '<label class="mkField">Sprite <select id="mkSprite">' + d.cr.sprites.map((s, i) => '<option value="' + i + '">' + svEsc(spriteName(s)) + '</option>').join('') + '</select></label>' +
     '<label class="mkField">Portrait <select id="mkPortrait">' + d.portraits.map(r => '<option value="' + r + '"' + (r === d.portrait ? ' selected' : '') + '>' + svEsc(labelFor(r) || propWordHex(r)) + '</option>').join('') + '</select></label></div>' +
@@ -2583,6 +2622,25 @@ function saveMakerHTML() {
     '<div class="mkRow"><button class="secondary" onclick="makeSaveFromForm()">Make the Save</button>' +
     '<button class="secondary" onclick="makeSaveFromForm(true)">Download It</button>' +
     '<span class="mechSub" style="display:inline">' + svEsc('The hero starts with ') + srcNum(d.cr.training) + svEsc(' training points and nutrition ') + srcNum(d.cr.nutrition) + svEsc(' as a new game gives.') + '</span></div></div>';
+}
+// A character to play as: their name, portrait and stats into the fields,
+// and a line on what else the hero takes from them.
+function saveMakerPlayAs() {
+  const sel = document.getElementById('mkPlayAs'), note = document.getElementById('mkPlayAsNote');
+  const i = sel && sel.value !== '' ? parseInt(sel.value, 10) : null;
+  const r = i !== null ? loadCharacterTable()[i] : null;
+  const put = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  if (!r) { if (note) note.textContent = ''; return; }
+  put('mkName', String(characterName(i) || ('Character ' + i)).slice(0, 31));
+  if (r.body) put('mkBody', r.body);
+  if (r.reflex) put('mkReflex', r.reflex);
+  if (r.mind) put('mkMind', r.mind);
+  if (r.level) put('mkLevel', r.level);
+  const face = 0x8800 + i - 1, ps = document.getElementById('mkPortrait');
+  if (ps && [...ps.options].some(o => +o.value === face)) saveMakerFace(face);
+  const n = saveMakerCarried(i).length;
+  if (note) note.textContent = 'The hero takes their sprite and ' + r.healthMax + ' health and ' + r.magicMax + ' magic' +
+    (n ? ', with copies of the ' + n + (n === 1 ? ' thing' : ' things') + ' they have' : '') + '. They stay in the world too.';
 }
 // A face clicked: the portrait's list follows, and the face is ringed.
 function saveMakerFace(rid) {
@@ -2611,7 +2669,7 @@ function makeSaveFromForm(download) {
   const behaviorWord = document.getElementById('mkWelcomed');
   const todo = [...document.querySelectorAll('.mkTodoPick')].filter(p => p.value).map(p => ({ slot: +p.dataset.slot, line: +p.dataset.line, done: p.value === 'done' }));
   const bytes = newGameSaveBytes({ name, sprite: val('mkSprite'), portrait: parseInt(val('mkPortrait'), 10), archetype: val('mkArch'), body: val('mkBody'), reflex: val('mkReflex'), mind: val('mkMind'), level: val('mkLevel'),
-    zone: val('mkZone'), x: val('mkX'), y: val('mkY'), hour: val('mkHour'), day: val('mkDay'), story: val('mkStory'), welcomed: !!(behaviorWord && behaviorWord.checked), todo, party });
+    zone: val('mkZone'), x: val('mkX'), y: val('mkY'), hour: val('mkHour'), day: val('mkDay'), story: val('mkStory'), welcomed: !!(behaviorWord && behaviorWord.checked), todo, party, playAs: val('mkPlayAs') });
   if (!bytes) { setStatus('The page could not make that save. The square has to be on the zone’s map with room beside it for each companion.', true); return false; }
   if (download) {
     // As a save leaves a Mac: MacBinary, the game's type and creator.
