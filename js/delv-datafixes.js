@@ -700,7 +700,7 @@ const DATA_FIXES = [
   // door's helper not closing on a thing, could never run: the
   // click does not reach the door.
   { id: 'door-under-thing', group: 'world', stage: 'community', title: 'A door comes first: using a thing that lies in a doorway works the door, which opens and will not close on it, instead of staying stuck',
-    played: 'fork, 68K, and Mac OS 8.5 with each patch installed by Magpie, 12 October 2026, the stock file, the fix alone and every fix: a dagger put by an edit on the square of the oak door at (52,21) of Cademia, the hero south of it, Use on that square three times. Unpatched the pane shows "> Use dagger." three times and the door stays shut. With the fix alone and with every fix the first Use opens the door, the room behind it drawn, and the second and third show "Something is in the doorway." and leave it open. In the fork, with no dagger, three Uses open, shut and open the door on all three files. A potion on the same square, the same day, the fork and Mac OS 8.5: unpatched "Whom should quaff potion?" and the door shut; with the fix alone and with every fix the door opens and the next two Uses show "Something is in the doorway." A potion on open floor prompts for whom, on all three files (fork). The kinds another fix also edits, 13 October 2026, the fork, the three files: a fishing pole, a pitcher and the strange device in the doorway each do what they do elsewhere and leave the door shut unpatched, and open it with the fix alone and with every fix; a fishing pole on open floor shows its line on all three. Mac OS 8.5, the same day, the fishing pole in the doorway, each patch installed by Magpie: its line three times and the door shut unpatched; the door opened and "Something is in the doorway." twice with the fix alone and with every fix',
+    played: 'In the fork on 68K and on Mac OS 8.5 with each patch installed by Magpie, on 12 October 2026, on the stock file, the fix alone and every fix, an edit put a dagger on the square of the oak door at (52,21) of Cademia with the hero south of it, and Use went on that square three times. Unpatched the pane shows "> Use dagger." three times and the door stays shut. With the fix alone and with every fix the first Use opens the door and draws the room behind it, and the second and third show "Something is in the doorway." and leave it open. In the fork, with no dagger, three Uses open, shut and open the door on all three files. With a potion on the same square, the same day, in the fork and on Mac OS 8.5, the unpatched file shows "Whom should quaff potion?" and the door stays shut. With the fix alone and with every fix the door opens and the next two Uses show "Something is in the doorway." A potion on open floor prompts for whom on all three files (fork). On 13 October 2026 the kinds another fix also edits went in the doorway in the fork, on the three files. A fishing pole, a pitcher and the strange device each do what they do elsewhere and leave the door shut unpatched, and open it with the fix alone and with every fix. A fishing pole on open floor shows its line on all three. On Mac OS 8.5 the same day, with each patch installed by Magpie and the fishing pole in the doorway, the unpatched file shows its line three times and the door stays shut. With the fix alone and with every fix the door opens and "Something is in the doorway." shows twice. On Mac OS 8.5 in SheepShaver on 12 December 2026, with the weightless oboloi of `richie-rich`, 100 oboloi lay on the oak door at (50,20) of Cademia with the hero east of it, and Use went on that square three times. The shipped file shows "> Use obols." three times and the door stays shut. With this fix and `richie-rich` alone, and with “All Fixes” and `richie-rich`, the first Use opens the door and the next two show "Something is in the doorway." and leave it open. The build before this one, which looked for a weight above 0, opened the door, shut it over the oboloi and opened it again. With the doorway empty the three Uses open, shut and open the door',
     // With the Use handed on, a door could be shut on the thing and opened
     // again through it, which is one rule for the player and another for
     // the doorway (the maintainer, 12 October 2026: "SHOULD the player be
@@ -708,6 +708,14 @@ const DATA_FIXES = [
     // helper, 0x0E40, also looks over its square before closing, and with
     // anything there that has a weight it prints a line and stays open.
     // Opening is never rejected, so a door found shut on a thing still opens.
+    // "Has a weight" is has_member Weight, the class having the member at
+    // all. A thing can be picked up by the same rule (FillIntfCache sets the
+    // take bit for any Weight but None, and IsTakable reads that bit), and
+    // Bryce's Fetch below tests the same opcode. A test of the value above 0
+    // would let the door shut over oboloi that `richie-rich` makes
+    // weightless (the maintainer kept their weight of 0, 12 December 2026).
+    // The doorway's fittings have no Weight, so an empty doorway closes.
+    // GetWeight is not used: it returns more than 0 for the fittings.
     // A thing whose class has a Use, a torch, a potion, a chest, never came
     // to 0x3009, so a door shut on one stayed stuck (the maintainer, 12
     // October 2026: "can't you have the door use take precedence over the
@@ -736,7 +744,7 @@ const DATA_FIXES = [
           'set_local 0x05', 'sys LocationIterator', 'word &Var5', 'byte 0x00', 'arg Arg00', 'get_field x (0x1)', 'arg Arg00', 'get_field y (0x2)', 'end', 'end',
           'look:',
           'if', 'sys LocationIterator', 'word &Var5', 'byte 0x01', 'end', 'then -> clear',
-          'if_not', 'local Var05', 'class_member 0x2400', 'byte 0x00', 'gt', 'local Var05', 'class_member 0x2400', 'short 0x7FFF', 'lt', 'and', 'then -> onward',   // the class's Weight, a number and not None
+          'if_not', 'local Var05', 'has_member Weight (0x24)', 'then -> onward',   // the class has a Weight, whatever its value
           'string(implicit) "Something is in the doorway.\\n"', 'branch 0x00BE',
           'onward:',
           'set_local 0x05', 'sys LocationIterator', 'word &Var5', 'byte 0x02', 'end', 'end',
