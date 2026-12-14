@@ -238,7 +238,7 @@ function drawSheetGridlines(canvas, W, H, mode) {
    that aspect, where the prop record shows the picture, or the prop type's
    page. A picture no class owns (orphanItemArt) is marked as owned by no
    class. */
-function tileFactsHTML(tileId) {
+function tileFactsHTML(tileId, opts) {
   const rows = [];
   const sheet = 0x8E00 + (tileId >> 4);
   if (refExists(sheet)) rows.push(partsStrip('Cut from', [partChip('Sheet', sheet)]));
@@ -264,7 +264,91 @@ function tileFactsHTML(tileId) {
   let orphan = false;
   try { orphan = orphanItemArt().some(o => o.tile === tileId); } catch (e) { orphan = false; }
   if (orphan) rows.push('<div class="partsNote" style="color:#f0ede4">No class owns this picture and nothing in the file places it.</div>');
-  return linksFold(rows.join(''));
+  // The index is built on the first zoom of a visit, from every map and
+  // script. That zoom opens with a "Reading" line in place of the answer,
+  // and showSpriteZoom fills the facts in a frame later (`ready` false).
+  let used = null;
+  const ready = !!DERIVED.TILE_USES || !!opts && !!opts.build;
+  if (ready) try { used = tileUsesHTML(tileId, baseOf.concat(atAspect)); } catch (e) { quiet(e, 'the routes of tile ' + tileId); }
+  const html = (used ? used.summary : ready ? '' : '<div class="partsNote tileUsed">Reading the maps and scripts…</div>') +
+    linksFold(rows.join('') + (used ? used.rows : ''));
+  return opts && opts.withState ? { html, ready } : html;
+}
+
+/* Where one tile is in the file (buildTileUses has every route and why),
+   as a line above the zoom's links and a strip a route under them. The
+   line is the answer to "is this tile used?": a count for each route, as
+   field labels, or that the file has the tile on no route. Each count is
+   of the concepts on that route, never of copies (the maintainer, 14
+   December 2026): maps, not squares; an item or prop class, not each
+   record of it in the zones; scripts, not lines. For a tile on some route
+   out of the index's reach (a creature's walk frames, a class with an
+   aspect change in its script, a New with an aspect from a calculation),
+   the line gives that route in place of "none", since the index cannot
+   rule it out. `classes` are the classes with this tile at some aspect,
+   from tileFactsHTML. */
+function tileUsesHTML(tileId, classes) {
+  const { byTile, newByClass } = buildTileUses();
+  const u = byTile.get(tileId) || { squares: [], roofs: [], items: [], props: [], corpses: [], scripts: [], frameOf: [], composites: [] };
+  const rows = [], fields = [];
+  const field = (label, n) => { if (n) fields.push(label + ': ' + n + '.'); };
+  const squareChip = e => e.x !== null
+    ? svChip(e.resid, '', 'showSquareOnMap(' + e.resid + ',' + e.x + ',' + e.y + ')') : svChip(e.resid);
+  field('Maps', u.squares.length);
+  if (u.squares.length) rows.push(partsStrip('Maps', u.squares.map(squareChip)));
+  field('Roofs', u.roofs.length);
+  if (u.roofs.length) rows.push(partsStrip('Roofs', u.roofs.map(squareChip)));
+  // An item or prop chip opens the first square of its class with this
+  // tile, or its prop list where the only ones are carried.
+  const classChip = e => relChip({ js: e.x !== null ? 'showSquareOnMap(' + (e.resid - 0x100) + ',' + e.x + ',' + e.y + ')' : 'jumpToResource(' + e.resid + ')',
+    main: propDisplayName(e.pt) || 'prop type ' + e.pt, sub: 'aspect ' + e.aspect, icon: relIconURL({ icon: e.pt }), title: trailForResid(e.resid) });
+  field('Items', u.items.length);
+  if (u.items.length) rows.push(partsStrip('Items', u.items.map(classChip)));
+  field('Props', u.props.length);
+  if (u.props.length) rows.push(partsStrip('Props', u.props.map(classChip)));
+  field('Corpses', u.corpses.length);
+  if (u.corpses.length) rows.push(partsStrip('Corpses', u.corpses.map(c => relChip({ js: 'openUnit(' + c.unit + ')',
+    main: unitDisplayName(c.pt) || 'prop type ' + c.pt, sub: 'its corpse', icon: relIconURL({ icon: c.pt }),
+    title: tabTrail(TAB_LEAF_FOR.get('MONSTERS')) }))));
+  const scriptsOf = list => new Set(list.map(s => s.resid)).size;
+  const makes = u.scripts.filter(s => s.call === 'Create' || s.call === 'New');
+  const looks = u.scripts.filter(s => s.call !== 'Create' && s.call !== 'New');
+  field('Scripts with Create or New', scriptsOf(makes));
+  field('Scripts with WhoHasItem or RemoveItem', scriptsOf(looks));
+  const scriptChip = (s, note) => svChip(s.resid, note, 'jumpToScriptAt(' + s.resid + ',' + s.at + ')');
+  if (u.scripts.length) rows.push(partsStrip('Scripts', u.scripts.map(s => scriptChip(s, s.call))));
+  field('Animated tiles', u.frameOf.length);
+  if (u.frameOf.length) rows.push(partsStrip('Animated tiles', u.frameOf.map(t => relChip({ js: 'showSpriteZoom(' + t + ',terrainNameFor(' + t + ')||\'\')',
+    main: terrainNameFor(t) || 'tile', sub: 'tile 0x' + t.toString(16).toUpperCase() }))));
+  field('Composite tiles', u.composites.length);
+  if (u.composites.length) rows.push(partsStrip('Composite tiles', u.composites.map(c => {
+    const e = c.places[0];
+    return relChip({ js: 'showSquareOnMap(' + e.resid + ',' + e.x + ',' + e.y + ')', main: 'tile 0x' + c.tile.toString(16).toUpperCase() });
+  })));
+  // The routes out of the index's reach, a sentence each.
+  const maybe = [];
+  const scripts = buildScriptTextIndex();
+  // Only the class with the tile among its frames. The "Drawn by" strip has
+  // every class with a base before the tile on its sheet, and the harpy's
+  // aspect 9 there is a ghost's frame.
+  for (const { pt, n } of classes) {
+    if (n >= spriteBlockSize(pt)) continue;
+    const nm = propDisplayName(pt) || 'prop type ' + pt;
+    if (unitLayout(pt) && !STATIC_PROPTYPES.has(pt)) maybe.push('Walk frame of the ' + nm + '.');
+    const sc = scripts.find(x => x.resid === 0x1000 + pt);
+    if (sc && /set_field aspect\b/.test(sc.text)) maybe.push('Aspect change in the class script of the ' + nm + '.');
+    const loose = newByClass.get(pt) || [];
+    if (loose.length) {
+      const label = 'Scripts with a New of ' + nm + ' at a calculated aspect';
+      maybe.push(label + ': ' + scriptsOf(loose) + '.');
+      rows.push(partsStrip('Aspect from a calculation', loose.map(s => scriptChip(s, s.call))));
+    }
+  }
+  const onScreen = u.squares.length || u.roofs.length || u.items.length || u.props.length || u.corpses.length || makes.length || u.frameOf.length || u.composites.length;
+  const lines = fields.slice();
+  if (!onScreen) lines.push('Not on any map and not in any item, prop, corpse, script, or animation.');
+  if (!onScreen) lines.push(...maybe);
+  return { summary: '<div class="partsNote tileUsed">' + svEsc(lines.join(' ')) + '</div>', rows: rows.join('') };
 }
 
 function showSpriteZoom(tileId, label) {
@@ -289,14 +373,23 @@ function showSpriteZoom(tileId, label) {
     triggerPNGDownload(c, 'cythera_tile_0x' + tileId.toString(16).toUpperCase() + '.png');
   };
   ov.appendChild(c); ov.appendChild(cap);
-  let facts = '';
-  try { facts = tileFactsHTML(tileId); } catch (e) { facts = ''; }
-  if (facts) {
+  let facts = null;
+  try { facts = tileFactsHTML(tileId, { withState: true }); } catch (e) { facts = null; }
+  if (facts && facts.html) {
     const f = document.createElement('div');
     f.className = 'tileFacts';
     f.style.cssText = 'max-width:560px;padding:0 16px;cursor:default';
-    f.innerHTML = facts;
+    f.innerHTML = facts.html;
     ov.appendChild(f);
+    // Two frames, so the browser paints the zoom and its "Reading" line
+    // before the index build starts. A zoom closed in between builds nothing.
+    if (!facts.ready) {
+      const raf = window.requestAnimationFrame || (cb => setTimeout(cb, 16));
+      raf(() => raf(() => {
+        if (document.getElementById('spriteZoom') !== ov) return;
+        try { f.innerHTML = tileFactsHTML(tileId, { build: true }); } catch (e) { quiet(e, 'the routes of tile ' + tileId); }
+      }));
+    }
   }
   const gif = document.createElement('button');
   gif.className = 'secondary';

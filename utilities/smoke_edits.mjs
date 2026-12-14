@@ -1572,3 +1572,30 @@ if (take()) try {
 // the prop list of the zone the player stands in opens and parses; and the
 // identity the exports have is 'DelP'. Cythera Data is reopened at the end so
 // the sections after this one see the archive they expect.
+
+/* The tile zoom's line on where the tile is in the file (buildTileUses,
+   tileUsesHTML). Last in the file, so the blocks before it keep their
+   places in smoke_weights.json. Pinned on 0x5C6, the maintainer's question
+   of 14 December 2026, frame 6 of the carcass: the carcass is in use at
+   frames 0 to 4 and the sheet is in use, and frame 6 is on no route, so
+   the line has to give no route. Frame 2 beside it is the control, which
+   must not read as unused: it is a unit's corpse and is in a WhoHasItem
+   call of 0x1825, so it has a chip to the unit and a chip to that script
+   line, and its three lines in that script count as one script. The
+   ghost's frame 0x5B9 is in no prop list and is a walk frame, so the line
+   must give the walk and not call it unused. The lit wall torch is in the
+   zones dozens of times and counts as one prop, and a ground tile counts
+   maps and opens its first square. */
+if (take()) try {
+  const walk = el => (el.innerHTML || '') + (el.children || []).map(walk).join('');
+  const zoom = t => { ctx.showSpriteZoom(t, ''); drainRaf(); return walk(REGISTRY.get('spriteZoom')); };
+  const line = h => { const m = /tileUsed">([^<]*)/.exec(h); return m ? m[1] : ''; };
+  const unused = /^Not on any map and not in any item, prop, corpse, script, or animation\.$/;
+  const v6 = zoom(0x5C6), v2 = zoom(0x5C2), ghost = zoom(0x5B9), torch = zoom(0x33C), ground = zoom(0x04E);
+  if (!unused.test(line(v6))) fail('tile uses', 'a route on frame 6 of the carcass (' + line(v6) + ')');
+  else if (unused.test(line(v2)) || !/Scripts with WhoHasItem or RemoveItem: 1\./.test(line(v2)) || !/openUnit\(\d+\)/.test(v2) || !new RegExp('jumpToScriptAt\\(' + 0x1825 + ',\\d+\\)').test(v2)) fail('tile uses', 'no unit chip or no single 0x1825 script on frame 2 of the carcass (' + line(v2) + ')');
+  else if (unused.test(line(ghost)) || !/Walk frame of the ghost\./.test(line(ghost))) fail('tile uses', 'no walk note on the ghost’s frame (' + line(ghost) + ')');
+  else if (line(torch) !== 'Props: 1.') fail('tile uses', 'more than one prop for the lit wall torch (' + line(torch) + ')');
+  else if (!/^Maps: \d+\./.test(line(ground)) || !/showSquareOnMap\(\d+,\d+,\d+\)/.test(ground)) fail('tile uses', 'no map count or no square link on a ground tile (' + line(ground) + ')');
+  else console.log('  tile uses: no route on an unused frame, a link on each used route, and one count for each class');
+} catch (e) { fail('tile uses', e); }

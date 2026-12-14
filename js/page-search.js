@@ -750,6 +750,15 @@ function runSearch() {
     else host.innerHTML = '<div class="sv-warn">No resource ' + name + ' in this file.</div>';
     return;
   }
+  // "tile 0x5C6" opens that tile's zoom, with where the file has it.
+  // The word "tile" is required, since a bare 0x id opens a resource.
+  const tl = q.match(/^tile\s+(?:0x)?([0-9a-f]{1,3})$/i);
+  if (tl) {
+    const t = parseInt(tl[1], 16);
+    host.innerHTML = '';
+    showSpriteZoom(t, terrainNameFor(t) || '');
+    return;
+  }
   host.innerHTML = '<div class="sv-note">Searching…</div>';
   // Yield once so the note paints before the first search builds the
   // scripts' index, which is the slow part.
@@ -760,7 +769,7 @@ function drawSearchResults() {
   const box = document.getElementById('searchBox'), host = document.getElementById('searchResults');
   if (!box || !host || !ARCHIVE) return;
   const q = box.value.trim();
-  if (/^0x[0-9a-f]{1,4}$/i.test(q)) return;
+  if (/^0x[0-9a-f]{1,4}$/i.test(q) || /^tile\s+(?:0x)?[0-9a-f]{1,3}$/i.test(q)) return;
   // Until every page is read the panel shows how far the reading has got
   // and no results, since a list of some of the matches reads as the whole
   // of them.

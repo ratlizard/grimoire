@@ -1178,6 +1178,179 @@ function renderArtUsage(resid) {
   return '<dl class="inspRows">' + rows.join('') + '</dl>' + forkEntryStrip(resid);
 }
 
+/* ---------------------------------------------------------------------------
+   Where one tile is in the file
+   ---------------------------------------------------------------------------
+   The sheet census above counts a sheet's sixteen tiles together, so a
+   sheet with one frame in use reads as used in every frame. The maintainer's
+   question of 14 December 2026 was about tile 0x5C6, frame 6 of the
+   carcass: the sheet is in use, the carcass is in use, and that frame is
+   on no route. The answer needed a scan of every route the game has for
+   putting a tile on screen, and this index is that scan, keyed by the
+   tile on each route.
+
+     - a map square, the ground word (below 0x1000; a word from 0x1000 up
+       is a composite tile, below);
+     - a roof block a flags-0x44 record lays over the map (mapRoofSections,
+       the same squares as in paintRoofsInto);
+     - a record in a zone's prop list: its class's base tile (0xF000) plus
+       its aspect, and the pieces of a tile of more than one square
+       (propPieceList), so the top of a pillar counts where its foot is.
+       An egg's class and aspect bytes are not an appearance and are
+       skipped, as in buildItemIndex. These count once a class, kept apart
+       as items (isInventoryItem) and props, with the first square of each
+       class for its link: the maintainer wants one count for each item or
+       prop, not one for each copy in the zones;
+     - a corpse word (0xF008, the halfword at 14): the corpse a unit's
+       death makes, its class and aspect in one word;
+     - a script line with the class and aspect in a call: Create, WhoHasItem
+       and RemoveItem pack them as (aspect << 10) | class (the listing's
+       annotation, dvmFoldCallNotes), and New has the class as its fifth
+       input and the aspect as its fourth. When a New works out its aspect
+       as it runs (`Random(0, 4)` for the blood), the line has no tile, so
+       it is kept by class, and the zoom lists it under every frame of that
+       class;
+     - a frame of an animated tile (0xF001), which the map shows in place
+       of the tile it animates;
+     - a fragment of a composite tile (0xF013) on some map square or roof.
+       A composite on no map is never on screen, so it is left out.
+
+   Three routes are out of this scan's reach, and for a tile one of them
+   could reach, the zoom gives that route in place of calling the tile
+   unused: a creature's frames other than the one in its record, which
+   the program picks as it faces and walks (unitLayout); a class with an
+   aspect change in its script (the torch, the shutters); and a tile
+   number in the PowerPC code. Built once, on the first zoom, since it
+   reads every map, every prop list and every script. */
+DERIVED.TILE_USES = null;
+function buildTileUses() {
+  if (DERIVED.TILE_USES) return DERIVED.TILE_USES;
+  const byTile = new Map(), newByClass = new Map();
+  const at = t => {
+    let u = byTile.get(t);
+    if (!u) byTile.set(t, u = { squares: [], roofs: [], items: [], props: [], corpses: [], scripts: [], frameOf: [], composites: [] });
+    return u;
+  };
+  // One entry a resource, counted, with the first square it was seen on.
+  const tally = (list, resid, x, y) => {
+    let e = list.find(o => o.resid === resid);
+    if (!e) list.push(e = { resid, n: 0, x: null, y: null });
+    e.n++;
+    if (e.x === null && x !== null && x !== undefined) { e.x = x; e.y = y; }
+  };
+  const tiles = getPropTileList();
+  const compPlaced = new Map();   // composite tile -> [{resid, n, x, y}]
+  const word = (list, w, resid, x, y) => {
+    if (!w) return;
+    if (w >= 0x1000) { if (!compPlaced.has(w)) compPlaced.set(w, []); tally(compPlaced.get(w), resid, x, y); }
+    else tally(at(w)[list], resid, x, y);
+  };
+
+  for (let k = 0; k < subindexCount(ARCHIVE, 127); k++) {
+    const resid = 0x8000 + k;
+    let data = null, m = null;
+    try {
+      const raw = getResourceBytes(ARCHIVE, resid);
+      if (!raw) continue;
+      data = smartDecrypt(raw, resid).data; m = parseDelverMap(data);
+      // The same second reading mapTileCensus and renderMapPreview fall
+      // back on: the entropy test is not reliable on map data.
+      if (!m) { data = decryptResource(raw, resid); m = parseDelverMap(data); }
+    } catch (e) { quiet(e, 'map ' + resid); continue; }
+    if (!m) continue;
+    for (let y = 0; y < m.height; y++)
+      for (let x = 0; x < m.width; x++)
+        word('squares', u16be(data, m.mapDataOffset + (x + y * m.width) * 2), resid, x, y);
+    for (const sec of mapRoofSections(resid)) {
+      const base = m.roofDataOffset + sec.block * 64 * 2;
+      if (base + 128 > data.length) continue;
+      for (let row = 0; row < 8; row++)
+        for (let col = 0; col < 8; col++) {
+          const gx = sec.x - 7 + col, gy = sec.y - 7 + row;
+          if (gx < 0 || gy < 0 || gx >= m.width || gy >= m.height) continue;
+          word('roofs', u16be(data, base + (row * 8 + col) * 2), resid, gx, gy);
+        }
+    }
+  }
+
+  const isItem = new Map();
+  for (let k = 0; k < subindexCount(ARCHIVE, 128); k++) {
+    const resid = 0x8100 + k;
+    let recs = null;
+    try {
+      const raw = getResourceBytes(ARCHIVE, resid);
+      if (raw) recs = parseDelverPropList(smartDecrypt(raw, resid).data);
+    } catch (e) { quiet(e, 'prop list ' + resid); }
+    if (!recs) continue;
+    for (const r of recs) {
+      if (r.flags === 0xFF || r.flags === 0x42 || r.flags === 0x44 || !r.proptype) continue;
+      const base = tiles[r.proptype];
+      if (!base) continue;
+      // Its square, or the square of the container it is in, found the
+      // same way as in itemSpotsIn; a carried prop has none.
+      let h = r, hops = 0;
+      while (h && (h.flags & 0x58) && h.container !== null && h.container !== undefined && recs[h.container] && hops++ < 8) h = recs[h.container];
+      const onSquare = h && !(h.flags & 0x58) && (h.carriedBy === null || h.carriedBy === undefined);
+      // Items (the classes isInventoryItem accepts, the same test as the
+      // zoom's chips) are kept apart from the other props, one entry a
+      // class, with the first square found for its link.
+      if (!isItem.has(r.proptype)) isItem.set(r.proptype, isInventoryItem(r.proptype));
+      const kind = isItem.get(r.proptype) ? 'items' : 'props';
+      for (const p of propPieceList(base + r.aspect, r.rotated)) {
+        const list = at(p.tile)[kind];
+        let e = list.find(o => o.pt === r.proptype);
+        if (!e) list.push(e = { pt: r.proptype, aspect: r.aspect, resid, x: null, y: null });
+        if (e.x === null && onSquare) { e.resid = resid; e.x = h.x + p.dx; e.y = h.y + p.dy; }
+      }
+    }
+  }
+
+  try {
+    for (const r of parseMonsterStats()) {
+      if (!r || !r.corpseWord) continue;
+      const base = tiles[r.corpseType];
+      if (base === undefined) continue;
+      for (const p of propPieceList(base + r.corpseAspect, 0)) at(p.tile).corpses.push({ unit: r.index, pt: r.proptype });
+    }
+  } catch (e) { quiet(e, 'the corpse words'); }
+
+  const PACKED = { Create: 1, WhoHasItem: 0, RemoveItem: 1 };
+  for (const e of buildScriptTextIndex()) {
+    const ops = dvmOpsOf(e);
+    ops.forEach((o, i) => {
+      const call = o.mn === 'sys' ? o.text.slice(4) : '';
+      if (!(call in PACKED) && call !== 'New') return;
+      const vals = dvmCallValues(ops, i);
+      if (call === 'New') {
+        const pt = dvmValueNum(vals[4]), asp = dvmValueNum(vals[3]);
+        if (pt === null || !tiles[pt]) return;
+        if (asp === null) {
+          if (!newByClass.has(pt)) newByClass.set(pt, []);
+          newByClass.get(pt).push({ resid: e.resid, at: o.at, call });
+        } else at(tiles[pt] + asp).scripts.push({ resid: e.resid, at: o.at, call, pt, aspect: asp });
+        return;
+      }
+      const v = dvmValueNum(vals[PACKED[call]]);
+      if (v === null) return;
+      const pt = v & 0x3FF, asp = v >> 10;
+      if (tiles[pt]) at(tiles[pt] + asp).scripts.push({ resid: e.resid, at: o.at, call, pt, aspect: asp });
+    });
+  }
+
+  for (const [t, a] of tileAnimTable())
+    for (let k = 0; k < a.count; k++) if (a.first + k !== t) at(a.first + k).frameOf.push(t);
+
+  const comp = getCompositionTableCached();
+  for (const [ct, places] of compPlaced) {
+    const entry = comp[ct - 0x1000];
+    if (!entry) continue;
+    const seen = new Set();
+    for (const f of entry) if (f && f.resid !== undefined) seen.add(((f.resid - 0x8E00) << 4) | f.tileInSheet);
+    for (const t of seen) at(t).composites.push({ tile: ct, places });
+  }
+  return (DERIVED.TILE_USES = { byTile, newByClass });
+}
+
 function showArtUsage(resid) {
   const el = document.getElementById('artUsage');
   if (!el) return;
