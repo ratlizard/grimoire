@@ -1,8 +1,8 @@
 /* mac-geneva.js -- a Geneva for the strikes a translation adds to a file
    whose text draws in Geneva: the letters of one openly licensed Geneva 9
    recreation, and the widths of Apple's Geneva 9 and 10 from an openly
-   licensed source, so that a strike made from them measures every string
-   as Apple's does and no layout in the game moves.
+   licensed source, so that every string in a strike made from them is the
+   width it is in Apple's, and no layout in the game is moved.
 
    Loaded only when a translation is requested (js/page-mechanics.js,
    spanishTable), since nothing else reads it. It is data and one reader;
@@ -34,11 +34,12 @@
    metrics were conformed to Apple's strikes so text lays out identically;
    the fork's compatibility/geneva9-advances.bin is the same 9-point
    advances. Measured against Apple's Geneva on 29 September 2026: all 95
-   advances at both sizes equal, the bearings all but i and l (and ^ and y
-   at 10), which moves where a letter's ink sits and never a width. The
-   10-point bearings place Geneva 10's wider letters, so the 10-point
-   strike does not use them as they are: it is used only for which side of Geneva
-   9's letter an odd pixel of extra width goes (js/delv-translate.js).
+   advances at both sizes equal, and the bearings equal except for i and l
+   (and ^ and y at 10). A bearing is where a letter's ink sits, never a
+   width. The 10-point bearings place Geneva 10's wider letters, so the
+   10-point strike does not use them as they are: it is used only for which
+   side of Geneva 9's letter an odd pixel of extra width goes
+   (js/delv-translate.js).
    Only Kurrajong's numbers are in this file, none of its pixels. licences/Kurrajong-OFL.txt
    (in grimoire, res/) is the license. The frame is Geneva's at both sizes, ten pixels above
    the baseline and two below, with one of leading at 10 points; an

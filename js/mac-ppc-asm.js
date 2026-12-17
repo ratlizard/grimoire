@@ -1,8 +1,8 @@
 /* mac-ppc-asm.js -- PowerPC instructions, written.
 
-   The other half of mac-ppc.js: a line of assembly in the spelling
-   ppcDecode prints (LLVM's) becomes the 32-bit word. Nothing here depends on
-   Cythera exists; the application patch (js/delv-apppatch.js) is its first
+   The other half of mac-ppc.js: a line of assembly, spelled as in
+   ppcDecode's text (LLVM's spelling), becomes the 32-bit word. Nothing here
+   depends on Cythera; the application patch (js/delv-apppatch.js) is its first
    caller, which is why it exists at all.
 
    ppcAssemble(line, at, resolve) -> word (an unsigned 32-bit number)
@@ -10,26 +10,26 @@
    `at` is the code address the word will sit at, for the branches.
    `resolve(name)` answers a code address for `@name`, or undefined.
 
-   WHAT IT WRITES. The forms a compiler of the period emitted and a patch to
-   such code needs: the loads and stores (D form, the update forms, lmw and
-   stmw, the indexed X forms), the immediate arithmetic and logic, the
-   compares with or without a condition field, the rotates with every alias
-   ppcDecode prints for them, the register arithmetic and logic (with the
-   overflow and record forms), the shifts, extsb, extsh and cntlzw, the
+   WHAT IT WRITES. The forms a compiler of the period emitted, and the forms
+   for a patch to such code: the loads and stores (D form, the update forms,
+   lmw and stmw, the indexed X forms), the immediate arithmetic and logic,
+   the compares with or without a condition field, the rotates with every
+   alias in ppcDecode's text for them, the register arithmetic and logic
+   (with the overflow and record forms), the shifts, extsb, extsh and cntlzw, the
    moves to and from lr, ctr and cr, and the branches. Floating point is not
    written: nothing a patch here needs uses it.
 
    THE SPELLING IS THE DECODER'S, so that the test of a written word is the
-   decoder: `utilities/app_patch_check.mjs` reads every word of the
-   application's code section the decoder reads, hands its printed text
-   back here at its address, and requires the same word -- every word
-   inside a routine but 45 floating-point ones, and none written
-   differently. The decoder is held to LLVM (ppc_check.mjs), so that is
-   LLVM's reading written back. Every line of every fix is also handed to
-   `llvm-mc` itself, which must write the same word, all but a branch's
+   decoder. In `utilities/app_patch_check.mjs`, every word of the
+   application's code section with a decoding is decoded, its text is
+   assembled here at its address, and the same word must come back. That is
+   every word inside a routine except 45 floating-point ones, and none is
+   written differently. The decoder is held to LLVM (ppc_check.mjs), so that
+   is LLVM's reading written back. Every line of every fix is also handed to
+   `llvm-mc` itself, which must write the same word, except for a branch's
    displacement, which LLVM leaves to a fixup and the check verifies by
    decoding the word and comparing where it goes.
-   Registers are bare numbers, as the decoder prints them (`r3` is accepted
+   Registers are bare numbers, as in the decoder's text (`r3` is accepted
    too). Beyond the decoder's spelling it accepts a few conveniences, each
    turned into one of its forms:
 
@@ -103,7 +103,7 @@ function ppcAssemble(line, at, resolve) {
   if (DIMM[mn] !== undefined) { checkOperandCount(3); return D(DIMM[mn], reg(ops[0]), reg(ops[1]), s16(num(ops[2]))); }
   if (mn === 'li') { checkOperandCount(2); return D(14, reg(ops[0]), 0, s16(num(ops[1]))); }
   if (mn === 'lis') { checkOperandCount(2); return D(15, reg(ops[0]), 0, s16(num(ops[1]))); }
-  // D form: logical immediates, rA first as the decoder prints them.
+  // D form: logical immediates, rA first, as in the decoder's text.
   const DLOG = { ori: 24, oris: 25, xori: 26, xoris: 27, 'andi.': 28, 'andis.': 29 };
   if (DLOG[mn] !== undefined) { checkOperandCount(3); return D(DLOG[mn], reg(ops[1]), reg(ops[0]), u16(num(ops[2]))); }
   if (mn === 'nop') { checkOperandCount(0); return 0x60000000; }
@@ -123,7 +123,7 @@ function ppcAssemble(line, at, resolve) {
   if (base === 'srwi') { checkOperandCount(3); const n = num(ops[2]); if (n < 1 || n > 31) throw ppcAsmError(line, 'shift'); return M(21, reg(ops[1]), reg(ops[0]), 32 - n, n, 31, dot); }
   if (base === 'rotlwi') { checkOperandCount(3); return M(21, reg(ops[1]), reg(ops[0]), num(ops[2]), 0, 31, dot); }
   if (base === 'clrlwi') { checkOperandCount(3); return M(21, reg(ops[1]), reg(ops[0]), 0, num(ops[2]), 31, dot); }
-  // Register arithmetic: rD, rA, rB (sub and subc turned round, as the decoder prints them).
+  // Register arithmetic: rD, rA, rB (sub and subc turned round, as in the decoder's text).
   const OVF = base.endsWith('o') && ['addo', 'subfo', 'addco', 'subfco', 'addeo', 'subfeo', 'mullwo', 'divwo', 'divwuo', 'nego', 'addzeo', 'subfzeo', 'addmeo', 'subfmeo'].includes(base);
   const arith = OVF ? base.slice(0, -1) : base;
   const XO3 = { subfc: 8, addc: 10, mulhwu: 11, subf: 40, mulhw: 75, subfe: 136, adde: 138, mullw: 235, add: 266, divwu: 459, divw: 491 };
@@ -131,7 +131,7 @@ function ppcAssemble(line, at, resolve) {
   if (arith === 'sub' || arith === 'subc') { checkOperandCount(3); return XO(reg(ops[0]), reg(ops[2]), reg(ops[1]), arith === 'sub' ? 40 : 8, false, dot); }
   const XO2 = { neg: 104, subfze: 200, addze: 202, subfme: 232, addme: 234 };
   if (XO2[arith] !== undefined) { checkOperandCount(2); return XO(reg(ops[0]), reg(ops[1]), 0, XO2[arith], OVF, dot); }
-  // Register logic and shifts: rA, rS, rB as the decoder prints them.
+  // Register logic and shifts: rA, rS, rB, as in the decoder's text.
   const XL = { and: 28, andc: 60, nor: 124, eqv: 284, xor: 316, orc: 412, or: 444, slw: 24, srw: 536, sraw: 792 };
   if (XL[base] !== undefined) { checkOperandCount(3); return X(reg(ops[1]), reg(ops[0]), reg(ops[2]), XL[base], dot); }
   if (base === 'mr') { checkOperandCount(2); const s = reg(ops[1]); return X(s, reg(ops[0]), s, 444, dot); }

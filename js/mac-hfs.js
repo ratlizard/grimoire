@@ -6,7 +6,7 @@
    repository has been building toward from the other end: index.html can
    already open the archive, edit a resource and serialize the whole thing back
    out through `writeDelverArchive`, but what came out was a file on a modern
-   computer, and the game that reads it lives inside an emulator. A disk image
+   computer, and the game that is to open it is inside an emulator. A disk image
    is the only container the mobile shell (now in ratlizard/alchemy)'s emulator will take.
 
    WHERE THE FORMAT CAME FROM
@@ -36,9 +36,9 @@
        last-1        the alternate master directory block
        last          reserved, zero
 
-   Every fork is laid down in one piece, which is what leaves the extents
-   overflow file empty: a fork only needs the overflow tree when it is in more
-   than three pieces, and nothing here is ever in more than one. The overflow
+   Every fork is laid down in one piece, which is why the extents overflow
+   file is empty: the overflow tree is for a fork in more than three pieces,
+   and nothing here is ever in more than one. The overflow
    file still exists -- a header node with no records -- because the File
    Manager expects a tree there, not a hole.
 
@@ -46,14 +46,14 @@
 
    **Node size is 512.** HFS B-tree nodes are always 512 bytes; the field is in
    the header record because HFS+ made it variable, not because HFS did. That
-   is the constraint that forces the index-node code below to exist: three or
-   four catalog records fill a node, so anything past a couple of files needs
-   more than one leaf and therefore a level above them.
+   is the constraint that forces the index-node code below to exist: a node is
+   full with three or four catalog records, so for anything past a couple of
+   files there is more than one leaf and therefore a level above them.
 
    **An index record is shaped exactly like a leaf record.** Its key is
    variable-length and its "data" is the four-byte number of the child node,
    beginning at the next even offset after the key -- which is to say at
-   `align_even(1 + keyLengthByte)`, the same rule leaf records follow.
+   `align_even(1 + keyLengthByte)`, the same rule as for leaf records.
 
    That sentence cost three volumes and is the one piece of the format
    systemless's reader could not settle: it walks the leaf chain from bthFNode
@@ -119,8 +119,8 @@
 
    The catalog is a B*-tree, so the Mac finds a file by binary search and the
    order records are written in *is* the lookup. HFS orders names by the Roman
-   script's uppercasing table, which this file does not have; for ASCII that
-   table is just a-z to A-Z, which it does. So `hfsSafeName` replaces anything
+   script's uppercasing table. Only its ASCII part is in this file, and that
+   part is just a-z to A-Z. So `hfsSafeName` replaces anything
    outside printable ASCII (and the ':' that HFS uses as its path separator)
    before the name is used, and the ordering below is then exactly right rather
    than approximately right. Everything this exports is named in ASCII anyway.
@@ -208,8 +208,8 @@ const hfsEven = n => (n + 1) & ~1;
 // ---- catalog records ------------------------------------------------------
 /* Each record is [key][data], with the data starting at the next even offset
    after the key. The key is a length byte, a reserved byte, the parent's CNID
-   and the name as a Str31 -- so ckrKeyLen counts everything after itself,
-   which is 6 + the name's length. */
+   and the name as a Str31 -- so ckrKeyLen is the length of everything after
+   itself, which is 6 + the name's length. */
 
 function hfsCatalogKeyBytes(parent, name) {
     const nameBytes = encodeMacRoman(name);
@@ -504,7 +504,7 @@ function writeHfsImage(options) {
     const catalogSize = buildCatalog().length;
 
     // Allocation block size: the smallest power-of-two multiple of 512 that
-    // fits the block count in the 16 bits drNmAlBlks has.
+    // fits the block count in drNmAlBlks, a 16-bit field.
     let contentBytes = extentsFile.length + catalogSize;
     for (const f of files) contentBytes += f.data.length + f.rsrc.length;
     /* Free space is not optional. The Finder builds an invisible Desktop
