@@ -93,7 +93,7 @@ function spellsMechSection() {
       sp.rule && sp.rule.timing ? 'The caster pays the cost. The cast lasts <b>' + srcNum(sp.rule.timeBase) + ' + ' + srcNum(sp.rule.timeMult) + ' × level</b> clock units.' : 'The caster pays the cost.',
       'Spell damage works like a blow’s. The victim’s resistance applies. The caster earns experience as usual.',
       fbFx && fbFx.damage.some(d => /target square/.test(d.character)) ? '<b>Fireball hurts only the character on the square it targets</b>, although by its description it engulfs all within.' : '',
-      (function () { let ms = []; try { ms = parseMonsterStats().filter(r => r.proptype && (r.flags & 0x0100)).map(r => propDisplayName(r.proptype) || ('class ' + r.proptype)); } catch (e) { quiet(e); } return ms.length ? 'Non-magical damage of every kind (fire, electric, blunt, and edged) does <b>nothing at all</b> to monsters that resist non-magical weapons: ' + ms.map(svEsc).join(', ') + '. Only Mystic Arrow and Death Strike count as magical. That is why Tremor and Fireball seem to do nothing late in the game.' : ''; })(),
+      (function () { let ms = []; try { ms = parseMonsterStats().filter(r => r.proptype && (r.flags & 0x0100)).map(r => propDisplayName(r.proptype) || ('class ' + r.proptype)); } catch (e) { quiet(e); } return ms.length ? 'Non-magical damage of every kind (fire, electric, blunt, and edged) does <b>nothing at all</b> to monsters that resist non-magical weapons (' + ms.map(svEsc).join(', ') + '). Only Mystic Arrow and Death Strike count as magical. So Tremor and Fireball do nothing to those monsters.' : ''; })(),
       'Spell damage prints no message. <b>Every enemy</b> means every hostile character on the loaded map (on screen or not). So Tremor hurts enemies out of sight.',
       (function () {
         const et = appImage() ? exeEnemyTable() : null;
@@ -280,7 +280,7 @@ function mechCardAboveGallery(grid, build) {
    up. */
 const MECH_GROUPS = [
   { value: 'MECH_PROGRESS', title: 'Progress', tile: 0x240,
-    note: 'The payoff from the hero’s trials and travails.',
+    note: 'Experience, karma, training, and the To Do list.',
     ids: ['experience', 'karma', 'training', 'todo'] },
   { value: 'MECH_STATUS', title: 'Status', tile: 0x3CE,
     note: 'Food, healing, potions, sleep, time, swamp, lava, and light.',

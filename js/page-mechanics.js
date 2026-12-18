@@ -4658,7 +4658,7 @@ function renderMechanicsSheet(value) {
         '<b>' + countLink(td.adds.length + ' lines added', 'The ' + td.adds.length + ' places a script adds a To Do line', td.adds.map(a => srcNum(a.slot, lineOf(a.slot.v)))) + '</b> and <b>' +
           countLink(td.dones.length + ' struck off', 'The ' + td.dones.length + ' places a script strikes a To Do line off', td.dones.map(d => srcNum(d.slot, lineOf(d.slot.v)))) + '</b>, over <b>' +
           countLink(slots.size + ' slots', 'The ' + slots.size + ' To Do slots', [...slots.keys()].sort((a, b) => a - b).map(s => { const g = slots.get(s); return srcNum((g.adds[0] || g.dones[0]).slot, lineOf(s)); })) + '</b>.',
-        elsewhere.length ? '<b>' + countLink(elsewhere.length + ' of them show a different line', 'The ' + elsewhere.length + ' places a script adds a slot with another line’s words', elsewhere.map(a => srcNum(a.line, lineOf(a.line.v) + ' for slot ' + a.slot.v))) + '</b> from the slot’s. It is the same errand in the words of whoever gave it to the hero.' : '',
+        elsewhere.length ? '<b>' + countLink(elsewhere.length + ' of them show a different line', 'The ' + elsewhere.length + ' places where a slot goes on the list with another line’s words', elsewhere.map(a => srcNum(a.line, lineOf(a.line.v) + ' for slot ' + a.slot.v))) + '</b> from the slot’s.' : '',
         counted.length ? 'Some lines count how many the hero has found so far (' + counted.map(a => srcNum(a.state, nameOf(a.resid))).join(', ') + ').' : '',
         never.length ? '<b>' + never.length + (never.length === 1 ? ' line is' : ' lines are') + ' never struck off</b> by any script: ' + never.map(s => srcNum(slots.get(s).adds[0].slot, td.lines && td.lines.get(s) ? '“' + td.lines.get(s) + '”' : 'slot ' + s)).join(', ') + '.' : ''
       ].filter(Boolean) : [],
@@ -5434,7 +5434,7 @@ function renderMechanicsSheet(value) {
         '<b>' + countLink(ln.referencing + ' resources', 'The ' + ln.referencing + ' resources that use another', resChips(ln.users)) + '</b> use another and <b>' + countLink(String(ln.referenced), 'The ' + ln.referenced + ' resources another uses', resChips(ln.ranked.map(r => r.rid))) + '</b> are in use. That makes <b>' + ln.edges + ' uses</b> in all: ' +
           Object.keys(ln.kinds).map(k => '<b>' + ln.kinds[k] + '</b> ' + svEsc(k === 'call' ? 'by calling' : k === 'resource' ? 'by naming' : k === 'dref' ? 'by pointing inside' : k === 'table' ? 'by a table entry' : k)).join(', ') + '.',
         busiest ? 'The busiest is ' + svChip(busiest.rid, labelFor(busiest.rid) || '') + ' with <b>' + busiest.refs + '</b> uses. Nothing uses most of them.' : '',
-        'That is rarely a mistake. The program finds most things by number (such as an item’s script by its type).'
+        'The program finds most things by number (such as an item’s script by its type).'
       ].filter(Boolean) : [],
       table(['resource', '#references', 'of which'], topRows) +
       (deadRows.length ? '<div class="partsTitle">No script in this file calls these</div>' +

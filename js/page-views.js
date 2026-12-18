@@ -4310,14 +4310,9 @@ function showMonsterDetail(idx) {
     h += '<div class="mechSub">Where It Hatches</div><ul class="ruleList">' + sites.map(s =>
       '<li>' + svLink(s.zone + ' (zone ' + (s.map - 0x8000) + ')', 'jumpToResource(' + s.map + ')') + ' at (' + s.x + ', ' + s.y + ')' + (s.n > 1 ? ' (' + s.n + ' of them)' : '') +
       ' hatching ' + behaviorHTML(s.beh) + '</li>').join('') + '</ul>';
-    /* The lich who stands still is taken for Tavara, the mage who destroyed
-       Abydos; no text names him, and this is the line players read it from,
-       quoted from the file. */
-    const still = sites.filter(s => s.beh === 0);
-    if (r.proptype === 297 && still.length === 1 && sites.length > 1) {
-      const shownText = srcQuoteText(0x187F, 'Instead, he just sits in his mountain strongholds, awaiting a death that will never truly come.');
-      if (/<button/.test(shownText)) h += '<div class="sv-note">The page identifies the one that stands still as Tavara. Ur-Sylph speaks of the traitor who destroyed a colony: ' + shownText + '</div>';
-    }
+    /* The note that named the lich who stands still as Tavara went on 17
+       December 2026, at the maintainer's word that the site states facts
+       only: no text in the game names him. */
   }
   panel.innerHTML = h;
 
