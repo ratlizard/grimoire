@@ -2278,11 +2278,12 @@ function buildNewGameSave(arc, o) {
   // `things` is [{ type, d3 }], each a thing the hero carries: first byte
   // 0x10, as the amulet the king gives is in a save written after he has.
   // A thing may also give its `flags`, `aspect`, `rotated`, `storeref` and
-  // `tail` as another record has them (Play as, 9 December 2026: copies of
-  // the things a character has, 0x18 for one worn), and `inside`, the index
-  // in `things` of the thing it is in, which comes before it. Its holder
-  // is then that thing's record, 0x100 plus its index in this list, as
-  // parseDelverPropList reads a thing inside another.
+  // `tail`, in the same form as in any other record (Play as, 9 December
+  // 2026: copies of the things a character has, 0x18 for one worn), and
+  // `inside`, the index in `things` of the thing it is in, which comes
+  // before it. Its holder is then that thing's record, 0x100 plus its index
+  // in this list, the same form as in parseDelverPropList for a thing inside
+  // another.
   if ((o.skills && o.skills.length) || (o.things && o.things.length)) {
     const recs = parseDelverPropList(list);
     for (const k of o.skills || []) recs.push({ flags: o.skillFlags, x: 0, y: 1, aspect: k.aspect & 0x1F, rotated: 0, proptype: k.type, d3: 0, storeref: 0, tail: '000000000000' });
