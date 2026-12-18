@@ -187,7 +187,7 @@ function labelForResource(subn, n, resid) {
    A type in no kind falls under "Other". */
 const RSRC_KINDS = [
   { id: 'screens', label: 'Screens', types: ['PICT'],
-    note: 'Whole pictures: the title screen, the main menu with its parts, the DELVER stone, two night title scenes, and the paper doll. The program adds the two Ambrosia logos.',
+    note: 'The PICT resources: 19 in Cythera Data and two in the program. The three with names are CytheraLogo.rsrc in Cythera Data and Large Ambrosia logo.pict and Small Ambrosia logo.pict in the program.',
     view: 'SCREENS' },
   { id: 'fonts', label: 'Fonts', types: ['sfnt', 'NFNT', 'FOND', 'TxSt'],
     note: 'The game’s fonts: Argos A Nouveau, the Seldane script at two sizes, and the text styles that say which font each kind of text uses.',
@@ -202,7 +202,7 @@ const RSRC_KINDS = [
     note: 'The Finder icons for the program, the data file, a saved game, and a patch. The command icons for move, take, look, talk, and attack are here too.',
     view: 'ICONS' },
   { id: 'cursors', label: 'Cursors', types: ['crsr', 'CURS', 'acur'],
-    note: 'The pointer in every state: the walking directions, the hand, the eye, the speech bubble, the sword, the magnifier, the pointing finger, and the spinning ball.',
+    note: 'The program’s cursors: 49 in color (crsr), one in black and white (CURS), and the list of frames for the animated cursor (acur).',
     view: 'CURSORS' },
   { id: 'menus', label: 'Menus', types: ['MENU', 'MBAR', 'xmnu', 'CMNU', 'mctb', 'MDEF'],
     note: 'Every menu the game can show, with its keyboard shortcuts, and the two menu bars.',
@@ -211,10 +211,10 @@ const RSRC_KINDS = [
     note: 'The dialog boxes, alerts, windows, and controls with their colors, backdrop patterns, and palettes.',
     view: 'DIALOGS' },
   { id: 'editor', label: 'Editor', types: ['eSTM', 'eBRS', 'MSta', 'FILT', 'LINF', 'DATA', 'PORT', 'RMAP', 'TMPL'],
-    note: 'The map editor kept stamps and brushes (under Composites), three saved game states (MSta), its tile names, the color cycles, and the ResEdit templates in the data file. The game reads the displacement filters (FILT) and none of the rest. The filters have separate cards. These readings are estimates. MSta has quest states (Plague Cured is quest value 2 at 10). DATA 260 is an earlier list of tile names. DATA 261 is the color-cycling ramps. PORT is most likely short for portrait. Every portrait in the game is 64 by 64. PORT 0 is a 64 by 64 drawing of a face. The editor saved PORT 1 with nothing drawn in it. Its bytes are a copy of the editor’s memory.',
+    note: 'Stamps and brushes (eSTM and eBRS, under Composites), three saved games (MSta), tile names, the color cycles, and the ResEdit templates in the data file. Of these only the displacement filters (FILT) are in use in the game. The filters have separate cards. MSta has quest values (Plague Cured is quest value 2 at 10). DATA 260 is a list of tile names. DATA 261 is the color-cycling ramps. PORT 0 and PORT 1 are in the game’s picture compression.',
     view: 'EDITOR' },
   { id: 'engine', label: 'Engine', types: ['Lite', 'Page', 'TILE', 'Audt', 'Pref', 'MemU', 'Delv', 'vers', 'SIZE', 'cfrg', 'CODE'],
-    note: 'The light cones, the Delver engine’s help pages, the preference defaults, the version records, and the program’s code. SIZE has the program’s memory size.',
+    note: 'The lights (Lite), the Delver engine’s help pages, the preference defaults, the version records, and the program’s code. SIZE has the program’s memory size.',
     view: 'ENGINE' }
 ];
 const RSRC_KIND_OF = new Map();

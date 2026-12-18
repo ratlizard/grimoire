@@ -1452,14 +1452,13 @@ function cytheraForkArtifacts(type, data) {
   if (img.every(v => v === 0 || v === 255)) {
     const c = document.createElement('canvas');
     drawToCanvas(c, W, H, img);
-    return [{ ext: 'png', canvas: c }, { ext: 'txt', text: 'A 64 by 64 drawing in black and white.' }];
+    return [{ ext: 'png', canvas: c }, { ext: 'txt', text: 'Decoded at 64 by 64. Every pixel is white (0) or black (255).' }];
   }
   const r = portMemoryReading(img);
   if (!r) return null;
-  return [{ ext: 'txt', byteMap: r.map, text: img.length.toLocaleString('en-US') + ' bytes that make no picture. The editor most likely saved this portrait with nothing drawn in it, ' +
-    'so the bytes are a copy of the Mac’s memory at ' + r.addr(0) + '. ' + r.links + ' of their 4-byte values give the address of another a little further on, ' +
-    'as the frames of a stack do. ' + r.frames.length + ' of those start a frame on a 16-byte boundary as a PowerPC program’s frames do. The longest chain of them is ' +
-    r.chain.length + ' frames long. ' + r.rom + ' more values are addresses in the Mac’s ROM.' }];
+  return [{ ext: 'txt', byteMap: r.map, text: img.length.toLocaleString('en-US') + ' bytes. Not every value is white or black. The table is the bytes as memory from ' + r.addr(0) + '. ' +
+    r.links + ' of the 4-byte values are the address of another one further on. ' + r.frames.length + ' of those are on a 16-byte boundary. ' +
+    'The longest chain of values that are each the address of the next is ' + r.chain.length + ' long. ' + r.rom + ' more are in the range of the Mac’s ROM (0x40800000 to 0x40BFFFFF).' }];
 }
 
 /* PORT 1's bytes as memory, every byte in a field of the save's byte map

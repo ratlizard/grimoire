@@ -80,14 +80,14 @@ function buildXrefIndex() {
 // Descriptions are the wiki's words where it has any, and say plainly when
 // it has none. An invented purpose would be worse than admitting none.
 const SUBINDEX_PURPOSE = {
-  0:   ['Symbol table', 'One resource (0x0101) that names numbered things. The names are the developers’ and do not always match the released game. They are a hint rather than the truth.'],
+  0:   ['Symbol table', 'One resource (0x0101) that names numbered things. The names are the developers’ and do not always match the released game.'],
   1:   ['Data lists and the game’s writing', 'Lists of things: character names and the global values the symbol table in subindex 0 names. It also has Cythera’s in-game writing such as the bookshelf histories, the bestiaries, the prophecies, the scrolls, the letters, the signs, the gravestones, and the ring inscriptions. Each passage is one entry in a list. A thing in the world picks its entry with the number in its Data1. The Mechanics page covers them under The Game’s Writing.'],
   2:   ['Global store', '0x301 has the quality of each inn (four values that any script can read and write). 0x33F is four bytes that nothing uses.'],
   3:   ['AI combat scripts', 'Named behaviors: Attack Nearest, Defend, Beserk [sic], and Healer. The file stores each unencrypted as a name followed by a body that is not script code like the rest of the file.'],
   4:   ['Archetypes', '0x501 is the nine characters a new game offers. Their names are in 0x203 (Explorer, Fighter, Swordsman, Beserker [sic], Mage, Wizard, Mystic, Storyteller, and Rogue) and their descriptions in 0x204 in that order. Each has body, reflex, and mind. The skills it starts with follow. Each is the skill’s number plus 1,024 for each level. A level of 0 means an aptitude for the skill rather than the skill itself. The dialog that creates a character reads this table. 0x500 and 0x540 contain only zeros.'],
   7:   ['Group dialogue', 'Dialogue shared by a faction or a place rather than spoken by one character.'],
   8:   ['Combat AI tests and actions', 'The half of the combat AI’s vocabulary that lives in this file (six tests at 0x901 and thirteen actions at 0x981). They are in the order of the program’s lists (STR# 9307 and 9308). This page shows those lists’ names when the game is open. The compiled AI rules that come with the game call them. Four dialogues call two of them directly.'],
-  9:   ['Effect scripts', 'Effects of eating and possibly of spells and potions.'],
+  9:   ['Effect scripts', 'Eight scripts (0xA00 to 0xA07) with no text in them. On the wiki they are eating and potion effects.'],
   10:  ['Stub', 'One function seven bytes long that answers 0. Nothing in the file or the program calls it.'],
   11:  ['Task helpers', 'Scripts that give a character something to do such as the innkeeper’s service lines (0xC80), opening and closing doors (0xC81 to 0xC83), the tavern barks (0xC84 and 0xC85), the blacksmith’s work (0xC86), and the spell-cast announcements (0xC4B and 0xC4C).'],
   12:  ['Party and inventory helpers', 'Scripts that go through the party’s possessions. They total the party’s goods and their weight, count money (0xD04), react to theft (0xD06), and spill coins when a purse is too heavy (0xD09).'],
@@ -103,7 +103,7 @@ const SUBINDEX_PURPOSE = {
   26:  ['Room scripts', 'One for each room at id 0x1B00 plus the room number. Each has the description the game shows the first time the hero enters. Some have an Enter that does more. A room is a rectangle that an egg marks on the map. An egg is a trigger with nothing to see.'],
   27:  ['Room scripts', 'Rooms 256 to 511 are here in the same form as 0x1Bxx. The file has rooms 301 to 454.'],
   29:  ['Room scripts', 'Room 800 is the one room numbered past 511. Entering it changes zone.'],
-  47:  ['Character actions', 'Scripts that seem to be for things done to a character (ToggleLock among them).'],
+  47:  ['Character actions', 'Scripts with the lines for stealing, a bite, a burn, sleep, combat cries, hunger, and the reminder to register.'],
   127: ['Maps', 'The grid of tiles that makes up a map with its size and its four exits (one to each point of the compass).'],
   128: ['Prop lists', 'One for each map with a 16-byte record placing every object, door, and container on it.'],
   131: ['Landscapes', 'Backdrop artwork: 18 images the maps share.'],
@@ -113,7 +113,7 @@ const SUBINDEX_PURPOSE = {
   142: ['Graphics', 'Sprite and animation frames.'],
   143: ['Music', 'The music as QuickTime Music tunes.'],
   144: ['Sounds', 'Sound effects.'],
-  239: ['Data tables', 'Tile names, tile attributes, schedules, and lists of names that seem to label what the game tracks.']
+  239: ['Data tables', 'Tile names, tile attributes, schedules, monster statistics, zoneports, and the other tables of fixed data.']
 };
 
 function svEsc(s) {
