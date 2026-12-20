@@ -2955,29 +2955,27 @@ const DATA_FIXES = [
   // 3 feral): the hero's is 2, so evil and feral creatures hunt the hero, and
   // at 0 nobody does (tried in the fork, 31 October 2026: a skeleton on
   // behavior 8 two squares off hit a hero of alignment 2 and ignored one of
-  // 0). Only the shipped record is changed, so it is a new game's hero. The
-  // hero's area spells (Tremor, Mass Confusion, Mass Terrorisation) pick
-  // their targets from the same table with the hero as the asker, and find
-  // nobody.
+  // 0). Until 20 December 2026 this mod set the shipped hero's alignment to
+  // 0, which reached a new game only. With it the hero's area spells
+  // (Tremor, Mass Confusion, Mass Terrorisation) found nobody, since their
+  // targets come from the same table with the hero as the asker. At the
+  // maintainer's choice of 12 December 2026 the program's enemy test is
+  // changed instead (hero-no-enemy in js/delv-appfixes.js, PowerPC only), so
+  // the mod needs that program change and reaches saved games.
   // A character who is hit answers through the default method 0x3043, which
   // sets the attacker as target and its fighting behavior, and signals 321
   // so that the good characters nearby turn on the attacker too (0xD07, and
   // 0xD06 for the party). Both are skipped when the attacker is the hero, and
   // 0xD07 ignores signals 320 and 321 altogether, which is how a companion's
   // cry at a theft sets the guards on the hero.
-  { id: 'love-bellerophon', newGame: true, group: 'mods', stage: 'mods', name: 'Everybody loves Bellerophon',
-    played: 'in part, fork, 68K, 31 October 2026, Hector attacked twice in Land King Hall and the turns passed, the hero losing 69 of 255 health to him on the shipped file and none with the fix, and a skeleton on behavior 8 two squares off hit a hero of alignment 2 and left a hero of alignment 0 alone (a save edited by hand, with the new game’s hero at 0 in the saved game). The guards’ answer to a theft and the three area spells are unplayed. Mac OS 8.5, 26 November 2026, the mod alone beside stock in a saved game. The hero attacked Hadrian twice and passed 24 turns, and Hadrian struck back about forty times on the shipped file, leaving 60 of 250 health, and never with the mod, leaving 250. A new game with the four mods saved the hero at alignment 0',
+  { id: 'love-bellerophon', group: 'mods', stage: 'mods', name: 'Everybody loves Bellerophon', needsApp: ['hero-no-enemy'],
+    played: 'in part, fork, 68K, 31 October 2026, Hector attacked twice in Land King Hall and the turns passed, the hero losing 69 of 255 health to him on the shipped file and none with the fix. The guards’ answer to a theft is unplayed. Mac OS 8.5, 26 November 2026, the mod alone beside stock in a saved game. The hero attacked Hadrian twice and passed 24 turns, and Hadrian struck back about forty times on the shipped file, leaving 60 of 250 health, and never with the mod, leaving 250. The program’s enemy test in place of the hero’s alignment is unplayed',
     title: 'Nobody turns on the hero, whatever the hero does, instead of creatures hunting the hero and people fighting back or calling the guards',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'a hit character answers the hero', 0x3043, ['set_field 0x2A', 'arg Arg00', 'end', 'arg Arg01', 'end', 'set_field behavior'], 0,
         ['if_not', 'arg Arg01', 'word Character.Hero', 'eq', 'then -> answers', 'return', 'byte 0x00', 'end', 'answers:'].join('\n')),
       dataFixInsert(s, 'good characters turn on the hero', 0xD07, ['set_local 0x00', 'arg Arg00', 'cast Character', 'end', 'set_field target'], 0,
         ['return', 'byte 0x00', 'end'].join('\n')),
-    ], dataEdits: [
-      { what: 'the hero’s alignment', resid: 0xF009, fn: (b) => {
-        if (b[32 + 25] !== 2) throw new Error('the hero’s alignment is ' + b[32 + 25] + ', not 2');
-        b[32 + 25] = 0; return 'the hero’s alignment, 2 to 0';
-      } },
     ] }) },
 
   // The default TakeDamage (0x3041) is what every blow, missile, spell and
@@ -2987,15 +2985,31 @@ const DATA_FIXES = [
   // traps all end in it, and nothing else subtracts from the hero's health
   // except the spell that trades health for magic (0xA02). The early return
   // goes after the character is found and before the flash, the sound and the
-  // wound, so a blow that lands prints its line and does nothing. Companions
-  // are not covered: the test is the hero.
+  // wound, so a blow that lands prints its line and does nothing.
+  // Companions as well as the hero, the maintainer's choice of 12 December
+  // 2026 ("Companions too"). The party is walked with PartyIterator, the
+  // walk of level-up-line, with the hero among them (CountMoneyInParty's
+  // walk counts the hero's money). The walk's loop variable is Var04 and the
+  // iterator's position the slot after it, so the function's four locals
+  // become six.
   { id: 'cant-touch-this', group: 'mods', stage: 'mods', name: 'Can’t touch this',
-    played: 'fork, PowerPC, 31 October 2026, a skeleton on behavior 8 two squares off and twelve turns passed, "Skeleton hit Bellerophon very hard" and the hero’s health 255 of 255, against 223 on the shipped file. Mac OS 8.5, 26 November 2026, the mod alone beside stock, a ruffian hatched beside the hero in Cademia and 24 turns passed. The ruffian’s blows landed on both, and the hero ended at 200 of 250 health with the mod against 106 on the shipped file',
-    title: 'Nothing can now damage the hero, instead of every blow, spell and trap wounding them',
-    plan: (s) => ({ edits: [
-      dataFixInsert(s, 'damage to the hero', 0x3041, ['set_local 0x00', 'arg Arg00', 'cast Character', 'end', 'if_not', 'local Var00', 'then ->'], 4,
-        ['if_not', 'local Var00', 'word Character.Hero', 'eq', 'then -> hurts', 'return', 'byte 0x00', 'end', 'hurts:'].join('\n')),
-    ] }) },
+    played: 'in part, fork, PowerPC, 31 October 2026, a skeleton on behavior 8 two squares off and twelve turns passed, "Skeleton hit Bellerophon very hard" and the hero’s health 255 of 255, against 223 on the shipped file. Mac OS 8.5, 26 November 2026, the mod alone beside stock, a ruffian hatched beside the hero in Cademia and 24 turns passed. The ruffian’s blows landed on both, and the hero ended at 200 of 250 health with the mod against 106 on the shipped file. Both runs were of the hero alone, and the companions are unplayed',
+    title: 'Nothing can now damage the hero or a companion, instead of every blow, spell and trap wounding them',
+    plan: (s) => {
+      const what = 'damage to the party';
+      const p = dataPatchPlace(s, what, 0x3041, ['set_local 0x00', 'arg Arg00', 'cast Character', 'end', 'if_not', 'local Var00', 'then ->']);
+      return { edits: [{ what, resid: 0x3041, at: p.at(4), expect: p.expect, code: [
+        'set_local 0x04', 'sys PartyIterator', 'word &Var4', 'byte 0x00', 'word True', 'end', 'end',
+        'party:',
+        'if', 'sys PartyIterator', 'word &Var4', 'byte 0x01', 'end', 'then -> hurts',
+        'if_not', 'local Var04', 'local Var00', 'eq', 'then -> next',
+        'return', 'byte 0x00', 'end',
+        'next:',
+        'set_local 0x04', 'sys PartyIterator', 'word &Var4', 'byte 0x02', 'end', 'end',
+        'branch party',
+        'hurts:'].join('\n') }],
+        dataEdits: [dataFixLocals(s, 'TakeDamage’s locals', 0x3041, p.at(4), 4, 6)] };
+    } },
 
   // Oboloi are a stack (prop type 130) whose count is two bytes of the
   // record, set by SetItemCount as a signed short, so 32,767 is the most a

@@ -1674,6 +1674,30 @@ const APP_FIXES = [
       // TConvResponseMode::DrawRoutine and MouseRoutine, GetResponse, TPickMode::DrawRoutine.
       ...[0x3E21C, 0x3E2C8, 0x3E4F0, 0x3E5AC, 0x3EF8C, 0x3F0DC, 0x3F174, 0x3FE64].map(at => ({ at, was: [0x38E00045], asm: ['li 7, -228             ; was li 7, 69'] })),
     ] },
+
+  /* The program's half of the Utility Mod "Everybody loves Bellerophon"
+     (love-bellerophon in js/delv-datafixes.js), the maintainer's choice of
+     12 December 2026 in place of a hero of alignment 0.
+
+     TActiveMonster::GetEnemyStatus (0x487D8) answers, for `this` (r3) and
+     another monster (r4), the word of a 4 x 4 table at the two alignments,
+     byte 25 of each character record: 0 an enemy, 1 an ally, 2 a
+     bystander. A creature's choice of whom to hunt, the scripts' Enemies
+     step, cbEnemies and FindStrongest and FindNearest all take a 0 as an
+     enemy. Here an answer of 0 about prop 1, the hero (the signed halfword
+     at +8 of the monster), becomes 2. An ally stays an ally, so companions
+     still count the hero among their allies, which an answer of 2 for every
+     question about the hero would have undone. The questions the hero asks
+     (`this` the hero), Tremor, Mass Confusion and Mass Terrorisation among
+     them, are not touched, which the alignment of 0 broke, and a saved game
+     is covered as well as a new one. The routine is a leaf with no frame, so
+     the cave is reached by a plain branch and returns to the caller itself.
+     PowerPC only. */
+  { id: 'hero-no-enemy', kind: 'change', name: 'Everybody loves Bellerophon, the enemy test',
+    title: 'Nobody counts the hero as an enemy, instead of evil and feral creatures hunting the hero',
+    sites: [{ at: 0x48894, was: [0x7C65002E], asm: ['b @cave               ; in place of lwzx 3, 5, 0'] }],
+    cave: ['lwzx 3, 5, 0          ; the table\u2019s answer', 'cmpwi 3, 0', 'bnelr                 ; an ally or a bystander as it is',
+           'lha 0, 8(4)           ; the other\u2019s prop number', 'cmpwi 0, 1', 'bnelr', 'li 3, 2                ; the hero, a bystander', 'blr'] },
 ];
 
 /* Which of the Patches tab's lists (DATA_FIX_GROUPS, js/delv-datafixes.js)
@@ -1692,6 +1716,6 @@ const APP_FIX_GROUP = {
   'target-hunger': 'world', 'sleep-hidden': 'world', 'corner-body': 'world', 'sleeper-unit': 'world', 'unit-guard': 'world', 'hood-size': 'world', 'hour-walk': 'world',
   'corpse-light': 'rules', 'worn-at-death': 'rules', 'party-at-death': 'hidden','spell-glow': 'rules', 'ai-import': 'rules', 'ai-weight': 'rules', 'ai-token': 'rules', 'ai-mods': 'rules', 'ai-pick': 'rules', 'conv-field': 'interface', 'automap-span': 'interface', 'more-button': 'interface',
   'menu-scroll': 'talk', 'menu-items': 'talk', 'afternoon': 'talk', 'name-fit': 'talk', 'journal-at': 'talk', 'speech-clear': 'talk', 'name-clear': 'talk',
-  'halloween-colors': 'mods',
+  'halloween-colors': 'mods', 'hero-no-enemy': 'mods',
 };
 function appFixGroup(f) { return APP_FIX_GROUP[f.id] || APP_FIX_KIND_GROUP[f.kind] || null; }

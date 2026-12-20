@@ -160,7 +160,7 @@ if (takeSection()) for (const sp of SPELLINGS.map(id => id.replace('spelling-', 
   if (!r.same) fail('every fix, ' + sp + ' spelling: the patch does not merge back');
   if (sp === 'us') pinned = { changed: r.changed, sha: createHash('sha256').update(Buffer.from(r.patched)).digest('hex').slice(0, 16) };
 }
-if (pinned) console.log(`  every fix: ${pinned.changed} resources changed, patched file ${pinned.sha}`);
+if (pinned) console.log(`  every fix: changes to ${pinned.changed} resources, patched file ${pinned.sha}`);
 
 // ---- 3. every fix left out -------------------------------------------------
 if (FULL) {
