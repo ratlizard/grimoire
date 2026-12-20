@@ -1201,6 +1201,10 @@ function experienceRules() {
     const fh = dvmScriptEntry(0xE82) ? dvmOpsOf(dvmScriptEntry(0xE82)) : [];
     const half = dvmSeqFirst(fh, [/^get_field reflex/, DVM_NUM, /^div$/]);
     const def = dvmSeqFirst(fh, [/^local Var\w+$/, DVM_NUM, /^mul$/, /^arg Arg00$/, /^get_field reflex/, /^mul$/, DVM_NUM, /^div$/]);
+    // The skill the formula counts as Defense: the number passed to the
+    // skill-level helper before the stand-in. A made hero's body and reflex
+    // are lowered by it in Save Maker (saveMakerHeldStats).
+    const defSkill = dvmSeqFirst(fh, [/^call_resource\b/, /^arg Arg00$/, DVM_NUM, /^end$/]);
     /* A character with no Defense skill (or no Mana) is given one by
        0xE95 (0xE96 for Mana), off two bits of the record's dispatch_thing,
        field 32: nothing, half the level, the level or twice it. Most of the
@@ -1234,6 +1238,7 @@ function experienceRules() {
     const keptMagic = dvmSeqFirst(lvo, [/^get_field full_magic\b/, /^end$/, /^if_not$/, /^local Var00$/, /^then /]);
     rule = { cap: cap ? dvmVal(0xE8B, cap[1]) : null, doubling: !!dbl, base: dbl ? dvmVal(0xE8B, dbl[6]) : null, less: dbl ? dvmVal(0xE8B, dbl[3]) : null,
              healthReflexDiv: half ? dvmVal(0xE82, half[1]) : null, healthMul: def ? dvmVal(0xE82, def[1]) : null, healthDiv: def ? dvmVal(0xE82, def[6]) : null,
+             defenseSkill: defSkill ? dvmVal(0xE82, defSkill[2]) : null,
              gapAdd: gap ? dvmVal(0xEB8, gap[4]) : null, pastGap: past ? dvmVal(0xEB8, past[2]) : null,
              defenseStandIn: standIn(0xE95, fh), manaStandIn: standIn(0xE96, mh),
              magicZero: noMana ? dvmVal(0xE83, noMana[5]) : null, magicKept: keptMagic ? { resid: 0xE86, at: keptMagic[2].at } : null };

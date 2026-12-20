@@ -1590,6 +1590,32 @@ if (take()) try {
   else if (!/Save File Generator/.test(sheet) || !/makeSaveFromForm/.test(sheet)) fail('make a save', 'the Saved Game tab does not offer the maker with a scenario open');
   else {
     console.log(`  make a save: the creation script read with its lines; a new game for NewGame01 in ${spec.resources.length} resources, body ${ha.body}, level ${ha.level}, health ${ha.health}; the two sprites give two heroes`);
+    /* The bound on a made hero's stats (12 December 2026). Body 250 and
+       reflex 100 at level 3 would give a full health of 250 + 50 + 11 at
+       the eleventh level, which wraps. Body is lowered to 194, the most
+       for a full health of 255. With an archetype that has Defense, the
+       Defense term counts too, and body and reflex 250 are lowered to the
+       most for a full health of 255 or under, one point more of either
+       passing it. At the last level nothing is lowered, since no level-up
+       follows. The save made has the lowered body. */
+    try {
+      const d = ctx.saveMakerDefaults(), xr = ctx.experienceRules().rule;
+      const plain = ctx.saveMakerStats({ body: 250, reflex: 100, level: 3 }, d);
+      const top = ctx.saveMakerStats({ body: 250, reflex: 100, level: plain.last }, d);
+      const defSkill = xr.defenseSkill ? xr.defenseSkill.v & 0x3FF : -1;
+      const da = d.archetypes ? d.archetypes.list.find(a => a.skills.some(k => (k.type & 0x3FF) === defSkill && k.level)) : null;
+      const dl = da ? da.skills.find(k => (k.type & 0x3FF) === defSkill).level : 0;
+      const ws = da ? ctx.saveMakerStats({ archetype: String(da.index), body: 250, reflex: 250, level: 3 }, d) : null;
+      const full = (b, x) => b + Math.floor(x / xr.healthReflexDiv.v) + plain.last + Math.floor(dl * xr.healthMul.v * x / xr.healthDiv.v);
+      const made = ctx.newGameSaveBytes({ name: 'NewGame01', body: 250, reflex: 100, level: 3 });
+      const hm = made ? heroOf(made) : null;
+      if (!xr.defenseSkill || defSkill !== 0xC1) fail('make a save', 'the skill counted as Defense was not read off 0xE82 (' + JSON.stringify(xr.defenseSkill) + ')');
+      else if (plain.last !== 11 || plain.body !== 194 || plain.reflex !== 100 || !plain.held) fail('make a save', 'body 250 and reflex 100 at level 3 were not lowered to 194 and 100 for the eleventh level (' + JSON.stringify(plain) + ')');
+      else if (top.held || top.body !== 250) fail('make a save', 'a hero made at the last level had a stat lowered (' + JSON.stringify(top) + ')');
+      else if (!ws || full(ws.body, ws.reflex) > 255 || (full(ws.body + 1, ws.reflex) <= 255 && full(ws.body, ws.reflex + 1) <= 255)) fail('make a save', 'with ' + (da ? da.name : 'no archetype with Defense') + ' body and reflex are not the most for a full health under 256 (' + JSON.stringify(ws) + ')');
+      else if (!hm || hm.body !== 194) fail('make a save', 'the save made with body 250 has body ' + (hm && hm.body));
+      else console.log(`  make a save, the bound on a stat. Body 250 lowered to ${plain.body} for level ${plain.last}, ${da.name} with Defense ${dl} lowered to ${ws.body} and ${ws.reflex}, nothing lowered at level ${top.last}`);
+    } catch (e) { fail('make a save', e); }
     /* Play as (9 December 2026). A save made as a character with a
        container among their things (Timon's pouch, the shipped file) must
        give the hero that character's sprite and health and the hero's

@@ -2547,14 +2547,52 @@ function saveMakerCarried(i) {
   for (const p of list) if (p.carriedBy === i && p.flags !== 0xFF) add(p, undefined);
   return out;
 }
+/* THE BOUND ON A MADE HERO'S STATS (the maintainer's choice of 12 December
+   2026). The game stores full health in one byte and recomputes it at every
+   level-up (0xE86 calls 0xE82) with no cap, so a total of 256 stores 0 and
+   the hero's health falls with it (the workbench's log, *the bounds on a
+   stat*, 7 November 2026). A level-up happens only below the last level
+   experience reaches (mechLastLevel, the eleventh in Cythera), so a hero
+   made below it is held to a full health of 255 at it: body + reflex / 2 +
+   that level + Defense × 5 × reflex / 15, with Defense the level the chosen
+   archetype gives the skill 0xE82 counts. The larger of body and reflex is
+   lowered a point at a time, and two equal stats end equal. Lowering body
+   alone to 1 first made a lopsided hero, since with Defense a point of
+   reflex counts for more than a point of body. A hero made at the last level or past it never
+   levels again, and the health written in the save is already
+   min(255, ...). What the formula leaves out: training and new skills later
+   in the game, which raise body, reflex and Defense past what the form
+   chose. Every number comes from the file; with no formula read, nothing is
+   held. */
+function saveMakerHeldStats(body, reflex, level, arch) {
+  let xp = null;
+  try { xp = experienceRules(); } catch (e) { quiet(e, 'the health formula for a made save'); }
+  const r = xp && xp.rule;
+  if (!r || !r.base || !r.cap || !r.healthReflexDiv || !r.healthMul || !r.healthDiv) return { body, reflex, held: false };
+  const last = mechLastLevel(r.base.v, r.cap.v);
+  if (level >= last) return { body, reflex, held: false, last };
+  const skill = r.defenseSkill ? r.defenseSkill.v & 0x3FF : -1;
+  const dk = arch ? arch.skills.find(k => (k.type & 0x3FF) === skill) : null, def = dk ? dk.level : 0;
+  const full = (b, x) => b + Math.floor(x / r.healthReflexDiv.v) + last + Math.floor(def * r.healthMul.v * x / r.healthDiv.v);
+  let b = body, x = reflex;
+  while (full(b, x) > 255 && (b > 1 || x > 1)) { if (b >= x && b > 1) b--; else x--; }
+  return { body: b, reflex: x, held: b !== body || x !== reflex, last };
+}
+// The form's archetype and four stats, each 1 to 255, with body and reflex
+// lowered by saveMakerHeldStats; `held` is true when either was lowered.
+function saveMakerStats(c, d) {
+  const clamp = (v, dflt) => { const n = parseInt(v, 10); return isNaN(n) ? dflt : Math.max(1, Math.min(255, n)); };
+  const arch = d.archetypes && c.archetype !== undefined && c.archetype !== '' ? d.archetypes.list[parseInt(c.archetype, 10)] : null;
+  const level = clamp(c.level, d.level);
+  const kept = saveMakerHeldStats(clamp(c.body, arch ? arch.body : d.body), clamp(c.reflex, arch ? arch.reflex : d.reflex), level, arch);
+  return { arch, body: kept.body, reflex: kept.reflex, mind: clamp(c.mind, arch ? arch.mind : d.mind), level, held: kept.held, last: kept.last };
+}
 function newGameSaveBytes(c) {
   const d = saveMakerDefaults();
   if (!d || !ARCHIVE) return null;
   const as = c.playAs !== undefined && c.playAs !== '' && saveMakerPlayAsChoices().some(k => k.index === +c.playAs) ? loadCharacterTable()[+c.playAs] : null;
   const sprite = as ? (as.aspect << 10) | as.proptype : (d.cr.sprites[c.sprite | 0] || d.cr.sprites[0]).v;
-  const clamp = (v, dflt) => { const n = parseInt(v, 10); return isNaN(n) ? dflt : Math.max(1, Math.min(255, n)); };
-  const arch = d.archetypes && c.archetype !== undefined && c.archetype !== '' ? d.archetypes.list[parseInt(c.archetype, 10)] : null;
-  const body = clamp(c.body, arch ? arch.body : d.body), reflex = clamp(c.reflex, arch ? arch.reflex : d.reflex), mind = clamp(c.mind, arch ? arch.mind : d.mind), level = clamp(c.level, d.level);
+  const { arch, body, reflex, mind, level } = saveMakerStats(c, d);
   let xp = null;
   try { xp = experienceRules(); } catch (e) { quiet(e, 'the health formula for a made save'); }
   const div = xp && xp.rule && xp.rule.healthReflexDiv ? xp.rule.healthReflexDiv.v : 0;
@@ -2671,15 +2709,20 @@ function makeSaveFromForm(download) {
   const bytes = newGameSaveBytes({ name, sprite: val('mkSprite'), portrait: parseInt(val('mkPortrait'), 10), archetype: val('mkArch'), body: val('mkBody'), reflex: val('mkReflex'), mind: val('mkMind'), level: val('mkLevel'),
     zone: val('mkZone'), x: val('mkX'), y: val('mkY'), hour: val('mkHour'), day: val('mkDay'), story: val('mkStory'), welcomed: !!(behaviorWord && behaviorWord.checked), todo, party, playAs: val('mkPlayAs') });
   if (!bytes) { setStatus('The page could not make that save. The square has to be on the zone’s map with room beside it for each companion.', true); return false; }
+  // Body and reflex as they went into the save, back into the fields, and
+  // a sentence on why when they were lowered.
+  const st = saveMakerStats({ archetype: val('mkArch'), body: val('mkBody'), reflex: val('mkReflex'), mind: val('mkMind'), level: val('mkLevel') }, saveMakerDefaults());
+  const heldNote = st.held ? ' Body and reflex are ' + st.body + ' and ' + st.reflex + ', so that maximum health stays under 256 at level ' + st.last + '.' : '';
+  if (st.held) { document.getElementById('mkBody').value = st.body; document.getElementById('mkReflex').value = st.reflex; }
   if (download) {
     // As a save leaves a Mac: MacBinary, the game's type and creator.
     dlBlob(new Blob([writeMacBinary({ name, type: 'DelP', creator: 'Delv', data: bytes })], { type: 'application/macbinary' }), safeFileName(name) + '.bin');
-    setStatus('Made a save for ' + name + ', ' + bytes.length.toLocaleString() + ' bytes.');
+    setStatus('Made a save for ' + name + ', ' + bytes.length.toLocaleString() + ' bytes.' + heldNote);
     return true;
   }
   parseArchiveBytes(bytes, name, { via: 'made here' });
   showCategory('SAVEGAME');
-  setStatus('Made a save for ' + name + '. The forms here set the rest.');
+  setStatus('Made a save for ' + name + '. The forms here set the rest.' + heldNote);
   return true;
 }
 /* MAKE A SCENARIO (8 October 2026): the open scenario with its world
