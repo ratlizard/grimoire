@@ -820,11 +820,13 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         const after = basketFiles();
         fixPreset('tested');
         return { buttons: /Replace with a PNG/.test(text) && /Put the Original Back/.test(text) && /with the program/.test(text),
+                 maskNote: /A new shape needs ICN# 128 replaced as well/.test(text),
                  now: Array.from(now), inProg, flags: prog ? prog.finderFlags : null, bin73: bin ? bin[73] : null, bin101: bin ? bin[101] : null,
                  left: left.some(t => /icl8 128/.test(t)), back: Array.from(back), afterProg: !!after && after.entries.some(e => e.name === 'Cythera'), note: (document.getElementById('patchBarNote') || {}).textContent || '' };
       })()`);
       const sameAs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
       if (!r.buttons) fail('program image', 'the icl8\u2019s page does not offer Replace with a PNG and Put the Original Back with the program named');
+      else if (!r.maskNote) fail('program image', 'the icl8\u2019s page does not say that a new shape needs ICN# 128 replaced as well');
       else if (sameAs(r.now, Array.from(was.d))) fail('program image', 'the icl8 did not change');
       else if (!r.inProg) fail('program image', 'Replacement Files has no program with the new icl8: ' + r.note);
       else if (r.flags !== 0x2000 || r.bin73 !== 0x20 || r.bin101 !== 0) fail('program image', 'the program is not written with hasBundle: ' + JSON.stringify([r.flags, r.bin73, r.bin101]));

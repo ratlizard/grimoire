@@ -1972,6 +1972,19 @@ function showMacRsrcDetail(type, id, source) {
         rep.onclick = () => pick.click();
         box.appendChild(rep);
         box.appendChild(pick);
+        // A color icon has no mask. The Finder draws it through the mask
+        // of the black-and-white icon of the same id, so a PNG with a new
+        // outline changes nothing outside the old one until that icon is
+        // replaced too (the maintainer's word of 12 December 2026; the
+        // workbench's log, under grimoire/fork-images-9km0m2).
+        const maskType = { icl8: 'ICN#', icl4: 'ICN#', ics8: 'ics#', ics4: 'ics#' }[type];
+        if (maskType && (fork.resourcesByType[maskType] || []).some(e => e.id === id)) {
+          const maskNote = document.createElement('div');
+          maskNote.className = 'iconMaskNote';
+          maskNote.style.cssText = 'font-size:0.75rem;color:#f0ede4;margin-top:4px';
+          maskNote.textContent = 'The Finder shows this icon inside the outline of ' + maskType + ' ' + id + '. A new shape needs ' + maskType + ' ' + id + ' replaced as well.';
+          box.appendChild(maskNote);
+        }
         if (replaced) {
           const back = document.createElement('button');
           back.className = 'secondary';
