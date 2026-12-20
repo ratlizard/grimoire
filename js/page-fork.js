@@ -1980,7 +1980,6 @@ function showMacRsrcDetail(type, id, source) {
         const maskType = { icl8: 'ICN#', icl4: 'ICN#', ics8: 'ics#', ics4: 'ics#' }[type];
         if (maskType && (fork.resourcesByType[maskType] || []).some(e => e.id === id)) {
           const maskNote = document.createElement('div');
-          maskNote.className = 'iconMaskNote';
           maskNote.style.cssText = 'font-size:0.75rem;color:#f0ede4;margin-top:4px';
           maskNote.textContent = 'The Finder shows this icon inside the outline of ' + maskType + ' ' + id + '. A new shape needs ' + maskType + ' ' + id + ' replaced as well.';
           box.appendChild(maskNote);
