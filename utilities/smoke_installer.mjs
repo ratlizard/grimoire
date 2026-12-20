@@ -832,7 +832,7 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       else if (r.flags !== 0x2000 || r.bin73 !== 0x20 || r.bin101 !== 0) fail('program image', 'the program is not written with hasBundle: ' + JSON.stringify([r.flags, r.bin73, r.bin101]));
       else if (!r.left) fail('program image', 'the icl8 is not in the disk image\u2019s list of what it leaves out');
       else if (!sameAs(r.back, Array.from(was.d)) || r.afterProg) fail('program image', 'Put the Original Back did not put back the shipped icl8, or the program stayed in Replacement Files');
-      else console.log('  program image: icl8 128 from a PNG, in Replacement Files with the program and hasBundle (MacBinary bytes 73 and 101), listed as left off the disk, and the shipped bytes put back');
+      else console.log('  program image: icl8 128 from a PNG, in Replacement Files with the program and hasBundle (MacBinary bytes 73 and 101), on the list of what is left off the disk, the page’s line on ICN# 128, and the shipped bytes again after the undo');
     }
     ctx.showCategory('AIRULES');
     const rows = (REGISTRY.get('sheetGrid').children || []);
