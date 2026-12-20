@@ -449,8 +449,8 @@ const CHECKS = [
   {page: 'viewer', name: 'spanish', requiredInputs: [DATA, DATA_RSRC, APP_DATA, APP_RSRC],
    cmd: ['utilities/translate_check.mjs', 'index.html', DATA, DATA_RSRC, APP_DATA, APP_RSRC],
    grep: /\d+ of \d+ highlighted words answer as in English[^\n]*/,
-   expect: '509 of 513 highlighted words answer as in English; 0 pieces untranslated; SPANISH 2ca82cf4; the program 232 loads in Spanish',
-   expectFetched: '509 of 513 highlighted words answer as in English; 0 pieces untranslated; SPANISH a0a34b80; the program 232 loads in Spanish'},
+   expect: '509 of 513 highlighted words answer as in English, 0 pieces untranslated, SPANISH efb2e7c1, the program 232 loads in Spanish',
+   expectFetched: '509 of 513 highlighted words answer as in English, 0 pieces untranslated, SPANISH 9fb9a275, the program 232 loads in Spanish'},
   /* The two StuffIt compressions this page decompresses, 13 and 15, against
      The Unarchiver's `unar` -- which is the implementation both are ports
      of, so this is a decoder held to its source rather than to a snapshot.

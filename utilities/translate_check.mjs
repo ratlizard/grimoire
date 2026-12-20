@@ -243,6 +243,8 @@ const runResult = vm.runInContext(`(() => {
     const f = nfntSpec(res.data), M = GENEVA_METRICS[size];
     if (f.ascent !== M.ascent || f.descent !== M.descent || f.leading !== M.leading || f.fRectHeight !== M.ascent + M.descent)
       strikeFails.push(size + ' pt: the frame is ' + [f.ascent, f.descent, f.leading, f.fRectHeight].join('/'));
+    // Apple's widMax, the maintainer's choice of 12 December 2026 (js/delv-translate.js).
+    if (f.widMax !== ({ 9: 12, 10: 11 })[size]) strikeFails.push(size + ' pt: widMax is ' + f.widMax + ', not Apple\u2019s');
     for (let c = 0x20; c < 0x7F; c++) {
       const adv = f.ow[c - f.firstChar] & 0xFF, own = Math.round(outl.glyphs[gmap[c]].adv / unit);
       if (adv !== M.adv[c - 0x20]) strikeFails.push(size + ' pt ' + JSON.stringify(String.fromCharCode(c)) + ' is ' + adv + ' wide, Geneva ' + M.adv[c - 0x20]);
@@ -401,5 +403,5 @@ if (prog) {
   if (prog.bareArt) fail('articles control', prog.bareArt + ' names have an article in the data file written alone');
   else ok('articles control', 'the data file written alone has no article in a name');
 }
-console.log(`\n  ${runResult.reached} of ${runResult.words} highlighted words answer as in English; ${runResult.missing} pieces untranslated; SPANISH ${runResult.hash}` + (prog ? `; the program ${prog.spanish} loads in Spanish` : ''));
+console.log(`\n  ${runResult.reached} of ${runResult.words} highlighted words answer as in English, ${runResult.missing} pieces untranslated, SPANISH ${runResult.hash}` + (prog ? `, the program ${prog.spanish} loads in Spanish` : ''));
 process.exit(failures ? 1 : 0);

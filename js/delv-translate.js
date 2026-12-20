@@ -549,7 +549,16 @@ function translateFamilyWidths(spec, sfntId, widths) {
    Argos there. The family's number and its strikes' are ones no font on
    Infinite Mac's System 7.6 or Mac OS 9.0 disk uses, since a font in the
    data file's fork would hide a system font of the same number while the
-   game runs. */
+   game is open.
+
+   widMax, the header's widest advance, is Apple's at each size, 12 at 9
+   points and 11 at 10, the widths of ‰ and ∞ in Apple's strikes, measured
+   on 29 September 2026 (the workbench's log, under grimoire/spanish-033k7i).
+   These strikes draw neither, and their widest letter is 9 and 10 wide. The
+   maintainer chose Apple's figures on 12 December 2026, for a header equal
+   to Apple's at every field, though nobody found a reader of widMax in the
+   program. */
+const TRANSLATE_GENEVA_WIDMAX = { 9: 12, 10: 11 };
 function translateGenevaStrike(size) {
   const M = GENEVA_METRICS[size], ttf = geneva9Bytes();
   const { upem, glyphs } = sfntGlyphOutlines(ttf), map = sfntMacRomanGlyphs(ttf), unit = upem / 16;
@@ -605,7 +614,9 @@ function translateGenevaStrike(size) {
   const box = [];
   for (let y = 0; y <= cap; y++) for (let x = 0; x < 5; x++) if (y === 0 || y === cap || x === 0 || x === 4) box.push([x, y]);
   const f = { ascent: M.ascent, descent: M.descent, leading: M.leading, glyphs: out, missing: { px: box, adv: 6 } };
-  return { bytes: nfntFromPixels(f), f, widMax: Math.max(...Object.values(out).map(g => g.adv), 6) };
+  const bytes = nfntFromPixels(f), widMax = TRANSLATE_GENEVA_WIDMAX[size] || Math.max(...Object.values(out).map(g => g.adv), 6);
+  bytes[6] = widMax >> 8; bytes[7] = widMax & 0xFF;     // FontRec.widMax
+  return { bytes, f, widMax };
 }
 function translateAddStrikes(spec, S, log) {
   if (typeof GENEVA9_TTF === 'undefined') throw new Error('the Geneva font (js/mac-geneva.js) is not open');
