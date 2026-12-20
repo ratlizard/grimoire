@@ -101,6 +101,31 @@ const APP_FIXES = [
     bug: 'A one-square drag to the north-west does nothing',
     sites: [{ at: 0x28838, was: [0x41820064], asm: ['beq @0x28858          ; cursor 22 slides too'] }] },
 
+  /* DelverDialogerRoutine, the filter of the alerts MyAlert shows ('DLOG'
+     129, 134 and 135), reads the dialog's title as its keys, a semicolon
+     between items: 129's `sSyY;cC;DdnN` is Save, Cancel and Don't Save. In
+     its loop i is from 1 to one below the length byte at sp+74 (0x7325C to
+     0x73268), so the title's last character, the N, is never compared. A
+     key that matches presses the item with HiliteControl (0x732A0 to
+     0x732D0) whatever the item is. The Revert alert, 135, has 129's title
+     and only two buttons, and its item 3 is the message, so D, d and n
+     press a static text: on Mac OS 7.6 N quit the game with error 88 (the
+     workbench's bugs.md). Here i is up to the length itself, and after
+     GetDialogItem an item whose type is not a control (ctrlItem, 4, in the
+     bits 0x7C) returns 0. The key is then not the filter's, and ModalDialog
+     ignores it, as it does any key no item has. The item number at 0x73280
+     is in place by then, and with a 0 from the filter it counts for
+     nothing. PowerPC only. */
+  { id: 'alert-keys', kind: 'fix', title: 'An alert’s last shortcut key works, Shift-N for Don’t Save, and in the Revert alert D and N do nothing, instead of pressing its message as a button',
+    bug: 'An alert’s last shortcut key does nothing, and the Revert alert maps three keys to its message',
+    played: 'Mac OS 8.5 in SheepShaver, 20 December 2026, alone and with every fix, beside the stock program, from a saved game in Land King Hall. Command-R and N. On the stock program the Revert alert closed (with no crash on 8.5, where 7.6 quit with error 88), and with the fix the alert stayed open until C closed it. Then a step east, Command-Q and Shift-N in "Save Game before Quitting?". On the stock program the alert stayed open, and with the fix the game quit to the Finder without saving',
+    sites: [
+      { at: 0x73268, was: [0x4180FFB0], asm: ['ble @0x73218          ; up to the last key, not one short'] },
+      { at: 0x732A4, was: [0x80410014], asm: ['b @cave               ; in place of lwz 2, 20(1)'] }],
+    cave: ['lwz 2, 20(1)', 'lha 0, 64(1)          ; the item\u2019s type', 'andi. 0, 0, 124', 'cmpwi 0, 4', 'beq @ctl',
+           'li 3, 0                ; not a control, so not handled', 'b @0x732E4',
+           'ctl:', 'b @0x732A8'] },
+
   { id: 'theft-moved', kind: 'fix', title: 'The theft check catches the hero taking someone else’s stuff after moving it along the ground',
     bug: 'Moving an item before taking it avoids the theft check',
     sites: [
@@ -1708,7 +1733,7 @@ const APP_FIXES = [
    that resolves to no list. */
 const APP_FIX_KIND_GROUP = { hook: 'hidden', text: 'text', menu: 'interface', change: 'design' };
 const APP_FIX_GROUP = {
-  'option-p': 'interface', 'drag-northwest': 'interface', 'books-window': 'interface',
+  'option-p': 'interface', 'drag-northwest': 'interface', 'alert-keys': 'interface', 'books-window': 'interface',
   'take-window': 'interface', 'roster-pose': 'interface', 'tab-pane': 'interface', 'gamepad-keys': 'interface',
   'right-click': 'interface', 'walk-to': 'interface', 'walk-path': 'interface', 'journal-rows': 'interface', 'window-leak': 'interface', 'status-wrap': 'interface', 'widget-renumber': 'interface',
   'music-revert': 'interface', 'music-lock': 'interface', 'hero-square': 'interface', 'open-during-play': 'interface', 'spot-tune': 'interface',
