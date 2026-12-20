@@ -1427,7 +1427,11 @@ if (take()) try {
   ctx.showCategory('PATCHES');
   if (!REGISTRY.get('gremlinMaker')) throw new Error('no host for the section');
   const first = peek('gremlinNumber()');
-  const form = (o) => peek(`(window.GREMLIN_STATE = Object.assign({ num: null, when: 'zone', which: '40', flag: '0', flagIs: 'set', say: 'The test gremlin wakes.', setFlag: '250', setTo: 'set', once: true, listing: null }, ${JSON.stringify(o || {})}), true)`);
+  // One rule as the form held it before the rules, a zone, a quest flag, a
+  // line, a flag set and switching itself off, with `o` over that rule.
+  const rule = (o) => Object.assign({ when: 'zone', which: '40', flag: '0', flagIs: 'set',
+    actions: [{ kind: 'say', text: 'The test gremlin wakes.', flag: '' }, { kind: 'set', text: '', flag: '250' }, { kind: 'off', text: '', flag: '' }] }, o || {});
+  const form = (o, rules) => peek(`(window.GREMLIN_STATE = { num: null, listing: null, rules: ${JSON.stringify(rules || [rule(o)])} }, true)`);
   const read = `(() => {
     const c = gremlinClass(), b = c.bytes, t = (b[0] << 8) | b[1], size = ((b[t] << 8) | b[t + 1]) & 0xFFF;
     const find = k => {
@@ -1448,11 +1452,26 @@ if (take()) try {
   const r = peek(read);
   const text = r.ops.map(o => o[1] + (o[2] ? ' ' + o[2] : ''));
   const ret = r.ops.find(o => o[1] === 'return'), targets = r.ops.filter(o => o[1] === 'then').map(o => o[2]);
-  const formErrors = peek(`[{ flag: '300' }, { say: 'Café' }, { which: 'x' }, { when: 'signal', which: '' }].map(o => {
-    window.GREMLIN_STATE = Object.assign({}, window.GREMLIN_STATE, o, { listing: null });
-    try { gremlinListingFromForm(window.GREMLIN_STATE); return null; } catch (e) { return e.message; } })`);
+  const bad = [{ flag: '300' }, { actions: [{ kind: 'say', text: 'Café', flag: '' }] }, { which: 'x' }, { when: 'signal', which: '' }, { actions: [{ kind: 'set', text: '', flag: '' }] }];
+  const formErrors = peek(`[${bad.map(o => JSON.stringify([rule(o)])).join(',')}, []].map(rules => {
+    try { gremlinListingsFromForm({ rules }); return null; } catch (e) { return e.message; } })`);
   form({ when: 'signal', which: '3001' });
   const sig = peek(read);
+  /* Three rules in two methods: a zone rule and a room rule in Enter, in
+     that order, and a signal rule in GetMessage. The zone rule's two tests
+     jump to the room rule's first test, and the room rule's one test jumps
+     to Enter's return. A jump on a failed test is to the end of its rule. */
+  form(null, [rule(), rule({ when: 'room', which: '', flag: '', actions: [{ kind: 'say', text: 'A room.', flag: '' }, { kind: 'clear', text: '', flag: '251' }] }),
+              rule({ when: 'signal', which: '3001', flag: '', actions: [{ kind: 'say', text: 'A signal.', flag: '' }] })]);
+  ctx.renderGremlinMaker();
+  const three = peek(read);
+  const enterAt = typeof three.enter === 'number' ? three.enter & 0xFFFF : -1, sigAt = typeof three.signal === 'number' ? three.signal & 0xFFFF : -1;
+  const enterOps = three.ops.filter(o => o[0] >= enterAt && o[0] < sigAt);
+  const hex = v => '-> 0x' + v.toString(16).toUpperCase().padStart(4, '0');
+  const tests = enterOps.filter(o => o[1] === 'if_not'), enterRet = enterOps.find(o => o[1] === 'return');
+  const enterThens = enterOps.filter(o => o[1] === 'then').map(o => o[2]);
+  const threeText = three.ops.map(o => o[1] + (o[2] ? ' ' + o[2] : ''));
+  const threeBoxes = peek(`Array.from(document.getElementById('gremlinMaker').children).filter(e => /^textarea$/i.test(e.tagName)).map(e => e.id)`);
   if (r.size !== 3 || typeof r.enter !== 'number' || (r.enter & 0xFFFF) !== 2 || (r.enter >>> 16) !== (0x8000 | (0x1F00 + r.n)))
     fail('gremlin maker', 'Enter is not where the engine looks: size ' + r.size + ', found ' + r.enter);
   else if (r.missing.some(m => m !== 'none')) fail('gremlin maker', 'a method the class lacks is not None: ' + r.missing.join(','));
@@ -1464,6 +1483,15 @@ if (take()) try {
   else if (!ret || targets.length !== 2 || targets.some(t => !new RegExp('-> 0x' + ret[0].toString(16).toUpperCase().padStart(4, '0') + '$').test(t)))
     fail('gremlin maker', 'a test does not jump to the end: ' + targets.join(', ') + ', return at ' + (ret && ret[0]));
   else if (formErrors.some(m => !m)) fail('gremlin maker', 'a form that cannot be written was accepted: ' + JSON.stringify(formErrors));
+  else if (!formErrors.slice(0, 5).every(m => / in rule 1\b/.test(m))) fail('gremlin maker', 'the rule is missing from a form error (' + JSON.stringify(formErrors) + ')');
+  else if (three.size !== 3 || enterAt < 0 || sigAt <= enterAt || three.missing.some(m => m !== 'none'))
+    fail('gremlin maker', 'three rules are not Enter and GetMessage in a table of 3 (size ' + three.size + ', ' + three.enter + ', ' + three.signal + ')');
+  else if (tests.length !== 3 || !enterRet || enterThens.length !== 3 || enterThens[0] !== hex(tests[2][0]) || enterThens[1] !== hex(tests[2][0]) || enterThens[2] !== hex(enterRet[0]))
+    fail('gremlin maker', 'a jump on a failed test is not to the end of its rule (' + enterThens.join(', ') + ' with tests at ' + tests.map(o => o[0]).join(', ') + ' and the return at ' + (enterRet && enterRet[0]) + ')');
+  else if (!threeText.includes('string(implicit) "A room.\\n"') || threeText[threeText.indexOf('sys SetStateFlag', threeText.indexOf('string(implicit) "A room.\\n"')) + 2] !== 'byte 0x00' ||
+           !threeText.includes('string(implicit) "A signal.\\n"') || threeText.indexOf('string(implicit) "A signal.\\n"') < three.ops.findIndex(o => o[0] >= sigAt))
+    fail('gremlin maker', 'the methods of three rules are ' + threeText.join(' | '));
+  else if (threeBoxes.join(' ') !== 'gremlinListing0 gremlinListing1') fail('gremlin maker', 'the listing boxes for two methods are ' + JSON.stringify(threeBoxes));
   else {
     form();
     const w = peek('gremlinPatch()'), rid = 0x1F00 + first;
@@ -1476,7 +1504,7 @@ if (take()) try {
       if (back.length !== r.bytes.length || back.some((v, i) => v !== r.bytes[i])) fail('gremlin maker', 'the open file does not read back the class written');
       else if (!peek('window.EDITED_RESIDS').has(rid)) fail('gremlin maker', 'the gremlin is not among the edits');
       else if (peek('gremlinNumber()') === first) fail('gremlin maker', 'the form did not move to the next free number');
-      else console.log(`  gremlin maker: gremlin ${first} for zone 40, on quest flag 0, printing, setting flag 250 and switching itself off, found by the engine's lookup where the table puts it, a signal gremlin as method 21 alone, four bad forms rejected, and the one-resource patch added and read back`);
+      else console.log(`  gremlin maker: gremlin ${first} for zone 40, on quest flag 0, printing, setting flag 250 and switching itself off, at its slot by the engine's lookup, a signal gremlin as method 21 alone, three rules as Enter and GetMessage with each failed test a jump to the end of its rule, six bad forms rejected, and the one-resource patch added and read back`);
     }
   }
   ctx.patchesForget();

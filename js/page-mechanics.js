@@ -1697,9 +1697,21 @@ function renderHeroSprite() {
    signal, a line printed, a flag set, and switching itself off. A method's
    first argument is the gremlin itself and the second is the room, the zone
    or the signal, which is why every test reads Arg01; the first gremlin
-   written by hand read Arg00 and could never have seen a room. */
-window.GREMLIN_STATE = { num: null, when: 'room', which: '', flag: '', flagIs: 'set',
-                         say: 'Something stirs.', setFlag: '', setTo: 'set', once: false, listing: null };
+   written by hand read Arg00 and could never have seen a room.
+
+   More than one trigger and more than one action, the maintainer's choice
+   of 12 December 2026, for whatever the game supports. The form is a
+   list of rules, each a trigger, a quest flag test if any, and any number
+   of actions in order. The rules for a room or a zone go into Enter (20)
+   and the rules for a signal into GetMessage (21), each method's in the
+   order of the form, so the class is of one method or two. A failed test
+   is a jump to the end of its rule alone. On an entry that meets two rules,
+   the actions of both happen. Both shapes ran in the fork: a method is any
+   number of instructions, and the two-method signal gremlin ran on
+   26 September 2026 (the workbench's log, the entry of that day on the
+   gremlin maker). */
+function gremlinRule() { return { when: 'room', which: '', flag: '', flagIs: 'set', actions: [{ kind: 'say', text: 'Something stirs.', flag: '' }] }; }
+window.GREMLIN_STATE = { num: null, rules: [gremlinRule()], listing: null };
 
 function gremlinNumbersIn(spec) {
   const out = new Set();
@@ -1722,50 +1734,65 @@ function gremlinInt(v, lo, hi, what) {
   if (n < lo || n > hi) throw new Error(what + ' runs from ' + lo + ' to ' + hi);
   return n;
 }
-/* The listing the form stands for. Each test is an if_not that jumps to the
-   end when it fails, so the tests read in the order of the form. A
-   flag's number is a word: a byte operand is signed, and `byte 250` reached
-   the game as -6 and set flag 26 in the fork run of the first maker-built
-   gremlin. */
-function gremlinListingFromForm(st) {
-  const L = ['subroutine 0x0200'];
-  const skipUnless = test => L.push('if_not', ...test, 'then -> done');
-  const which = String(st.which).trim();
-  if (st.when === 'signal') skipUnless(['arg Arg01', 'short ' + gremlinInt(which, 1, 32767, 'The signal'), 'eq']);
+/* One rule's part of its method's listing. Each test is an if_not that
+   jumps past the rule when it fails, and the tests are in the order of the
+   form. A flag's number is a word: a byte operand is signed, and `byte 250`
+   reached the game as -6 and set flag 26 in the fork run of the first
+   maker-built gremlin. An empty Print adds nothing. */
+function gremlinRuleListing(r, i, L) {
+  const end = 'past' + i, what = (s) => (s + ' in rule ' + (i + 1));
+  const skipUnless = test => L.push('if_not', ...test, 'then -> ' + end);
+  const which = String(r.which).trim();
+  if (r.when === 'signal') skipUnless(['arg Arg01', 'short ' + gremlinInt(which, 1, 32767, what('The signal')), 'eq']);
   else {
-    const type = st.when === 'room' ? 'Room' : 'Zone';
+    const type = r.when === 'room' ? 'Room' : 'Zone';
     if (which === '') skipUnless(['arg Arg01', 'is_type ' + type]);
-    else skipUnless(['arg Arg01', 'word 0x' + gremlinInt(which, 0, 0xFFFF, 'The ' + st.when).toString(16) + '@Type.' + type, 'eq']);
+    else skipUnless(['arg Arg01', 'word 0x' + gremlinInt(which, 0, 0xFFFF, what('The ' + r.when)).toString(16) + '@Type.' + type, 'eq']);
   }
-  if (String(st.flag).trim() !== '') {
-    const f = gremlinInt(st.flag, 0, 255, 'The quest flag');
-    skipUnless(st.flagIs === 'set' ? ['sys GetStateFlag', 'word ' + f, 'end'] : ['sys GetStateFlag', 'word ' + f, 'end', 'not']);
+  if (String(r.flag).trim() !== '') {
+    const f = gremlinInt(r.flag, 0, 255, what('The quest flag'));
+    skipUnless(r.flagIs === 'set' ? ['sys GetStateFlag', 'word ' + f, 'end'] : ['sys GetStateFlag', 'word ' + f, 'end', 'not']);
   }
-  const gremlinLine = String(st.say || '').trim();
-  if (gremlinLine) {
-    // A line in a script is printed up to the first byte the interpreter
-    // reads as an instruction, which is any byte from 0x80 up.
-    if (!/^[\x20-\x7E]+$/.test(gremlinLine)) throw new Error('The line can have only plain letters, digits, and punctuation');
-    if (/\s\/\//.test(gremlinLine)) throw new Error('The line cannot contain " //" because the listing treats it as the start of a comment');
-    L.push('string(implicit) ' + JSON.stringify(gremlinLine + '\n'));
+  for (const a of r.actions) {
+    if (a.kind === 'say') {
+      const gremlinLine = String(a.text || '').trim();
+      if (!gremlinLine) continue;
+      // A line in a script is printed up to the first byte the interpreter
+      // reads as an instruction, which is any byte from 0x80 up.
+      if (!/^[\x20-\x7E]+$/.test(gremlinLine)) throw new Error(what('The line') + ' can have only plain letters, digits, and punctuation');
+      if (/\s\/\//.test(gremlinLine)) throw new Error(what('The line') + ' cannot contain " //" because a comment in the listing starts there');
+      L.push('string(implicit) ' + JSON.stringify(gremlinLine + '\n'));
+    } else if (a.kind === 'set' || a.kind === 'clear')
+      L.push('sys SetStateFlag', 'word ' + gremlinInt(a.flag, 0, 255, what('The flag to ' + a.kind)), 'byte ' + (a.kind === 'set' ? 1 : 0), 'end');
+    else if (a.kind === 'off') L.push('set_field status_flags', 'arg Arg00', 'end', 'byte 1', 'end');
   }
-  if (String(st.setFlag).trim() !== '')
-    L.push('sys SetStateFlag', 'word ' + gremlinInt(st.setFlag, 0, 255, 'The flag to set'), 'byte ' + (st.setTo === 'set' ? 1 : 0), 'end');
-  if (st.once) L.push('set_field status_flags', 'arg Arg00', 'end', 'byte 1', 'end');
-  L.push('done:', 'return', 'byte 0', 'end');
-  return L.join('\n');
+  L.push(end + ':');
 }
 // Enter (20) for a room or a zone, GetMessage (21) for a signal.
-function gremlinMethodKey(st) { return st.when === 'signal' ? 21 : 20; }
+function gremlinMethodKey(r) { return r.when === 'signal' ? 21 : 20; }
+// The methods the form stands for: [{ key, text }], Enter before GetMessage.
+function gremlinListingsFromForm(st) {
+  if (!st.rules.length) throw new Error('The gremlin has no rule');
+  const out = [];
+  for (const key of [20, 21]) {
+    const L = ['subroutine 0x0200'];
+    st.rules.forEach((r, i) => { if (gremlinMethodKey(r) === key) gremlinRuleListing(r, i, L); });
+    if (L.length === 1) continue;
+    L.push('return', 'byte 0', 'end');
+    out.push({ key, text: L.join('\n') });
+  }
+  return out;
+}
 function gremlinClass() {
   const st = window.GREMLIN_STATE, n = gremlinNumber();
-  const text = st.listing !== null ? st.listing : gremlinListingFromForm(st);
-  return Object.assign(dvmWriteClass(0x1F00 + n, [{ key: gremlinMethodKey(st), text }]), { n, text });
+  const methods = st.listing !== null ? st.listing : gremlinListingsFromForm(st);
+  return Object.assign(dvmWriteClass(0x1F00 + n, methods), { n, listings: methods });
 }
 function gremlinDescription(st, n) {
-  const w = String(st.which).trim();
-  return 'Gremlin ' + n + ', ' + (st.when === 'signal' ? 'on signal ' + w
-    : 'when the party enters ' + (w === '' ? 'any ' + st.when : st.when + ' ' + w));
+  return 'Gremlin ' + n + ', ' + st.rules.map(r => {
+    const w = String(r.which).trim();
+    return r.when === 'signal' ? 'on signal ' + w : 'when the party enters ' + (w === '' ? 'any ' + r.when : r.when + ' ' + w);
+  }).join(' and ');
 }
 function gremlinPatch() {
   const base = patchBaseSpec();
@@ -1824,6 +1851,35 @@ function gremlinSet(key, value) {
   st.listing = null;
   renderGremlinMaker();
 }
+function gremlinRuleSet(i, key, value) {
+  const r = window.GREMLIN_STATE.rules[i];
+  if (r) r[key] = value;
+  gremlinSet('listing', null);
+}
+function gremlinActionSet(i, j, key, value) {
+  const r = window.GREMLIN_STATE.rules[i], a = r && r.actions[j];
+  if (a) a[key] = value;
+  gremlinSet('listing', null);
+}
+function gremlinRuleAdd() {
+  window.GREMLIN_STATE.rules.push(gremlinRule());
+  gremlinSet('listing', null);
+}
+function gremlinRuleRemove(i) {
+  const rules = window.GREMLIN_STATE.rules;
+  if (rules.length > 1) rules.splice(i, 1);
+  gremlinSet('listing', null);
+}
+function gremlinActionAdd(i) {
+  const r = window.GREMLIN_STATE.rules[i];
+  if (r) r.actions.push({ kind: 'set', text: '', flag: '' });
+  gremlinSet('listing', null);
+}
+function gremlinActionRemove(i, j) {
+  const r = window.GREMLIN_STATE.rules[i];
+  if (r) r.actions.splice(j, 1);
+  gremlinSet('listing', null);
+}
 function renderGremlinMaker() {
   const host = document.getElementById('gremlinMaker');
   if (!host) return;
@@ -1839,18 +1895,27 @@ function renderGremlinMaker() {
   const form = el('div', 'gremlinForm');
   const label = t => form.appendChild(el('span', '', t));
   const cell = (...kids) => { const d = el('div', ''); for (const k of kids) d.appendChild(k); form.appendChild(d); return d; };
-  const text = (id, value, cls, placeholder, key) => {
+  // Each control is given the setter its change calls.
+  const text = (id, value, cls, placeholder, set) => {
     const i = document.createElement('input');
     i.type = 'text'; i.id = id; i.value = value; if (cls) i.className = cls; if (placeholder) i.placeholder = placeholder;
-    i.onchange = function () { gremlinSet(key, i.value); };
+    i.onchange = function () { set(i.value); };
     return i;
   };
-  const choice = (id, options, value, key) => {
+  const choice = (id, options, value, set) => {
     const s = document.createElement('select');
     s.id = id;
     for (const [v, t] of options) { const o = document.createElement('option'); o.value = v; o.textContent = t; if (v === value) o.selected = true; s.appendChild(o); }
-    s.onchange = function () { gremlinSet(key, s.value); };
+    s.onchange = function () { set(s.value); };
     return s;
+  };
+  const small = (label, fn) => {
+    const b = document.createElement('button');
+    b.className = 'secondary';
+    b.style.cssText = 'width:auto;margin:0 0 0 6px;padding:2px 8px';
+    b.textContent = label;
+    b.onclick = fn;
+    return b;
   };
   const num = document.createElement('input');
   num.type = 'text'; num.id = 'gremlinNum'; num.value = String(n);
@@ -1860,50 +1925,69 @@ function renderGremlinMaker() {
   };
   label('Gremlin');
   cell(num, el('span', 'mechSub', used.has(n) ? ' replaces this file’s gremlin with that number' : ' not used in this file'));
-  label('When');
-  const which = String(st.which).trim();
-  let whichName = '';
-  if (which !== '' && /^\d+$/.test(which)) {
-    if (st.when === 'zone') whichName = zoneDisplayName(+which);
-    else if (st.when === 'room') {
-      const e = buildScriptTextIndex().find(x => x.resid === 0x1B00 + +which);
-      const m = e && /"((?:[^"\\]|\\.)*)"/.exec(e.text);
-      whichName = m ? m[1].replace(/\\n/g, ' ').slice(0, 60) : 'no room script of that number';
-    }
-  }
-  cell(choice('gremlinWhen', [['room', 'the party enters a room (untested)'], ['zone', 'the party enters a zone or a save loads'], ['signal', 'a script sends a signal (untested)']], st.when, 'when'),
-       text('gremlinWhich', st.which, 'gremlinNum', st.when === 'signal' ? 'number' : 'any', 'which'),
-       el('span', 'mechSub', ' ' + (whichName ? svEsc(whichName)
-         : st.when === 'room' ? 'the number on the room’s egg (or empty for any room)'
-         : st.when === 'zone' ? 'the zone’s map number (or empty for any zone)'
-         : 'use 256 or more because lower numbers also reach the game’s bells and music locks')));
-  label('Only if quest flag');
-  cell(text('gremlinFlag', st.flag, 'gremlinNum', 'none', 'flag'),
-       choice('gremlinFlagIs', [['set', 'is set'], ['clear', 'is clear']], st.flagIs, 'flagIs'));
-  label('Print');
-  cell(text('gremlinSayText', st.say, 'gremlinSay', 'nothing', 'say'));
-  label('Quest flag');
-  cell(text('gremlinSetFlag', st.setFlag, 'gremlinNum', 'none', 'setFlag'),
-       choice('gremlinSetTo', [['set', 'set'], ['clear', 'clear']], st.setTo, 'setTo'));
-  label('Then');
-  const once = document.createElement('input');
-  once.type = 'checkbox'; once.id = 'gremlinOnce'; once.checked = !!st.once;
-  once.onchange = function () { gremlinSet('once', once.checked); };
-  const onceLabel = el('label', 'mechSub');
-  onceLabel.appendChild(once);
-  onceLabel.appendChild(el('span', '', ' switch itself off to act only once'));
-  cell(onceLabel);
   host.appendChild(form);
 
-  // The listing: the form's, or the visitor's own once it is edited.
-  let formText = null, formError = null;
-  try { formText = gremlinListingFromForm(st); } catch (e) { formError = e.message; }
+  // A rule is a trigger, a quest flag test and a list of actions, each in
+  // a separate grid under a small heading with a Remove button.
+  st.rules.forEach((r, i) => {
+    const head = el('div', 'partsTitle', 'Rule ' + (i + 1));
+    if (st.rules.length > 1) head.appendChild(small('Remove', () => gremlinRuleRemove(i)));
+    host.appendChild(head);
+    const g = el('div', 'gremlinForm');
+    const row = (t, ...kids) => { g.appendChild(el('span', '', t)); const d = el('div', ''); for (const k of kids) d.appendChild(k); g.appendChild(d); };
+    const which = String(r.which).trim();
+    let whichName = '';
+    if (which !== '' && /^\d+$/.test(which)) {
+      if (r.when === 'zone') whichName = zoneDisplayName(+which);
+      else if (r.when === 'room') {
+        const e = buildScriptTextIndex().find(x => x.resid === 0x1B00 + +which);
+        const m = e && /"((?:[^"\\]|\\.)*)"/.exec(e.text);
+        whichName = m ? m[1].replace(/\\n/g, ' ').slice(0, 60) : 'no room script of that number';
+      }
+    }
+    row('When',
+      choice('gremlinWhen' + i, [['room', 'the party enters a room'], ['zone', 'the party enters a zone or a save loads'], ['signal', 'on a signal from a script']], r.when, v => gremlinRuleSet(i, 'when', v)),
+      text('gremlinWhich' + i, r.which, 'gremlinNum', r.when === 'signal' ? 'number' : 'any', v => gremlinRuleSet(i, 'which', v)),
+      el('span', 'mechSub', ' ' + (whichName ? svEsc(whichName)
+        : r.when === 'room' ? 'the number on the room’s egg (or empty for any room)'
+        : r.when === 'zone' ? 'the zone’s map number (or empty for any zone)'
+        : 'use 256 or more because lower numbers also reach the game’s bells and music locks')));
+    row('Only if quest flag',
+      text('gremlinFlag' + i, r.flag, 'gremlinNum', 'none', v => gremlinRuleSet(i, 'flag', v)),
+      choice('gremlinFlagIs' + i, [['set', 'set'], ['clear', 'clear']], r.flagIs, v => gremlinRuleSet(i, 'flagIs', v)));
+    r.actions.forEach((a, j) => {
+      const kind = choice('gremlinDo' + i + '_' + j, [['say', 'print'], ['set', 'set quest flag'], ['clear', 'clear quest flag'], ['off', 'switch itself off']], a.kind, v => gremlinActionSet(i, j, 'kind', v));
+      const kids = [kind];
+      if (a.kind === 'say') kids.push(text('gremlinSay' + i + '_' + j, a.text, 'gremlinSay', 'a line', v => gremlinActionSet(i, j, 'text', v)));
+      else if (a.kind !== 'off') kids.push(text('gremlinDoFlag' + i + '_' + j, a.flag, 'gremlinNum', 'number', v => gremlinActionSet(i, j, 'flag', v)));
+      else kids.push(el('span', 'mechSub', ' to act only once'));
+      kids.push(small('Remove', () => gremlinActionRemove(i, j)));
+      row(j === 0 ? 'Then' : 'And', ...kids);
+    });
+    row(r.actions.length ? '' : 'Then', small('Add an Action', () => gremlinActionAdd(i)));
+    host.appendChild(g);
+  });
+  const more = el('div', 'mechStats');
+  more.appendChild(small('Add a Rule', gremlinRuleAdd));
+  host.appendChild(more);
+
+  // The listing: one box a method, from the form until the visitor edits
+  // one of them.
+  let formMethods = null, formError = null;
+  try { formMethods = gremlinListingsFromForm(st); } catch (e) { formError = e.message; }
   host.appendChild(el('div', 'partsTitle', 'The script it writes'));
-  const area = document.createElement('textarea');
-  area.id = 'gremlinListing'; area.className = 'gremlinListing'; area.spellcheck = false;
-  area.value = st.listing !== null ? st.listing : (formText || '');
-  area.oninput = function () { st.listing = area.value; gremlinCheck(); };
-  host.appendChild(area);
+  const shown = st.listing !== null ? st.listing : (formMethods || []);
+  shown.forEach((m, k) => {
+    if (shown.length > 1) host.appendChild(el('div', 'mechSub', svEsc(DVM_SYM.method[m.key] || 'method ' + m.key)));
+    const area = document.createElement('textarea');
+    area.id = 'gremlinListing' + k; area.className = 'gremlinListing'; area.spellcheck = false;
+    area.value = m.text;
+    area.oninput = function () {
+      st.listing = shown.map((x, n) => ({ key: x.key, text: n === k ? area.value : x.text }));
+      gremlinCheck();
+    };
+    host.appendChild(area);
+  });
   const status = el('div', 'mechSub'); status.id = 'gremlinCheck';
   host.appendChild(status);
   if (st.listing !== null) {
@@ -1933,7 +2017,7 @@ function gremlinCheck(formError) {
   if (st.listing === null && formError) { out.textContent = formError + '.'; out.className = 'mechSub patchBad'; return; }
   try {
     const c = gremlinClass();
-    out.textContent = c.bytes.length + ' bytes, ' + (DVM_SYM.method[gremlinMethodKey(st)] || 'method') + ' at ' + c.methods[0].at +
+    out.textContent = c.bytes.length + ' bytes, ' + c.methods.map(m => (DVM_SYM.method[m.key] || 'method ' + m.key) + ' at ' + m.at).join(', ') +
       ' and a table of ' + c.size + ' slots in resource ' + propWordHex(0x1F00 + c.n) + '.';
     out.className = 'mechSub';
   } catch (e) { out.textContent = e.message + '.'; out.className = 'mechSub patchBad'; }
