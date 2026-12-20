@@ -796,6 +796,32 @@ if (take()) try {
       fail('patches', 'the tile pairs survive after the patch is forgotten');
     else console.log(`  patches: a made patch reads back with its description, its UUID and ${expectedTiles} redrawn tiles as ${canvases} canvases, and forgetting it empties the report`);
   }
+  /* Magpie's Cythera Unpatch file (12 December 2026), opened beside the
+     open file. It is made here in the format read from Magpie's code, a
+     Delver Archive with five resources. Two are the same as in the open
+     file, the first byte of one is flipped so that it differs, one is
+     absent from the open file, and a descriptor at 0xFFFF is no original
+     and is left out of the count. No file Magpie wrote is on this
+     machine's disks. */
+  {
+    const now = ctx.patchBaseSpec();
+    const pick = now.resources.filter(r => r.resid < 0xFFF0 && r.data.length > 4).slice(0, 3);
+    const absent = [0x7E00, 0x7E01, 0x7E02].find(id => !now.resources.some(r => r.resid === id));
+    const changed = new Uint8Array(pick[2].data); changed[0] ^= 0xFF;
+    const un = { scenarioTitle: '', playerName: '', resources: [
+      { resid: pick[0].resid, data: pick[0].data, encrypted: !!pick[0].encrypted },
+      { resid: pick[1].resid, data: pick[1].data, encrypted: !!pick[1].encrypted },
+      { resid: pick[2].resid, data: changed, encrypted: !!pick[2].encrypted },
+      { resid: absent, data: new Uint8Array([1, 2, 3, 4]), encrypted: false },
+      { resid: 0xFFFF, data: new Uint8Array(568), encrypted: false }] };
+    const r = ctx.unpatchOpenBytes(ctx.writeDelverArchive(un), 'Cythera Unpatch');
+    const shown = REGISTRY.get('patchUnpatch') ? (function all(el) { return (el.innerHTML || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('patchUnpatch')) : '';
+    const bad = ctx.unpatchOpenBytes(new Uint8Array(64), 'not an archive');
+    if (!r || r.rows.length !== 4 || r.same !== 2 || r.changed !== 1 || r.absent !== 1) fail('patches', 'the Cythera Unpatch file made here does not read as two the same, one changed and one absent (' + JSON.stringify(r && [r.rows.length, r.same, r.changed, r.absent]) + ')');
+    else if (!/has the originals of <b>4<\/b> resources/.test(shown) || !/Different in this file/.test(shown)) fail('patches', 'the four originals of the Cythera Unpatch file are not in the section');
+    else if (bad !== null) fail('patches', 'a file that is no Delver Archive opened as a Cythera Unpatch file');
+    else console.log('  patches, Cythera Unpatch. A file made here reads as 4 originals, 2 the same, 1 changed and 1 absent, and the descriptor is left out');
+  }
 } catch (e) { fail('patches', e); }
 
 /* The scripts a patch changes, line by line (scriptDiffSection, over

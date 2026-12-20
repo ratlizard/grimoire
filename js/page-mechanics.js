@@ -839,6 +839,59 @@ function renderPatchOverlaps() {
   });
   host.appendChild(Object.assign(document.createElement('div'), { innerHTML: mechTable(['resource', ''], rows) }));
 }
+/* MAGPIE'S UNPATCH FILE (the maintainer's yes of 12 December 2026 to the
+   handoff's question whether to offer one). `Patches/Cythera Unpatch` has
+   the original of every resource under an installed patch, and it is a
+   Delver Archive of type DelP, creator Delp, as read out of Magpie's code
+   on 14 September 2026 (the workbench's log, *Reading Magpie: the unpatch
+   store is a Delver Archive*). Magpie installs in two passes. The first
+   copies back from the file every resource under any installed patch, and
+   the second writes the patches chosen over the top. So the file grows,
+   with an original for anything ever patched. The ids from 0xFFF0 up are
+   a patch's records (its descriptor, the installed list), and Magpie's
+   restore skips them too.
+
+   Each resource is shown beside the open file's, in one of three states:
+   the same bytes, with no installed patch on it now; other bytes, with a
+   patch or an edit on it in the open file; or absent from the open file.
+   No file Magpie wrote has been opened here. None is on this machine's
+   disks, and the smoke's file is one built in the format read from
+   Magpie's code. */
+function unpatchOpenFile(file) {
+  if (!file) return;
+  file.arrayBuffer().then(buf => unpatchOpenBytes(new Uint8Array(buf), file.name)).catch(e => {
+    const host = document.getElementById('patchUnpatch');
+    if (host) host.innerHTML = '<p class="mechSub patchBad">That file is unreadable here. ' + svEsc(e.message) + '</p>';
+  });
+}
+function unpatchOpenBytes(bytes, name) {
+  const host = document.getElementById('patchUnpatch');
+  const say = (html, bad) => { if (host) host.innerHTML = '<p class="' + (bad ? 'mechSub patchBad' : 'mechSub') + '">' + html + '</p>'; };
+  const base = patchBaseSpec();
+  if (!base) { say('Open the game file first. Each original goes beside its resource there.', true); return null; }
+  // A wrapper (MacBinary, .hqx) first, and then the bare archive: the
+  // header's title is unread for a file Magpie made, and the wrappers'
+  // reader stops on an archive with no title at byte 0.
+  let spec = null;
+  try { spec = delverArchiveSpec(extractDelverArchive(bytes).bytes); }
+  catch (e) { try { spec = delverArchiveSpec(bytes); } catch (e2) { quiet(e2, 'a Cythera Unpatch file'); } }
+  if (!spec) { say('That file is not a Delver Archive and so not a Cythera Unpatch file.', true); return null; }
+  const byId = new Map(base.resources.map(r => [r.resid, r]));
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const rows = spec.resources.filter(r => r.resid < 0xFFF0).map(r => {
+    const b = byId.get(r.resid);
+    return { resid: r.resid, state: !b ? 'absent' : same(r.data, b.data) ? 'same' : 'changed' };
+  });
+  const n = k => rows.filter(r => r.state === k).length;
+  const out = { name: name || 'Cythera Unpatch', rows, same: n('same'), changed: n('changed'), absent: n('absent') };
+  if (!host) return out;
+  if (!rows.length) { say(svEsc(out.name) + ' has no originals in it. Magpie has installed no patch with it.'); return out; }
+  const words = { same: 'The same in this file. No installed patch is on it.', changed: 'Different in this file. A patch or an edit is on it.', absent: 'Not in this file.' };
+  host.innerHTML = '<p class="mechSub">' + svEsc(out.name) + ' has the originals of <b>' + rows.length + '</b> resource' + (rows.length === 1 ? '' : 's') + '. ' +
+    [[out.changed, 'differ in this file'], [out.same, 'are the same'], [out.absent, 'are not in it']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(', ') + '.</p>' +
+    mechTable(['resource', ''], rows.map(r => '<tr><td>' + svChip(r.resid, labelFor(r.resid) || '') + '</td><td>' + words[r.state] + '</td></tr>'));
+  return out;
+}
 function patchesForget() {
   window.PATCH_REPORT = null;
   window.PATCH_BYTES = null;
@@ -5029,6 +5082,27 @@ function renderMechanicsSheet(value) {
     const ovHost = document.createElement('div');
     ovHost.id = 'patchOverlap';
     sec.appendChild(ovHost);
+    // Magpie's Cythera Unpatch file, opened beside the game file
+    // (unpatchOpenBytes).
+    const un = document.createElement('div');
+    un.className = 'mechStats';
+    const unPick = document.createElement('input');
+    unPick.type = 'file'; unPick.hidden = true;
+    unPick.onchange = () => unpatchOpenFile(unPick.files && unPick.files[0]);
+    const unBtn = document.createElement('button');
+    unBtn.className = 'secondary'; unBtn.textContent = 'Open a Cythera Unpatch File';
+    unBtn.style.cssText = 'width:auto;margin:4px 0;padding:6px 12px';
+    unBtn.onclick = () => unPick.click();
+    un.appendChild(unBtn);
+    un.appendChild(unPick);
+    const unHint = document.createElement('span');
+    unHint.className = 'mechSub';
+    unHint.textContent = ' The Patches folder has a Cythera Unpatch file with the original of each resource under a patch. Open it to see each original beside this file.';
+    un.appendChild(unHint);
+    sec.appendChild(un);
+    const unHost = document.createElement('div');
+    unHost.id = 'patchUnpatch';
+    sec.appendChild(unHost);
     const report = document.createElement('div');
     report.id = 'patchReport';
     sec.appendChild(report);

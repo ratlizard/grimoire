@@ -2713,7 +2713,8 @@ function makeSaveFromForm(download) {
   // a sentence on why when they were lowered.
   const st = saveMakerStats({ archetype: val('mkArch'), body: val('mkBody'), reflex: val('mkReflex'), mind: val('mkMind'), level: val('mkLevel') }, saveMakerDefaults());
   const heldNote = st.held ? ' Body and reflex are ' + st.body + ' and ' + st.reflex + ', so that maximum health stays under 256 at level ' + st.last + '.' : '';
-  if (st.held) { document.getElementById('mkBody').value = st.body; document.getElementById('mkReflex').value = st.reflex; }
+  const put = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  if (st.held) { put('mkBody', st.body); put('mkReflex', st.reflex); }
   if (download) {
     // As a save leaves a Mac: MacBinary, the game's type and creator.
     dlBlob(new Blob([writeMacBinary({ name, type: 'DelP', creator: 'Delv', data: bytes })], { type: 'application/macbinary' }), safeFileName(name) + '.bin');
