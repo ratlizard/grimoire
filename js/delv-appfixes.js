@@ -1720,6 +1720,7 @@ const APP_FIXES = [
      PowerPC only. */
   { id: 'hero-no-enemy', kind: 'change', name: 'Everybody loves Bellerophon, the enemy test',
     title: 'Nobody counts the hero as an enemy, instead of evil and feral creatures hunting the hero',
+    played: 'Mac OS 8.5 in SheepShaver, 20 December 2026, alone, beside the stock program. The hero alone in Cademia at 250 health, two ruffians hatched three squares west at behavior 8, and forty turns passed. On the stock program the ruffians struck at the hero throughout and left 142 of 250, and with the change no ruffian attacked and the hero kept 250. With Hector and Timon in the party in the Underground City, four ruffians turned on the two of them instead, and "A ruffian hit Timon hard" took Timon from 35 to 29',
     sites: [{ at: 0x48894, was: [0x7C65002E], asm: ['b @cave               ; in place of lwzx 3, 5, 0'] }],
     cave: ['lwzx 3, 5, 0          ; the table\u2019s answer', 'cmpwi 3, 0', 'bnelr                 ; an ally or a bystander as it is',
            'lha 0, 8(4)           ; the other\u2019s prop number', 'cmpwi 0, 1', 'bnelr', 'li 3, 2                ; the hero, a bystander', 'blr'] },

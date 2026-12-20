@@ -2969,7 +2969,7 @@ const DATA_FIXES = [
   // 0xD07 ignores signals 320 and 321 altogether, which is how a companion's
   // cry at a theft sets the guards on the hero.
   { id: 'love-bellerophon', group: 'mods', stage: 'mods', name: 'Everybody loves Bellerophon', needsApp: ['hero-no-enemy'],
-    played: 'in part, fork, 68K, 31 October 2026, Hector attacked twice in Land King Hall and the turns passed, the hero losing 69 of 255 health to him on the shipped file and none with the fix. The guards’ answer to a theft is unplayed. Mac OS 8.5, 26 November 2026, the mod alone beside stock in a saved game. The hero attacked Hadrian twice and passed 24 turns, and Hadrian struck back about forty times on the shipped file, leaving 60 of 250 health, and never with the mod, leaving 250. The program’s enemy test in place of the hero’s alignment is unplayed',
+    played: 'in part, fork, 68K, 31 October 2026, Hector attacked twice in Land King Hall and the turns passed, the hero losing 69 of 255 health to him on the shipped file and none with the fix. The guards’ answer to a theft is unplayed. Mac OS 8.5, 26 November 2026, the mod alone beside stock in a saved game. The hero attacked Hadrian twice and passed 24 turns, and Hadrian struck back about forty times on the shipped file, leaving 60 of 250 health, and never with the mod, leaving 250. The program’s enemy test in place of the hero’s alignment, hero-no-enemy, is played alone (its entry), and the mod with it is unplayed',
     title: 'Nobody turns on the hero, whatever the hero does, instead of creatures hunting the hero and people fighting back or calling the guards',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'a hit character answers the hero', 0x3043, ['set_field 0x2A', 'arg Arg00', 'end', 'arg Arg01', 'end', 'set_field behavior'], 0,
@@ -2993,7 +2993,7 @@ const DATA_FIXES = [
   // iterator's position the slot after it, so the function's four locals
   // become six.
   { id: 'cant-touch-this', group: 'mods', stage: 'mods', name: 'Can’t touch this',
-    played: 'in part, fork, PowerPC, 31 October 2026, a skeleton on behavior 8 two squares off and twelve turns passed, "Skeleton hit Bellerophon very hard" and the hero’s health 255 of 255, against 223 on the shipped file. Mac OS 8.5, 26 November 2026, the mod alone beside stock, a ruffian hatched beside the hero in Cademia and 24 turns passed. The ruffian’s blows landed on both, and the hero ended at 200 of 250 health with the mod against 106 on the shipped file. Both runs were of the hero alone, and the companions are unplayed',
+    played: 'in part, fork, PowerPC, 31 October 2026, a skeleton on behavior 8 two squares off and twelve turns passed, "Skeleton hit Bellerophon very hard" and the hero’s health 255 of 255, against 223 on the shipped file. Mac OS 8.5, 26 November 2026, the mod alone beside stock, a ruffian hatched beside the hero in Cademia and 24 turns passed. The ruffian’s blows landed on both, and the hero ended at 200 of 250 health with the mod against 106 on the shipped file. Mac OS 8.5, 20 December 2026, the party walk, with the program change hero-no-enemy so that four ruffians in the Underground City turned on Hector and Timon, and eighty turns passed. "A ruffian hit Hector." and Hector kept 250 of 250, where with hero-no-enemy alone a blow took Timon from 35 to 29. The hero under the party walk is unplayed',
     title: 'Nothing can now damage the hero or a companion, instead of every blow, spell and trap wounding them',
     plan: (s) => {
       const what = 'damage to the party';
