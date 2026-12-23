@@ -58,6 +58,27 @@ if (take()) try {
     else if (!(gif2.length > gif.length && String.fromCharCode(...gif2.slice(0x30D, 0x30D + 3)) === '!\xff\x0b'.replace('\\xff', '\xff'))) fail('gif', 'an eight-frame GIF has no loop block after its global table: ' + gif2.length);
     else console.log('  gif: GIF89a, ' + gif.length + ' bytes for a 4x3, and a looping eight-frame one for a cycling picture');
   }
+  // Which pictures cycle (pictureCycles). On Mac OS 7.6 the 77 pixels of
+  // portrait 0x8861 in 0xF4 and 0xF5 cycled, and nothing did in 0x8860 beside
+  // it (23 December 2026), so 0x8860 is the control. With "tile sheets only"
+  // the tile sheet moves and the portrait stays still.
+  {
+    const wasMode = ctx.ANIM_MODE, wasPal = ctx.PALETTE_ANIM, arc = ctx.__peek('ARCHIVE');
+    const cycling = (subn, resid) => {
+      const { image } = ctx.decodeResource(arc, ctx.getResourceBytes(arc, resid), subn, resid);
+      return { pixels: image.reduce((n, p) => n + (p >= 0xE0 && p <= 0xFB ? 1 : 0), 0), moves: ctx.pictureCycles(subn, image) };
+    };
+    ctx.PALETTE_ANIM = true; ctx.ANIM_MODE = 'all';
+    const dryas = cycling(135, 0x8861), still = cycling(135, 0x8860), sheet = cycling(141, 0x8E00);
+    ctx.ANIM_MODE = 'tiles';
+    const tilesOnly = [cycling(135, 0x8861).moves, cycling(141, 0x8E00).moves];
+    ctx.PALETTE_ANIM = false; ctx.ANIM_MODE = 'off';
+    const off = cycling(141, 0x8E00).moves;
+    ctx.ANIM_MODE = wasMode; ctx.PALETTE_ANIM = wasPal;
+    if (dryas.pixels !== 77 || !dryas.moves || still.pixels !== 0 || still.moves || !sheet.moves || tilesOnly[0] || !tilesOnly[1] || off)
+      fail('picture cycling', 'the wrong pictures cycle (' + JSON.stringify({ dryas, still, sheet, tilesOnly, off }) + ')');
+    else console.log('  picture cycling: 77 pixels of portrait 0x8861, none of 0x8860, and tile sheets alone with "tile sheets only"');
+  }
   // The puzzles added on 3 October 2026 (passwordRules, leverRules,
   // teleportMazes). Pinned: five passwords, each a whole word from Selinus
   // that its door's keyword begins, given after twice its number of books

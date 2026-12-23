@@ -5085,7 +5085,8 @@ function renderMechanicsSheet(value) {
         'This page cycles <b>' + cycledRanges + '</b>.',
         pr ? (pr.agrees ? 'The game cycles the same runs.' : '<b>The game cycles different runs</b>: ' +
              pr.ramps.map(r => propWordHex(r.start) + ' to ' + propWordHex(r.start + r.len - 1)).join(', ') + '.')
-           : MECH_NO_APP
+           : MECH_NO_APP,
+        'On a Power Mac only the map cycles. On a 68K Mac everything on screen in those colors cycles.'
       ].filter(Boolean),
       '');
   }

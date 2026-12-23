@@ -1246,8 +1246,9 @@ const PREFERS_REDUCED_MOTION = (() => {
 })();
 /* One animation setting for the page, since 6 September 2026 (the
    maintainer: one global option, not a checkbox on every panel).
-     all      -- the maps' and the atlas's palette cycling, the tile sheets',
-                 and the galleries' walking and turning sprites
+     all      -- the maps' and the atlas's palette cycling, the tile sheets'
+                 and the other pictures', and the galleries' walking and
+                 turning sprites
      graphics -- everything but the maps
      tiles    -- the tile sheets' palette cycling alone
      off      -- nothing moves

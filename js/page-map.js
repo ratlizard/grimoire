@@ -776,23 +776,38 @@ function stopPaletteAnimation() {
   const el = document.getElementById('animNote');
   if (el) el.style.display = 'none';
 }
-// Palette cycling is a property of the TILE SHEETS -- the engine rotates
-// indices 0xE0-0xFB to animate lava and water in the world. Portraits, skill
-// icons and general graphics that happen to contain a byte in that range are
-// not animated by the game, so cycling them was inventing motion that does
-// not exist. Restricted to subindex 141, plus the map view which drives its
-// own cycle through startMapAnimation().
-const PALETTE_CYCLE_SUBN = new Set([141]);
+// Which pictures cycle is a match for what cycles in the game (the
+// maintainer, 12 December 2026). The two programs are different. On PowerPC
+// the colors 0xE0-0xFB are shifted in the map window's finished frame alone,
+// so only tile art moves. On 68K the same five runs are rotated, the same way
+// round, in the color table of the whole screen (AnimatePalette, in
+// ColorCycle), so anything on screen in those colors moves. Seen on Mac OS
+// 7.6 on 23 December 2026: the 77 pixels of Dryas's portrait (0x8861) in 0xF4
+// and 0xF5 went through four colors each, and the portrait beside it
+// (0x8860), with none, stayed still. The pan pipes' picture cycled too.
+//
+// So every kind of picture is in this set, and the 68K program is in the note
+// under any that is not a tile sheet. With "tile sheets only" (ANIM_MODE
+// 'tiles') the pages are as they are on PowerPC. The cycle of the map view is
+// separate, in startMapAnimation().
+const PALETTE_CYCLE_SUBN = new Set([131, 135, 137, 141, 142]);
+function pictureCycles(subn, image) {
+  if (!window.PALETTE_ANIM || !PALETTE_CYCLE_SUBN.has(subn)) return false;
+  if (subn !== 141 && window.ANIM_MODE === 'tiles') return false;
+  return imageUsesAnimatedColors(image);
+}
 function startPaletteAnimation(canvas, W, H, image, transparentIndex) {
   stopPaletteAnimation();
   // Cycling redraws several times a second and each redraw would queue a fresh
   // reconstruction, so the two are mutually exclusive. Undithering has priority
   // while it is on; turning it off restores the cycle on the next render.
   if (unditherOn() && (window.UNDITHER_ALL || String(window.CUR_SUBN) === '135' || window.UNDITHER_PREVIEW !== null)) return;
-  if (!PALETTE_CYCLE_SUBN.has(window.CUR_SUBN)) return;
-  if (!window.PALETTE_ANIM || !imageUsesAnimatedColors(image)) return;
+  if (!pictureCycles(window.CUR_SUBN, image)) return;
   const el = document.getElementById('animNote');
-  if (el) el.style.display = '';
+  if (el) {
+    el.textContent = 'cycling 0xE0 to 0xFB' + (window.CUR_SUBN === 141 ? '' : ' (68K Macs only)');
+    el.style.display = '';
+  }
   let frame = 0;
   paletteTimer = setInterval(() => {
     frame = (frame + 1) % 8;

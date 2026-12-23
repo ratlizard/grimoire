@@ -1703,8 +1703,8 @@ function downloadGIF(W, H, frames, delayMs, filename) {
   const gif = encodeGIF(W, H, frames, { delayMs, transparentIndex: 0 });
   dlBlob(new Blob([gif], { type: 'image/gif' }), filename);
 }
-// The single view: the picture as it is, or -- where it is a tile sheet the
-// game cycles and the animation setting allows -- eight frames of it.
+// The single view: the picture as it is, or eight frames of it where its
+// colors cycle (pictureCycles).
 function downloadCurrentGIF() {
   const canvas = document.getElementById('canvas');
   if (!canvas) return;
@@ -1713,7 +1713,7 @@ function downloadCurrentGIF() {
   let W, H, image;
   if (meta && meta.image && meta.W > 0) { W = meta.W; H = meta.H; image = meta.image; }
   else { const c = canvasToIndexed(canvas); W = c.W; H = c.H; image = c.indexed; }
-  const cycles = window.PALETTE_ANIM && PALETTE_CYCLE_SUBN.has(window.CUR_SUBN) && imageUsesAnimatedColors(image);
+  const cycles = pictureCycles(window.CUR_SUBN, image);
   const frames = cycles ? Array.from({ length: 8 }, (_, f) => ({ indexed: image, palette: cycledPalette(f) })) : [{ indexed: image, palette: PAL_RGB }];
   downloadGIF(W, H, frames, 140, name);
 }
