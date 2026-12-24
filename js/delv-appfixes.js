@@ -1726,16 +1726,26 @@ const APP_FIXES = [
            'lha 0, 8(4)           ; the other\u2019s prop number', 'cmpwi 0, 1', 'bnelr', 'li 3, 2                ; the hero, a bystander', 'blr'] },
 
   /* Lights in negative colors (the maintainer, 24 December 2026: "light
-     again but inverse color"). The brightness is the shipped game's. A square
-     that a torch, a lamp or a fire reaches is drawn in negative.
+     again but inverse color", then "a gradient just like the normal torch
+     light"). The brightness is the shipped game's. The ground that a torch,
+     a lamp or a fire reaches is drawn in negative, solid near the light and
+     thinning out to its rim.
 
      The light map is 8 by 8 cells a square, each from 0 (black) to 32 (full
      light). CopyLight adds a light's cone to it, for the party's light
-     (AmbientLight) and for each lit tile (CalcLighting). Bit 0x80 of a cell
-     now marks one where a cone adds 6 or more (of 32), and the sum stops at
-     127 instead of 255. ApplyRoof writes a whole byte, so a roof is drawn in
-     its usual colors. ApplyLight passes a marked cell through the second half
-     of its table.
+     (AmbientLight) and for each lit tile (CalcLighting). A cell a cone
+     reaches is now two numbers in one byte, the brightness (0 to 31) in the
+     low 5 bits and the share in negative (1 to 7) in the high 3. The share is
+     the cone's value times 14 over 32, rounded, so it is 7 from half the
+     cone's height inward. No other cell is above 32, because a brightness
+     of 2 or more goes with every share. ApplyRoof writes a whole byte, so a
+     roof is drawn in its usual colors.
+
+     ApplyLight draws a cell as 4 by 4 pixels. For one with a share, that many
+     of the 16 (2, 4, 7, 9, 12, 14 or all) are in negative, by a 4 by 4 Bayer
+     pattern (a bit a pixel, from the top left). The rest are as shipped, the
+     checkerboard of two darknesses included. A blend of a color and its
+     negative is gray halfway, which is why this is a dither.
 
      BuildFilters makes the 16 tables of 256 bytes, one a darkness. Each is
      now 512 bytes, and the second half is the negative of the color, then
@@ -1743,24 +1753,32 @@ const APP_FIXES = [
      green and blue inverted, then Color2Index. Entry 255, black, is left out,
      because the unseen area around a room is drawn in it too, and in a true
      negative that area was a white disc around the hero. PowerPC only. */
-  { id: 'lights-negative', kind: 'change', title: 'The squares lit by a torch, a lamp, a candle or a fire are drawn in negative colors',
+  { id: 'lights-negative', kind: 'change', title: 'The ground lit by a torch, a lamp, a candle or a fire is drawn in negative colors, fading out at the edge of the light',
     note: 'The lights are as bright as in the shipped game, and black stays black.',
-    played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program. With a lit torch in the hero’s hand in Cademia at one in the afternoon, a disc about seven squares wide is in negative, with the red street light blue and the green grass pink, and the roofs are in their usual colors. In a Cademia house at eleven at night the hero’s room is as bright as on the stock program and in negative, and the unlit part of the next room is in its usual colors. In Land King Hall the glow on the library desk is in negative. The torch by day was played with every fix too',
+    played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program. With a lit torch in the hero’s hand in Cademia at one in the afternoon, the ground is in negative around the hero and thins out to its usual colors about three and a half squares away, with the red street light blue and the green grass pink. The roofs are in their usual colors. In a Cademia house at eleven at night the hero’s room is as bright as on the stock program and in negative, thinning out in the next room. In Land King Hall the glow on the library desk is in negative with a soft edge. The torch by day was played with every fix too',
     sites: [
       { at: 0x63F18, was: [0x89450000], asm: ['b @mark                ; was lbz 10, 0(5)'] },
       { at: 0x64EE8, was: [0x7FA00735], asm: ['b @show                ; was extsh. 0, 29'] },
       { at: 0x64B24, was: [0x38600100], asm: ['li 3, 512              ; was li 3, 256'] },
       { at: 0x64C8C, was: [0x3B5A0001], asm: ['b @build               ; was addi 26, 26, 1'] }],
     cave: [
-      'mark:', 'lbz 10, 0(5)           ; the cell', 'lbz 0, 0(3)            ; the cone', 'clrlwi 12, 10, 25', 'add 12, 12, 0',
-      'cmplwi 12, 127', 'ble @fits', 'li 12, 127', 'fits:', 'rlwinm 10, 10, 0, 24, 24 ; a mark made earlier stays', 'or 12, 12, 10',
-      'cmplwi 0, 6', 'blt @faint', 'ori 12, 12, 128', 'faint:', 'stb 12, 0(5)', 'b @0x63F48',
-      'show:', 'andi. 0, 29, 128', 'beq @plain', 'clrlwi 29, 29, 25', 'li 0, 0', 'cmpwi 29, 32', 'bge @solid             ; full light, darkness 0',
-      'srwi 0, 29, 1', 'subfic 0, 0, 15', 'andi. 3, 29, 1', 'beq @dither',
-      'solid:', 'slwi 3, 0, 2', 'addi 3, 3, 56', 'lwzx 3, 31, 3', 'addi 3, 3, 256         ; the negative half', 'mr 4, 30', 'lwz 5, 180(31)',
-      'bl @0x647FC            ; SubLightSolid', 'b @0x64FAC',
-      'dither:', 'slwi 4, 0, 2', 'addi 4, 4, 56', 'lwzx 3, 31, 4', 'addi 4, 4, 4', 'lwzx 4, 31, 4', 'addi 3, 3, 256', 'addi 4, 4, 256', 'mr 5, 30', 'lwz 6, 180(31)',
-      'bl @0x64890            ; SubLightDither', 'b @0x64FAC',
+      'mark:', 'lbz 10, 0(5)           ; the cell', 'lbz 0, 0(3)            ; the cone', 'li 12, 0               ; the share', 'cmplwi 10, 32', 'ble @base',
+      'srwi 12, 10, 5', 'clrlwi 10, 10, 27', 'base:', 'add 10, 10, 0          ; the brightness', 'mulli 11, 0, 14', 'addi 11, 11, 16', 'srwi 11, 11, 5', 'add 12, 12, 11',
+      'cmplwi 12, 7', 'ble @share', 'li 12, 7', 'share:', 'cmplwi 12, 0', 'bne @both', 'cmplwi 10, 32', 'ble @put', 'li 10, 32', 'b @put',
+      'both:', 'cmplwi 10, 31', 'ble @pack', 'li 10, 31', 'pack:', 'slwi 12, 12, 5', 'or 10, 10, 12', 'put:', 'stb 10, 0(5)', 'b @0x63F48',
+      'show:', 'cmplwi 29, 32', 'ble @plain', 'srwi 8, 29, 5          ; the share', 'clrlwi 29, 29, 27      ; the brightness',
+      'li 12, 1025', 'cmplwi 8, 1', 'beq @have',
+      'li 12, 1285', 'cmplwi 8, 2', 'beq @have',
+      'li 12, -31323', 'cmplwi 8, 3', 'beq @have',
+      'li 12, -23129', 'cmplwi 8, 4', 'beq @have',
+      'li 12, -20561', 'cmplwi 8, 5', 'beq @have',
+      'li 12, -4161', 'cmplwi 8, 6', 'beq @have',
+      'li 12, -1',
+      'have:', 'cmpwi cr1, 29, 31      ; full light', 'lwz 6, 56(31)', 'mr 7, 6', 'beq cr1, @draw',
+      'srwi 8, 29, 1', 'subfic 8, 8, 15', 'slwi 8, 8, 2', 'add 8, 8, 31', 'lwz 7, 56(8)', 'mr 6, 7', 'andi. 0, 29, 1', 'bne @draw', 'lwz 6, 60(8)           ; an even one, two tables in turn',
+      'draw:', 'lwz 5, 180(31)', 'mr 4, 30', 'li 9, 0', 'pixel:', 'rlwinm. 3, 12, 8, 23, 23 ; 256 for a pixel in negative', 'bne @turn', 'beq cr1, @skip         ; full light, as it is',
+      'turn:', 'lbz 0, 0(4)', 'add 3, 3, 6', 'lbzx 0, 3, 0', 'stb 0, 0(4)', 'skip:', 'srwi 12, 12, 1', 'addi 4, 4, 1', 'mr 11, 6', 'mr 6, 7', 'mr 7, 11',
+      'addi 9, 9, 1', 'andi. 0, 9, 3', 'bne @pixel', 'add 4, 4, 5', 'addi 4, 4, -4', 'mr 11, 6', 'mr 6, 7', 'mr 7, 11', 'cmpwi 9, 16', 'blt @pixel', 'b @0x64FAC',
       'plain:', 'extsh. 0, 29', 'b @0x64EEC',
       'build:', 'li 29, 0               ; the color, at the darkness in r26', 'next:', 'cmpwi 26, 0', 'bne @known',
       'li 3, 255', 'cmpwi 29, 255', 'beq @store             ; black stays black',
