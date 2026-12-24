@@ -1724,6 +1724,27 @@ const APP_FIXES = [
     sites: [{ at: 0x48894, was: [0x7C65002E], asm: ['b @cave               ; in place of lwzx 3, 5, 0'] }],
     cave: ['lwzx 3, 5, 0          ; the table\u2019s answer', 'cmpwi 3, 0', 'bnelr                 ; an ally or a bystander as it is',
            'lha 0, 8(4)           ; the other\u2019s prop number', 'cmpwi 0, 1', 'bnelr', 'li 3, 2                ; the hero, a bystander', 'blr'] },
+
+  /* Every light darkens (the maintainer, 24 December 2026: "Make it so that
+     every light source is subtractive instead"). The light map is 8 by 8
+     cells a square, each from 0 (black) to 32 (full light). CopyLight adds
+     a cone to it, for the party's light (AmbientLight) and for each lit
+     tile (CalcLighting), and those two are its only callers. Here the cone
+     is subtracted and the cell stops at 0, where the sum stopped at 255.
+     The whole view is also raised for a light in two places, to a tenth of
+     the party's light (DayTimeChanged) and to a third of the lit tiles' sum
+     (AmbientLight). Both raises are skipped, so no light brightens anything.
+     A place with no daylight and no ambient light is black throughout.
+     PowerPC only. */
+  { id: 'lights-darken', kind: 'change', title: 'Every torch, lamp, candle and fire darkens the squares around it, instead of lighting them',
+    note: 'A dark cave stays black, with or without a torch.',
+    played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program. With a lit torch in the hero’s hand in Cademia at one in the afternoon, a black pool about seven squares wide surrounds the hero, where the stock program shows full daylight. In a Cademia house at eleven at night the hero’s room is black, where the stock program lights it. In Land King Hall the glow on the library desk is a black spot. With no light near, the same street at one in the afternoon is the same on both. The torch by day was played with every fix too',
+    sites: [
+      { at: 0x63F20, was: [0x7C0A0214, 0x2C0000FF, 0x40800018], asm: ['sub 0, 10, 0          ; was add 0, 10, 0 (the cell and the cone)', 'cmpwi 0, 0            ; was cmpwi 0, 255', 'blt @0x63F40          ; was bge'] },
+      { at: 0x63F34, was: [0x7C0A0214], asm: ['sub 0, 10, 0          ; was add 0, 10, 0, the value stored'] },
+      { at: 0x63F40, was: [0x380000FF], asm: ['li 0, 0               ; was li 0, 255, the limit'] },
+      { at: 0x5C254, was: [0x40800038], asm: ['b @0x5C28C            ; was bge, past the raise to a tenth of the party’s light'] },
+      { at: 0x64018, was: [0x40800008], asm: ['b @0x64020            ; was bge, past the raise to a third of the lit tiles’ sum'] }] },
 ];
 
 /* Which of the Patches tab's lists (DATA_FIX_GROUPS, js/delv-datafixes.js)
