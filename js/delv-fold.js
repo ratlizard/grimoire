@@ -2677,11 +2677,16 @@ function dvmProseTree(tree, ctx, loops) {
           const list = f.name === 'ArrayIterator' && f.args.length === 1;
           const subst = ctx.subst || (ctx.subst = new Map());
           const item = list && ![...subst.values()].includes('the item');
+          const was = subst.get(f.variable);
           if (item) subst.set(f.variable, 'the item');
-          const t = head(list ? 'for each ' + (item ? 'item' : f.variable) + ' in ' + f.args[0] + ':'
-                              : 'for each ' + f.variable + ' in ' + dvmProseName(dvmSyscallShown(f.name)) + (f.args.length ? ' of ' + f.args.join(', ') : '') + ':');
+          // A named variable reads as its kind, "for each prop", and as
+          // "for each prop (the second prop)" where two locals are props.
+          const nm = String(was || f.variable), nth = /^the (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) (.+)$/.exec(nm);
+          const each = nth ? nth[1] + ' (' + nm + ')' : nm.replace(/^the /, '');
+          const t = head(list ? 'for each ' + (item ? 'item' : each) + ' in ' + f.args[0] + ':'
+                              : 'for each ' + each + ' in ' + dvmProseName(dvmSyscallShown(f.name)) + (f.args.length ? ' of ' + f.args.join(', ') : '') + ':');
           const kids = dvmProseTree(n.body.slice(0, -1), ctx, loops);
-          if (item) subst.delete(f.variable);
+          if (item) { if (was) subst.set(f.variable, was); else subst.delete(f.variable); }
           push(t, kids, f.start.abs, { verb: list ? 'go through a list' : 'go through ' + dvmProseName(dvmSyscallShown(f.name)) });
         } else {
           const t = head('while ' + dvmProseCond(n.cond, ctx, false) + ':');
@@ -2743,41 +2748,145 @@ function dvmProseConversation(stmts, ctx) {
   };
   return build(stmts);
 }
-/* What the code of a function shows of each argument's kind, and what it
-   passes to the helpers it calls. kinds maps a slot to the set of kinds
-   its uses show (dvmProseArgNames has the signs). calls lists each
-   `call_resource` with its callee and, for each argument position, what
-   is passed: an argument of this function ({ arg }), or a value whose kind
-   shows on its face ({ kind }), a cast to Character or Prop, or
-   PlayerCharacter or CurrentCharacter. */
+/* The meaning of each system call's arguments, by the call's name and the
+   argument's place, counted from 0. Each is read from the call's
+   routine in the program, and ROUTINE_NOTES has the note (cbGetSkill for
+   GetSkill, cbPropsAt for LocationIterator). The maintainer allowed names
+   taken from use on 12 December 2026. An argument the routine splits in two
+   (GetWeight's first is a holder and a type) is left out, and so is one that
+   is a plain number to the routine.
+
+   New's third argument is a square's y only for a prop on the map. For a
+   carried prop (flags 0x1A) it is the holder. The test of the flags is in
+   dvmArgKinds. */
+const DVM_CALL_MEANS = {
+  GetSkill: { 0: 'character', 1: 'skill' },
+  AddTask: { 0: 'character', 1: 'behavior' },
+  SetFlag: { 0: 'character', 1: 'flag' }, ClearFlag: { 0: 'character', 1: 'flag' },
+  TestFlag: { 0: 'character', 1: 'flag' }, StatusEffect: { 0: 'character', 1: 'flag', 2: 'duration' },
+  WeightCapacity: { 0: 'character' }, EnemyIterator: { 2: 'character' },
+  Create: { 0: 'holder', 1: 'prop type', 2: 'data1', 3: 'count' },
+  RemoveItem: { 0: 'character', 1: 'prop type', 2: 'data1', 3: 'count' },
+  WhoHasItem: { 0: 'prop type', 1: 'data1' }, GetWeight: { 1: 'count' },
+  New: { 1: 'x', 2: 'y', 3: 'aspect', 4: 'prop type', 5: 'data1', 6: 'count' },
+  Delete: { 0: 'prop' }, GetNextProp: { 0: 'prop' }, MagicAuraEffect: { 0: 'prop', 1: 'color' },
+  LocationIterator: { 2: 'x', 3: 'y' }, NearbyIterator: { 2: 'x', 3: 'y', 4: 'distance' },
+  ContainerIterator: { 2: 'holder' }, RecursiveContainerIterator: { 2: 'holder' }, EquipmentIterator: { 2: 'holder' },
+  ArrayIterator: { 2: 'list' },
+  GetMapTile: { 0: 'x', 1: 'y' }, HasSightLine: { 0: 'x', 1: 'y', 2: 'x', 3: 'y' },
+  ShootEffect: { 0: 'x', 1: 'y', 2: 'x', 3: 'y', 4: 'tile', 6: 'radius', 7: 'sound' },
+  HitWithTile: { 0: 'x', 1: 'y', 2: 'x', 3: 'y' }, FlashTile: { 0: 'x', 1: 'y', 2: 'tile' },
+  PlaySound: { 0: 'sound', 1: 'x', 2: 'y' }, EmitSignal: { 0: 'signal' },
+  UseTime: { 0: 'number of ticks' }, PassTime: { 0: 'number of ticks' },
+  ModalPartySelector: { 0: 'text' }, ModalNumberInput: { 0: 'text' }, SetTitle: { 0: 'text' },
+  ShowMenu: { 0: 'text', 3: 'list' },
+};
+// The kind of each system call's result, from the same notes.
+const DVM_CALL_GIVES = {
+  WhoHasItem: 'character', ModalPartySelector: 'character', PartyIterator: 'character', EnemyIterator: 'character', EffectIterator: 'character',
+  New: 'prop', Create: 'prop', GetProp: 'prop', GetNextProp: 'prop', PropListIterator: 'prop', LocationIterator: 'prop', NearbyIterator: 'prop',
+  RangeIterator: 'number', Random: 'number', GetWeight: 'number', ModalNumberInput: 'number',
+  ContainerIterator: 'prop', RecursiveContainerIterator: 'prop', EquipmentIterator: 'prop', MonsterIterator: 'prop',
+};
+/* What the value of a field is, for a value set into it, compared with it
+   for equality, or read out of it. A field that is a set of bits or a
+   reference to something else is left out. */
+const DVM_FIELD_MEANS = { x: 'x', y: 'y', aspect: 'aspect', obj_type: 'prop type', data1: 'data1', data2: 'data2', data3: 'data3',
+  quantity: 'count', behavior: 'behavior', body: 'body', reflex: 'reflex', mind: 'mind', exp: 'experience', level: 'level',
+  health: 'health', magic: 'magic', training: 'training', nutrition: 'nutrition', talk_balloon: 'talk balloon' };
+/* The one meaning a set of signs shows, or null. A holder is a character or
+   a prop, and a skill is a prop type, so the narrower word is taken where
+   both are shown. Any other two are two meanings, and the result is null.
+
+   'number' and 'truth' are signs and never names. A slot with a sum done on
+   it is a number, so it can be a count or a square's x and never a list or a
+   character. 0xE93 is why: one local there is a character of the party in one loop
+   and a counter in the next. */
+const DVM_THING_KINDS = new Set(['character', 'prop', 'holder', 'list', 'text']);
+function dvmOneKind(set) {
+  if (!set || !set.size) return null;
+  const s = new Set(set);
+  if (s.delete('number') && [...s].some(k => DVM_THING_KINDS.has(k))) return null;
+  if (s.delete('truth')) return null;
+  if (s.size > 1 && (s.has('character') || s.has('prop'))) s.delete('holder');
+  if (s.size > 1 && s.has('skill')) s.delete('prop type');
+  return s.size === 1 ? [...s][0] : null;
+}
+/* What the code of a function shows of each argument's kind and each
+   local's, and what is passed to the helpers and methods it calls. kinds
+   maps a slot (Arg00, Var00) to the set of kinds its uses show
+   (the signs are above dvmProseArgNames). The kinds of the values set into
+   a local count as well. The compiler can use one slot twice in a function
+   for two different things, and then both kinds are in the set and the
+   local is left without a name. calls is a list of every `call_resource`,
+   with its callee, and every method call, with the method's name. Each
+   argument in it is a slot of this function ({ arg }), or a value whose
+   kind is plain from the code ({ kind }). */
 function dvmArgKinds(forest, slots, ctx) {
   const kinds = new Map(slots.map(s => [s, new Set()]));
-  const calls = [];
-  const mark = (it, kind) => { if (it && it.arg && kinds.has(it.arg)) kinds.get(it.arg).add(kind); };
+  const calls = [], copies = [];
+  /* A slot under an `is` test can be something else, so what is done with it
+     after the test is no sign of what it is. 0x3007 is the Look
+     of anything, and only its first branch is about a character. */
+  const tested = new Set();
+  (function scan(list) {
+    (list || []).forEach((n, i) => {
+      if (n.op === 0x64 && i && /^(arg|local)$/.test(list[i - 1].mn)) tested.add(dvmBareOperand(list[i - 1].arg));
+      for (const g of n.groups || []) scan(g);
+    });
+  })(forest);
+  const setFor = s => kinds.get(s) || (/^Var/.test(s) ? kinds.set(s, new Set()).get(s) : null);
+  const mark = (it, kind) => { const s = it && it.arg && kind ? setFor(it.arg) : null; if (s) s.add(kind); };
   const chars = dvmFoldPage(ctx, () => exeSyscallCharacterArgs());
   const PROP_FIELDS = new Set(['obj_type', 'data1', 'data2', 'data3', 'quantity']);
+  // Fields 19 to 40 are the character record's (GetField's second case).
+  const CHAR_FIELDS = new Set(Object.keys(DVM_SYM.field || {}).filter(k => +k >= 19 && +k <= 40).map(k => DVM_SYM.field[k]));
   const plain = n => dvmPlainName(dvmBareOperand(n.arg));
+  const weak = (it, kind) => { if (!(it && tested.has(it.arg) && DVM_THING_KINDS.has(kind))) mark(it, kind); };
+  const owner = (it, f) => { if (PROP_FIELDS.has(f)) mark(it, 'prop'); else if (CHAR_FIELDS.has(f)) weak(it, 'character'); };
+  const pass = it => it && it.arg ? { arg: it.arg } : it && it.kind ? { kind: it.kind } : null;
   const reduce = frame => {
     const st = [];
     for (const n of frame || []) {
       const pops = n.expect > 0 ? 0 : (DVM_POPS[n.op] || 0);
       if (n.groups && n.groups.length && (n.expect > 0 || !pops)) {
-        const gs = n.groups.map(reduce);
+        const gs = n.groups.map(reduce), g0 = gs[0] || [];
+        let gives = null;
         if (/^sys /.test(n.mn)) {
-          const which = chars && chars.get(n.op);
-          if (which) (gs[0] || []).forEach((it, k) => { if (which.has(k)) mark(it, 'character'); });
+          const name = n.mn.slice(4), which = chars && chars.get(n.op), means = DVM_CALL_MEANS[name] || {};
+          // New's flags: a prop with any of 0x1A is not on the map.
+          const carried = name === 'New' && !(g0[0] && g0[0].num !== undefined && !(g0[0].num & 0x1A));
+          g0.forEach((it, k) => {
+            if (which && which.has(k)) mark(it, 'character');
+            else if (!(carried && (k === 1 || k === 2))) weak(it, means[k]);
+          });
+          gives = DVM_CALL_GIVES[name] || null;
         }
         if (n.mn === 'call_resource') {
           const m = /0x([0-9A-F]+)\)?$/i.exec(String(n.arg || ''));
-          if (m) calls.push({ rid: parseInt(m[1], 16), vals: (gs[0] || []).map(it => it && it.arg ? { arg: it.arg } : it && it.kind ? { kind: it.kind } : null) });
+          if (m) calls.push({ rid: parseInt(m[1], 16), vals: g0.map(pass) });
         }
-        if (n.mn === 'set_field' && PROP_FIELDS.has(plain(n))) (gs[0] || []).forEach(it => mark(it, 'prop'));
-        if (n.expect > 0) st.push({});
+        if (n.mn === 'method') calls.push({ method: plain(n), vals: g0.map(pass) });
+        if (n.mn === 'set_field') {
+          owner(g0[0], plain(n));
+          const v = gs[1] ? gs[1][0] : g0[1];
+          mark(v, DVM_FIELD_MEANS[plain(n)]);
+        }
+        if (n.mn === 'set_local') {
+          const s = dvmSlotName(dvmBareOperand(n.arg)), v = g0[0];
+          if (s && /^Var/.test(s) && v) {
+            if (v.arg) { setFor(s); copies.push([s, v.arg]); }
+            else mark({ arg: s }, v.kind || (v.num ? 'number' : null));
+          }
+        }
+        if (n.expect > 0) st.push({ kind: gives });
         continue;
       }
       if (!pops) {
         const g = n.mn === 'global' ? plain(n) : null;
-        st.push({ arg: n.mn === 'arg' ? dvmBareOperand(n.arg) : null, global: g, kind: /^(PlayerCharacter|CurrentCharacter)$/.test(g || '') ? 'character' : null });
+        const it = { arg: n.mn === 'arg' || n.mn === 'local' ? dvmBareOperand(n.arg) : null, global: g, kind: /^(PlayerCharacter|CurrentCharacter)$/.test(g || '') ? 'character' : null };
+        if (/^(byte|short|word)$/.test(n.mn)) { const v = dvmFoldNumber(dvmBareOperand(n.arg)); if (/^-?\d+$/.test(v)) it.num = +v; else if (/^(True|False)$/.test(v)) it.kind = 'truth'; }
+        st.push(it);
         continue;
       }
       const ops = st.splice(Math.max(0, st.length - pops), pops);
@@ -2786,16 +2895,29 @@ function dvmArgKinds(forest, slots, ctx) {
       // in 0xEB6 (the maintainer, 9 November 2026).
       if (n.op === 0x63 && /^Character$/i.test(plain(n))) { mark(ops[0], 'character'); st.push({ kind: 'character' }); continue; }
       if (n.op === 0x63 && /^Prop$/i.test(plain(n))) { st.push({ kind: 'prop' }); continue; }
-      if (n.op === 0x62 && PROP_FIELDS.has(plain(n))) mark(ops[0], 'prop');
+      if (n.op === 0x62) { owner(ops[0], plain(n)); st.push({ kind: DVM_FIELD_MEANS[plain(n)] || null, field: plain(n) }); continue; }
+      // The first operand of an index, and what a length is taken of, is a list.
+      if (n.op === 0x46 || n.op === 0x5F) mark(ops[0], 'list');
       const infix = DVM_INFIX[n.op];
       if ((infix === '==' || infix === '!=') && ops.length === 2)
-        for (const [a, b] of [[ops[0], ops[1]], [ops[1], ops[0]]])
-          if (b && /^(PlayerCharacter|CurrentCharacter)$/.test(b.global || '')) mark(a, 'character');
-      st.push({});
+        for (const [a, b] of [[ops[0], ops[1]], [ops[1], ops[0]]]) if (b && (b.kind || b.num)) mark(a, b.kind || 'number');
+      // What is taken from a character's health is damage.
+      if (infix === '-' && ops[0] && ops[0].field === 'health') mark(ops[1], 'damage');
+      // A sum, or a comparison by size, is done on numbers.
+      const sum = /^[-+*\/%]$/.test(infix || '');
+      if (sum || /^[<>]=?$/.test(infix || '')) for (const o of ops) mark(o, 'number');
+      st.push(sum ? { kind: 'number' } : {});
     }
     return st;
   };
   reduce(forest);
+  for (let again = true; again;) {
+    again = false;
+    for (const [s, v] of copies) for (const [to, from] of [[s, v], [v, s]]) {
+      const a = kinds.get(to), b = kinds.get(from);
+      if (a && b) for (const k of b) if (!a.has(k)) { a.add(k); again = true; }
+    }
+  }
   return { kinds, calls };
 }
 /* Every function's argument kinds, carried along the file's calls until
@@ -2803,6 +2925,9 @@ function dvmArgKinds(forest, slots, ctx) {
    `call_resource` reaches is the function at offset 0 of its resource.
    - Into the callee: an argument passed to a helper's input of one kind
      is of that kind too.
+   - Into a method: an argument passed to a method is of the method input's
+     kind, when that is one kind over all the classes. The default script of
+     method n, 0x3000 plus n, is counted among the classes.
    - Back from the callers: a helper's input is of a kind when every call
      in the file passes something of that one kind. One call that passes a
      number, or something of no shown kind, leaves the input unnamed, so a
@@ -2839,20 +2964,29 @@ function dvmArgKindTable(arc) {
           let f;
           try { f = Object.assign({ slots }, dvmArgKinds(dvmForest(dvmDisassembleFolded(seg, st).ops), slots, ctx)); }
           catch (e) { quiet(e, 'the argument kinds of 0x' + resid.toString(16)); continue; }
+          f.method = named.get(st) || (st === 0 && (resid >> 8) === 0x30 && DVM_SYM.method[resid & 0xFF]) || null;
           if (named.has(st) && slots.length) { f.kinds.set('Arg00', new Set(self ? [self] : [])); f.fixed = 'Arg00'; }
           fns.set(resid + ':' + st, f);
         }
       }
     }
-    const one = set => set && set.size === 1 ? [...set][0] : null;
+    const one = dvmOneKind;
+    const methods = new Map();
+    for (const f of fns.values()) if (f.method) (methods.get(f.method) || methods.set(f.method, []).get(f.method)).push(f);
+    const methodKind = (name, k) => {
+      const seen = new Set();
+      for (const f of methods.get(name) || []) for (const x of f.kinds.get(f.slots[k]) || []) seen.add(x);
+      return one(seen);
+    };
     const callers = new Map();
-    for (const f of fns.values()) for (const c of f.calls) (callers.get(c.rid) || callers.set(c.rid, []).get(c.rid)).push({ f, c });
+    for (const f of fns.values()) for (const c of f.calls) if (c.rid !== undefined) (callers.get(c.rid) || callers.set(c.rid, []).get(c.rid)).push({ f, c });
     for (let round = 0; round < 12; round++) {
       let changed = false;
       const add = (f, slot, kind) => { const s = f.kinds.get(slot); if (s && kind && slot !== f.fixed && !s.has(kind)) { s.add(kind); changed = true; } };
       for (const f of fns.values()) for (const c of f.calls) {
+        if (c.method) { c.vals.forEach((v, k) => { if (k && v && v.arg) add(f, v.arg, methodKind(c.method, k)); }); continue; }
         const h = fns.get(c.rid + ':0');
-        if (h) c.vals.forEach((v, k) => { if (v && v.arg) add(f, v.arg, one(h.kinds.get(h.slots[k]))); });
+        if (h) c.vals.forEach((v, k) => { if (v && v.arg) { const to = h.kinds.get(h.slots[k]); add(f, v.arg, one(to) || (to && to.has('number') ? 'number' : null)); } });
       }
       for (const [rid, sites] of callers) {
         const h = fns.get(rid + ':0');
@@ -2860,13 +2994,20 @@ function dvmArgKindTable(arc) {
         h.slots.forEach((slot, k) => {
           let kind = null, ok = sites.length > 0;
           for (const { f, c } of sites) {
-            const v = c.vals[k], kk = !v ? null : v.kind || one(f.kinds.get(v.arg));
+            const v = c.vals[k], kk = !v || v.kind === 'number' || v.kind === 'truth' ? null : v.kind || one(f.kinds.get(v.arg));
             if (!kk || (kind && kk !== kind)) { ok = false; break; }
             kind = kk;
           }
           if (ok) add(h, slot, kind);
         });
       }
+      /* A method's second and later inputs are taken to be one thing in
+         every class, since the same call is used for a prop of any class.
+         So an input with no use in one class is named from the others.
+         HasSkill and Learn are the exception. Each means two things by its
+         caller. */
+      for (const [name, list] of methods) if (name !== 'HasSkill' && name !== 'Learn') for (const f of list)
+        f.slots.forEach((s, k) => { if (k) add(f, s, methodKind(name, k)); });
       if (!changed) break;
     }
     return fns;
@@ -2880,7 +3021,10 @@ function dvmArgKindTable(arc) {
      character (exeSyscallCharacterArgs), is cast to Character, or is
      compared with PlayerCharacter or CurrentCharacter;
    - a prop when its obj_type, data1, data2, data3 or quantity is read or
-     set.
+     set;
+   - what a number means where it is used: a skill, a square's x, a count
+     (DVM_CALL_MEANS), or the field it is set into or compared with
+     (DVM_FIELD_MEANS), since 23 December 2026.
    The name is "the input character" or "the input prop", and two of a kind
    are "the first input character" and "the second input character", in
    their order. An argument with signs of both, or of neither, is "input
@@ -2891,23 +3035,36 @@ function dvmArgKindTable(arc) {
    (the handoff's `grimoire/script-views-38nbht`, 10 November 2026). So
    the kinds are also carried along calls through the whole file
    (dvmArgKindTable), and the uses in the function are joined with what
-   the table has for it (ctx.resid and ctx.fnAt). Map of slot (Arg00) to
-   name. */
+   its kinds in that table (ctx.resid and ctx.fnAt).
+
+   A local is named the same way, without "input": "the character", "the
+   second prop". One with no name stays Var00. Its number in the listings
+   is the same, so a reader can find it there. Map of slot (Arg00) to name. */
 function dvmProseArgNames(forest, slots, ctx) {
   const kinds = dvmArgKinds(forest, slots, ctx).kinds;
   const tab = ctx && typeof ctx.resid === 'number' && typeof ctx.fnAt === 'number'
     ? dvmFoldPage(ctx, () => dvmArgKindTable(ctx.arc).get(ctx.resid + ':' + ctx.fnAt)) : null;
-  if (tab) for (const s of slots) for (const k of tab.kinds.get(s) || []) kinds.get(s).add(k);
+  if (tab) for (const [s, set] of kinds) for (const k of tab.kinds.get(s) || []) set.add(k);
   const out = new Map(), count = {}, seen = {};
-  for (const [s, k] of kinds) if (k.size === 1) { const kind = [...k][0]; count[kind] = (count[kind] || 0) + 1; }
-  const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
-  for (const [s, k] of kinds) {
-    if (k.size !== 1) continue;
-    const kind = [...k][0], i = seen[kind] = (seen[kind] || 0) + 1;
-    if (count[kind] > ORD.length) continue;
-    out.set(s, 'the ' + (count[kind] > 1 ? ORD[i - 1] + ' ' : '') + 'input ' + kind);
+  const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+  const word = s => /^Var/.test(s) ? '' : 'input ';
+  const list = [...kinds].map(([s, k]) => [s, dvmOneKind(k)]).filter(x => x[1]).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  for (const [s, kind] of list) { const w = word(s) + kind; count[w] = (count[w] || 0) + 1; }
+  for (const [s, kind] of list) {
+    const w = word(s) + kind, i = seen[w] = (seen[w] || 0) + 1;
+    if (count[w] > ORD.length) continue;
+    out.set(s, 'the ' + (count[w] > 1 ? ORD[i - 1] + ' ' : '') + w);
   }
   return out;
+}
+/* A named argument as the heading writes it: "a character", "an aspect", and
+   a square's x or a figure such as health without an article. */
+function dvmProseArgHead(name) {
+  const m = /^the (?:(\w+) )?input (.+)$/.exec(name);
+  if (!m) return name;
+  if (m[1]) return name;
+  return /^(x|y|text|damage|health|magic|body|reflex|mind|level|experience|training|nutrition|data[123])$/.test(m[2]) ? m[2]
+    : (/^[aeiou]/.test(m[2]) ? 'an ' : 'a ') + m[2];
 }
 /* Every function of a resource, in words. The same extents, names and recovery
    as dvmStructureRender; a prose object is written as what it contains. */
@@ -2990,7 +3147,7 @@ function dvmReadRender(arc, b, resid, opts) {
     }
     // The heading gives a named argument as what it is, "a character", and
     // the sentences as "the input character".
-    const proseText = args.map((a, k) => a === self ? 'it' : a === target ? ctx.targetName : (named.get(a) || a).replace(/^the input /, 'a '));
+    const proseText = args.map((a, k) => a === self ? 'it' : a === target ? ctx.targetName : dvmProseArgHead(named.get(a) || a));
     out.push({ at: st, name, args: proseText, clauses, summary: dvmProseSummary(clauses),
                self: !!self, bad: r.bad || 0, tree: rec.tree, ops: r.ops });
   }

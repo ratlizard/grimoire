@@ -4626,7 +4626,7 @@ function signalReceivers() {
       if (!ops) return;
       for (const v of numsOf(ops, slot)) if (!(scripts.get(v) || []).some(x => x.rid === resid && x.via === via)) push(scripts, v, { rid: resid, via });
       const f = calls.get(resid + ':' + st);
-      if (f) for (const c of f.calls) c.vals.forEach((x, k) => {
+      if (f) for (const c of f.calls) if (c.rid !== undefined) c.vals.forEach((x, k) => {
         if (x && x.arg === slot) follow(c.rid, 0, 'Arg' + k.toString(16).padStart(2, '0').toUpperCase(), via === null ? resid : via, depth + 1, seen);
       });
     };

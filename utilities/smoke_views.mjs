@@ -1126,7 +1126,25 @@ try {
   ctx.setScriptFold('structured');
   const head = rid => { ctx.jumpToResource(rid); ctx.setScriptPane('read'); const h = REGISTRY.get('textContent').innerHTML.replace(/<[^>]+>/g, ''); ctx.setScriptFold('structured'); return h; };
   const task = head(0xC81), hit = head(0xE88);
-  if (!/\(a character, input 2\) means:/.test(task))
+  /* Names from use for numbers and locals (23 December 2026). 0xEB8's second
+     input is what it hands to TakeDamage, and TakeDamage's default script
+     subtracts it from the health. 0xEAB's third is a number in a sum, so it
+     has no name although a caller's local that is a list elsewhere is passed
+     in it. 0xE93's Var03 is a character in one loop and a counter in the
+     next, and two meanings are no name. Controls: with 'number' no bar to a
+     name in dvmOneKind, 0xEAB and 0xE93 fail. With the damage sign out of
+     dvmArgKinds, 0xEB8 fails. With DVM_FIELD_MEANS empty, 0xEAB and 0xE49
+     fail. */
+  const blow = head(0xEB8), way = head(0xEAB), bed = head(0xE93), door = head(0xE49);
+  if (!/\(the first input character, damage, input 3, the second input character\) means:/.test(blow))
+    fail('read view inputs', '0xEB8 reads ' + (/[^\n]*means:/.exec(blow) || ['no heading'])[0].slice(0, 200) + ', without damage for its second input');
+  if (!/\(x, y, input 3, input 4, input 5\) means:/.test(way))
+    fail('read view inputs', '0xEAB reads ' + (/[^\n]*means:/.exec(way) || ['no heading'])[0].slice(0, 200) + ', and only its first two inputs are a square');
+  if (!/for each Var[0-9A-F]{2} in range iter/i.test(bed))
+    fail('read view inputs', '0xE93\'s counter has a name, though the same local is a character in the loop before');
+  if (!/set the aspect to the input prop’s aspect/i.test(door))
+    fail('read view inputs', '0xE49\'s local for the door\'s aspect is not named from its use');
+  if (!/\(a character, a list\) means:/.test(task))
     fail('read view inputs', 'the task 0xC81 does not read its first input as a character, and reads ' + (/[^\n]*means:/.exec(task) || ['no heading'])[0]);
   else if (!/\(the first input character, the second input character, a prop, input 4\) means:/.test(hit))
     fail('read view inputs', 'the combat helper 0xE88 reads ' + (/[^\n]*means:/.exec(hit) || ['no heading'])[0] + ', without two characters and a prop for its first three inputs');
