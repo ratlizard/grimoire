@@ -1725,26 +1725,50 @@ const APP_FIXES = [
     cave: ['lwzx 3, 5, 0          ; the table\u2019s answer', 'cmpwi 3, 0', 'bnelr                 ; an ally or a bystander as it is',
            'lha 0, 8(4)           ; the other\u2019s prop number', 'cmpwi 0, 1', 'bnelr', 'li 3, 2                ; the hero, a bystander', 'blr'] },
 
-  /* Every light darkens (the maintainer, 24 December 2026: "Make it so that
-     every light source is subtractive instead"). The light map is 8 by 8
-     cells a square, each from 0 (black) to 32 (full light). CopyLight adds
-     a cone to it, for the party's light (AmbientLight) and for each lit
-     tile (CalcLighting), and those two are its only callers. Here the cone
-     is subtracted and the cell stops at 0, where the sum stopped at 255.
-     The whole view is also raised for a light in two places, to a tenth of
-     the party's light (DayTimeChanged) and to a third of the lit tiles' sum
-     (AmbientLight). Both raises are skipped, so no light brightens anything.
-     A place with no daylight and no ambient light is black throughout.
-     PowerPC only. */
-  { id: 'lights-darken', kind: 'change', title: 'Every torch, lamp, candle and fire darkens the squares around it, instead of lighting them',
-    note: 'A dark cave stays black, with or without a torch.',
-    played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program. With a lit torch in the hero’s hand in Cademia at one in the afternoon, a black pool about seven squares wide surrounds the hero, where the stock program shows full daylight. In a Cademia house at eleven at night the hero’s room is black, where the stock program lights it. In Land King Hall the glow on the library desk is a black spot. With no light near, the same street at one in the afternoon is the same on both. The torch by day was played with every fix too',
+  /* Lights in negative colors (the maintainer, 24 December 2026: "light
+     again but inverse color"). The brightness is the shipped game's. A square
+     that a torch, a lamp or a fire reaches is drawn in negative.
+
+     The light map is 8 by 8 cells a square, each from 0 (black) to 32 (full
+     light). CopyLight adds a light's cone to it, for the party's light
+     (AmbientLight) and for each lit tile (CalcLighting). Bit 0x80 of a cell
+     now marks one where a cone adds 6 or more (of 32), and the sum stops at
+     127 instead of 255. ApplyRoof writes a whole byte, so a roof is drawn in
+     its usual colors. ApplyLight passes a marked cell through the second half
+     of its table.
+
+     BuildFilters makes the 16 tables of 256 bytes, one a darkness. Each is
+     now 512 bytes, and the second half is the negative of the color, then
+     the same darkness. The negative of a color is every bit of its red,
+     green and blue inverted, then Color2Index. Entry 255, black, is left out,
+     because the unseen area around a room is drawn in it too, and in a true
+     negative that area was a white disc around the hero. PowerPC only. */
+  { id: 'lights-negative', kind: 'change', title: 'The squares lit by a torch, a lamp, a candle or a fire are drawn in negative colors',
+    note: 'The lights are as bright as in the shipped game, and black stays black.',
+    played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program. With a lit torch in the hero’s hand in Cademia at one in the afternoon, a disc about seven squares wide is in negative, with the red street light blue and the green grass pink, and the roofs are in their usual colors. In a Cademia house at eleven at night the hero’s room is as bright as on the stock program and in negative, and the unlit part of the next room is in its usual colors. In Land King Hall the glow on the library desk is in negative. The torch by day was played with every fix too',
     sites: [
-      { at: 0x63F20, was: [0x7C0A0214, 0x2C0000FF, 0x40800018], asm: ['sub 0, 10, 0          ; was add 0, 10, 0 (the cell and the cone)', 'cmpwi 0, 0            ; was cmpwi 0, 255', 'blt @0x63F40          ; was bge'] },
-      { at: 0x63F34, was: [0x7C0A0214], asm: ['sub 0, 10, 0          ; was add 0, 10, 0, the value stored'] },
-      { at: 0x63F40, was: [0x380000FF], asm: ['li 0, 0               ; was li 0, 255, the limit'] },
-      { at: 0x5C254, was: [0x40800038], asm: ['b @0x5C28C            ; was bge, past the raise to a tenth of the party’s light'] },
-      { at: 0x64018, was: [0x40800008], asm: ['b @0x64020            ; was bge, past the raise to a third of the lit tiles’ sum'] }] },
+      { at: 0x63F18, was: [0x89450000], asm: ['b @mark                ; was lbz 10, 0(5)'] },
+      { at: 0x64EE8, was: [0x7FA00735], asm: ['b @show                ; was extsh. 0, 29'] },
+      { at: 0x64B24, was: [0x38600100], asm: ['li 3, 512              ; was li 3, 256'] },
+      { at: 0x64C8C, was: [0x3B5A0001], asm: ['b @build               ; was addi 26, 26, 1'] }],
+    cave: [
+      'mark:', 'lbz 10, 0(5)           ; the cell', 'lbz 0, 0(3)            ; the cone', 'clrlwi 12, 10, 25', 'add 12, 12, 0',
+      'cmplwi 12, 127', 'ble @fits', 'li 12, 127', 'fits:', 'rlwinm 10, 10, 0, 24, 24 ; a mark made earlier stays', 'or 12, 12, 10',
+      'cmplwi 0, 6', 'blt @faint', 'ori 12, 12, 128', 'faint:', 'stb 12, 0(5)', 'b @0x63F48',
+      'show:', 'andi. 0, 29, 128', 'beq @plain', 'clrlwi 29, 29, 25', 'li 0, 0', 'cmpwi 29, 32', 'bge @solid             ; full light, darkness 0',
+      'srwi 0, 29, 1', 'subfic 0, 0, 15', 'andi. 3, 29, 1', 'beq @dither',
+      'solid:', 'slwi 3, 0, 2', 'addi 3, 3, 56', 'lwzx 3, 31, 3', 'addi 3, 3, 256         ; the negative half', 'mr 4, 30', 'lwz 5, 180(31)',
+      'bl @0x647FC            ; SubLightSolid', 'b @0x64FAC',
+      'dither:', 'slwi 4, 0, 2', 'addi 4, 4, 56', 'lwzx 3, 31, 4', 'addi 4, 4, 4', 'lwzx 4, 31, 4', 'addi 3, 3, 256', 'addi 4, 4, 256', 'mr 5, 30', 'lwz 6, 180(31)',
+      'bl @0x64890            ; SubLightDither', 'b @0x64FAC',
+      'plain:', 'extsh. 0, 29', 'b @0x64EEC',
+      'build:', 'li 29, 0               ; the color, at the darkness in r26', 'next:', 'cmpwi 26, 0', 'bne @known',
+      'li 3, 255', 'cmpwi 29, 255', 'beq @store             ; black stays black',
+      'lwz 4, 0(25)           ; the color table', 'lwz 4, 0(4)', 'slwi 3, 29, 3', 'add 5, 4, 3', 'lwz 0, 10(5)           ; red and green', 'not 0, 0', 'stw 0, 62(1)',
+      'lhz 0, 14(5)           ; blue', 'not 0, 0', 'sth 0, 66(1)', 'addi 3, 1, 62', 'bl @0xC4F68            ; Color2Index', 'lwz 2, 20(1)', 'clrlwi 3, 3, 24', 'b @store',
+      'known:', 'lwz 4, 56(28)          ; the negative, from the first table', 'addi 4, 4, 256', 'lbzx 3, 4, 29',
+      'store:', 'slwi 4, 26, 2', 'addi 4, 4, 56', 'lwzx 4, 28, 4', 'lbzx 0, 4, 3           ; darkened', 'addi 4, 4, 256', 'stbx 0, 4, 29',
+      'addi 29, 29, 1', 'cmpwi 29, 256', 'blt @next', 'addi 26, 26, 1', 'b @0x64C90'] },
 ];
 
 /* Which of the Patches tab's lists (DATA_FIX_GROUPS, js/delv-datafixes.js)
