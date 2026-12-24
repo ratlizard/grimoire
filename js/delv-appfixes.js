@@ -1753,7 +1753,7 @@ const APP_FIXES = [
      green and blue inverted, then Color2Index. Entry 255, black, is left out,
      because the unseen area around a room is drawn in it too, and in a true
      negative that area was a white disc around the hero. PowerPC only. */
-  { id: 'lights-negative', kind: 'change', title: 'The ground lit by a torch, a lamp, a candle or a fire is drawn in negative colors, fading out at the edge of the light',
+  { id: 'lights-negative', kind: 'change', name: 'Upside Down Lights', title: 'The ground lit by a torch, a lamp, a candle or a fire is drawn in negative colors, fading out at the edge of the light',
     note: 'The lights are as bright as in the shipped game, and black stays black.',
     played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program. With a lit torch in the hero’s hand in Cademia at one in the afternoon, the ground is in negative around the hero and thins out to its usual colors about three and a half squares away, with the red street light blue and the green grass pink. The roofs are in their usual colors. In a Cademia house at eleven at night the hero’s room is as bright as on the stock program and in negative, thinning out in the next room. In Land King Hall the glow on the library desk is in negative with a soft edge. The torch by day was played with every fix too',
     sites: [
