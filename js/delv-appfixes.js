@@ -1830,7 +1830,7 @@ const APP_FIXES = [
      Map Window Loc a wide window would still be there after a player went
      back to the shipped program. The view there is as wide as the saved
      window, with no test, and its arrays would overflow. PowerPC only. */
-  { id: 'map-window', kind: 'change', title: 'The map window can be dragged out to 28 squares each way, twice the 14 of the shipped game',
+  { id: 'map-window', kind: 'change', name: 'IMAX™', title: 'The map window can be dragged out to 28 squares each way, twice the 14 of the shipped game',
     note: 'Drag the bottom right corner of the map window to change its size. The full size needs a screen at least 960 pixels tall. The game’s memory size is 1 MB larger with this.',
     played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program, on a screen of 1024 by 768. In Cademia by day the window went out to 20 squares each way and then to 28, partly off the screen, with the ground, roofs, trees and people drawn to every edge, on a walk around the town too. A Look at a tree near the edge, a talk with Hector and a save all worked. After quitting and starting again the window was back at its place and size. In a Cademia house at night with a lit torch, it was played with every fix and Upside Down Lights',
     rsrc: [{ type: 'SIZE', id: -1, was: [0x58, 0xC4, 0x00, 0xC0, 0x00, 0x00, 0x00, 0xA0, 0x00, 0x00], now: [0x58, 0xC4, 0x00, 0xD0, 0x00, 0x00, 0x00, 0xB0, 0x00, 0x00] },
