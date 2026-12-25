@@ -1787,6 +1787,127 @@ const APP_FIXES = [
       'known:', 'lwz 4, 56(28)          ; the negative, from the first table', 'addi 4, 4, 256', 'lbzx 3, 4, 29',
       'store:', 'slwi 4, 26, 2', 'addi 4, 4, 56', 'lwzx 4, 28, 4', 'lbzx 0, 4, 3           ; darkened', 'addi 4, 4, 256', 'stbx 0, 4, 29',
       'addi 29, 29, 1', 'cmpwi 29, 256', 'blt @next', 'addi 26, 26, 1', 'b @0x64C90'] },
+  /* THE MAP WINDOW, UP TO 29 SQUARES ACROSS (24 December 2026). In the
+     shipped game the map window stops at 14 squares (448 pixels) and the
+     view behind it at 15, half a square past each edge. The view is one
+     object (TViewer), made once, and the arrays inside it are sized for 15.
+     The stage, the list of each square's ground and things, is already 31 by
+     31 there, enough for 29 squares and a border. 29 is also the most for the
+     line of sight, because in LOS a row of squares is one 32-bit word (31
+     squares and an edge bit).
+
+     The object is now 0x50000 bytes, up from 0x20D8C, and the arrays that
+     were too small are past its old end:
+       0x20E00  the sight flags, a byte a square, 31 by 31 (from 49352)
+       0x21200  the three row tables of LOS, 33 words each (from the data
+                section, 19 words each)
+       0x30000  the light all around, 240 by 240 (from 188)
+       0x40000  the light map, 240 by 240 (from 32956)
+     The address of each is made with addis and addi all over the program, so
+     the change is two numbers at each of those places. For the first light array it is one
+     addi, now one addis, which is why that array is at an even 0x30000. Both
+     light arrays are cleared and copied as 0x10000 bytes for the same reason,
+     as lis is one instruction. The cave points LOS at its new tables by way
+     of three TOC words, in use nowhere but in LOS.
+
+     The offscreen picture is 992 pixels square, up from 544, and the last
+     place for a tile in it is 960, up from 512. With the object that is about
+     900 KB more. The game's partition (SIZE) is 1 MB larger for it, and so is
+     the part of it kept free of the cache (the first long of MemU 129). The
+     cache is 80 percent of the rest, so with SIZE alone most of the new
+     megabyte was cache, and a Look at a person ended in "Sorry - out of
+     memory".
+
+     In SetStage a roof is in the view's list when its corner is near enough.
+     The range was 7 squares up and left and 15 down and right, enough for 15
+     squares, and the roof of a building 8 squares north was black. It is 15
+     and 22 now, as a roof is 8 by 8 with its corner at the bottom right. The
+     things in THood are those within 32 squares of a center, and the center
+     now moves with the hero after 9 squares, not 16, so that a roof 22 away
+     is always among them.
+
+     The window's place is saved under another name, Map Window Big. Under
+     Map Window Loc a wide window would still be there after a player went
+     back to the shipped program. The view there is as wide as the saved
+     window, with no test, and its arrays would overflow. PowerPC only. */
+  { id: 'map-window', kind: 'change', title: 'The map window can be dragged out to 28 squares each way, twice the 14 of the shipped game',
+    note: 'Drag the bottom right corner of the map window to change its size. The full size needs a screen at least 960 pixels tall. The game’s memory size is 1 MB larger with this.',
+    played: 'Mac OS 8.5 in SheepShaver, 24 December 2026, alone, beside the stock program, on a screen of 1024 by 768. In Cademia by day the window went out to 20 squares each way and then to 28, partly off the screen, with the ground, roofs, trees and people drawn to every edge, on a walk around the town too. A Look at a tree near the edge, a talk with Hector and a save all worked. After quitting and starting again the window was back at its place and size. In a Cademia house at night with a lit torch, it was played with every fix and Upside Down Lights',
+    rsrc: [{ type: 'SIZE', id: -1, was: [0x58, 0xC4, 0x00, 0xC0, 0x00, 0x00, 0x00, 0xA0, 0x00, 0x00], now: [0x58, 0xC4, 0x00, 0xD0, 0x00, 0x00, 0x00, 0xB0, 0x00, 0x00] },
+      { type: 'MemU', id: 129, was: [0x00, 0x56, 0x00, 0x00, 0x00, 0x0C, 0x00, 0x00, 0x50], now: [0x00, 0x66, 0x00, 0x00, 0x00, 0x0C, 0x00, 0x00, 0x50] }],
+    data: [{ at: 0xC8AB0, was: 'Map Window Loc', now: 'Map Window Big' }, { at: 0xC9A82, was: 'Map Window Loc', now: 'Map Window Big' }],
+    sites: [
+      { at: 0x2959C, was: [0x3C840001, 0x3884C0C8], asm: ['addis 4, 4, 2          ; was addis 4, 4, 1', 'addi 4, 4, 3584        ; was addi 4, 4, -16184'] },
+      { at: 0x2B604, was: [0x3C630001], asm: ['addis 3, 3, 2          ; was addis 3, 3, 1'] },
+      { at: 0x2B60C, was: [0x3863C0C8], asm: ['addi 3, 3, 3584        ; was addi 3, 3, -16184'] },
+      { at: 0x429A4, was: [0x3C600002, 0x38630D8C], asm: ['lis 3, 5               ; was lis 3, 2', 'addi 3, 3, 0           ; was addi 3, 3, 3468'] },
+      { at: 0x43390, was: [0x38C001C0], asm: ['li 6, 896              ; was li 6, 448'] },
+      { at: 0x43398, was: [0x38E001C0], asm: ['li 7, 896              ; was li 7, 448'] },
+      { at: 0x4D25C, was: [0x3CA50001, 0x38A5C0C8], asm: ['addis 5, 5, 2          ; was addis 5, 5, 1', 'addi 5, 5, 3584        ; was addi 5, 5, -16184'] },
+      { at: 0x4F364, was: [0x3C630001, 0x3863C0C8], asm: ['addis 3, 3, 2          ; was addis 3, 3, 1', 'addi 3, 3, 3584        ; was addi 3, 3, -16184'] },
+      { at: 0x5E33C, was: [0x3C630001, 0x3863C0C8], asm: ['addis 3, 3, 2          ; was addis 3, 3, 1', 'addi 3, 3, 3584        ; was addi 3, 3, -16184'] },
+      { at: 0x5FDDC, was: [0x3C630001, 0x3863C0C8], asm: ['addis 3, 3, 2          ; was addis 3, 3, 1', 'addi 3, 3, 3584        ; was addi 3, 3, -16184'] },
+      { at: 0x60204, was: [0x3C630001, 0x3863C0C8], asm: ['addis 3, 3, 2          ; was addis 3, 3, 1', 'addi 3, 3, 3584        ; was addi 3, 3, -16184'] },
+      { at: 0x626A8, was: [0x38C00220, 0x38E00220], asm: ['li 6, 992              ; was li 6, 544', 'li 7, 992              ; was li 7, 544'] },
+      { at: 0x627C0, was: [0x3C7E0001], asm: ['addis 3, 30, 2         ; was addis 3, 30, 1'] },
+      { at: 0x627D4, was: [0x3863C0C8], asm: ['addi 3, 3, 3584        ; was addi 3, 3, -16184'] },
+      { at: 0x627E8, was: [0x38A00121], asm: ['li 5, 961              ; was li 5, 289'] },
+      { at: 0x62830, was: [0x5529482C, 0x39290200], asm: ['mulli 9, 9, 960        ; was slwi 9, 9, 9', 'addi 9, 9, 960         ; was addi 9, 9, 512'] },
+      { at: 0x62860, was: [0x60000000], asm: ['b @rows                ; was nop'] },
+      { at: 0x6291C, was: [0x3C630001, 0x386380BC], asm: ['addis 3, 3, 4          ; was addis 3, 3, 1', 'addi 3, 3, 0           ; was addi 3, 3, -32580'] },
+      { at: 0x62B9C, was: [0x2C00000F], asm: ['cmpwi 0, 29            ; was cmpwi 0, 15'] },
+      { at: 0x62BA4, was: [0x3800000F], asm: ['li 0, 29               ; was li 0, 15'] },
+      { at: 0x64054, was: [0x387D00BC], asm: ['addis 3, 29, 3         ; was addi 3, 29, 188'] },
+      { at: 0x6405C, was: [0x38A04000], asm: ['lis 5, 1               ; was li 5, 16384'] },
+      { at: 0x64114, was: [0x38BD00BC], asm: ['addis 5, 29, 3         ; was addi 5, 29, 188'] },
+      { at: 0x64234, was: [0x3C9D0001], asm: ['addis 4, 29, 4         ; was addis 4, 29, 1'] },
+      { at: 0x6423C, was: [0x381D00BC], asm: ['addis 0, 29, 3         ; was addi 0, 29, 188'] },
+      { at: 0x64260, was: [0x388480BC, 0x38A04000], asm: ['addi 4, 4, 0           ; was addi 4, 4, -32580', 'lis 5, 1               ; was li 5, 16384'] },
+      { at: 0x64274, was: [0x3E9D0001], asm: ['addis 20, 29, 4        ; was addis 20, 29, 1'] },
+      { at: 0x6429C, was: [0x3EE40001], asm: ['addis 23, 4, 2         ; was addis 23, 4, 1'] },
+      { at: 0x642A4, was: [0x3AF7C0C9], asm: ['addi 23, 23, 3585      ; was addi 23, 23, -16183'] },
+      { at: 0x642BC, was: [0x3A9480BC], asm: ['addi 20, 20, 0         ; was addi 20, 20, -32580'] },
+      { at: 0x643C4, was: [0x3CBD0001], asm: ['addis 5, 29, 4         ; was addis 5, 29, 1'] },
+      { at: 0x643D8, was: [0x38A580BC], asm: ['addi 5, 5, 0           ; was addi 5, 5, -32580'] },
+      { at: 0x644EC, was: [0x3FE30001, 0x3BFF80BC], asm: ['addis 31, 3, 4         ; was addis 31, 3, 1', 'addi 31, 31, 0         ; was addi 31, 31, -32580'] },
+      { at: 0x64524, was: [0x3FE30001], asm: ['addis 31, 3, 4         ; was addis 31, 3, 1'] },
+      { at: 0x6452C, was: [0x3BFF80BC], asm: ['addi 31, 31, 0         ; was addi 31, 31, -32580'] },
+      { at: 0x645D8, was: [0x3C960001, 0x388480BC], asm: ['addis 4, 22, 4         ; was addis 4, 22, 1', 'addi 4, 4, 0           ; was addi 4, 4, -32580'] },
+      { at: 0x64690, was: [0x3FE40001, 0x3BFF80BC], asm: ['addis 31, 4, 4         ; was addis 31, 4, 1', 'addi 31, 31, 0         ; was addi 31, 31, -32580'] },
+      { at: 0x6474C, was: [0x3FE40001, 0x3BFF80BC], asm: ['addis 31, 4, 4         ; was addis 31, 4, 1', 'addi 31, 31, 0         ; was addi 31, 31, -32580'] },
+      { at: 0x64EB8, was: [0x3F7F0001, 0x3B7B80BC], asm: ['addis 27, 31, 4        ; was addis 27, 31, 1', 'addi 27, 27, 0         ; was addi 27, 27, -32580'] },
+      { at: 0x654B0, was: [0x3865FFF8], asm: ['addi 3, 5, 0           ; was addi 3, 5, -8'] },
+      { at: 0x654C8, was: [0x3887000F], asm: ['addi 4, 7, 22          ; was addi 4, 7, 15'] },
+      { at: 0x654E0, was: [0x3863FFF8], asm: ['addi 3, 3, 0           ; was addi 3, 3, -8'] },
+      { at: 0x654F4, was: [0x3884000F], asm: ['addi 4, 4, 22          ; was addi 4, 4, 15'] },
+      { at: 0x66B20, was: [0x3F4E0001], asm: ['addis 26, 14, 2        ; was addis 26, 14, 1'] },
+      { at: 0x66B28, was: [0x3B5AC0C9], asm: ['addi 26, 26, 3585      ; was addi 26, 26, -16183'] },
+      { at: 0x68EA4, was: [0x3E840001], asm: ['addis 20, 4, 2         ; was addis 20, 4, 1'] },
+      { at: 0x68EAC, was: [0x3A94C0C9], asm: ['addi 20, 20, 3585      ; was addi 20, 20, -16183'] },
+      { at: 0x69108, was: [0x3EE30001], asm: ['addis 23, 3, 2         ; was addis 23, 3, 1'] },
+      { at: 0x69110, was: [0x3AF7C0C9], asm: ['addi 23, 23, 3585      ; was addi 23, 23, -16183'] },
+      { at: 0x691CC, was: [0x3FC30001, 0x3BDE80BC], asm: ['addis 30, 3, 4         ; was addis 30, 3, 1', 'addi 30, 30, 0         ; was addi 30, 30, -32580'] },
+      { at: 0x693E8, was: [0x3F430001], asm: ['addis 26, 3, 2         ; was addis 26, 3, 1'] },
+      { at: 0x693F0, was: [0x3B5AC0C8], asm: ['addi 26, 26, 3584      ; was addi 26, 26, -16184'] },
+      { at: 0x6955C, was: [0x3F230001], asm: ['addis 25, 3, 2         ; was addis 25, 3, 1'] },
+      { at: 0x69564, was: [0x3B39C0C8], asm: ['addi 25, 25, 3584      ; was addi 25, 25, -16184'] },
+      { at: 0x69C3C, was: [0x2C060013], asm: ['cmpwi 6, 33            ; was cmpwi 6, 19'] },
+      { at: 0x69C48, was: [0x3F230001], asm: ['addis 25, 3, 2         ; was addis 25, 3, 1'] },
+      { at: 0x69C50, was: [0x3B39C0C8], asm: ['addi 25, 25, 3584      ; was addi 25, 25, -16184'] },
+      { at: 0x69F30, was: [0x3D060001, 0x8808C0C9], asm: ['addis 8, 6, 2          ; was addis 8, 6, 1', 'lbz 0, 3585(8)         ; was lbz 0, -16183(8)'] },
+      { at: 0x6ABC0, was: [0x3CC60001, 0x38C6C0C8], asm: ['addis 6, 6, 2          ; was addis 6, 6, 1', 'addi 6, 6, 3584        ; was addi 6, 6, -16184'] },
+      { at: 0x6B9B0, was: [0x3C630001, 0x3863C0C8], asm: ['addis 3, 3, 2          ; was addis 3, 3, 1', 'addi 3, 3, 3584        ; was addi 3, 3, -16184'] },
+      { at: 0x6C6AC, was: [0x3803FFF0], asm: ['addi 0, 3, -9          ; was addi 0, 3, -16'] },
+      { at: 0x6C6C0, was: [0x38030010], asm: ['addi 0, 3, 9           ; was addi 0, 3, 16'] },
+      { at: 0x6C6D8, was: [0x7C040000], asm: ['addi 0, 3, -9          ; was cmpw 4, 0'] },
+      { at: 0x6C6E8, was: [0x38030010], asm: ['addi 0, 3, 9           ; was addi 0, 3, 16'] },
+      { at: 0x95D5C, was: [0x3CC60001, 0x38C6C0C8], asm: ['addis 6, 6, 2          ; was addis 6, 6, 1', 'addi 6, 6, 3584        ; was addi 6, 6, -16184'] },
+      { at: 0x95F94, was: [0x3CC60001, 0x38C6C0C8], asm: ['addis 6, 6, 2          ; was addis 6, 6, 1', 'addi 6, 6, 3584        ; was addi 6, 6, -16184'] },
+      { at: 0x986E4, was: [0x3D4A0001, 0x394AC0C8], asm: ['addis 10, 10, 2        ; was addis 10, 10, 1', 'addi 10, 10, 3584      ; was addi 10, 10, -16184'] },
+      { at: 0x98870, was: [0x3D4A0001, 0x394AC0C8], asm: ['addis 10, 10, 2        ; was addis 10, 10, 1', 'addi 10, 10, 3584      ; was addi 10, 10, -16184'] },
+      { at: 0x98B4C, was: [0x3C840001, 0x3884C0C8], asm: ['addis 4, 4, 2          ; was addis 4, 4, 1', 'addi 4, 4, 3584        ; was addi 4, 4, -16184'] }],
+    cave: [
+      'rows:', 'addis 3, 30, 2         ; the view, in r30', 'addi 4, 3, 4608', 'stw 4, -26576(2)       ; the squares that block sight', 'addi 4, 3, 4752', 'stw 4, -26572(2)       ; the last pass', 'addi 4, 3, 4896', 'stw 4, -26568(2)       ; the squares in sight', 'b @0x62864'] },
 ];
 
 /* Which of the Patches tab's lists (DATA_FIX_GROUPS, js/delv-datafixes.js)
