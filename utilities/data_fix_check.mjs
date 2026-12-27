@@ -45,6 +45,14 @@
 //    into js/delv-datafixes.js by community_text_patch.mjs --write-js, and a
 //    list edited by hand, or a collection since changed, fails here.
 //
+// 7. EVERY METHOD IN A CLASS TABLE A FIX CHANGED IS FOUND (27 December 2026),
+//    in every build of 1 and 2, by the program's lookup (TInterp::At, the
+//    rule above dvmWriteClass in js/delv-asm.js). The painting's class for
+//    the gong had its Use in a slot the lookup never reaches, so the fix
+//    applied and merged back and the gong was silent in the game. All 866
+//    entries of the shipped tables are found by the same rule. Its control
+//    is that class with Use in its old slot, which must be reported.
+//
 // NEGATIVE CONTROLS. A fix applied to a file it has already been applied to
 // must stop, naming the fix: one of each kind (an edit at an offset, a
 // place found, a record, a text) is tried twice. And a copy of the list
@@ -79,14 +87,33 @@ const fail = m => { failed++; console.log('FAIL ' + m); };
 // A build of the fixes named, inside the page: whether it applied, the
 // patched file's resources changed, and whether the patch merges back.
 sandbox.__build = null;
-vm.runInContext(`__build = (ids, skip) => {
+vm.runInContext(`
+var __lostMethods = (b, resid) => {
+  const t = u16be(b, 0), lost = [];
+  if (t + 2 > b.length || (b[t] & 0xF0) !== 0xA0) return lost;
+  const size = u16be(b, t) & 0x0FFF, at = i => t + 2 + i * 6;
+  if (size < 2 || at(size) !== b.length) return lost;
+  for (let i = 0; i < size; i++) {
+    if (u32be(b, at(i)) === 0x5000FFFF) continue;
+    const key = u16be(b, at(i) + 4);
+    let v = key, step = 0;
+    while (!step) { v = (v * 3 + 1) & 0xFFFF; step = v % size; }
+    let slot = key % size, n = 0;
+    while (n++ < size && u32be(b, at(slot)) !== 0x5000FFFF && u16be(b, at(slot) + 4) !== key) slot = (slot + step) % size;
+    if (slot !== i) lost.push('0x' + resid.toString(16) + ' method ' + key);
+  }
+  return lost;
+};
+__build = (ids, skip) => {
   try {
     const done = applyDataFixes(__a, ids, { skip: new Set(skip || []) });
     const patched = writeDelverArchive(done.spec);
     const w = writeDelverPatch(done.spec, done.changed, { description: 'check', typeCode: DELV_PATCH_EXPORT_TYPE });
     const merged = mergeDelverPatch(__a, w.bytes);
     const same = !!(merged && merged.bytes && merged.bytes.length === patched.length && merged.bytes.every((x, i) => x === patched[i]));
-    return { ok: true, changed: done.changed.length, changedIds: done.changed, same, patched };
+    const out = openDelverArchive(patched);
+    const lost = [...done.changed].filter(id => id >= 0x1000 && id < 0x1800).flatMap(id => __lostMethods(smartDecrypt(getResourceBytes(out, id), id).data, id));
+    return { ok: true, changed: done.changed.length, changedIds: done.changed, same, patched, lost: lost.join(', ') };
   } catch (e) { return { ok: false, why: e.message }; }
 }`, ctx);
 const build = (ids, skip) => sandbox.__build(ids, skip);
@@ -119,6 +146,7 @@ for (const f of top) {
   if (!r.ok) fail('alone: ' + f.id + ' did not apply: ' + r.why);
   else if (!r.same) fail('alone: ' + f.id + '’s patch does not merge back to the patched file');
   else if (!r.changed) fail('alone: ' + f.id + ' changed nothing');
+  else if (r.lost) fail('alone: ' + f.id + ', methods in the wrong slot of a class table (' + r.lost + ')');
   else if (JSON.stringify(newGameOf([...r.changedIds])) !== JSON.stringify(f.newGame))
     fail('alone: ' + f.id + '’s newGame is ' + JSON.stringify(f.newGame) + ', and what it changes makes it ' + JSON.stringify(newGameOf([...r.changedIds])));
   else alone++;
@@ -158,6 +186,7 @@ if (takeSection()) for (const sp of SPELLINGS.map(id => id.replace('spelling-', 
   const r = build(every(sp));
   if (!r.ok) { fail('every fix, ' + sp + ' spelling, did not apply: ' + r.why); continue; }
   if (!r.same) fail('every fix, ' + sp + ' spelling: the patch does not merge back');
+  if (r.lost) fail('every fix, ' + sp + ' spelling, methods in the wrong slot of a class table (' + r.lost + ')');
   if (sp === 'us') pinned = { changed: r.changed, sha: createHash('sha256').update(Buffer.from(r.patched)).digest('hex').slice(0, 16) };
 }
 if (pinned) console.log(`  every fix: changes to ${pinned.changed} resources, patched file ${pinned.sha}`);
@@ -187,6 +216,14 @@ if (takeSection()) {
     else if (why.indexOf(f.title) !== 0) fail('control: ' + id + ' rejected, but without naming the fix: ' + why);
     else rejectedCount++;
   }
+  // The gong's class with its Use moved back to slot 1 (7, above).
+  const lostGong = vm.runInContext(`(() => {
+    const out = openDelverArchive(writeDelverArchive(applyDataFixes(__a, ['gong-sound']).spec));
+    const b = smartDecrypt(getResourceBytes(out, 0x1158), 0x1158).data.slice(), t = u16be(b, 0) + 2;
+    const use = b.slice(t, t + 6); b.copyWithin(t, t + 6, t + 12); b.set(use, t + 6);
+    return __lostMethods(b, 0x1158).join(', ');
+  })()`, ctx);
+  if (lostGong !== '0x1158 method 9') fail('control: the gong’s Use in the wrong slot was not reported (' + lostGong + ')');
   // The text's words, once fixed, are not there to fix again.
   const whyText = twice(['text']);
   if (!whyText) fail('control: the text applied twice without a word'); else rejectedCount++;

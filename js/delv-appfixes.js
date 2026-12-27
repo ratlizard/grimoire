@@ -155,6 +155,7 @@ const APP_FIXES = [
 
   { id: 'weight-contents', kind: 'fix', title: 'The scale and the shops weigh only the item, not the contents of an unrelated character or thing',
     bug: 'The scale gives wrong weights',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. A hand mirror weighed on the scale in Land King Hall is 3 grains, against 21 on the stock program',
     sites: [{ at: 0x958A4, was: [0x4BFC01B5], asm: ['li 3, 0               ; was bl GetCurInvEncumb'] }] },
 
   // In SaveLevelProps, which writes a zone's list on leaving it and at a
@@ -579,8 +580,23 @@ const APP_FIXES = [
   // list code).
   { id: 'spot-tune', kind: 'fix', title: 'A tune a script plays once, over the zone’s music, plays to its end before the zone’s music comes back',
     bug: 'A spot tune may be cut off by the ambient tune at the next idle',
-    played: 'fork, PowerPC and 68K, 24 October 2026, with Cythera Data changed so that zone 13’s entry script plays its tune as a spot tune (script call 0xD5 for 0xD6), and a jump into zone 13 from the pinned save, with the tune trace on. On the stock program the ambient tune is queued over the spot tune one tick after it starts and again at every idle (100,615 times in the 68K run). With the fix alone and with every fix the spot tune plays through, and on PowerPC the ambient tune comes back two ticks after the spot tune’s 159 seconds end. Not played on Mac OS',
+    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone, with Cythera Data changed so that the tune of zone 13’s entry script is a spot tune (script call 0xD5 for 0xD6), and the first minute of sound recorded. On the stock program the first 7.9 seconds of the tune repeat, and with the fix the tune goes on through the minute. In the fork on 24 October 2026, PowerPC and 68K, after a jump into zone 13 with the tune trace on, the ambient tune is queued over the spot tune on the stock program one tick after it starts and again at every idle (100,615 times in the 68K run). With the fix alone and with every fix the spot tune is heard to its end, and on PowerPC the ambient tune comes back two ticks after its 159 seconds',
     sites: [{ at: 0x1ACC8, was: [0x41820018], asm: ['beq @0x1AD0C          ; the spot still playing, so the ambient tune stays paused'] }] },
+
+  // TAudio::BeginSpotSound starts the sound a missile makes in flight. It
+  // copies a sound record from the data section, where the rate at +8 is 0,
+  // and stores the rate it is passed (always 1) at +4, the sound's number.
+  // At rate 0 the sound stays on its first sample, so every missile flies in
+  // silence, the rolling pin with its sound 15 among them. TSoundTracker::MoveTo
+  // would set the rate, but TBres::DrawBres leaves the point it reads at
+  // the start of the line, so MoveTo returns early at every step. Here the rate
+  // goes to +8. The number at +4 stays 0, as in TAudio::PlaySound, and
+  // sub_0B7A58 then gives the sound the next free number, which EndSpotSound
+  // ends it by when the missile lands.
+  { id: 'flight-sound', kind: 'fix', title: 'A missile’s sound is heard while it flies, as with a thrown rolling pin, instead of every missile flying in silence',
+    bug: 'A missile’s flight sound is silent',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix, with the sound recorded. A rolling pin thrown at a chicken in Land King Hall whirs until it lands, against no sound before the hit on the stock program',
+    sites: [{ at: 0x1C2EC, was: [0x9001003C], asm: ['stw 0, 64(1)          ; the rate, not the sound’s number'] }] },
 
   // ---- New code ---------------------------------------------------------------
   { id: 'containers-weight', kind: 'fix', title: 'A thing put in a container someone carries counts against that carrier’s weight too',
@@ -1921,7 +1937,7 @@ const APP_FIX_GROUP = {
   'option-p': 'interface', 'drag-northwest': 'interface', 'alert-keys': 'interface', 'books-window': 'interface',
   'take-window': 'interface', 'roster-pose': 'interface', 'tab-pane': 'interface', 'gamepad-keys': 'interface',
   'right-click': 'interface', 'walk-to': 'interface', 'walk-path': 'interface', 'journal-rows': 'interface', 'window-leak': 'interface', 'status-wrap': 'interface', 'widget-renumber': 'interface',
-  'music-revert': 'interface', 'music-lock': 'interface', 'hero-square': 'interface', 'open-during-play': 'interface', 'spot-tune': 'interface',
+  'music-revert': 'interface', 'music-lock': 'interface', 'hero-square': 'interface', 'open-during-play': 'interface', 'spot-tune': 'interface', 'flight-sound': 'interface',
   'theft-moved': 'items', 'drop-vanish': 'items', 'weight-contents': 'items', 'empty-zone-save': 'items', 'save-whole': 'items', 'containers-weight': 'items',
   'target-hunger': 'world', 'sleep-hidden': 'world', 'corner-body': 'world', 'sleeper-unit': 'world', 'unit-guard': 'world', 'hood-size': 'world', 'hour-walk': 'world',
   'corpse-light': 'rules', 'worn-at-death': 'rules', 'party-at-death': 'hidden','spell-glow': 'rules', 'ai-import': 'rules', 'ai-weight': 'rules', 'ai-token': 'rules', 'ai-mods': 'rules', 'ai-pick': 'rules', 'conv-field': 'interface', 'automap-span': 'interface', 'more-button': 'interface',

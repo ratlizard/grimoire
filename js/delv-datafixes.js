@@ -2060,10 +2060,13 @@ const DATA_FIXES = [
   // program shows the target cursor for a use that returns a plain number
   // (TGameSys::PostUse), so the cursor comes up with no key to try. The
   // question now follows the search, and no key prints its line and
-  // returns 0, as Divide Food does with no food (0x1AFB). The jumps to the
+  // returns 0, as Divide Food does with no food (0x1AFB). Until 27 December
+  // 2026 a missing `not` made the test the wrong way round: the question and
+  // the cursor came up with no key, and the line for no key with one. The jumps to the
   // test after the search land on the new code, which starts at the same
   // place.
   { id: 'keys-none', group: 'rules', stage: 'further', title: 'Try All Keys with no key in the party prints that there are none and stops, instead of showing the question and the target cursor',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. In Land King Hall with no key in the party, K prints "You don’t have any keys to use..." alone, against "Try keys on what?" and then that line on the shipped file. With a key in the hero’s pack, K prints "Try keys on what?" and a click on the scale answers "It isn’t locked...", as on the shipped file',
     plan: (s) => {
       const R = 0x1AFA;
       const ask = dataPatchPlace(s, 'the question', R, ['string(implicit) "Try keys on what?', 'set_local 0x00', 'word False']);
@@ -2072,7 +2075,7 @@ const DATA_FIXES = [
       return {
         edits: [
           { what: 'no key stops the use, and a key prints the question', resid: R, at: none.at(0), to: none.at(7) + 1, expect: none.expect,
-            code: ['if_not', 'local Var00', 'then -> key',
+            code: ['if_not', 'local Var00', 'not', 'then -> key',
               'string(implicit) "You don\'t have any keys to use...\\n"', 'return', 'byte 0x00', 'end',
               'key:', 'string(implicit) "Try keys on what?\\n"', 'return', 'word 32769', 'end'].join('\n') },
           { what: 'the question before the search', resid: R, at: ask.at(0), to: ask.at(1), expect: ask.expect, code: '' },
@@ -2823,6 +2826,7 @@ const DATA_FIXES = [
   // every fix chosen, an earlier stage moves the password door's.
   // workbench doc/bugs.md, *Found tracing the missile sounds*.
   { id: 'door-close-sound', group: 'design', stage: 'apart', title: 'A door now makes a closing sound when it closes, instead of its opening sound',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix, with the sound recorded, in Land King Hall. The metal door was opened and closed twice, a windowed door and an oak door were each opened and closed, and a password door was closed. Each opening is sound 1 and each closing sound 32, against sound 1 for all of them on the shipped file',
     plan: (s) => ({ edits: [[0x1003, 1], [0x1007, 1], [0x100B, 1], [0x1114, 2]].flatMap(([resid, n]) => dataFixDoorSounds(s, resid, n)) }) },
   // Beds and chests made seats (the maintainer, 9 November 2026). Five of
   // the 94 schedule posts at behavior 146 ("sitting") are on things that are
@@ -2869,7 +2873,11 @@ const DATA_FIXES = [
   // whoosh that swells to its middle (work/sfx-guides/missiles.py in the
   // workbench); the dagger and the cleaver take 15, the spinning sound, at
   // the maintainer's word. workbench doc/bugs.md, *Found tracing the missile sounds*.
+  // On the shipped program the rate of every flight sound is 0, so this fix is
+  // heard only with the program fix flight-sound (needsApp, 27 December 2026).
   { id: 'missile-flight-sound', group: 'design', stage: 'apart', title: 'Arrows, sling stones and spears now whoosh as they fly, and daggers and cleavers whir as they spin, instead of flying in silence',
+    needsApp: ['flight-sound'],
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, with the program change flight-sound and the sound recorded, in Land King Hall with chickens as targets. A whoosh is heard after the bow for an arrow and a magic arrow and before a thrown spear lands, and a whir for a thrown dagger and cleaver, against no flight sound on the shipped program and file. With this fix alone on the shipped program the arrow and the dagger were silent too. The sling stone and the small hole were not looked at',
     edits: [0x0098, 0x0059].map(at => ({ what: 'the small hole’s missile', resid: 0x1163, at, replaceOp: true, expect: { [at]: 'byte 0x0D' }, code: 'byte 0x22' })),
     dataEdits: [
       [0x105F, 0x2B, 3, 14, 15, 'the dagger'], [0x10AB, 0x2B, 3, 14, 15, 'the cleaver'],
@@ -2894,6 +2902,7 @@ const DATA_FIXES = [
   // archive's symbol for it, "CanWear", is from a numbering the scripts do
   // not use. workbench doc/bugs.md, *Found tracing the missile sounds*.
   { id: 'gong-sound', group: 'hidden', title: 'A painting that shows the gong’s picture now sounds the gong when used, instead of doing nothing',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix, with the sound recorded. A painting at aspect 6 was put in Land King Hall and used twice. The gong is heard each time, against no sound on the shipped file',
     parts: [
       { stage: 'further', plan: (s) => ({ dataEdits: [{ what: 'the painting’s class, from the bell’s', resid: 0x1158, create: true, fn: b => dataFixGongClass(b, s.bytesOf(0x10C1)) }] }) },
       { stage: 'apart', edits: [{ what: 'the painting’s Use sounds the gong', resid: 0x1158, at: 0x000F, to: 0x0099,
@@ -3200,22 +3209,33 @@ const SHELVED_DATA_FIXES = [
 // session has it: the class table's far addresses, which name the resource
 // they point into, renamed, and the ClassFlags entry (key 39) made None.
 // Only the bell's Use and its flags are in its table.
+//
+// The table is a hash table (js/delv-asm.js, above dvmWriteClass), so Use
+// goes in the first slot of a lookup for it, key mod the count, and the
+// other slots are None. Until 27 December 2026 the flags were emptied where
+// they lay, in slot 0, with Use still in slot 1. A lookup for Use starts at
+// slot 0 and ends at the first None, so the painting's Use was never found
+// and the gong was silent on Mac OS 8.5 and in the fork.
 function dataFixGongClass(b, bellBytes) {
   if (b.length) throw new Error('0x1158 is made already');
   const bell = bellBytes.slice();
   const d = dvmDiscover(bell, 0x10C1), toff = d ? d.tableOffset : null;
   if (toff === null || (bell[toff] & 0xF0) !== 0xA0) throw new Error('the bell has no class table');
   const count = u16be(bell, toff) & 0x0FFF, keys = [];
+  let use = 0;
   for (let i = 0, p = toff + 2; i < count; i++, p += 6) {
     const val = u32be(bell, p), key = u16be(bell, p + 4);
     if (val === 0x5000FFFF) continue;
     if (((val & 0x7FFF0000) >>> 16) !== 0x10C1) throw new Error('the bell’s key ' + key + ' points outside it');
     keys.push(key);
-    if (key === 39) { bell[p] = 0x50; bell[p + 1] = 0x00; bell[p + 2] = 0xFF; bell[p + 3] = 0xFF; continue; }
-    const to = (val & 0x8000FFFF) | (0x1158 << 16);
-    bell[p] = to >>> 24; bell[p + 1] = (to >>> 16) & 0xFF; bell[p + 2] = (to >>> 8) & 0xFF; bell[p + 3] = to & 0xFF;
+    if (key === 9) use = ((val & 0x8000FFFF) | (0x1158 << 16)) >>> 0;
   }
   if (keys.sort((x, y) => x - y).join() !== '9,39') throw new Error('the bell’s table has keys ' + keys.join(', ') + ', not Use and ClassFlags');
+  for (let i = 0, p = toff + 2; i < count; i++, p += 6) {
+    const here = i === 9 % count, val = here ? use : 0x5000FFFF, key = here ? 9 : 0;
+    bell[p] = val >>> 24; bell[p + 1] = (val >>> 16) & 0xFF; bell[p + 2] = (val >>> 8) & 0xFF; bell[p + 3] = val & 0xFF;
+    bell[p + 4] = key >> 8; bell[p + 5] = key & 0xFF;
+  }
   return bell;
 }
 // The sound of a door used: 32 when its aspect is below 5 (open, so it
