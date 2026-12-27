@@ -128,6 +128,7 @@ const APP_FIXES = [
 
   { id: 'theft-moved', kind: 'fix', title: 'The theft check catches the hero taking someone else’s stuff after moving it along the ground',
     bug: 'Moving an item before taking it avoids the theft check',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. In Cademia, with the skill for the question given to the hero, someone else’s hand mirror is dragged one square and then taken. The question with Take and Leave comes up, against no question on the stock program. For a second mirror taken from its first square, it comes up on all three',
     sites: [
       { at: 0x54FFC, was: [0x540007FF], asm: ['andi. 0, 0, 17        ; free if it was free, or carried'] },
       { at: 0x54258, was: [0x28000000, 0x41820010, 0x881E0000, 0x28000008, 0x40820094],
@@ -234,6 +235,7 @@ const APP_FIXES = [
   // register already holding it, which makes room for the one call more.
   { id: 'take-window', kind: 'fix', title: 'Moving a thing redraws the window of whatever held it',
     bug: 'A ring handed to Thersites still drawn in an open chest',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. With a sack open and Thersites’s ring in it, the hero gives him the ring in a talk. The open sack is then empty, and on the stock program the ring is still drawn in it',
     sites: [{ at: 0x94B0C,
       was: [0x80DF0000, 0x7FA40734, 0x807F0000, 0x38000010, 0x54C5021E, 0x7CA42378, 0x5083023E, 0x907F0000, 0x7F63DB78, 0x38800002, 0x981F0000,
             0x4BF9CFF5, 0x60000000, 0x387D0000, 0x38800002, 0x4BF9CFE5, 0x60000000],
@@ -626,6 +628,25 @@ const APP_FIXES = [
     sites: [{ at: 0x464EC, was: [0xA87D0008], asm: ['b @cave               ; was lha 3, 8(29)'] }],
     cave: ['lha 3, 8(29)', 'cmpwi 3, 0', 'beq @skip              ; a corpse’s creature: none under 0',
            'bl @RemoveAllAbility__8TSpellFXFs', 'skip:', 'b @0x464F8'] },
+
+  // Behavior 17 in TActiveMonster::DoMove walks a companion to their place in
+  // the formation by a path, and Regroup's script waits while anyone is at 17.
+  // At 0x4CC6C there is a test for a companion standing on their place, with
+  // the store of 1 after it. It is never reached, because of an earlier return
+  // for the same case (0x4C854 to 0x4C870). There is a second return for a
+  // companion one square straight from their place with the way shut, as beside a
+  // closed door (0x4C9D4 to 0x4CA00). So the behavior stays 17 for good, and
+  // Regroup with the data fix regroup-gather never ended (played on 27 December
+  // 2026). With this fix the behavior is 1 after either return. No creature is
+  // ever at 17 in the shipped game, so without that data fix this is no
+  // change.
+  { id: 'gather-ends', kind: 'fix', title: 'A companion walking to their place beside the hero follows the hero again on arrival, which the fix to Regroup waits for',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, with the data fix regroup-gather and walk-to, and with every fix. After R for Regroup, Hector walks around a house to his place beside the hero, and the game is ready for the next command. In the fork the same day, with walk-to but without this fix, the wait never ended',
+    sites: [{ at: 0x4C86C, was: [0x38600000], asm: ['b @cave               ; was li 3, 0'] },
+            { at: 0x4C9FC, was: [0x38600000], asm: ['b @cave               ; was li 3, 0'] }],
+    cave: ['lwz 5, 0(31)          ; the character record', 'lbz 0, 22(5)          ; the behavior', 'cmpwi 0, 17', 'bne @as',
+           'li 0, 1', 'stb 0, 22(5)          ; following again',
+           'as:', 'li 3, 0', 'b @0x4D6C0'] },
 
   // TGameSys::WalkToLocation was shipped empty (li 3, 0; blr). Its six
   // callers are TDroppableWindow::MouseRoutine's, on the branch that handles
@@ -1051,18 +1072,36 @@ const APP_FIXES = [
 
   { id: 'widget-renumber', kind: 'fix', title: 'A scripted window’s buttons follow their owner to its new number on a zone change',
     bug: 'The hero has to reopen the strange device after changing zones',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. The strange device is opened outside Cademia and its first button pressed, and the hero steps into Cademia with it open. There the lights are different after a press of the second and of the third button, against the same lights on the stock program',
     sites: [{ at: 0x87B94, was: [0x4E800020], asm: ['b @cave               ; was a bare blr'] }],
     cave: ['lwz 6, 4(3)           ; the owner copy', 'clrlwi 7, 6, 16', 'cmpw 7, 4             ; the old number', 'bnelr',
            'rlwimi 6, 5, 0, 16, 31 ; the new one', 'stw 6, 4(3)', 'blr'] },
 
+  // TAudio::Halt is called before a revert, an Open and a Save As, and stops
+  // the tune. The tune object stays, so in GMSPlayAmbient the same tune counts
+  // as playing. The first two sites and the cave's first half are for that:
+  // a stopped tune is made again and started. A zone's tune is requested only
+  // on the party's way into the zone, and a revert into the hero's zone, or a
+  // Save As, has no such step, so with those two sites alone the music was
+  // still silent on Mac OS 8.5 (27 December 2026). The other two sites are the
+  // calls of OpenPlayerFile. After each, the cave calls PlayMusic with the
+  // number of the last ambient tune, at +12 of the audio object. For a game in
+  // another zone that number is already the new zone's and its tune is
+  // playing, and PlayMusic then returns early.
   { id: 'music-revert', kind: 'fix', title: 'The music comes back after a revert, an Open or a Save As',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix, with the sound recorded. After a revert in Land King Hall the hall’s tune starts again within five seconds, against silence for the 20 seconds recorded on the stock program. A Save As was not looked at',
     bug: 'Music stops after a revert, and MIDI gets corrupted in long play',
     sites: [
       { at: 0x1AB84, was: [0x38000001], asm: ['b @keep               ; was li 0, 1'] },
-      { at: 0x1ABA4, was: [0x41820094], asm: ['b @same               ; was beq 0x1AC38'] }],
+      { at: 0x1ABA4, was: [0x41820094], asm: ['b @same               ; was beq 0x1AC38'] },
+      { at: 0x1582C, was: [0x4BFFF509], asm: ['bl @open              ; was bl OpenPlayerFile, a revert or an Open'] },
+      { at: 0x13894, was: [0x480014A1], asm: ['bl @open              ; was bl OpenPlayerFile, a Save As'] }],
     cave: ['keep:', 'lbz 26, 0(3)          ; playing before this call?', 'li 0, 1', 'b @0x1AB88',
-           'same:', 'bne @make              ; another tune: as before', 'cmpwi 26, 0', 'beq @make              ; stopped: make it again and play',
-           'b @0x1AC38            ; the same tune, playing: as before', 'make:', 'b @0x1ABA8'] },
+           'same:', 'bne @make              ; another tune: as before', 'cmpwi 26, 0', 'beq @make              ; stopped, so make it again and play',
+           'b @0x1AC38            ; the same tune, still playing', 'make:', 'b @0x1ABA8',
+           'open:', 'mflr 0', 'stw 0, 8(1)', 'stwu 1, -64(1)', 'bl @OpenPlayerFile__10TDelverAppFR6FSSpecUc', 'stw 3, 56(1)',
+           'lwz 3, -30044(2)       ; the audio object', 'lha 4, 12(3)           ; the number of the last ambient tune', 'li 5, 0', 'bl @PlayMusic__6TAudioFsUc',
+           'lwz 3, 56(1)', 'lwz 0, 72(1)', 'addi 1, 1, 64', 'mtlr 0', 'blr'] },
 
   // The tune a zone starts is cache data, a relocatable block, and
   // GMSPlayAmbient is handed a pointer into it and locks it last: after it
@@ -1169,6 +1208,7 @@ const APP_FIXES = [
   // highlighted, and a note the player types (MakeNote) is not touched.
   { id: 'journal-at', kind: 'fix', title: 'A line written to the journal no longer shows the “@” that highlights a word in conversation',
     bug: 'The journal shows the “@” that marks a highlighted word',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. Bryaxis’s second line about music is put in the journal with its button. The line there is "I’ve only had one success so far", against "one @success" on the stock program',
     sites: [
       { at: 0x3C7E0, was: [0x4803CC61], asm: ['bl @spoken            ; was bl SaidToJournal'] },
       { at: 0x3C800, was: [0x4803CBE1], asm: ['bl @plain             ; was bl AddToJournal'] }],
@@ -1936,7 +1976,7 @@ const APP_FIX_KIND_GROUP = { hook: 'hidden', text: 'text', menu: 'interface', ch
 const APP_FIX_GROUP = {
   'option-p': 'interface', 'drag-northwest': 'interface', 'alert-keys': 'interface', 'books-window': 'interface',
   'take-window': 'interface', 'roster-pose': 'interface', 'tab-pane': 'interface', 'gamepad-keys': 'interface',
-  'right-click': 'interface', 'walk-to': 'interface', 'walk-path': 'interface', 'journal-rows': 'interface', 'window-leak': 'interface', 'status-wrap': 'interface', 'widget-renumber': 'interface',
+  'right-click': 'interface', 'walk-to': 'interface', 'gather-ends': 'rules', 'walk-path': 'interface', 'journal-rows': 'interface', 'window-leak': 'interface', 'status-wrap': 'interface', 'widget-renumber': 'interface',
   'music-revert': 'interface', 'music-lock': 'interface', 'hero-square': 'interface', 'open-during-play': 'interface', 'spot-tune': 'interface', 'flight-sound': 'interface',
   'theft-moved': 'items', 'drop-vanish': 'items', 'weight-contents': 'items', 'empty-zone-save': 'items', 'save-whole': 'items', 'containers-weight': 'items',
   'target-hunger': 'world', 'sleep-hidden': 'world', 'corner-body': 'world', 'sleeper-unit': 'world', 'unit-guard': 'world', 'hood-size': 'world', 'hour-walk': 'world',

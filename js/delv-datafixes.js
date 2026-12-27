@@ -2098,14 +2098,38 @@ const DATA_FIXES = [
   // 68K (a compare of a sign-extended byte with 255), and DoMove's case for
   // 17 is its one caller. The program fix walk-to corrects the compare, so
   // this fix needs it (needsApp): with the shipped program a Regroup with a
-  // member in reach of a path hangs the game. The workbench's 68K tool
-  // (tools/app68k/fix68k.py) has walk-to's 68K half, and this site's 68K
-  // list lacks it.
-  { id: 'regroup-gather', group: 'rules', stage: 'further', needsApp: ['walk-to'], title: 'Regroup walks each companion around walls to their place beside the hero, with time passing until all are there, instead of only setting them to follow',
+  // member in reach of a path hangs the game.
+  // The first form (9 to 27 December 2026) changed the 17 alone, and any
+  // Regroup with it was a wait without end, with the interface locked.
+  // DoMove returns before its test for arrival when the member is on their
+  // place, or one square straight from it with the way shut, so the
+  // behavior stays 17. The program fix gather-ends sets it back to 1 there.
+  // A member more than 13 squares from the hero has no turns at all and
+  // stays at 17 too, so the loop is held to 20 passes here. After it, a
+  // member still at 17 is set to 1, because a saved game with a 17 in it
+  // would hang the shipped program at that member's next turn.
+  { id: 'regroup-gather', group: 'rules', stage: 'further', needsApp: ['walk-to', 'gather-ends'], title: 'Regroup walks each companion around walls to their place beside the hero, with time passing until all are there, instead of only setting them to follow',
+    played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, with the program changes walk-to and gather-ends, and with every fix. In Cademia the hero stands west of a small house at (6,57) and Hector is inside it at (9,57). After R for Regroup, Hector is at (7,58), his place beside the hero. On the stock game he is still in the house at (9,59). In the fork the same day he walked out by the east side and around the south of the house. With Hector shut in one square from his place, the wait is over immediately and he stays there',
     plan: (s) => {
       const R = 0x1AFE;
       const p = dataPatchPlace(s, 'the members’ behavior', R, ['set_field behavior', 'local Var03', 'end', 'byte 0x01', 'end', 'branch']);
-      return { edits: [dataFixOneOp(p, 'the members are set to behavior 17', R, 3, 'byte 0x11')] };
+      const w = dataPatchPlace(s, 'the wait', R, ['set_local 0x04', 'word False', 'end', 'if_not', 'local Var04', 'not', 'then ->', 'set_local 0x05']);
+      const c = ['if_not', 'local Var04', 'not', 'local Var05', 'and', 'then ->', 'sys AddTask'];
+      const e = ['set_local 0x04', 'word True', 'end', 'branch', 'return', 'byte 0x00', 'end'];
+      return { edits: [
+        dataFixOneOp(p, 'the members are set to behavior 17', R, 3, 'byte 0x11'),
+        { what: 'the count of passes starts at 0', resid: R, at: w.at(0), expect: w.expect, code: ['set_local 0x06', 'byte 0x00', 'end'].join('\n') },
+        dataFixInsert(s, 'at most 20 passes', R, c.slice(0, 6), 5, ['local Var06', 'byte 0x14', 'lt', 'and'].join('\n')),
+        dataFixInsert(s, 'each pass is counted', R, c, 6, ['set_local 0x06', 'local Var06', 'byte 0x01', 'add', 'end'].join('\n')),
+        dataFixInsert(s, 'a member still at 17 is set to 1', R, e, 4, [
+          'set_local 0x00', 'sys PartyIterator', 'word &Var0', 'byte 0x00', 'word True', 'end', 'end',
+          'top:', 'if', 'sys PartyIterator', 'word &Var0', 'byte 0x01', 'end', 'then -> out',
+          'set_local 0x03', 'local Var00', 'cast Character (0x40)', 'end',
+          'if_not', 'local Var03', 'get_field behavior (0x15)', 'byte 0x11', 'eq', 'then -> next',
+          'set_field behavior (0x15)', 'local Var03', 'end', 'byte 0x01', 'end',
+          'next:', 'set_local 0x00', 'sys PartyIterator', 'word &Var0', 'byte 0x02', 'end', 'end', 'branch top',
+          'out:'].join('\n')),
+      ], dataEdits: [dataFixLocals(s, 'Regroup has one more local', R, w.at(0), 6, 7)] };
     } },
   // Three lines that print a name and end without a full stop, the last
   // part a separate string: Selinus's line with the hero's name in it, and

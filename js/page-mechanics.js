@@ -2622,7 +2622,8 @@ function dataFixStatus(m, bad) {
   if (note) { note.textContent = m; note.className = bad ? 'mechSub patchBad' : 'mechSub'; }
 }
 /* A data fix with `needsApp` works only with those program fixes
-   (regroup-gather and walk-to: the shipped program hangs on behavior 17).
+   (regroup-gather needs walk-to and gather-ends, because of the endless
+   loop behind behavior 17 in the shipped program).
    With `keepData` a missing program fix is chosen, as when the data fix
    was just ticked; otherwise the data fix is unchosen, as when the program
    fix was just unticked. */
