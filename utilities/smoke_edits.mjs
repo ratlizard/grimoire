@@ -508,14 +508,14 @@ if (take()) try {
   else if (!new RegExp('openClassCard\\(' + 0x1A05 + '\\)').test(icon)) fail('component owners', 'icon 0x8A05 does not show class 0x1A05');
   else if (!new RegExp('showSquareOnMap\\(' + 0x8003 + ',19,24\\)').test(room)) fail('component owners', 'room 1 does not land on Land King Hall at (19,24)');
   else if (!/openItem\(31,3\)/.test(fx)) fail('component owners', 'effect 0xA03 does not show the potion at aspect 3');
-  else if (!/No script sets this landscape/.test(bare) || /jumpToScriptAt\(/.test(bare))
+  else if (!/Scripts: 0/.test(bare) || /jumpToScriptAt\(/.test(bare))
     fail('component owners', 'landscape 0x8411, which no script sets, links a script or does not say so');
   // Strip 1 is set by Land King Hall's entry script as -1: the strip with
   // no sky (cbSetZonePic negates it). Until 22 September 2026 this pin held
   // it up as the landscape nothing sets.
   else if (!new RegExp('jumpToScriptAt\\(' + 0x1403 + ',').test(lkhStrip) || !/no sky/.test(lkhStrip))
     fail('component owners', 'landscape 0x8401 does not show Land King Hall’s entry script, with no sky');
-  else if (!/No zone places this room/.test(lost) || /showSquareOnMap/.test(lost))
+  else if (!/Zones: 0/.test(lost) || /showSquareOnMap/.test(lost))
     fail('component owners', 'room 0x1C5F, which no egg places, links a square or does not say so');
   else {
     ctx.openClassCard(0x1A05);
@@ -656,7 +656,7 @@ if (take()) try {
   if (!spear) fail('tile view', 'the spear is not in the item list');
   else if (!new RegExp('openItem\\(' + spear.pt + '\\)').test(spearView)) fail('tile view', 'the spear’s tile does not show the spear as the class it is the base of');
   else if (!/openItem\((\d+),1\)/.test(view) || +/openItem\((\d+),1\)/.exec(view)[1] !== spear.pt) fail('tile view', 'the hatchet’s view does not offer the spear at aspect 1');
-  else if (!new RegExp('jumpToResource\\(' + 0x8E20 + '\\)').test(view) || !/No class owns this picture/.test(view)) fail('tile view', 'the hatchet’s view does not show its sheet or state that no class owns it');
+  else if (!new RegExp('jumpToResource\\(' + 0x8E20 + '\\)').test(view) || !/This picture is in no class/.test(view)) fail('tile view', 'the sheet, or the line that the picture is in no class, is missing from the hatchet’s view');
   else {
     ctx.openItem(spear.pt, 1); drainRaf();
     const pw = peek('DERIVED.PROP_WORD');
@@ -801,7 +801,7 @@ if (take()) try {
      Delver Archive with five resources. Two are the same as in the open
      file, the first byte of one is flipped so that it differs, one is
      absent from the open file, and a descriptor at 0xFFFF is no original
-     and is left out of the count. No file Magpie wrote is on this
+     and is left out of the count. There is no file from Magpie on this
      machine's disks. */
   {
     const now = ctx.patchBaseSpec();

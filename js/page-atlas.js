@@ -3589,7 +3589,7 @@ function downloadMapPNG() {
     const lightLayer = document.getElementById('lightLayer');
     if (lightLayer && window.SHOW_LIGHTING) ctx.drawImage(lightLayer, 0, 0);
   }
-  // No palette indices to pass on: this is several layers composited with
+  // There are no palette indices to pass on: this is several layers composited with
   // alpha, and the lighting layer in particular produces colours that are not
   // in the CLUT at all. So it goes the RGBA way and has its metadata
   // stripped rather than a PLTE.

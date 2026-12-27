@@ -1119,7 +1119,7 @@ function dvmShapeSummary(b, resid) {
   try {
     if (dvmNamedScript(b)) return 'A named script: a name followed by a body that is not script code.';
     const objs = dvmExtents(b, resid);
-    if (!objs.length) return 'No Delver container structure found.';
+    if (!objs.length) return 'Delver container structure: none';
     const counts = {};
     for (const [, , kind] of objs) counts[kind] = (counts[kind] || 0) + 1;
     const bits = [];

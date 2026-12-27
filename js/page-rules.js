@@ -193,7 +193,7 @@ function diceGame() {
     }
   }
   // What a match pays: the number set into local 6 after the line that
-  // announces it. No figure is supplied when it is not found; the game is
+  // announces it. It is left out when it is not found; the game is
   // not modelled from an assumption.
   const mi = ops.findIndex(o => /You've got a match/.test(o.text));
   const pay = mi < 0 ? null : dvmSeqFirst(ops.slice(mi, mi + 6), [/^set_local 0x06$/, DVM_NUM]);
@@ -359,7 +359,7 @@ function skillIconURL(resid) {
 function skillIconHTML(resid, tabId) {
   const url = skillIconURL(resid);
   if (url) return '<img class="skillIcon" src="' + url + '" alt="" width="32" height="16">';
-  // No icon where the file has none: the tab's tile stood in until 9
+  // The icon is blank where the file has none: the tab's tile stood in until 9
   // September 2026, and it meant nothing about the skill. The space is kept,
   // so the names line up down the list; a card without one had its name
   // standing out to the left of the rest (the maintainer, 3 October 2026).
@@ -1000,7 +1000,7 @@ function renderBarksSheet() {
   scroll.className = 'tableScroll';
   scroll.innerHTML = rows.length
     ? '<table class="vocabTable barkTable"><thead><tr><th>who</th><th>says</th><th>where</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
-    : '<div class="changesNote">' + (barks.length ? 'Nothing matches the filter.' : 'No script in this file sets a talk balloon.') + '</div>';
+    : '<div class="changesNote">' + (barks.length ? 'Nothing matches the filter.' : 'Talk balloons: 0') + '</div>';
   // How a balloon works, above the lines themselves. This was a section of
   // the Mechanics sheet until 13 September 2026.
   mechCardAboveGallery(grid, balloonsMechSection);
@@ -1009,7 +1009,7 @@ function renderBarksSheet() {
   out.textContent = barks.length
     ? barks.length + ' places in the scripts put a line over a character’s head (' + distinct + ' distinct lines' +
       (q ? ' and ' + shown.length + ' shown' : '') + '). How the balloon works is in the card above.'
-    : 'No script in this file sets a talk balloon.';
+    : 'Talk balloons: 0';
 }
 
 /* WEAPONS AND ARMOUR. Every item class script has a keyed table
@@ -2590,7 +2590,7 @@ const EGG_KIND_NAMES = [
   // the clock's shortest period (the hourglass's and the bomb's), and at 0
   // runs method 21 with the egg as the argument on what the location's low
   // half names, the current zone for 0, a character for 1 to 255 and a
-  // thing above that. No shipped egg is kind 9. Scripts make one through
+  // thing above that. The shipped eggs are never kind 9. One comes from a script through
   // 0xF15 for character 1, and the hero's GetMessage (0x1801) answers it
   // with one of Omen's nine visions, picked by the argument: 0 after
   // Alaric's quarters, 6 in the Cave (read 6 November 2026).
@@ -4368,8 +4368,8 @@ function tuneRules() {
 
 /* WHAT A SIGNAL REACHES. Scripts emit signals all over the scenario -- the
    bells, both music locks, the Hall of Truth buttons, every lever -- and
-   nothing in the ARCHIVE shows what answers one. No class has a handler, not
-   even the stone door that demonstrably opens when a Hall of Truth button is
+   nothing in the ARCHIVE shows what answers one. There is no handler in any class, not
+   even in the stone door that demonstrably opens when a Hall of Truth button is
    pressed. The answer is in the application, in TGameSys::SendSignal, and
    this reads it there rather than inferring from the records.
 
@@ -5931,8 +5931,8 @@ function characterFlagSites() {
       const lit = kids[1] && LIT.exec(kids[1].text);
       /* A flag named by the thing's record. The ring (prop type 0x133)
          sets, putting it on, the flag whose number is its Data2, and clears
-         it coming off: `SetFlag(Arg01, Arg00.data2)`. No literal is in the
-         script, so until 13 October 2026 these were counted unknown and flag
+         it coming off: `SetFlag(Arg01, Arg00.data2)`. The flag is not a literal in
+         the script, so until 13 October 2026 these were counted unknown and flag
          28, which sets whether Tavara's fortress fades, read as set by
          nothing; one ring in the file has 28. Each placed thing of the
          class with a number in that field is a site of that flag, at the

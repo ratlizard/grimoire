@@ -56,7 +56,7 @@
    see-through in a sheet, 0x01 to 0x0F are the sixteen system colours,
    which are harsher than anything in the ramps, and 0xE0 up are the
    cycling ranges, used on purpose where something should move and never
-   by accident. No dithering: flat steps are the look.
+   by accident. Dithering is off: flat steps are the look.
 
    Bytes in, bytes out, no DOM; classic script, after delv-graphics.js
    (PALETTE, PALETTE_CYCLES, badArtHash). The page's side is

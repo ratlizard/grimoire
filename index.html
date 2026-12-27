@@ -158,8 +158,8 @@ body { color:#fff; font-family:var(--face-text); font-synthesis:none;
   padding:12px 16px calc(96px + env(safe-area-inset-bottom));
   background-color:#211c16;
   /* The texture is resource 0x8F00, decoded from the archive at load time and
-     installed as a data: URL (see installBackgroundTexture). No remote image,
-     nothing to 404, and a modded archive changes the wallpaper too. The
+     installed as a data: URL (see installBackgroundTexture). The image is never remote, so
+     there is nothing to 404, and with a modded archive the wallpaper is different too. The
      gradient below is only a scrim so gold text stays legible. */
   background-image:linear-gradient(rgba(14,10,6,.62),rgba(20,15,9,.62));
   background-repeat:repeat; background-size:auto,128px;
@@ -184,7 +184,7 @@ body { color:#fff; font-family:var(--face-text); font-synthesis:none;
    are built from the same file and the same checkerboard -- so what is on
    screen is the game's layering: brown planks, and a dithered blue box drawn
    over them. */
-/* No frame around the viewport since 9 September 2026: the dialogue border
+/* The viewport is without a frame since 9 September 2026: the dialogue border
    that edged the screen at half strength was the maintainer's to keep and
    he asked for it gone. The folder sheets (.tabSheet) still wear it. */
 h2, #soundLabel { color:#fff !important; font-family:var(--face); }
@@ -433,8 +433,8 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
    down the page, which is the thing that made the scrubber move mid-drag. */
 /* Checkerboard so a cut-out portrait reads as transparent instead of sitting
    on a black slab inside a frame. */
-/* No checkerboard: transparent areas show the page's blue/indigo
-   background straight through, same as everywhere else in the page. */
+/* In transparent areas the page's blue/indigo background is
+   visible straight through, same as everywhere else in the page. */
 #canvasViewport { max-width:100%; height:52vh; overflow:auto; margin:0 auto 10px;
   background:transparent;
   border:0; border-radius:6px;
@@ -1276,7 +1276,7 @@ button.linkbtn:focus-visible { outline:2px solid var(--gold); outline-offset:2px
 #mapInspect .inspRows dt { color:#f0ede4; }
 #mapInspect .inspRows dd { margin:0; font-family:ui-monospace,Menlo,Consolas,monospace; }
 #mapInspect .inspActs { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
-/* The atlas's panel. No frame: the folder behind it is the
+/* The atlas's panel. It is without a frame: the folder behind it is the
    ground, and the map is the page. These rules were lost once already -- a
    sweep that deleted the old full-bleed block ran from one comment to the
    next and took them with it, which left the viewport zero pixels high and
@@ -2817,7 +2817,7 @@ wiki and not from the file. Turn these names on or off in Settings.</div>
    bumped by hand in the commit that changes what a visitor sees -- the
    middle number for a feature, the last for a fix -- and shown at the top
    of the page. Nothing else reads it. */
-const GRIMOIRE_VERSION = '1.429.1';
+const GRIMOIRE_VERSION = '1.429.2';
 /* The name at the top, and the tab's icon. The grimoire's tile (prop
    76, the book) stands before the name and is the page's icon once a file
    is open to draw it from (the maintainer, 9 September and 2 October 2026);

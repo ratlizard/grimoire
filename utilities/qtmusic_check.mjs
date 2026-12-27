@@ -102,7 +102,7 @@ if (lib.ids.length !== 235) fail('instruments', `${lib.ids.length}, where QuickT
 if (ranges !== 1544) fail('key ranges', `${ranges}, where QuickTime 3 has 1544`);
 
 // The tunes.
-let tuneNote = 'No game, so no tune played';
+let tuneNote = 'The game is missing, so the tunes were not played';
 if (dataPath && existsSync(dataPath)) {
   ctx.DATA = new Uint8Array(readFileSync(dataPath));
   ev('ARC = openDelverArchive(DATA)');

@@ -47,8 +47,8 @@ tree.
 gitignored and supplied by you; the snapshot and oracle checks read it, and
 fall back to fetching the installer when it is absent.
 
-**The site has no build step.** No `package.json`, no lockfile, no
-`requirements.txt`. `.nojekyll` at the root disables Jekyll processing, so
+**There is no build step.** The site is without a `package.json`, a
+lockfile or a `requirements.txt`. `.nojekyll` at the root disables Jekyll processing, so
 every file is served exactly as committed. The one workflow,
 `.github/workflows/checks.yml`, runs the checks and builds nothing (*The
 checks on GitHub*, under *The checks*).
@@ -837,7 +837,7 @@ Patch carries exactly one, `0xFFFF`, which is Magpie's own bookkeeping.
 `patch_check.mjs` is its check.
 
 **If you change a decoder here, say in the commit message whether the other
-implementations have the same bug.** No suite will tell you.
+implementations have the same bug.** It is not visible in the result of any suite.
 
 ### Per-page notes, in full
 

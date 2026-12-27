@@ -1177,7 +1177,7 @@ function undither(rgba, W, H, p, locked, cls){
      exactly how much of this pixel was meant to change, so pulling the output
      back toward the pre-upscale result by (1 - w) restores an undithered pixel
      exactly, leaves a fully dithered one entirely alone, and slides smoothly
-     between. No geometry, no threshold, and it follows the frame's real shape
+     between. It is without geometry or a threshold, and it follows the frame's real shape
      rather than a rectangle that would eat the face wherever the face reaches
      the edge. */
   const M=outW*outH;
@@ -1479,7 +1479,7 @@ function encodeDCGLiterals(indexed) {
  * literals (8 October 2026): a run of three or more of one index is a Short
  * Run (0xE0 + length - 3, the index; to 18) or a Long Run (0xF0, length - 3,
  * the index; to 258), and what lies between runs goes out as
- * encodeDCGLiterals writes it. No back-copies. It is for pictures made of
+ * from encodeDCGLiterals. Back-copies are left out. It is for pictures made of
  * flat blocks (redrawDelverArt, below), which literals alone would write
  * at a byte a pixel: the 59 full pictures would come to several megabytes.
  * The decoder is the check: redrawDelverArt decodes every stream it writes

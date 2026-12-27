@@ -49,7 +49,7 @@ html{font-size:112%}
   --shadow:0 1px 0 rgba(255,255,255,.03), 0 12px 30px -20px #000;
 }
 *{box-sizing:border-box}
-/* No double-tap-to-zoom: it fights every tap on a drawing tool. And nothing
+/* Double-tap-to-zoom is off, because it fights every tap on a drawing tool. And nothing
    here scrolls, so no swipe in any direction may be handed to the browser --
    a stray drag up or down was reloading the page and taking the picture with
    it. `overscroll-behavior:none` on both elements stops the pull gesture; a
@@ -3217,7 +3217,7 @@ bindRange('opacity', 'vOpacity', function (v) { opacity = v; }, function (v) { r
 bindRange('meltN', 'vMelt', function (v) { meltSteps = MELT_STEP_CHOICES[v] || 0; paintMeltPreview(); },
   function (v) { return MELT_STEP_CHOICES[v] ? String(MELT_STEP_CHOICES[v]) : 'Auto'; });
 bindRange('meltReach', 'vReach', function (v) { meltReach = MELT_REACH_CHOICES[v] || 0; },
-  function (v) { return MELT_REACH_CHOICES[v] ? MELT_REACH_CHOICES[v] + ' px' : 'No limit'; });
+  function (v) { return MELT_REACH_CHOICES[v] ? MELT_REACH_CHOICES[v] + ' px' : 'Unlimited'; });
 bindRange('lam', 'vLam', function (v) { lam = v; }, function (v) { return v + ' px'; });
 bindRange('turb', 'vTurb', function (v) { turb = v / 10; },
   function (v) { return tool === 'spray' ? (v / 60).toFixed(2) : (v / 10).toFixed(1); });
@@ -3276,7 +3276,7 @@ document.getElementById('inkSeg').addEventListener('click', function (e) {
 function setInk(m) {
   // With every register switched off there is no flow to paint with, so the
   // ink falls back to flat colour rather than offering an empty picker.
-  if (m === 'ramp' && !ramps().length) { m = 'still'; showStatus('No cycling registers are on.'); }
+  if (m === 'ramp' && !ramps().length) { m = 'still'; showStatus('Turn on a cycling register first.'); }
   if (m === 'ramp' && !ramp) ramp = ramps()[0];
   inkMode = m;
   [].forEach.call(document.querySelectorAll('#inkSeg button'), function (b) {
@@ -3550,7 +3550,7 @@ function paintPal() {
   if (n) n.textContent = depth === 'cythera'
     ? "Cythera's CLUT: a 6-bit Mac palette of 256 with 28 of them turning."
     : depth === 'direct'
-    ? 'No grid. Every color stays exactly as it arrived. A picture opened from a file lands here and loses none of its colors.'
+    ? 'The grid is off. Every color stays exactly as it arrived. A picture opened from a file lands here and loses none of its colors.'
     : (1 << depth) + ' colors at ' + depth + '-bit' +
       (depth > 12 ? ', and the grid below is a sample. Any mixed color snaps to the full one.' : '.');
 }
@@ -4533,7 +4533,7 @@ async function gifOut(delayCs) {
 }
 // Video: paint each frame into an off-screen canvas and hand it to
 // MediaRecorder a frame at a time, so the timing is the studio's and not the
-// display's. No config rides along -- WebM has nowhere sensible to put it.
+// display's. The config is left out -- WebM has nowhere sensible to put it.
 function videoSupported() {
   return typeof MediaRecorder === 'function' &&
     !!document.createElement('canvas').captureStream &&

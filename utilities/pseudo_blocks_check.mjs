@@ -24,7 +24,7 @@
 //       test to its target, a `b` in the routine a jump, a `b` out of it, a
 //       `blr` or a `bctr` with no table an end, a `bctr` through a table a
 //       switch to the table's cases. A conditional return is a plain line.
-//       No other line has a flow.
+//       Every other line is without a flow.
 //   (2) EDGES. The places each statement can go to, from the instructions:
 //       a place is the first line written at or after the address. The same
 //       set is read off the blocks (dvmStructureEdges), after the folds the

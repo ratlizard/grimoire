@@ -122,7 +122,7 @@ function textStylesPanel() {
     srcNum(ts.first) + ' + n. The game uses Cythera Data’s styles over the program’s. A style neither file has is ' + fall + '.</p>' +
     '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><thead><tr><th class="num">style</th><th class="num">resource</th><th>name</th><th>font</th><th>from</th></tr></thead><tbody>' +
     rows.join('') + '</tbody></table></div>' +
-    '<h4>Codes in the Text</h4><p class="mechLede">A line of the game’s text can hold these codes. The game draws none of them. No code lets a line show one of these characters.</p>' +
+    '<h4>Codes in the Text</h4><p class="mechLede">A line of the game’s text can hold these codes. The game draws none of them. A line of text cannot show one of these characters.</p>' +
     '<ul class="ruleList">' + codes.map(c => '<li>' + c + '</li>').join('') + '</ul></section>';
   return box;
 }
@@ -144,7 +144,7 @@ function fontSwapPanel() {
               sw.mapped + ' of the characters the game uses are in its format ' + sw.format + ' character map. It has ' +
               (sw.bytes / 1024).toFixed(0) + ' KB of outlines.</blockquote>' : '') +
         '<div id="fontSwapNote" class="mechSub"></div>'
-      : '<p class="mechLede">No font resource is open. Open Cythera Data from a file that includes its resource fork such as a .hqx, MacBinary, or AppleSingle file.</p>') +
+      : '<p class="mechLede">Open Cythera Data with its resource fork to see the fonts. The fork is in a .hqx, MacBinary, or AppleSingle file.</p>') +
     '</section>';
   setTimeout(() => {
     const f = document.getElementById('fontSwapFile');
@@ -477,7 +477,7 @@ function strikeSwapPanel() {
         '</div>' +
         (sw ? '<blockquote class="mechQuote">' + svEsc(sw.name) + ' is the Seldane script in this copy in ' + sw.strikes + ' sizes.</blockquote>' : '') +
         '<div id="strikeSwapNote" class="mechSub"></div>'
-      : '<p class="mechLede">No bitmap font is open. Open Cythera Data from a file that includes its resource fork.</p>') +
+      : '<p class="mechLede">Open Cythera Data with its resource fork to see the bitmap fonts.</p>') +
     '</section>';
   setTimeout(() => {
     const f = document.getElementById('strikeSwapFile');
@@ -1159,7 +1159,7 @@ function renderRsrcSheet() {
 
   const inv = rsrcInventory();
   if (!inv) {
-    out.textContent = 'No resource fork. Only some kinds of file have one. ' +
+    out.textContent = 'This file is without a resource fork. Only some kinds of file have one. ' +
       'A .hqx, MacBinary, or AppleSingle file includes both forks. A bare data fork leaves the resource fork out. ' +
       'Open "Cythera Data.hqx" again to get it.';
     return;
@@ -1256,9 +1256,9 @@ function showRsrcDetail(type, id) {
   const out = document.getElementById('output');
   grid.style.display = 'block';
   grid.innerHTML = '';
-  if (!fork) { out.textContent = 'No resource fork is open.'; return; }
+  if (!fork) { out.textContent = 'Open a file with a resource fork first.'; return; }
   const entry = (fork.resourcesByType[type] || []).find(e => e.id === id);
-  if (!entry) { out.textContent = 'No ' + type + ' ' + id + ' in this fork.'; return; }
+  if (!entry) { out.textContent = type + ' ' + id + ' is not in this fork.'; return; }
 
   const back = document.createElement('button');
   back.className = 'secondary';
@@ -1421,7 +1421,7 @@ let _rsrcForkCount = 0;
    likely a 64 by 64 buffer with no drawing in it.
 
    PORT is most likely short for portrait. Every portrait in the game is
-   64 by 64 and PORT 0 is a face. No code reads the type, and the editor
+   64 by 64 and PORT 0 is a face. The type is read by no code, and the editor
    that wrote it is not on disk. PORT 0's outline matches none of the
    game's 142 portraits, so it reads as a sketch made in the editor.
 
@@ -1637,7 +1637,7 @@ function renderMacRsrcSheet() {
       missing.push(src === 'app'
         ? (window.APP_RSRC_STATE === 'loading' ? 'Loading the program…'
            : window.APP_RSRC_STATE || 'The program’s fork is not open.')
-        : 'No resource fork came with the file. A .hqx, MacBinary, or AppleSingle file includes both forks. A bare data fork leaves the resource fork out.');
+        : 'The file is without its resource fork. Both forks are in a .hqx, MacBinary, or AppleSingle file. The resource fork is not in a bare data fork.');
       continue;
     }
     total += fork.total();
@@ -1911,9 +1911,9 @@ function showMacRsrcDetail(type, id, source) {
   const out = document.getElementById('output');
   grid.style.display = 'block';
   grid.innerHTML = '';
-  if (!fork) { out.textContent = 'No resource fork is open.'; return; }
+  if (!fork) { out.textContent = 'Open a file with a resource fork first.'; return; }
   const entry = (fork.resourcesByType[type] || []).find(e => e.id === id);
-  if (!entry) { out.textContent = 'No ' + type + ' ' + id + ' in this fork.'; return; }
+  if (!entry) { out.textContent = type + ' ' + id + ' is not in this fork.'; return; }
 
   const back = document.createElement('button');
   back.className = 'secondary';
@@ -2210,7 +2210,7 @@ function showCharacterDetail(i) {
       ? 'Character slot ' + i + ' is empty. No one in this file has that number.'
       : 'This file has no character ' + i + '. A saved game contains only what play has changed. A link can also outlast its file.';
     g.appendChild(note);
-    document.getElementById('output').textContent = slot ? 'Character slot ' + i + ' is empty.' : 'No character ' + i + ' in this file.';
+    document.getElementById('output').textContent = slot ? 'Character slot ' + i + ' is empty.' : 'Character ' + i + ' is not in this file.';
     return;
   }
   const grid = document.getElementById('sheetGrid');
@@ -2334,7 +2334,7 @@ function showCharacterDetail(i) {
                (behaviorWordHTML(e.mode) ? ', ' + behaviorWordHTML(e.mode) : '') + '</span></div>';
       }).join('');
   } else {
-    sh.innerHTML = '<div style="color:#dcd8cc;font-size:0.8125rem">No schedule entries. This character stands in a map\u2019s prop list instead of moving by the clock.</div>';
+    sh.innerHTML = '<div style="color:#dcd8cc;font-size:0.8125rem">Schedule entries: 0. This character stands in a map\u2019s prop list instead of moving by the clock.</div>';
   }
   // Jump to where this character currently stands.
   if (r.zone) {
@@ -2423,7 +2423,7 @@ function renderCompositeSheet() {
   const grid = document.getElementById('sheetGrid');
   grid.innerHTML = '';
   const entries = loadCompositionTable();
-  if (!entries.length) { out.textContent = "No composition table (resource 0xF013) found in this file."; return; }
+  if (!entries.length) { out.textContent = "The composition table (resource 0xF013) is not in this file."; return; }
   let okCount = 0;
   entries.forEach((entry, idx) => {
     const tileId = 0x1000 + idx;

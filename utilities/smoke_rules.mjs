@@ -310,7 +310,7 @@ if (take()) try {
   else if (!/resist non-magical weapons \([^<]*lich/.test(sphtml)) fail('mechanics', 'the spells card does not show the monsters immune to non-magical damage')
   else if (!/Prop Records: Type, Aspect, Data1, and Data2/.test(html) || !/Data1 on a melee weapon is its enchantment/.test(html) || !/extremely sharp edge/.test(html) || !/Placed with an enchantment/.test(html) || !/pass it to ChangeZone/.test(html)) fail('mechanics', 'the prop word section is missing or does not say what it read')
   else if (mechSecs < 15) fail('mechanics', `the sections are missing: ${mechSecs} sections`);
-  // No application in this run, so none of its figures: the clock, the
+  // This run is without an application, so without its figures: the clock, the
   // balloon and the enemy table say where they come from and state nothing.
   // The installer section below opens the application and requires them.
   else if (!/to read the program’s numbers here/.test(html) || /jumpToExeAt\(/.test(html) || /4096 is one hour|four seconds|one off every game hour|128×32/.test(html)) fail('mechanics', 'with no application open the sheet states a figure of the program, or does not say where the figures come from');
@@ -357,7 +357,7 @@ if (take()) try {
   // weapon class reads the field at all.
   else if ((function () { const ar = ctx.aspectReaders(); const reads = [...ar.values()].filter(v => v.reads).length; return !(ar.size > 150 && reads >= 20 && reads < 60 && (ar.get(213) || {}).reads && (ar.get(0x1F) || {}).reads && !(ar.get(100) || {}).reads && !(ar.get(94) || {}).reads && ctx.gearTable().every(r => !(ar.get(r.pt) || {}).reads)); })()) fail('mechanics', 'the aspect readers were not counted as expected: ' + JSON.stringify([...ctx.aspectReaders()].filter(([, v]) => v.reads).map(([pt]) => pt)));
   else if ((function () { const f = ctx.foodRules().foods.find(f => f.pt === 213), b = ctx.foodRules().foods.find(f => f.pt === 69); return !(f && f.messagePerVariant && f.variants.length === 3 && f.variants[1].name === 'dried jellyfish' && f.variants[1].plus === 8 && f.variants[1].message === 'Yetch!' && f.variants[0].message === 'Not very good' && b && !b.messagePerVariant && b.variants.every(v => v.message === 'Tasty')); })()) fail('mechanics', 'the foods’ lines were not read: ' + JSON.stringify(ctx.foodRules().foods.filter(f => f.variants).map(f => [f.pt, f.messagePerVariant, f.variants.map(v => v.message)])));
-  else if (!/of 180<\/b> item classes also read it/.test(html) || !/No weapon or piece of armor reads it/.test(html) || !/0x0464/.test(html) || !/dried jellyfish<\/b> that feeds <button[^>]*jumpToScriptAt[^>]*>\+8<\/button> and says <button[^>]*jumpToScriptAt[^>]*>“Yetch!”<\/button>/.test(html) || !/<button[^>]*>“Not very good”<\/button>/.test(html)) fail('mechanics', 'the prop record section does not say which classes read their aspect, or the spear and mushroom steak contrast is missing or its figures and lines are not links');
+  else if (!/of 180<\/b> item classes also read it/.test(html) || !/It is not used for weapons or armor/.test(html) || !/0x0464/.test(html) || !/dried jellyfish<\/b> that feeds <button[^>]*jumpToScriptAt[^>]*>\+8<\/button> and says <button[^>]*jumpToScriptAt[^>]*>“Yetch!”<\/button>/.test(html) || !/<button[^>]*>“Not very good”<\/button>/.test(html)) fail('mechanics', 'the classes with a read of their aspect, or the spear and mushroom steak contrast, are missing from the prop record section, or its figures and lines are not links');
   else if (!(ctx.statusRules().applies.get('Sleep') || []).some(a => a.duration === 4096) || !(ctx.statusRules().cures.get('Poisoned') || new Set()).size) fail('mechanics', 'status effects were not read: sleep for 4096, poison cleared');
   else if (!(ctx.lockRules().rule && ctx.lockRules().rule.formula && ctx.lockRules().requiresSkill) || !ctx.lockRules().classes.some(c => c.name === 'chest' && c.words[0] === 15)) fail('mechanics', 'the lock rule or the chest’s parameter was not read');
   else if (!ctx.shopRules().shops.some(sp => sp.character === 30 && sp.goods.some(g => g.name === 'Sword' && g.price === 45)) || !ctx.shopRules().haggling) fail('mechanics', 'Milcom’s sword at 45 or the haggling roll was not read');
@@ -566,7 +566,7 @@ if (take()) try {
    records whose `container` equals the egg's `index`, and both are positions
    within ONE zone's prop list -- hand it the wrong list and it matches
    nothing, `eg.hatch` comes back empty, the table is omitted altogether and
-   the section looks exactly like the old one. No error, no gap on screen.
+   the section looks exactly like the old one. There is no error and no gap on screen.
    That is what this pins against, and the figure it is held to is a previous
    reading's, arrived at independently of this code: 327 held records across
    311 of the archive's 312 kind-0 eggs. A count is the control; "the table
@@ -1396,7 +1396,7 @@ if (take()) try {
   else console.log(`  leans: ${ln.edges} references (${ln.kinds.call} calls, ${ln.kinds.resource} operands), busiest reached by ${top.refs}; ${ln.ranges.length} ranges with something uncalled, ${chars.dead.length} of them in 0xFxx`);
 } catch (e) { fail('leans', e); }
 
-/* No copy of the file's numbers or names, 11 September 2026. The Mechanics
+/* The file's numbers and names are not copied, 11 September 2026. The Mechanics
    figures are read with the line each is on and printed as links to
    it, so a figure typed back into a sentence shows up here as a number
    with no link; the name tables keep only what the file does not say, so an
@@ -1431,7 +1431,7 @@ if (take()) try {
     // A third element is the sheet the figure is on; the rest are on
     // Mechanics, which stays the default.
   ].filter(([, re, where]) => !re || !re.test(where || html)).map(([what]) => what);
-  // No typed names for prop types, portraits or zones since 23 September
+  // There are no typed names for prop types, portraits or zones since 23 September
   // 2026: the files' names are all there is.
   const names = peek('PROP_TYPE_NAMES') || {};
   const gone = ['CYTHERA_CHARACTERS', 'ZONES', 'RESOURCE_LABELS', 'TILE_SHEET_HINTS', 'DVM_FLAG_NAMES'].filter(n => peek('typeof ' + n) !== 'undefined');
@@ -1464,7 +1464,7 @@ if (take()) try {
     const sprites = ctx.cheatSpriteClasses();
     const hero = sprites.find(s => s.pt === 32);
     const rows = (html.match(/<td class="cheatCombo">/g) || []).length;
-    // No application in this run: the keys, the gate and the record are the
+    // This run is without an application: the keys, the gate and the record are the
     // program's, so none of them is stated, and the sheet shows only where
     // they come from. The installer section requires them.
     if (!/to read the program’s code here/.test(html) || rows || /©gra|jumpToExeAt\(/.test(html))

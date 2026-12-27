@@ -86,8 +86,8 @@
    the character table), and came after everything until 29 September 2026;
    they come before the text now, since the olde spelling's "ye" changes
    words in the kill helper's and the spell's lines, which moved the
-   offsets Resurrection's edit is anchored to. No text stage touches their
-   code, so with any other spelling the file is the same either way.
+   anchor offsets of Resurrection's edit. Their code is the same after every
+   text stage, so with any other spelling the file is the same either way.
 
    Any subset of the fixes applies, because every edit checks what it
    expects: an edit that depends on another stops the build by name rather
@@ -321,8 +321,8 @@ const DATA_FIXES = [
       { what: 'the bartenders’ rumours', resid: 0x813, at: 0x02AB, replaceOp: true, expect: { 0x02A8: 'sys Random', 0x02A9: 'byte 0x00', 0x02AB: 'byte 0x01' }, code: 'byte 0x02' },
     ] },
   // Eating (0xE46) was a fix here until 9 October 2026: the helper's jitter,
-  // Random(0, 1) - Random(0, 1), always 0. No script of any release calls the
-  // helper, so the fix changed nothing a player could meet; its two edits
+  // Random(0, 1) - Random(0, 1), always 0. The helper is called by no script of
+  // any release, so a player could never meet the difference; its two edits
   // are part of the design change `eat-to-heal`, which gives it callers.
   // The Gate Guard's speaker (0x1864): one reply was given to character 54,
   // the Odemia Guard; it is given to himself. The two share a portrait, so
@@ -649,8 +649,8 @@ const DATA_FIXES = [
   // StepOn, 0x301F), prints "Something has triggered one of your runes of
   // warding." only when Data1 is 32, which is Ake, so no rune the party
   // casts ever prints it; the rune is deleted in silence, and the spell's
-  // description is "signals the caster when something steps on it". No map
-  // places a rune and no shipped AI script casts one, so every rune is the
+  // description is "signals the caster when something steps on it". A rune is
+  // placed on no map and cast by no shipped AI script, so every rune is the
   // party's, and the test goes: the line always prints.
   { id: 'rune-of-warding', group: 'rules', stage: 'community', title: 'A rune of warding now shows a message when something steps on it, instead of vanishing in silence',
     played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the hero cast a rune on the next square and stepped on it, "Something has triggered one of your runes of warding.", against no line unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: a rune put on the next square by an edit and stepped on, the same line, against no line unpatched',
@@ -880,8 +880,8 @@ const DATA_FIXES = [
   // when it is built new; a named character keeps its own, and a creature
   // loaded from a save has its saved record back). Two records go in the
   // table's free slots, 50 and 51: 264 as a copy of the man's (a man's
-  // corpse, a person's flags) and 229 as a copy of the guard's. No class
-  // script sits at 0x1932 or 0x1933, which a unit's index would name. A
+  // corpse, a person's flags) and 229 as a copy of the guard's. There is no class
+  // script at 0x1932 or 0x1933, which a unit's index would name. A
   // table can give every sleeper only the one unit, so a guard or a woman
   // made while asleep leaves a man's body and has a man's flags; the
   // program fix sleeper-unit (js/delv-appfixes.js) looks up the sleeper's
@@ -1926,8 +1926,8 @@ const DATA_FIXES = [
   // the last hero created wrote (the workbench's executable-fixes.md, *The
   // last save's gender*). The creation also writes the choice into the
   // hero's figure, field 0x25: 33 for a heroine, 32 for a hero. The
-  // character record travels with the save. No other script writes field
-  // 0x25: a character asleep in a bed (0x3020) changes 0x24 and the type,
+  // character record travels with the save. Field 0x25 is written by no
+  // other script: a character asleep in a bed (0x3020) changes 0x24 and the type,
   // and 0x3020 puts them back from 0x25. So each read becomes
   // `PlayerCharacter.0x25 == 33`. The fix leaves two places alone: the
   // creation's write, which nothing reads once this applies, and the
@@ -2152,8 +2152,8 @@ const DATA_FIXES = [
   // print. The seventeen busts placed have Data2 0 and Data1 0, 1 or 2, so
   // the twelve with 1 or 2 printed nothing. The four tests read Data1 for 0,
   // 1, 2 and 3. Which line was meant for which number is not in the file:
-  // this is a reading, which is why it is a design change. No bust has
-  // Data1 3, so the inscription stays unseen.
+  // this is a reading, which is why it is a design change. Data1 is 3 on
+  // no bust, so the inscription stays unseen.
   { id: 'bust-subjects', group: 'design', stage: 'further', title: 'Every bust has a line when examined, instead of twelve of the seventeen showing nothing',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. A Look at the bust at (21,33) of Cademia (Data1 2) added “It is a bust of Alaric.”, and a Look at the bust at (19,14) of Catamarca (Data1 1) added “The craftsmanship isn’t very good, and you don’t recognize the subject.” The shipped file printed only “Look - you see bust.” for both',
     note: 'The busts with Data1 1 get the line about poor craftsmanship, and those with Data1 2 the line about Alaric. The file does not say which line goes with which bust, so the fix works it out from the busts placed.',
@@ -2862,8 +2862,8 @@ const DATA_FIXES = [
   // three are ("the seating direction needs to be perpendicular to the bed
   // - south"). The chest's class (0x108D, type 141) has none; one is put in
   // the empty slot its hash table's lookup reaches first (dataFixSeatClass),
-  // at 0, the chest's aspect, so a chest facing south seats south. No script
-  // reads Chair. The program seats anyone with a four-way sprite who stands
+  // at 0, the chest's aspect, so a chest facing south seats south. Chair is
+  // read by no script. The program seats anyone with a four-way sprite who stands
   // on a seat, the hero too. A bed's record is its right half, and only the
   // record's square seats, so Deiphobus and Paris on the left half sit only
   // with the program change seat-pieces (js/delv-appfixes.js).
@@ -2873,8 +2873,8 @@ const DATA_FIXES = [
   // with a piece to the west (aspect 1) or to the north (aspect 3), so
   // seat-pieces seats a person on either half, facing east on the north
   // half of one laid north to south. Its table has three slots, and key
-  // 34's probe reaches slot 1, which is empty. No schedule seats anyone on
-  // a pallet. A Seldane asleep on one is type 209 (seldane-asleep), which
+  // 34's probe reaches slot 1, which is empty. Nobody is seated on
+  // a pallet by a schedule. A Seldane asleep on one is type 209 (seldane-asleep), which
   // has no class and so no four-way sprite. So a sleeper is never seated.
   { id: 'bed-chest-seats', group: 'design', stage: 'apart', title: 'Beds, pallets and chests are seats, so the people scheduled to sit on them sit, on a bed or a pallet facing south',
     played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, with the program change seat-pieces. From 7:59 with thirty turns passed, Deiphobus in Cademia and Paris in Pnyx are saved seated facing south on the left half of their beds at 8:03, against standing on the stock program and file, and the game opens and saves with the file. The fork runs of 9 and 10 November 2026 follow, on the same program. Antiphus is saved seated on the stock file too (his record is the seated frame), and no chest seat was played. Pallets, 10 November 2026, the same program, with two pallets put in Pnyx by an edit, the hero moved onto each half of each and one turn passed. On one laid north to south the hero is saved at aspect 11 (south) on the south half and 7 (east) on the north half, and on one laid east to west at 11 on both, against aspect 5, standing, on all four on the stock program and file. Deiphobus and the north half were played again with the seat entries laid out before each class table',
@@ -2912,7 +2912,7 @@ const DATA_FIXES = [
   // 2026). 0xF004 names tiles 0x892 and 0x893 "gong"; they lie at the end of
   // the painting's run (prop type 344, base tile 0x88C), so a painting at
   // aspect 6 or 7 shows the gong. Sound 43 (0x912B), delvmod's "Gong", is
-  // played by nothing. No placed painting has aspect 6 or 7 and paintings have
+  // played by nothing. The placed paintings are never at aspect 6 or 7 and paintings have
   // no class, so nothing in the shipped game changes: a Hidden Bug, at the
   // maintainer's word. The fix makes the painting a class (0x1158), the
   // bell's class (0x10C1) copied: its table's two far addresses renamed to
@@ -2961,7 +2961,7 @@ const DATA_FIXES = [
   // tools/savediff). This replaces the story with those effects and nothing
   // else: the quest, the amulet, the Magic quest, Omen's flag, the map and
   // the automap. The hero stays on the triangle, where a new game puts them,
-  // and the talk ends. No egg is made, so no vision comes; Omen's later
+  // and the talk ends. An egg is never made, so no vision comes; Omen's later
   // visions are other eggs, which other scripts make.
   { id: 'skip-intro', group: 'mods', stage: 'mods', name: 'No time to waste',
     played: 'fork, PowerPC, 31 October 2026, a new game with all four mods and one without, each saved immediately. The two saves differ in quest flag 31, the To Do list (the same two entries that change after Omen’s Test in the playthrough kit), Omen’s flag 7, and the amulet, the map and the starting things in the hero’s pack, with the hero on the triangle at (19,23). Mac OS 8.5, 26 November 2026, a new game with the four mods beside one on the shipped file, saved after Alaric’s talk. The mods’ hero stood on the triangle at (19,23) with the amulet and the map, and the shipped file’s at (18,38) after Magpie’s tour with the amulet alone',
@@ -3391,8 +3391,8 @@ const DATA_FIX_TEXT = [
   dataFixT('Helen, "daugther"', 0x1858, 'daugther', 'daughter', 1),
   dataFixT('Alaric, "discoved"', 0x1802, 'discoved', 'discovered', 1),
   // Five spoken lines break the line inside their closing quote, so the quote
-  // stands alone on the next line of the conversation box. No other spoken
-  // line has a break inside its quotes (they end `."`, the narration with
+  // stands alone on the next line of the conversation box. There is no other spoken
+  // line with a break inside its quotes (they end `."`, the narration with
   // the break after the text), each of the five is the last thing printed,
   // and 0x187A's farewell, the same shape, has none: a slip (29 September
   // 2026, found in the Spanish, whose five lines close the quote too).

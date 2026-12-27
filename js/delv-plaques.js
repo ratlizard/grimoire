@@ -18,7 +18,7 @@
    word's coverage, which the page draws in the chosen font (plaqueCover in
    js/page-fork.js, the only part that needs a browser).
 
-   How the carving comes off. No two buttons share a speckle, so no button
+   How the carving comes off. The speckle is different on every button, so no button
    can lend another its blank stone, and a median across the six is no use
    either. The stone is fine speckle over smooth lighting, so the lighting
    is fitted, a straight line across each row through the stone of that row

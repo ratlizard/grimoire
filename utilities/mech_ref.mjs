@@ -29,9 +29,9 @@
 // produce. Agreement here shows the closed form computes the prose; only the
 // game shows the prose is the game's.
 //
-// WHAT IT DELIBERATELY DOES NOT DO. No memoised distributions, no convolution,
-// no "the sum of two uniforms is a triangle so we can skip the inner loop", no
-// early exit when the answer is already decided, no caching of a result across
+// WHAT IT DELIBERATELY DOES NOT DO: memoized distributions, convolution, "the
+// sum of two uniforms is a triangle so we can skip the inner loop", early exit
+// when the answer is already decided, or caching of a result across
 // calls. Every one of those would be a small step towards being the thing it is
 // checking, and the day one of them has a bug it will have the SAME bug as the
 // closed form and the check will pass. It also does not model anything the
@@ -371,7 +371,7 @@ export function refCast({ casting = 0, level = 0 } = {}, trials = 200000, rng = 
 // 5. Hunger and healing over a stretch of hours
 // ---------------------------------------------------------------------------
 //
-// No randomness at all in this one, so it is a straight simulation rather than
+// There is no randomness at all in this one, so it is a straight simulation rather than
 // a sample and `trials` does not appear in the signature. It is here because
 // it is the same kind of thing -- a rule stated as a rate, which the closed
 // form turns into a multiplication and which this file reaches by letting the

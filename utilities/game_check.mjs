@@ -209,7 +209,7 @@ if (scenarioArg && existsSync(scenarioArg)) {
      having spoken must match the second wherever the first differs
      from it by his doing: the quest flags, the To Do list's first slot,
      his own flags, and the hero's skills and the amulet at the end of the
-     hall's list. No run: two files compared. */
+     hall's list. It is not a run but a comparison of two files. */
   const cp1Path = join(KIT, 'saves/cp1-intro-done/data.fork');
   if (existsSync(cp1Path) && md.welcome && md.archetypes) {
     const real = ctx.delverArchiveSpec(new Uint8Array(readFileSync(cp1Path)));

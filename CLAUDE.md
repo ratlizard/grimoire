@@ -320,11 +320,11 @@ and what was tried and rejected — see `js/mac-bytes.js`,
 `utilities/loader_test.mjs`. When you make a non-obvious choice, write
 down why, in that voice. Do not strip these comments.
 
-**UI text is plain and says the thing once.** No dates or development
-history in the interface, nothing shaped for effect, no asides in dashes,
-and no text that adds nothing. Text derived from the game's data — its own
-strings, names, descriptions and barks, and the figures read out of the
-file — is reproduced exactly and is never rewritten for style. Comments are
+**UI text is plain, and each thing is in it one time only.** Dates,
+development history, anything shaped for effect, asides in dashes and text
+that adds nothing stay out of the interface. Text derived from the game's
+data (strings, names, descriptions and barks, and the figures read out of
+the file) is reproduced exactly and is never rewritten for style. Comments are
 the opposite and stay long, as below.
 
 **A section opens by saying what it is for and what to do there, and
@@ -340,7 +340,7 @@ on: its code works only...` the colon becomes a semicolon or a full stop.
 A colon stays where it introduces a list or a field label, as in
 `Melee: damage, reach...`.
 
-**No em dashes anywhere on the site, and never a `#` in Argos.** An em dash
+**Em dashes are out everywhere on the site, and so is a `#` in Argos.** An em dash
 in UI text becomes a comma, a colon, a full stop or parentheses, whichever
 fits the sentence. Argos A Nouveau draws `#` as a special glyph, so a
 resource is "PICT 128" and a count column is headed "no.". Comments are not
@@ -353,8 +353,8 @@ Headings, ids, prices, stat figures and code panes are white. The quiet
 labels (`.partsTitle`, `.skillKey`, `.mechSub`, the chips' second lines)
 are a pale near-white, `#f0ede4` or `#dcd8cc`, never a mid gray, so they
 are quiet by size and not by color (`REFERENCE.md`, *Per-page notes, in
-full*, has why). No rule sets `text-transform:uppercase`, because Argos in
-capitals is hard to read, except the two-letter `.guessTag`, which is in a
+full*, has why). `text-transform:uppercase` is out, because Argos in
+capitals is hard to read, except on the two-letter `.guessTag`, which is in a
 system font. A new color is one of white, `--gold` or the two pale tones.
 
 **A number read off a script is a link to its line, and the code keeps no

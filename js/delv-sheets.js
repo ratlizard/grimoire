@@ -86,7 +86,7 @@ function spellsMechSection() {
     // often a cast fails; the charts and the table of every spell went on
     // 3 October 2026, at his word, the spell cards below holding the same
     // figures, and the roll is the first line here.
-    sp.spells.length ? '' : 'No spell in this file is cast through the shared script.',
+    sp.spells.length ? '' : 'Shared spells: 0',
     sp.spells.length ? [
       'The game adds two random numbers below the caster’s Casting skill. The cast fails if the sum is less than a random number below the spell’s level. A <b>level 1 spell never fails</b> because the only number below 1 is 0. The caster spends the magic points even when the cast fails.',
       sp.rule && sp.rule.power ? 'A cost above the caster’s magic <b>fails outright</b>.' : '',
@@ -118,7 +118,7 @@ function spellsMechSection() {
 function skillsMechSection() {
   const sk = skillConsultations();
   return mechSectionEl('skills', 'Skill Checks', null, '',
-    sk.by.size ? 'Which scripts check for each skill.' + (sk.generic ? ' ' + countLink(sk.generic + ' more checks', 'The ' + sk.genericIn.size + ' shared scripts that hold ' + sk.generic + ' checks of whichever skill a script passes them', resChips(sk.genericIn)) + ' are in shared scripts that work for any skill.' : '') : 'No script in this file checks for a skill by name.',
+    sk.by.size ? 'The scripts with a check for each skill.' + (sk.generic ? ' ' + countLink(sk.generic + ' more checks', 'The ' + sk.genericIn.size + ' shared scripts with ' + sk.generic + ' checks for any skill', resChips(sk.genericIn)) + ' are in shared scripts for any skill.' : '') : 'Skill checks: 0',
     [], mechSkillsFigure(sk) + mechTable(['skill', 'checked by'], [...sk.by.entries()].sort((a, b) => a[0] - b[0]).map(([id, resids]) =>
       '<tr><td>' + (refExists(0x1A00 + id) ? partChip(selfNameFor(0x1A00 + id) || ('skill 0x' + id.toString(16).toUpperCase()), 0x1A00 + id) : 'skill 0x' + id.toString(16).toUpperCase()) +
       '</td><td>' + [...resids].sort((a, b) => a - b).map(r => svChip(r)).join(' ') + '</td></tr>')), '');
@@ -132,7 +132,7 @@ function balloonsMechSection() {
       (bark && bark.ticks && bark.width ? 'Each appears in a ' + srcNum(bark.width) + '×' + srcNum(bark.height) + ' balloon and disappears after <b>' + (bark.ticks.v / 60) + ' seconds</b> (' + srcNum(bark.ticks) + ' ticks of a sixtieth of a second).'
         : MECH_NO_APP),
     ['A line is either fixed text or one picked at random from a list.', 'Two shared tavern scripts take a list of shouts and a list of replies for when the food or wine arrives.',
-     barks.length ? barks.length + ' places in this file’s scripts set a line. The words are below.' : 'No script in this file sets a line.'],
+     barks.length ? barks.length + ' lines are in this file’s scripts. The words are below.' : 'Lines: 0'],
     mechBalloonFigure(barks, bark),
     bark ? '<span class="partsTitle">In the program</span>' + pefChip('TBark::SetBark') + pefChip('TActiveMonster::ShowBarks') : '');
 }
@@ -155,12 +155,12 @@ function libraryMechSection(lib) {
   const passageLink = (d, e) => { const t = String(e.str).trim().replace(/\s+/g, ' '); return svLink((t.slice(0, 48) + (t.length > 48 ? '…' : '')) || 'empty', 'jumpToResource(' + d.resid + ')', '0x' + d.resid.toString(16).toUpperCase() + ' ' + e.index); };
   return mechSectionEl('library', 'The Game’s Writing', null, '',
     lib ? 'Books, prophecies, scrolls, letters, signs, and gravestones. The things in the world that show them are here too. A bookshelf’s Data1 is the number of the book on it.'
-        : 'No class in this file shows a document.',
+        : 'Documents: 0',
     lib ? [
       '<b>' + countLink(passages + ' passages', 'The ' + passages + ' passages', lib.flatMap(d => d.entries.map(e => passageLink(d, e)))) + '</b> across <b>' +
         countLink(lib.length + ' arrays', 'The ' + lib.length + ' arrays of passages', resChips(lib.map(d => d.resid))) + '</b>, shown by ' + [...new Set(lib.flatMap(d => d.readers.map(r => r.name)))].join(', ') + '.',
       unshown.length ? '<b>' + countLink(String(unshown.length), 'The ' + unshown.length + ' passages that appear nowhere in play',
-        unshown.map(u => passageLink(u.d, u.e))) + ' appear nowhere in play</b>. No prop in the world and no script points to them. They exist in the file but nothing in the game shows them.' : '',
+        unshown.map(u => passageLink(u.d, u.e))) + ' appear nowhere in play</b>. They are in the file without a prop or a script to show them.' : '',
       dangling.length ? '<b>' + countLink(String(dangling.length), 'The ' + dangling.length + ' Data1 values that point to no passage',
         dangling.map(x => svLink('Data1 ' + x.k, 'jumpToResource(' + x.d.resid + ')', '0x' + x.d.resid.toString(16).toUpperCase()))) + '</b> are the opposite case (a thing in the world whose Data1 points to no passage).' : ''
     ].filter(Boolean) : [],
@@ -193,7 +193,7 @@ function talkMechSection() {
       (s.character.length > 5 ? ', and ' + (s.character.length - 5) + ' more' : '')) + '</td></tr>');
   return mechSectionEl('talk', 'Who Answers as Whom', null, '',
     cv.chars.length ? 'A character answers from their topics first and then from topics shared with others. Naxos answers as 0x804, then 0x80E, and then 0x801.'
-                    : 'No conversation in this file.',
+                    : 'Conversations: 0',
     cv.chars.length ? [
       '<b>' + countLink(cv.chars.length + ' characters', 'The ' + cv.chars.length + ' characters with topics', cv.chars.map(c => charChip(c))) + '</b> hold <b>' +
         countLink(topics + ' topics', 'The ' + topics + ' topics by character', cv.chars.map(c => charChip(c, String(c.topics)))) + '</b> between them. <b>' +

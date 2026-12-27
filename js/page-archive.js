@@ -30,7 +30,7 @@ if (SEARCH_CRAWL) history.pushState = (state, title, url) => history.replaceStat
    Getting the archive open
    ---------------------------------------------------------------------------
    There was once exactly one way in: fetch one hardcoded raw.githubusercontent
-   URL. No network meant no app, and the file that ships beside this one --
+   URL. Without a network there was no app, and the file that ships beside this one --
    `sources/Cythera Data.hqx` -- could not be opened by hand either, because a
    BinHex file is ASCII and the ASCII went straight into parseArchiveBytes.
 
@@ -66,7 +66,7 @@ function resetDerivedCaches(keepProgram) {
   /* An edit rebuilds the same file (via:'edit'), so the program that came
      with it stays. Until 21 October 2026 it was dropped here too: a visitor
      who opened the installer, replaced a tune and chose a program fix got
-     "No program is open." from Download, because the program is extracted
+     "Open the program first." from Download, because the program is extracted
      from the installer in openArchive alone and an edit never reaches
      openArchive. */
   if (!keepProgram) {
@@ -437,7 +437,7 @@ function adoptArchive(raw, sourceName, opts) {
 }
 
 function archiveLoadFailed(failures) {
-  setStatus('No file loaded. Choose or drop the Cythera installer (.sit or .bin) or a "Cythera Data" file (.hqx is fine).', true);
+  setStatus('Choose or drop the Cythera installer (.sit or .bin) or a "Cythera Data" file (.hqx is fine).', true);
   const mb = document.getElementById('archiveMenuBtn');
   if (mb) { mb.classList.add('urgent'); mb.textContent = 'Choose a Cythera Data file'; }
   openArchiveMenu(true);
@@ -595,8 +595,8 @@ async function loadDefaultArchiveSteps() {
   // The search's hidden reader opens only the copy its parent left.
   if (SEARCH_CRAWL) { searchCrawlTell({ failed: 'no remembered file' }); return; }
 
-  // No remembered copy and no file of the visitor's: before the network,
-  // the gate. It shows what is about to be downloaded and how big it is,
+  // Without a remembered copy or a file of the visitor's, the gate comes
+  // before the network. It shows what is about to be downloaded and how big it is,
   // and it cannot be passed without a click. Chosen by the maintainer on
   // 6 September 2026 over a banner that would have started the download
   // anyway. A copy served beside the page (LOCAL_ARCHIVE_CANDIDATES) is

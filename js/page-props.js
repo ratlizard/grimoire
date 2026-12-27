@@ -1832,7 +1832,7 @@ function weaponSwingFrames(pt) {
     if (!words) return null;
     return { own: true, resid, off, tiles: words.filter(t => t > 0 && t <= 0xFFFF) };
   }
-  // No list in the class: the outcome routine's default.
+  // The class is without a list: the outcome routine's default.
   const d = read(0xE87);
   if (!d) return null;
   for (let i = 0; i + 5 <= d.length; i++) {
@@ -1892,7 +1892,7 @@ function propWordRender() {
   let wear = [];
   try { wear = orphanArtReachable(pt); } catch (e) { wear = []; }
   if (wear.length) h += ' At ' + wear.map(x => 'aspect ' + w(x.aspect) + ' it is a ' + w(svEsc(x.name)) + ' (' + propWordHex(x.word) + ')').join(', ') +
-    '. No other item uses these pictures. They have this item’s numbers.';
+    '. These pictures are for this item alone. They have this item’s numbers.';
   h += '</div><div class="pwBits">';
   for (let i = 0; i < 16; i++) {
     if (i === 1 || i === 6) h += '<span class="pwGap"></span>';
@@ -1923,7 +1923,7 @@ function propWordRender() {
     .map(e => ({ pt: e.pt, aspect: tile - (tiles[e.pt] || 0), name: e.name })).sort((x, y) => x.aspect - y.aspect); } catch (e) { others = []; }
   h += '<div class="mechSub">Other prop types that can show this tile</div>';
   h += '<div class="sv-note" style="margin-top:0">' + (others.length ? others.map(o => svLink(o.name, 'propWordOpen(' + o.pt + ',' + o.aspect + ')', 'at ' + o.aspect + ', ' + propWordHex((o.aspect << 10) | o.pt))).join(', ')
-    : 'No other item’s base tile is within 31 tiles before this one.') + '</div>';
+    : 'Other items: 0') + '</div>';
   st.read.innerHTML = h;
   // The meaning of the two bytes for this class.
   let rules = null;
@@ -2407,12 +2407,12 @@ function showItemDetail(pt) {
         (meta.gloss ? '<tr><td colspan="2" style="padding:0 0 2px;color:#dcd8cc;font-size:0.75rem">' +
           svEsc(meta.gloss) + '</td></tr>'
         : '<tr><td colspan="2" style="padding:0 0 2px;color:#dcd8cc;font-size:0.75rem">' +
-          'No published meaning for this key.</td></tr>') +
+          'Published meaning: none</td></tr>') +
         // Who consults it: every script with a has_member, get_field or
         // set_field of this key, the first site in each as a link.
         fieldElementReadersHTML(f.key, 6).map(line => '<tr><td colspan="2" style="padding:0 0 2px;color:#dcd8cc;font-size:0.75rem">' + line + '</td></tr>').join('') +
         (readers ? '<tr><td colspan="2" style="padding:0 0 6px;color:#dcd8cc;font-size:0.75rem">Read by ' + readers + '</td></tr>'
-                 : '<tr><td colspan="2" style="padding:0 0 6px;color:#dcd8cc;font-size:0.75rem">No script in this file reads this entry by name.</td></tr>');
+                 : '<tr><td colspan="2" style="padding:0 0 6px;color:#dcd8cc;font-size:0.75rem">This entry is in no script of this file by name.</td></tr>');
     }
     fold('data', 'Class data', cls.data.length + ' field' + (cls.data.length === 1 ? '' : 's'), '<table style="border-collapse:collapse;width:100%">' + rows + '</table>');
   } else if (cls) {

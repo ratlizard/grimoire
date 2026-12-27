@@ -669,7 +669,7 @@ function buildContainerView(rec, contents) {
       chip.appendChild(c);
     }
     const nm = document.createElement('span');
-    // No weight here. A chest's contents are a picture of what is in the
+    // The weight is left out here. A chest's contents are a picture of what is in the
     // chest; a number after every name turned that into a packing list, and
     // the number it printed was carry weight, which is a fact about the ITEM
     // and goes on the item's page. The details are one hover away and
@@ -932,7 +932,7 @@ function renderMapResource(resid) {
     // as it was: caching all 42 maps for the gallery would be hundreds of
     // megabytes of backing store for maps nobody is going back to.
     const entry = mapRenderFor(resid, window.CUR_SUBN === 'WORLD');
-    if (!entry) { out.textContent = 'No such map resource 0x' + resid.toString(16).toUpperCase(); return; }
+    if (!entry) { out.textContent = 'Map 0x' + resid.toString(16).toUpperCase() + ' is not in this file.'; return; }
     const mapData = entry.mapData, wasDecrypted = entry.wasDecrypted, usedFallback = entry.usedFallback;
 
     document.getElementById('mapPreview').style.display = 'block';
@@ -1707,7 +1707,7 @@ function enterGatewayByPort(port) {
 function renderAtlasBar() {
   const bar = document.getElementById('atlasBar');
   if (!bar) return;
-  // No world map, no world: a saved game has only what play changed, and
+  // Without a world map there is no world: in a saved game there is only what play changed, and
   // the panel would otherwise be a zoom slider over nothing.
   if (!atlasScene()) {
     bar.style.display = '';

@@ -149,7 +149,7 @@ if (dataPath && existsSync(dataPath)) {
 // the container test or to the entropy comparison that drops this number has
 // made modded archives read worse, silently, and nothing else would catch it.
 //
-// No figure is written into this comment, because every one that was went
+// Figures are left out of this comment, because every one written here went
 // stale: the breakdown is printed on every run and that printed line is the
 // record. The floor sits a little under the measured agreement, which is why
 // it is a round number and not the measurement.
@@ -216,7 +216,7 @@ if (shipped) {
      resource id whose keystream is a single repeated byte the two candidates
      are one histogram relabelled, so the entropy comparison is blind to them
      by construction, and a verdict reached that way is luck whether or not it
-     is right. No such resource may be decided by entropy. */
+     is right. Such a resource may not be decided by entropy. */
   const constKeystream = resid => {
     let key = (resid ^ (resid >> 8)) & 0xFFFF;
     const m = ((resid & 0x3F) << 2) + 1, b = resid >> 6;

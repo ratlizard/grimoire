@@ -28,7 +28,7 @@
 //      them, as convJumpWord in the page resolves one. A highlight is taken
 //      from the pieces joined where they touch, since a word can be built of
 //      two ("@hero" + "ine").
-//   4. No highlighted Spanish word runs into an accent: the program's "@"
+//   4. A highlighted Spanish word never runs into an accent: the program's "@"
 //      scan accepts A to Z and a to z only, so the highlight would stop there
 //      and the click would say a word cut short.
 //

@@ -818,7 +818,7 @@ function exeFlow(r, forCount, shapeOnly) {
 }
 /* ---- a record's fields by name ---------------------------------------------
  * The pseudo-code printed a field of a prop as `(byte[toc_m30268 + (r29 <<
- * 4) + 4] >> 2) & 0x1F`. No file has a record's fields by name. The
+ * 4) + 4] >> 2) & 0x1F`. A record's fields are named in no file. The
  * interpreter does read them by number: the scripts' get_field and
  * set_field call GetField(short, short, short), which reads field n of a
  * prop, a character or a monster in a switch on n, one case a field, each
@@ -1412,7 +1412,7 @@ function exeMembersHTML(r) {
     if (named.types.size) prog.push([...named.types].map(codeWord).join(' or '));
     const notes = exeMemberNotes(cls, x.off).map(n => routineNoteHTML(n.text).replace(/<\/p>$/, '') + ' <span class="inspDim">(' + (n.from ? svEsc(n.from) : svEsc(n.cls) + ', its description') + ')</span></p>');
     const ringed = window.PEF_VIEW && window.PEF_VIEW.member === key;
-    return '<tr id="' + exeMemberRowId(key) + '"' + (ringed ? ' class="listingHit"' : '') + '><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + (x.strides && x.strides.size ? ', an array with elements ' + [...x.strides].join(' or ') + ' bytes apart' + arraySiblings(x) : '') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">No description mentions it.</span>') + '</td></tr>';
+    return '<tr id="' + exeMemberRowId(key) + '"' + (ringed ? ' class="listingHit"' : '') + '><td class="num">' + codeWord('+' + x.off) + '</td><td>' + [...x.widths].map(w => SIZE[w]).join(', ') + (x.strides && x.strides.size ? ', an array with elements ' + [...x.strides].join(' or ') + ' bytes apart' + arraySiblings(x) : '') + '</td><td>' + (prog.join('; ') || '') + '</td><td>' + (notes.join('') || '<span class="inspDim">Descriptions with it: 0</span>') + '</td></tr>';
   }).join('');
   return '<div class="mechSub">Members</div><p class="mechLede">The parts of each object that this routine reads or writes. A name or a type is from the program. A sentence is from the descriptions.</p>' +
     order.map(cls => '<div class="partsTitle">' + codeWord(cls) + (cls === mineCls ? ' (this)' : '') + '</div>' +
@@ -2288,8 +2288,8 @@ function exePseudoBlocksAs(r, useTrees) {
      edges do not change. The run must be in one list of the tree: J, a jump
      to T with nothing else jumping to T; L, the statement after J, with
      only the test jumping to it; T further on; the test after T, jumping to
-     L, and nothing jumping to the test. No `break` or `continue` of a loop
-     around it, and no jump to an enclosing switch's exit, may be inside,
+     L, and nothing jumping to the test. A `break` or `continue` of a loop
+     around it, or a jump to an enclosing switch's exit, may not be inside,
      where it would read as leaving the new loop. */
   const midLoops = new Set();
   const midLoop = (list, i, sw) => {
@@ -2561,7 +2561,7 @@ function routineNoteHTML(text) {
 function routineCallersHTML(r) {
   const seen = new Map();
   for (const at of exeCallSitesOf(r.offset)) { const c = exeRoutineAt(at); if (c && !seen.has(c.offset)) seen.set(c.offset, { c, at }); }
-  if (!seen.size) return '<p class="mechLede">No call in the program reaches it directly. A routine called through a table of addresses (as a virtual routine is) has no direct call.</p>';
+  if (!seen.size) return '<p class="mechLede">Direct calls: 0. A call through a table of addresses is not direct. The calls to a virtual routine are of that kind.</p>';
   return '<p class="mechLede">' + [...seen.values()].map(x => codeLink(x.c.name, 'jumpToExeAt(' + x.at + ')')).join(', ') + '.</p>';
 }
 function renderAppPefSheet() {
@@ -2619,7 +2619,7 @@ function renderAppPefSheet() {
   for (const r of rs) { const c = r.name.includes('::') ? r.name.slice(0, r.name.lastIndexOf('::', r.name.indexOf('(') < 0 ? undefined : r.name.indexOf('('))) : ''; (byClass.get(c) || byClass.set(c, []).get(c)).push(r); }
   const row = r => '<tr>' + num(hex(r.offset)) + num(r.length.toLocaleString()) + '<td title="' + svEsc(r.mangled) + '">' + codeLink(r.name, 'jumpToExeAt(' + r.offset + ')') + '</td></tr>';
   const table = list => '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><thead><tr><th class="num">at</th><th class="num">bytes</th><th>routine</th></tr></thead><tbody>' + list.map(row).join('') + '</tbody></table></div>';
-  if (q) h += rs.length ? table(rs) : '<div class="changesNote">No routine matches.</div>';
+  if (q) h += rs.length ? table(rs) : '<div class="changesNote">Matches: 0</div>';
   else h += [...byClass.entries()].sort((a, b) => (a[0] || '~').localeCompare(b[0] || '~')).map(([c, list]) => {
     const words = typeof ROUTINE_NOTES !== 'undefined' && ROUTINE_NOTES[c];
     const told = list.filter(r => routineNoteAt(r.offset)).length;
@@ -2844,7 +2844,7 @@ function renderPrefsSheet() {
   (layout.startup || []).forEach((x, i) => { if (PREF_STARTUP_IDS[i]) sw(['switch256', 'noPrompt'][i], PREF_STARTUP_IDS[i], x.text, true); });
   sw('cheats', 'prefCheats', 'Allow the cheat keys', true,
      svEsc('Lets the cheat keys work after typing ' + layout.gate.word + '. Nothing in the game turns this on. A copy as released cannot enter cheat mode.'));
-  // No label anywhere in the game, so the row's name is one the page supplies.
+  // There is no label for it anywhere in the game, so the row's name is one the page supplies.
   if (layout.buttons) sw('mouseButtons', 'prefMouseButtons', 'Extra mouse buttons', false);
   for (const [g, title] of PREF_GROUPS) {
     const list = rows.get(g);
@@ -3505,11 +3505,11 @@ function soundUsageRows(resid, subn) {
     if (lists.length) rows.push(['Default in', lists.map(r => svChip(r, 'for anyone with no sounds set')), '']);
     const eggs = u.eggs.get(n) || [];
     if (eggs.length) rows.push(['Heard in', zoneSquareChips(eggs), '']);
-    if (!rows.length) rows.push(['Played by', [], 'Nothing plays this sound. No script, class, list, or egg in the file names it.']);
+    if (!rows.length) rows.push(['Played by', [], 'Nothing plays this sound. It is not in any script, class, list, or egg in the file.']);
   } else if (subn === 143) {
     const chips = chipsFor(u.music.get(resid - 0x9000));
     rows.push(['Played by', chips, chips.length ? '' :
-      'No script refers to this music by number. The program starts some music itself.']);
+      'This music is not in any script by number. The program starts some music itself.']);
   }
   return rows;
 }
@@ -3678,7 +3678,7 @@ function ownerRows(resid, subn) {
       js: 'showSquareOnMap(' + (0x8000 + e.zone) + ',' + e.x + ',' + e.y + ')',
       main: zoneLabel(e.zone), sub: 'at ' + e.x + ', ' + e.y,
       title: trailForResid(0x8000 + e.zone) })),
-      eggs.length ? '' : 'No zone places this room.']);
+      eggs.length ? '' : 'Zones: 0']);
   }
   if (subn === 131) {
     // Every script that refers to this strip, the zone's entry script
@@ -3693,7 +3693,7 @@ function ownerRows(resid, subn) {
         main: landscapeSetterName(st.resid), sub: st.sky ? 'over the sky' : 'no sky',
         title: trailForResid(st.resid) }));
     }
-    rows.push(['Set by', chips, chips.length ? '' : 'No script sets this landscape.']);
+    rows.push(['Set by', chips, chips.length ? '' : 'Scripts: 0']);
   }
   if (subn === 1 && HERO_CLASS_TEXT.some(([, r]) => r === resid) && loadCharacterTable()[1])
     rows.push(['Offered to', [characterChip(1)], '']);
@@ -4331,7 +4331,7 @@ function showMonsterDetail(idx) {
       box.appendChild(holder);
       const how = document.createElement('div');
       how.style.cssText = 'font-size:0.75rem;color:#f0ede4;line-height:1.5;max-width:380px';
-      const lay = u.layout ? 'Layout ' + srcNum({ resid: u.layout.resid, at: u.layout.at }, String(u.layout.code)) : 'No layout';
+      const lay = u.layout ? 'Layout ' + srcNum({ resid: u.layout.resid, at: u.layout.at }, String(u.layout.code)) : 'Layout: none';
       const app = appImage();
       if (u.kind === 'octo') how.innerHTML = lay + ': <b>a body with ' + (u.rule ? srcNum(u.rule.arms, u.rule.arms.v + ' arms') : '8 arms') + '</b> of ' +
         (u.arm !== null ? svLink(propDisplayName(u.arm) || ('prop ' + u.arm), 'showMonsterDetail(' + (parseMonsterStats().findIndex(m => m.proptype === u.arm)) + ')') : 'no class') +
@@ -4618,7 +4618,7 @@ function renderText(sameResource) {
 
     // The strings pane is built for every category, not just the ones that
     // fall through to it -- a prop list or a map header can still contain text.
-    stringsText = extractReadableStrings(ARCHIVE, resData, resid) || '(No readable strings in this resource.)';
+    stringsText = extractReadableStrings(ARCHIVE, resData, resid) || '(Readable strings: 0)';
     hexText = hexDump(resData);
 
     const midiBtn = document.getElementById('midiBtn');
@@ -4997,7 +4997,7 @@ function convIntendedFor(stub, where) {
   };
   const marked = pick(convIntendedWords());
   if (marked.length) return marked;
-  // No response marks the word: Naxos's "glau" is Glaucus, a name the
+  // The word is marked in no response: Naxos's "glau" is Glaucus, a name the
   // game prints plain. The character names come next, then the words the
   // prompt's conversation prints plain, then any word the responses print
   // plain, most used first.

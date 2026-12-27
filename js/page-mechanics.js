@@ -293,7 +293,7 @@ function diceSimHtml() {
     t ? 'After <b>' + t.games.toLocaleString() + '</b> games the total is <b>' + (t.net > 0 ? '+' : '') + t.net.toLocaleString() +
         '</b> oboloi, <b>' + (t.mean >= 0 ? '+' : '') + t.mean.toFixed(3) + '</b> a game against the exact <b>' +
         (exact.mean >= 0 ? '+' : '') + exact.mean.toFixed(3) + '</b>.'
-      : 'No games played. The exact average is <b>' + (exact.mean >= 0 ? '+' : '') + exact.mean.toFixed(3) + '</b> oboloi a game.');
+      : 'Games: 0. The exact average is <b>' + (exact.mean >= 0 ? '+' : '') + exact.mean.toFixed(3) + '</b> oboloi a game.');
   if (t && t.curve.length > 2) {
     const ys = t.curve.map(p => p[1]);
     const lo = Math.min(-0.6, Math.min.apply(null, ys)), hi = Math.max(0.9, Math.max.apply(null, ys));
@@ -348,7 +348,7 @@ function mechAspectReaders() {
   let gearRead = [];
   try { gearRead = gearTable().filter(r => (ar.get(r.pt) || {}).reads).map(r => r.pt); } catch (e) { gearRead = []; }
   return w(countLink(String(reads.length), 'The ' + reads.length + ' item classes that read their aspect', reads.map(nm)) + ' of ' + ar.size) + ' item classes also read it. The rest only change picture and name. ' +
-    (gearRead.length ? 'The weapons and armor that read it are ' + gearRead.map(nm).join(', ') + '.' : 'No weapon or piece of armor reads it.');
+    (gearRead.length ? 'The weapons and armor that read it are ' + gearRead.map(nm).join(', ') + '.' : 'It is not used for weapons or armor.');
 }
 // One pair from the file that shows the two cases side by side: a weapon
 // at an aspect that is a picture no class owns, and a food at an aspect
@@ -815,14 +815,14 @@ function renderPatchOverlaps() {
   if (!host) return;
   host.innerHTML = '';
   const say = (html, bad) => { const p = document.createElement('p'); p.className = bad ? 'mechSub patchBad' : 'mechSub'; p.innerHTML = html; host.appendChild(p); };
-  if (!ARCHIVE || !ARCHIVE.bytes) { say('No game file is open.', true); return; }
+  if (!ARCHIVE || !ARCHIVE.bytes) { say('Open a game file first.', true); return; }
   const layers = basketLayers();
   if (!layers) { const n = document.getElementById('patchBarNote'); say(svEsc(n && n.textContent || 'The page could not build the Patch in Progress.'), true); return; }
   if (layers.length < 2) { say('The Patch in Progress has ' + (layers.length ? 'one part' : 'nothing in it') + '. Add two or more (such as fixes and a patch file) to compare them.'); return; }
   let overlaps;
   try { overlaps = basketOverlaps(layers, basketBase()); }
   catch (e) { quiet(e, 'the overlaps of the Patch in Progress'); say('The page could not compare the parts. ' + svEsc(e.message), true); return; }
-  if (!overlaps.length) { say('No two parts of the Patch in Progress change the same thing. As separate files they work in any order.'); return; }
+  if (!overlaps.length) { say('Each part of the Patch in Progress is for something different. As separate files they work in any order.'); return; }
   const list = names => names.map(n => '<b>' + svEsc(n) + '</b>').join(names.length > 2 ? ', ' : ' and ').replace(/, (<b>[^<]*<\/b>)$/, ', and $1');
   const clashes = overlaps.filter(o => o.changers.length > 1 && !o.merged).length;
   say(overlaps.length + ' resource' + (overlaps.length === 1 ? ' is' : 's are') + ' in more than one part' +
@@ -854,7 +854,7 @@ function renderPatchOverlaps() {
    Each resource is shown beside the open file's, in one of three states:
    the same bytes, with no installed patch on it now; other bytes, with a
    patch or an edit on it in the open file; or absent from the open file.
-   No file Magpie wrote has been opened here. None is on this machine's
+   A file written by Magpie has never been opened here. None is on this machine's
    disks, and the smoke's file is one built in the format read from
    Magpie's code. */
 function unpatchOpenFile(file) {
@@ -886,7 +886,7 @@ function unpatchOpenBytes(bytes, name) {
   const out = { name: name || 'Cythera Unpatch', rows, same: n('same'), changed: n('changed'), absent: n('absent') };
   if (!host) return out;
   if (!rows.length) { say(svEsc(out.name) + ' has no originals in it. Magpie has installed no patch with it.'); return out; }
-  const words = { same: 'The same in this file. No installed patch is on it.', changed: 'Different in this file. A patch or an edit is on it.', absent: 'Not in this file.' };
+  const words = { same: 'The same in this file. It is without a patch.', changed: 'Different in this file. A patch or an edit is on it.', absent: 'Not in this file.' };
   host.innerHTML = '<p class="mechSub">' + svEsc(out.name) + ' has the originals of <b>' + rows.length + '</b> resource' + (rows.length === 1 ? '' : 's') + '. ' +
     [[out.changed, 'differ in this file'], [out.same, 'are the same'], [out.absent, 'are not in it']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(', ') + '.</p>' +
     mechTable(['resource', ''], rows.map(r => '<tr><td>' + svChip(r.resid, labelFor(r.resid) || '') + '</td><td>' + words[r.state] + '</td></tr>'));
@@ -923,8 +923,8 @@ function patchesApply() {
   const rep = window.PATCH_REPORT, bytes = window.PATCH_BYTES;
   const note = document.getElementById('patchNote');
   const setNote = (m, bad) => { if (note) { note.textContent = m; note.className = bad ? 'mechSub patchBad' : 'mechSub'; } };
-  if (!rep || !bytes) { setNote('No patch is open.', true); return false; }
-  if (!ARCHIVE) { setNote('No game file is open.', true); return false; }
+  if (!rep || !bytes) { setNote('Open a patch first.', true); return false; }
+  if (!ARCHIVE) { setNote('Open a game file first.', true); return false; }
   let merged;
   try { merged = mergeDelverPatch(ARCHIVE.bytes, bytes); }
   catch (e) { setNote('The page could not apply that patch: ' + e.message, true); return false; }
@@ -1121,7 +1121,7 @@ function scriptDiffHTML(p, d) {
   h += hunks(d.hunks);
   if (d.text.length) h += '<div class="mechSub">Text in its data</div>' + hunks(d.text);
   if (!d.hunks.length && !d.text.length)
-    h += '<p class="mechSub">No line of its listing and no text in its data differs. The bytes do: ' +
+    h += '<p class="mechSub">Its listing and the text in its data are the same in both. The bytes are different. There are ' +
       (p.a ? p.a.length : 0) + ' against ' + (p.b ? p.b.length : 0) + '.</p>';
   return h;
 }
@@ -1813,7 +1813,7 @@ function gremlinStatus(m, bad) {
 function gremlinApply() {
   let w;
   try { w = gremlinPatch(); } catch (e) { gremlinStatus('The page could not write the gremlin: ' + e.message, true); return false; }
-  if (!w) { gremlinStatus('No game file is open.', true); return false; }
+  if (!w) { gremlinStatus('Open a game file first.', true); return false; }
   if (!patchesOpenBytes(w.bytes, w.name)) { gremlinStatus('The page could not open the patch.', true); return false; }
   const ok = patchesApply();
   if (ok) {
@@ -1827,7 +1827,7 @@ function gremlinApply() {
 function gremlinShowPatch() {
   let w;
   try { w = gremlinPatch(); } catch (e) { gremlinStatus('The page could not write the gremlin: ' + e.message, true); return false; }
-  if (!w) { gremlinStatus('No game file is open.', true); return false; }
+  if (!w) { gremlinStatus('Open a game file first.', true); return false; }
   const ok = patchesOpenBytes(w.bytes, w.name);
   const host = document.getElementById('patchReport');
   if (ok && host && host.scrollIntoView) host.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1836,7 +1836,7 @@ function gremlinShowPatch() {
 function gremlinAdd() {
   let w;
   try { w = gremlinPatch(); } catch (e) { gremlinStatus('The page could not write the gremlin: ' + e.message, true); return null; }
-  if (!w) { gremlinStatus('No game file is open.', true); return null; }
+  if (!w) { gremlinStatus('Open a game file first.', true); return null; }
   basketAdd('gremlin-' + w.gremlin, 'Gremlin ' + w.gremlin, w);
   // The next gremlin is given the next free number, as after an Apply.
   window.GREMLIN_STATE.num = null;
@@ -1886,7 +1886,7 @@ function renderGremlinMaker() {
   host.innerHTML = '';
   const el = (tag, cls, html) => { const d = document.createElement(tag); if (cls) d.className = cls; if (html !== undefined) d.innerHTML = html; return d; };
   const st = window.GREMLIN_STATE, base = patchBaseSpec();
-  if (!base) { host.appendChild(el('p', 'mechSub', 'No game file is open.')); return; }
+  if (!base) { host.appendChild(el('p', 'mechSub', 'Open a game file first.')); return; }
   if (base.playerName) {
     host.appendChild(el('p', 'mechSub', 'This is a saved game. Add a gremlin to Cythera Data. Then switch it on from this save’s page.'));
     return;
@@ -2125,7 +2125,7 @@ function appFixOpenFile(file) {
 // The program with the chosen fixes, or null with the reason given.
 function appFixBuild() {
   const src = appFixSource();
-  if (!src) { appFixStatus('No program is open.', true); return null; }
+  if (!src) { appFixStatus('Open the program first.', true); return null; }
   const chosen = appFixChosen();
   if (!chosen.length) { appFixStatus('With nothing chosen there is nothing to write.', true); return null; }
   try { return Object.assign(applyAppFixes(src, chosen), { src, chosen }); }
@@ -2337,7 +2337,7 @@ function spanishStatus(m, bad) {
 }
 // The file in Spanish, or null with the reason given.
 function spanishBuild(T, articles) {
-  if (!ARCHIVE) { spanishStatus('No game file is open.', true); return null; }
+  if (!ARCHIVE) { spanishStatus('Open a game file first.', true); return null; }
   const rsrc = window.CYTHERA_RSRC_RAW;
   if (!rsrc || !rsrc.length) { spanishStatus('This copy is missing the font the accents need. Open the installer or the game in MacBinary or BinHex.', true); return null; }
   try { return translateCytheraData(ARCHIVE.bytes, rsrc, T, { articles: !!articles }); }
@@ -2372,7 +2372,7 @@ function spanishProgramDownload(both) {
   spanishStatus('Writing the program in Spanish.');
   return spanishTable().then(T => {
     const src = appFixSource();
-    if (!src) { spanishStatus('No program is open. Open the installer or choose the program in MacBinary or BinHex.', true); return null; }
+    if (!src) { spanishStatus('Open the installer or choose the program in MacBinary or BinHex.', true); return null; }
     let p;
     try { p = translateProgram(src.data, src.rsrc, T); } catch (e) { spanishStatus(e.message, true); return null; }
     const prog = { name: 'Cythera', type: src.type || 'APPL', creator: src.creator || 'Delv', data: p.data, rsrc: p.rsrc, finderFlags: programFinderFlags(p.rsrc) };
@@ -2464,7 +2464,7 @@ function renderScenarioMaker() {
   let d = null;
   try { d = scenarioMakerDefaults(); } catch (e) { quiet(e, 'what a new scenario starts from'); }
   if (!d) {
-    host.appendChild(el('p', 'mechSub', !ARCHIVE ? 'No game file is open.' : ARCHIVE.bytes[0x20] ? 'This is a saved game. Open Cythera Data to make a scenario from it.' : 'This file has no hero in a zone for a starting place.'));
+    host.appendChild(el('p', 'mechSub', !ARCHIVE ? 'Open a game file first.' : ARCHIVE.bytes[0x20] ? 'This is a saved game. Open Cythera Data to make a scenario from it.' : 'The hero of this file is not in a zone. A scenario needs a starting place.'));
     return;
   }
   const st = window.SCENARIO_STATE;
@@ -2584,7 +2584,7 @@ function renderSpanishMaker() {
     host.appendChild(d);
     return d;
   };
-  line(!ARCHIVE ? 'No game file is open.'
+  line(!ARCHIVE ? 'Open a game file first.'
     : (window.CYTHERA_RSRC_RAW && window.CYTHERA_RSRC_RAW.length) ? 'Written from ' + (window.ARCHIVE_SOURCE_NAME || 'the open file') + ', both forks.'
     : 'This copy has no resource fork. Open the installer or the game in MacBinary or BinHex.');
   bar([['Download for a Mac', function () { spanishDownload(false); }], ['Download as a disk image', function () { spanishDownload(true); }]]);
@@ -2774,7 +2774,7 @@ function dataFixDescription(chosen) {
 /* The patch, built from the open file with the fixes chosen; null when none
    are, and an error naming the fix when one does not apply. */
 function dataFixPatch() {
-  if (!ARCHIVE || !ARCHIVE.bytes) throw new Error('No game file is open.');
+  if (!ARCHIVE || !ARCHIVE.bytes) throw new Error('Open a game file first.');
   const chosen = dataFixChosen();
   if (!chosen.length) return null;
   // From basketBase, so a file the fixes were applied to on this site
@@ -2829,7 +2829,7 @@ function dataFixTextIds() {
 }
 function dataFixTextRows() {
   const st = window.DATAFIX_STATE, ids = dataFixTextIds(), key = ids.join(',');
-  if (!ARCHIVE || !ARCHIVE.bytes) return { why: 'No game file is open.' };
+  if (!ARCHIVE || !ARCHIVE.bytes) return { why: 'Open a game file first.' };
   if (st.textChanges && st.textChanges.key === key && st.textChanges.arc === ARCHIVE) return st.textChanges;
   let changeResult;
   try { changeResult = { rows: dataFixTextChanges(ARCHIVE.bytes, ids) }; }
@@ -2958,7 +2958,7 @@ function renderDataFixMaker() {
   q.value = window.DATAFIX_STATE.q || '';
   q.oninput = function () { window.DATAFIX_STATE.q = q.value; fixFilter(host); };
   host.appendChild(q);
-  const noneFound = el('p', 'mechSub', 'No fix matches.');
+  const noneFound = el('p', 'mechSub', 'Matches: 0');
   noneFound.className = 'mechSub fixNoneFound'; noneFound.hidden = true;
   host.appendChild(noneFound);
   for (const g of DATA_FIX_GROUPS) {
@@ -3266,7 +3266,7 @@ function basketOverlaps(layers, baseBytes) {
    changed. What cannot be combined is reported in `clash`, the later part
    kept. */
 function basketMerged() {
-  if (!ARCHIVE || !ARCHIVE.bytes) { basketStatus('No game file is open.', true); return null; }
+  if (!ARCHIVE || !ARCHIVE.bytes) { basketStatus('Open a game file first.', true); return null; }
   const layers = basketLayers();
   if (!layers) return null;
   const baseBytes = basketBase();
@@ -3320,7 +3320,7 @@ function basketProgram() {
     src = r.src; data = r.data; rsrc = r.rsrc;
   } else {
     src = appFixSource();
-    if (!src) { basketStatus('No program is open.', true); return null; }
+    if (!src) { basketStatus('Open the program first.', true); return null; }
     data = src.data; rsrc = src.rsrc;
   }
   try { rsrc = programWithImages(rsrc); } catch (e) { basketStatus(e.message, true); return null; }
@@ -3602,7 +3602,7 @@ function compareEdits() {
   const note = document.getElementById('compareNote');
   const setNote = (m, bad) => { if (note) { note.textContent = m; note.className = bad ? 'mechSub patchBad' : 'mechSub'; } };
   const pristine = window.PRISTINE_BYTES;
-  if (!pristine || !ARCHIVE) { setNote('No file is open.', true); return false; }
+  if (!pristine || !ARCHIVE) { setNote('Open a file first.', true); return false; }
   if (pristine === ARCHIVE.bytes) { setNote('This file has no edits.', true); return false; }
   const a = compareSpecOf(pristine), b = compareSpecOf(ARCHIVE.bytes);
   if (!a || !b) { setNote('The page could not read that file as a Delver Archive.', true); return false; }
@@ -3624,7 +3624,7 @@ function compareOpenBytes(bytes, name, opts) {
   opts = opts || {};
   const note = document.getElementById('compareNote');
   const setNote = (m, bad) => { if (note) { note.textContent = m; note.className = bad ? 'mechSub patchBad' : 'mechSub'; } };
-  if (!ARCHIVE) { setNote('No file is open to compare against.', true); return false; }
+  if (!ARCHIVE) { setNote('Open a file for the comparison first.', true); return false; }
   let extracted;
   try { extracted = extractDelverArchive(bytes, opts.pick ? { pick: opts.pick } : undefined); }
   catch (e) { setNote('The page could not open that file: ' + e.message, true); return false; }
@@ -4278,7 +4278,7 @@ function renderMechanicsSheet(value) {
     const q = s => s ? ' (' + srcQuoteText([0xE49, 0xE4A], s) + ')' : '';
     add('damage', 'Damage to Things', null, src('a blow', 0xE87) + src('a door', 0xE49) + src('a chest', 0xE4A),
       rows.length ? countLink(rows.length + ' kinds of thing', 'The ' + rows.length + ' kinds of thing that take damage by separate rules', rows.map(nm)) + ' (doors and chests among them) take damage by separate rules.'
-                  : 'No item class in this file has a separate damage rule.',
+                  : 'Damage rules: 0',
       rows.length ? [
         oneTable ? typed.map(nm).join(', ') + ' take ' +
           typed[0].types.map((t, i, all) => '<b>' + opWord(t) + '</b> from ' + srcNum(t.mask, carriers(all, i) ? svEsc(carriers(all, i)) : 'type ' + t.mask.v)).join('; ') +
@@ -4309,7 +4309,7 @@ function renderMechanicsSheet(value) {
   const kind = r => r.melee ? 0 : r.thrown ? 1 : r.ranged ? 2 : r.ammo ? 3 : r.armor ? 4 : 5;
   gear.sort((a, b) => kind(a) - kind(b) || ((b.damage || 0) - (a.damage || 0)) || ((b.protection || b.block || 0) - (a.protection || a.block || 0)) || a.name.localeCompare(b.name));
   add('gear', 'Weapons and Armor', null, src('the classes', 0x1000),
-    gear.length ? 'Combat values of ' + gear.length + ' weapons, launchers, ammunition, and armor.' : 'No item in this file has combat values.',
+    gear.length ? 'Combat values of ' + gear.length + ' weapons, launchers, ammunition, and armor.' : 'Items: 0',
     gear.length ? [
       'A blow that lands does up to the weapon’s <b>damage</b>, plus a bonus for a high body (see Combat). <b>Reach</b> and a launcher’s <b>range</b> work as under Combat.',
       gear.some(r => r.thrownDamage !== null) ? 'A character throws a weapon with <b>thrown</b> damage up to its <b>range</b> when nothing they wield reaches the target.' : '',
@@ -4345,13 +4345,13 @@ function renderMechanicsSheet(value) {
         (pw.ench.magic ? '. <b>Any enchantment makes a blow magical</b>, which hurts monsters that resist ordinary weapons' : '') + '. Arrows and other ammunition ignore it.' : '',
       pwEx && pwEx.hiVal && pwEx.loVal ? 'Examine reports it on ' + pw.examines.map(e => pwName(e.pt)).join(', ') + ': ' + srcQuoteText(0x1000 + pwEx.pt, pwEx.above2) + ' above ' + srcNum(pwEx.hiVal) + ', ' + srcQuoteText(0x1000 + pwEx.pt, pwEx.above0) + ' above ' + srcNum(pwEx.loVal) + '.' : '',
       pw.zoneReaders.length ? '<b>Data3</b> is both bytes read as one value. ' + countLink(pw.zoneReaders.length + ' passage classes', 'The ' + pw.zoneReaders.length + ' passage classes that pass Data3 to ChangeZone', pw.zoneReaders.map(pt => svLink(pwName(pt), 'showPropTypeDetail(' + pt + ')'))) + ' pass it to ChangeZone as the destination.' : '',
-      pw.scripts ? '<b>' + countLink(pw.scripts + ' scripts', 'The ' + pw.scripts + ' scripts that read or write Data1, Data2, or Data3', resChips(pw.scriptIds)) + '</b> read or write the bytes. ' + countLink(String(pw.readers.length), 'The ' + pw.readers.length + ' class scripts that read or write Data1, Data2, or Data3', resChips(pw.readers.map(r => r.resid))) + ' of them are class scripts. What each byte means depends on the class.' : 'No script in this file reads the bytes.'
+      pw.scripts ? '<b>' + countLink(pw.scripts + ' scripts', 'The ' + pw.scripts + ' scripts that read or write Data1, Data2, or Data3', resChips(pw.scriptIds)) + '</b> read or write the bytes. ' + countLink(String(pw.readers.length), 'The ' + pw.readers.length + ' class scripts that read or write Data1, Data2, or Data3', resChips(pw.readers.map(r => r.resid))) + ' of them are class scripts. What each byte means depends on the class.' : 'The bytes are in no script of this file.'
     ].filter(Boolean),
     (pw.placed.length ? '<div class="mechSub">Placed with an enchantment</div>' +
       table(['item', 'where', '#aspect', '#Data1'], pw.placed.map(r => '<tr><td>' + svLink(pwName(r.pt), 'showItemDetail(' + r.pt + ')') + '</td><td>' +
         svLink(zoneNameFor(r.resid) || ('0x' + r.resid.toString(16).toUpperCase()), 'showItemOnMap(' + (r.resid - 0x100) + ',' + r.pt + ')') +
         (r.carriedBy !== null && characterRecord(r.carriedBy) ? ', carried by ' + svLink(characterName(r.carriedBy), 'showCharacterDetail(' + r.carriedBy + ')') : '') + '</td>' + num(r.aspect) + num(r.d1) + '</tr>'))
-      : '<div class="mechSub">Placed with an enchantment</div><div class="sv-note" style="margin-top:0">No melee weapon in a prop list has a Data1.</div>') +
+      : '<div class="mechSub">Placed with an enchantment</div><div class="sv-note" style="margin-top:0">The melee weapons in the prop lists are without a Data1.</div>') +
     '<div class="mechSub">Which class scripts read them</div>' +
     table(['byte', 'read by', 'written by'], ['data1', 'data2', 'data3'].map(k => { const b = pwByByte(k); return b.r.length || b.w.length
       ? '<tr><td>' + k.replace('data', 'Data') + '</td><td>' + b.r.map(x => svLink(pwName(x.pt), 'jumpToResource(' + x.resid + ')')).join(', ') + '</td><td>' + b.w.map(x => svLink(pwName(x.pt), 'jumpToResource(' + x.resid + ')')).join(', ') + '</td></tr>' : ''; })), '');
@@ -4369,7 +4369,7 @@ function renderMechanicsSheet(value) {
     const nameLink = t => srcNum(t.val, t.name);
     add('target', 'What the ‘Use’ Command Can Target', null, '',
       tg.length ? 'The targets for each of the ' + tg.length + ' spells and items that need one.'
-                : 'No script in this file prompts for a target.',
+                : 'Targets: 0',
       tg.length ? [
         '<b>' + countLink(String(reach.length), 'The ' + reach.length + ' spells and items that need a target on the user’s square or next to it', reach.map(nameLink)) + '</b> of these need a target on the user’s square or next to it' + (walk ? '. The game ' + srcNum(walk.at, 'rejects') + ' one further away. The pointer looks the same over it' : '') + '.'
       ].filter(Boolean) : [],
@@ -4411,7 +4411,7 @@ function renderMechanicsSheet(value) {
   const km = karmaRules();
   const start = km.writes.find(w => w.set !== undefined);
   add('karma', 'Karma', null, src('a kill', 0xE8D),
-    km.writes.length ? 'A number the game raises and lowers during play and checks at certain points.' : 'No script in this file changes karma.',
+    km.writes.length ? 'A number the game raises and lowers during play and checks at certain points.' : 'Changes to karma: 0',
     km.writes.length ? [
       start ? 'It starts at <b>' + srcNum(start.val, start.set) + '</b> for a new character.' : '',
       km.byAlignment ? 'A kill ' + (km.heroOnly ? srcNum(km.heroOnly, 'by the hero') + ' ' : '') + 'changes it by the victim’s alignment, <b>' + srcNum(km.byAlignmentSrc, km.byAlignment.map(v => (v > 0 ? '+' : '') + v).join(', ')) + '</b> for alignments 0 to ' + (km.byAlignment.length - 1) + '.' +
@@ -4419,8 +4419,8 @@ function renderMechanicsSheet(value) {
       /* Who has which alignment, off the character table (byte 25 of each
          record, the byte the kill table indexes), so the sentence above can
          say what a kill of a townsperson does. The board recorded killing
-         NPCs raising karma as a bug (topic 2023); this is why. No script
-         writes the field, and the application writes it only when a
+         NPCs raising karma as a bug (topic 2023); this is why. The field is
+         in no script, and it is set by the application only when a
          character is made and when one joins the party. */
       km.byAlignment ? (() => {
         const by = new Map();
@@ -4464,7 +4464,7 @@ function renderMechanicsSheet(value) {
   const st = statusRules();
   const statusNames = new Set([...st.applies.keys(), ...st.cures.keys()]);
   add('status', 'Status Effects', null, '',
-    st.applies.size ? 'What gives each status and how long it lasts in clock units' + (perHour ? ' (' + srcNum(clk.unitsPerHour) + ' to the hour)' : '') + '. The cures are here too.' : 'No script in this file applies a status.',
+    st.applies.size ? 'What gives each status and how long it lasts in clock units' + (perHour ? ' (' + srcNum(clk.unitsPerHour) + ' to the hour)' : '') + '. The cures are here too.' : 'Statuses: 0',
     (function () {
       const rules = [];
       let cures = [], grants = [];
@@ -4565,7 +4565,7 @@ function renderMechanicsSheet(value) {
   // ---- shops ----
   const sh = shopRules();
   add('shops', 'Shops', null, src('the counter', 0xEA5),
-    sh.shops.length ? sh.shops.length + ' shops, what each sells, and at what price.' : 'No script in this file opens a shop.',
+    sh.shops.length ? sh.shops.length + ' shops with their goods and prices.' : 'Shops: 0',
     sh.shops.length ? [
       sh.price ? 'A vendor charges the listed price × its <b>markup</b> ÷ ' + srcNum(sh.price.div) + ', rounded up. A markup under ' + srcNum(sh.price.under) + ' counts as ' + srcNum(sh.price.start) + ', which doubles the listed price. Each vendor starts a new game at the markup in its character record. The table gives the first price that markup puts on the counter.' : '',
       sh.haggle ? 'Each haggling line is one of four kinds of excuse. The vendor answers with its term for that kind minus a roll of 0 to ' + srcNum(sh.haggle.roll, sh.haggle.roll.v - 1) + '.' +
@@ -4583,7 +4583,7 @@ function renderMechanicsSheet(value) {
   // ---- training ----
   const tr = trainingRules();
   add('training', 'Training', null, src('a lesson', 0xEB1),
-    tr.teachers.length ? tr.teachers.length + ' teachers and the skills each one teaches.' : 'No script in this file teaches a skill.',
+    tr.teachers.length ? tr.teachers.length + ' teachers and the skills each one teaches.' : 'Teachers: 0',
     tr.teachers.length ? [
       'A lesson raises the skill one level' + (tr.points.perLesson !== null ? ' and costs <b>' + srcNum(tr.points.perLessonVal) + ' training point' + (tr.points.perLesson === 1 ? '' : 's') + '</b>' : '') + '.',
       (tr.points.atStart !== null ? 'A new character starts with <b>' + srcNum(tr.points.atStartVal) + '</b>' : '') + (tr.points.perLevel ? (tr.points.atStart !== null ? ' and gains ' : 'A character gains ') + '<b>' + srcNum(tr.points.perLevel) + '</b> with each level' : '') + '.',
@@ -4791,7 +4791,7 @@ function renderMechanicsSheet(value) {
     });
     add('todo', 'The To Do List', null, td.textResid !== null ? src('the lines', td.textResid) : '',
       td.adds.length ? 'Every line of the To Do window with who adds it and who strikes it off. A script can strike a line off before the hero finishes its task or never.'
-                     : 'No script in this file writes a To Do line.',
+                     : 'To Do lines: 0',
       td.adds.length ? [
         '<b>' + countLink(td.adds.length + ' lines added', 'The ' + td.adds.length + ' places a script adds a To Do line', td.adds.map(a => srcNum(a.slot, lineOf(a.slot.v)))) + '</b> and <b>' +
           countLink(td.dones.length + ' struck off', 'The ' + td.dones.length + ' places a script strikes a To Do line off', td.dones.map(d => srcNum(d.slot, lineOf(d.slot.v)))) + '</b>, over <b>' +
@@ -4894,17 +4894,17 @@ function renderMechanicsSheet(value) {
        holding two staged things, in both list orders: a key (5) over an
        easel (3) and an easel over a lamp post (1, its tile has flag 0x10)
        either way, and of two at rank 3 (a distiller and an easel) the
-       record staged second. No shipped class has key
-       37 or Stacking 0x40, so those two tests never pass in the shipped
+       record staged second. Key 37 and Stacking
+       0x40 are in no shipped class, so those two tests are always false in the shipped
        game. */
     const DOES_HAS = { 36: 'The hero can take it and drag it. A click picks it over scenery. It shows on the magic map.',
-      37: 'The hero can drag it. It shows on the magic map. No class in the shipped game has this.',
+      37: 'The hero can drag it. It shows on the magic map. It is in no class of the shipped game.',
       55: 'A click picks it over most things. Some creatures move their picture in a loop while they stand. The ooze joins its picture to the ooze beside it.',
       38: '', 58: 'A step onto it uses it. A click picks it first.',
       35: 'Its picture changes while something stands in front of it.', 21: 'It receives signals.' };
     const DOES_BIT = { 0x01: 'A count up to 255.', 0x02: 'A count up to 65,535 and no quality.', 0x04: 'A letter under its picture.',
       0x10: 'A click picks it first.', 0x20: 'A picture by its count. Stacks of other pictures join it.',
-      0x40: 'The game draws it between squares like a walking character. No class in the shipped game has this.' };
+      0x40: 'It moves smoothly between squares like a walking character. It is in no class of the shipped game.' };
     const does = text => '<td>' + (text ? svEsc(text) : '') + '</td>';
     const hasRows = ic ? ic.has.map(h => '<tr><td>' + srcNum({ exe: h.keyOp.at }, keyName(h.key)) + '</td><td class="num">' + srcNum(h.cacheBit, propWordHex(h.cacheBit.v)) + '</td>' + does(DOES_HAS[h.key]) + '<td>' + testedBy(h.cacheBit.v) + '</td></tr>') : [];
     const stackRows = ic ? ic.bits.filter(x => x.key !== 39).map(x => '<tr><td>' + keyName(x.key) + (x.tag ? ', not a plain number' : ' bit ' + propWordHex(x.mask.v)) + '</td><td class="num">' + srcNum(x.cacheBit, propWordHex(x.cacheBit.v)) + '</td>' +
@@ -5042,7 +5042,7 @@ function renderMechanicsSheet(value) {
     }) : [];
     add('eggs', 'What an Egg Does', null, '',
       eg ? 'An egg is an invisible trigger over a rectangle of a zone’s map. What it does depends on its kind and on one number (its argument).'
-         : 'No zone list in this file places an egg.',
+         : 'Eggs: 0',
       eg ? [
         '<b>' + countLink(eggTotal + ' eggs', 'The ' + eggTotal + ' eggs by zone', zoneSquareChips(allEggs)) + '</b> across <b>' +
           countLink(eg.zones + ' zones', 'The ' + eg.zones + ' zones that have a list of things', resChips(eg.zoneIds.map(z => refExists(0x8000 + z) ? 0x8000 + z : 0x8100 + z))) +
@@ -5507,7 +5507,7 @@ function renderMechanicsSheet(value) {
         [
           pw.every ? 'Selinus gives the next password for every ' + srcNum(pw.every, pw.every.v === 2 ? 'second' : pw.every.v + 'th') + ' book handed in.' : '',
           'A door listens for the first four letters, opens only to the word set for it, and only once Selinus has given that word.',
-          (function () { const g = pw.words.find(w => w.n && w.n.v === 0); return g ? 'One more word (' + srcNum({ v: 0, resid: 0x1114, at: g.at }, '“' + g.key + '”') + ') opens a door for the ' + svEsc(g.hall ? g.hall.v : 'room beyond') + ' with no condition. No map places such a door.' : ''; })()
+          (function () { const g = pw.words.find(w => w.n && w.n.v === 0); return g ? 'One more word (' + srcNum({ v: 0, resid: 0x1114, at: g.at }, '“' + g.key + '”') + ') opens a door for the ' + svEsc(g.hall ? g.hall.v : 'room beyond') + ' with no condition. Such a door is on no map.' : ''; })()
         ].filter(Boolean),
         table(['hall', 'password', 'given after', 'the door'], rowNote.map(w => '<tr><td>' + (w.hall ? srcNum(w.hall, w.hall.v) : '') + '</td><td>' + srcNum(w.word, w.word.v) + '</td>' +
           '<td>' + (w.gate && pw.every ? srcNum(w.gate, (w.gate.v * pw.every.v) + ' books') : '') + '</td><td>' + w.doors.map(d => at(d.zone, d.x, d.y)).join(', ') + '</td></tr>')), '');
@@ -5558,7 +5558,7 @@ function renderMechanicsSheet(value) {
           'A button drops a marble onto dot 0, 1, or 2. The marble flips the dot it lands on and rolls on. From a dot that is now lit it goes ' + at(td.lit.at, moves(td.lit)) + ', from a dot that is now dark ' + at(td.dark.at, moves(td.dark)) + ', and off the board from ' + off.join(', ') + '. The dots keep their state between uses.',
           ...td.patterns.map(p => (lit(p.v).length ? 'Dots ' + lit(p.v).join(', ') + ' lit' : 'Every dot dark').replace(/^Dots 0, 1, 2, 3, 4, 5, 6, 7 lit$/, 'Every dot lit') +
             ' sends signal ' + srcNum(p.sigAt) + (p.doors.length ? '. It opens the ' + p.doors.map(door).join(' and the ') : '. Nothing in the file answers it') +
-            (p.presses ? '. From the start: ' + presses(p.presses) + '.' : '. No sequence reaches it from the start.'))
+            (p.presses ? '. From the start: ' + presses(p.presses) + '.' : '. It is out of reach from the start.'))
         ], '');
     }
     add('signals', 'What a Signal Reaches', null, '',
@@ -5589,7 +5589,7 @@ function renderMechanicsSheet(value) {
     const busiest = ln && ln.ranked.length ? ln.ranked[0] : null;
     add('leans', 'What Calls What', null, '',
       ln ? 'Which parts of the file the scripts use and which nothing uses.'
-         : 'No file is open.',
+         : 'Open a file first.',
       ln ? [
         '<b>' + countLink(ln.referencing + ' resources', 'The ' + ln.referencing + ' resources that use another', resChips(ln.users)) + '</b> use another and <b>' + countLink(String(ln.referenced), 'The ' + ln.referenced + ' resources another uses', resChips(ln.ranked.map(r => r.rid))) + '</b> are in use. That makes <b>' + ln.edges + ' uses</b> in all: ' +
           Object.keys(ln.kinds).map(k => '<b>' + ln.kinds[k] + '</b> ' + svEsc(k === 'call' ? 'by calling' : k === 'resource' ? 'by naming' : k === 'dref' ? 'by pointing inside' : k === 'table' ? 'by a table entry' : k)).join(', ') + '.',
@@ -5597,7 +5597,7 @@ function renderMechanicsSheet(value) {
         'The program finds most things by number (such as an item’s script by its type).'
       ].filter(Boolean) : [],
       table(['resource', '#references', 'of which'], topRows) +
-      (deadRows.length ? '<div class="partsTitle">No script in this file calls these</div>' +
+      (deadRows.length ? '<div class="partsTitle">Not in any script of this file</div>' +
         table(['range', '#uncalled', '#in range', 'which'], deadRows) : ''));
   }
 

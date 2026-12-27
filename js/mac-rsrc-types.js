@@ -229,7 +229,7 @@ function decodePage(data){
   // not a reading of it -- run them together and the contents page is one
   // long word ("Delver TopicsAbout Delver...").
   const words=parts.filter(p=>p[0]!=='〈').map(p=>p.trim()).filter(Boolean);
-  return (words.length?words.join('\n')+'\n\n':'No text on this page.\n\n')+
+  return (words.length?words.join('\n')+'\n\n':'Text: none\n\n')+
     'As stored: '+parts.join('');
 }
 
@@ -912,7 +912,7 @@ function findPictImageOpcode(data,from){
 }
 function decodePictPackBits(data,pre){
   const found = (pre && !pre.quicktime) ? pre : findPictImageOpcode(data);
-  if(!found||found.quicktime) throw new Error('No PackBitsRect, PackBitsRgn, DirectBitsRect or DirectBitsRgn image opcode in this PICT.');
+  if(!found||found.quicktime) throw new Error('This PICT is without a PackBitsRect, PackBitsRgn, DirectBitsRect or DirectBitsRgn image opcode.');
   const foundOp=found.op; let p=found.p;
   if(foundOp===0x0090||foundOp===0x0091){
     // BitsRect/BitsRgn: an old-style 1-bit BitMap whose rows are stored
@@ -1391,7 +1391,7 @@ function decodeCodeResource(type, id, data){
     else lines.push(`  jump table offset ${first}, ${u16be(data,2)} entr${u16be(data,2)===1?'y':'ies'}`);
   }
   lines.push('');
-  lines.push('  No disassembly of 68K code here. The bytes are below, and "Save');
+  lines.push('  68K code is not disassembled here. The bytes are below, and "Save');
   lines.push('  raw" saves them for a 68K disassembler.');
   return lines.join('\n');
 }

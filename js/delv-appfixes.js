@@ -337,8 +337,8 @@ const APP_FIXES = [
   // (0,0) with type 0: a body in the north-west corner of every zone, named
   // "Nothing" by the blank tile. The dead are hidden now as the living
   // elsewhere are. Record 0 is dead and so was always passed over, and the
-  // loop starts at 1 so that it still is (its first byte is a 0x1C another
-  // routine writes). No script clears the alive bit. A save has the records
+  // first pass of the loop is for record 1, so that it still is (its first
+  // byte is a 0x1C from another routine). The alive bit is cleared by no script. A save has the records
   // it was written with until the party next changes zone.
   { id: 'corner-body', kind: 'fix', title: 'The dead body named “Nothing” is no longer in the north-west corner of every town',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. From the world seed the hero walked into Odemia and the game was saved on each disk. From each save, with the hero put at (1,1), a Look at (0,0) printed “Look - you see grass.”, against “Look - you see Nothing.” on the stock program. In the fork on 19 October 2026 the same entry hid all 127 dead characters’ map records (0xFF), against blank (0) at (0,0) unpatched, and changed no other record',
@@ -575,7 +575,7 @@ const APP_FIXES = [
   // tune has ended, and then resumes the ambient tune in either case, on the
   // one tune player. So a spot tune is cut off at the next idle, and the
   // ambient tune starts again from where it paused at every idle after (a
-  // stutter). No shipped script plays a spot tune (script call 0xD5,
+  // stutter). A spot tune is played by no shipped script (script call 0xD5,
   // cbPlayMusic), so a player meets it only in a mod. With the fix the routine
   // returns while the spot plays, and the ambient tune resumes once the spot
   // has ended (the workbench's bugs.md, Found reading the program's music and
@@ -637,8 +637,8 @@ const APP_FIXES = [
   // companion one square straight from their place with the way shut, as beside a
   // closed door (0x4C9D4 to 0x4CA00). So the behavior stays 17 for good, and
   // Regroup with the data fix regroup-gather never ended (played on 27 December
-  // 2026). With this fix the behavior is 1 after either return. No creature is
-  // ever at 17 in the shipped game, so without that data fix this is no
+  // 2026). With this fix the behavior is 1 after either return. A creature is
+  // never at 17 in the shipped game, so without that data fix this is no
   // change.
   { id: 'gather-ends', kind: 'fix', title: 'A companion walking to their place beside the hero follows the hero again on arrival, which the fix to Regroup waits for',
     played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, with the data fix regroup-gather and walk-to, and with every fix. After R for Regroup, Hector walks around a house to his place beside the hero, and the game is ready for the next command. In the fork the same day, with walk-to but without this fix, the wait never ended',
@@ -746,7 +746,7 @@ const APP_FIXES = [
   //   "It is too far away to attack" (0x55408) and returns without a turn.
   //   In the shipped program it returns nothing: r3 is whatever its last
   //   call left there. Here it returns 1 after that line and 0 otherwise,
-  //   and on 1 the hero walks and attacks again. No caller of it reads r3.
+  //   and on 1 the hero walks and attacks again. After a call of it, r3 is never read.
   // The walk is XDirection's keyboard step, repeated: SyncTaskMaster, then
   // MoveCommand in the direction walk-to's step finds (FindPath, then
   // FindFirstStep through the cursor table at TOC -3258), then MoveAll,
@@ -1603,7 +1603,7 @@ const APP_FIXES = [
   // hero's attacks also give a joiner outside the party (8 for Aethon). Die
   // writes the corpse's Data2, byte 7, as 0 (0x46BE8); here it is 2 for a
   // character in the party and 1 for one outside it, and the data fix reads
-  // 0 as a corpse made without this fix. No script reads a corpse's Data2
+  // 0 as a corpse made without this fix. A corpse's Data2 is read by no script
   // (the classes of types 78 and 283 have no method that does).
   //
   // THE SLOT. Die's frame word at 100(1) is written once, at 0x46B54 on the
@@ -1793,7 +1793,7 @@ const APP_FIXES = [
      reaches is now two numbers in one byte, the brightness (0 to 31) in the
      low 5 bits and the share in negative (1 to 7) in the high 3. The share is
      the cone's value times 14 over 32, rounded, so it is 7 from half the
-     cone's height inward. No other cell is above 32, because a brightness
+     cone's height inward. Every other cell is at most 32, because a brightness
      of 2 or more goes with every share. ApplyRoof writes a whole byte, so a
      roof is drawn in its usual colors.
 

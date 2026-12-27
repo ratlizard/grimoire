@@ -4,8 +4,8 @@
 
    HOW IT IS KEYED. Every piece of the game's text by its resource (four hex
    digits) and the FNV-1a hash of its English bytes (translateHash); `*` is
-   every resource. No English is here: the builder reads it out of the
-   visitor's own copy and looks each piece up. A piece not here stays
+   every resource. The English is not here: it comes out of the
+   visitor's copy when the program is built, a piece at a time. A piece not here stays
    English. The worksheet a translator works from lists each resource's
    pieces in the order the script reaches them, with the keyword lists and
    the calls that take them; it is made by a scratch script from

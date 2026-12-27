@@ -228,7 +228,7 @@ function siteViewElements() { return SITE_VIEW_ROOTS.map(id => document.getEleme
    matches a question against prose, and the shop table's "Sword 45 ob"
    beside a chip named Milcom has no word of buying in it, so "where can I
    buy a sword" found the sword's item pages. Each sentence is made here
-   from the file, as the table beside it is. No fact is typed in, no
+   from the file, as the table beside it is. Facts are never typed in, no
    sentence has anything the table lacks, and nothing of the game's is in
    the repository.
 
@@ -257,7 +257,7 @@ function searchShopSentences(sh) {
   for (const s of sh.shops) {
     const who = s.character !== null ? searchPersonAt(s.character) : (labelFor(s.resid) || null);
     for (const g of s.goods) {
-      // No article before a plural or a mass noun ("Ribs", "Sandals", "Bread"),
+      // There is no article before a plural or a mass noun ("Ribs", "Sandals", "Bread"),
       // which LanguageTool caught as "a Ribs" (2 November 2026).
       const noArticle = (/s$/i.test(g.name) && !/ss$/i.test(g.name)) || /^(bread|cheese|fish|flax|meat)$/i.test(g.name);
       // The first price on the counter, from the vendor's markup, then the
@@ -747,7 +747,7 @@ function runSearch() {
     const rid = parseInt(hx[1], 16);
     const name = '0x' + rid.toString(16).toUpperCase().padStart(4, '0');
     if (refExists(rid)) { host.innerHTML = '<div class="sv-note">Opening resource ' + name + '…</div>'; jumpToResource(rid); }
-    else host.innerHTML = '<div class="sv-warn">No resource ' + name + ' in this file.</div>';
+    else host.innerHTML = '<div class="sv-warn">Resource ' + name + ' is not in this file.</div>';
     return;
   }
   // "tile 0x5C6" opens that tile's zoom, with where the file has it.

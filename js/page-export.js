@@ -146,7 +146,7 @@ const PREF_STARTUP_IDS = ['prefSwitch256', 'prefDontAsk'];
 // A frame-rate value the game's menu does not offer, named as the menu names
 // the others: the field is ticks between frames, and a tick is a sixtieth of a
 // second, so n ticks is 60/n frames a second; 0 is no wait at all.
-const PREF_RAW_LABEL = n => n === 0 ? 'No limit' : 'Limit to ' + Math.round(60 / n) + ' FPS';
+const PREF_RAW_LABEL = n => n === 0 ? 'Unlimited' : 'Limit to ' + Math.round(60 / n) + ' FPS';
 /* The ordinals' ranges, which are the one thing here the program does not
    state. Each is a plain long and the code clamps nothing, so the limit is
    what the Toolbox call at the end of the chain means by "full":
@@ -1096,7 +1096,7 @@ function qtInstrumentsPicked(input) {
     qtAdoptInstruments(qtInstrumentsFromFile(new Uint8Array(buf)));
     document.getElementById('qtPickBtn').style.display = 'none';
     playCurrentTune();
-  }).catch(e => setStatus('No instruments in ' + f.name + ': ' + e.message, true));
+  }).catch(e => setStatus('Unreadable instruments (' + f.name + '): ' + e.message, true));
   input.value = '';
 }
 

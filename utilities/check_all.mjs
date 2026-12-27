@@ -521,8 +521,8 @@ const CHECKS = [
      almost everything here it never skips. */
   /* The resource-fork WRITER against the two forks Apple's Resource
      Manager wrote in 1999 and this repository happens to hold: read each,
-     hand it straight back, require the bytes identical. No specification was
-     trusted for it -- four orders and five as-found fields were each found by
+     hand it straight back, require the bytes identical. A specification was
+     not trusted for it -- four orders and five as-found fields were each found by
      failing this. The synthetic half needs no game and never skips. */
   {page: 'viewer', name: 'resource fork write',
    cmd: ['utilities/resfork_write_check.mjs', 'index.html', DATA_RSRC, APP_RSRC, APP_DATA],
@@ -708,7 +708,7 @@ const CHECKS = [
    expect: 'midi import: 11 shipped headers rebuilt byte for byte; 13401 notes and 7835 controllers back from MIDI where they were (a controller\'s value within 89 of 65536); the controls caught'},
   {page: 'viewer', name: 'resource snapshot', requiredInputs: [APP_RSRC, DATA_RSRC],
    cmd: ['utilities/rsrc_snapshot.mjs', 'index.html', APP_RSRC, DATA_RSRC],
-   grep: /SNAPSHOT \w+/, expect: 'SNAPSHOT 226894345efa'},   // 17 December 2026: PORT 0 and PORT 1 described by facts only (1.419.4, the PORT line alone moved). 16 December 2026: the mac-* readers reworded (1.419.1), and the lines of CODE, CDEF, LDEF, MDEF, WDEF, Page and LINF alone moved, for the 68K note, the empty help page and the LINF note. 8 December 2026: PORT 1 read as a PowerPC stack, then its reading given the frame count and the longest chain (its line alone moved both times). 2 December 2026: PORT 0 drawn and PORT 1 read as memory (the data file's line alone moved). 25 October 2026: mctb read as menu color entries (ea7b0c7651d2, its line alone moved), then MAC_4BIT_PAL as high bytes (icl4's line alone, ics4 using none of the five entries)
+   grep: /SNAPSHOT \w+/, expect: 'SNAPSHOT 07516f7c5d57'},   // 27 December 2026: the 68K note and the empty help page reworded (1.429.2, the lines of CODE, CDEF, LDEF, MDEF, WDEF and Page alone moved). 17 December 2026: PORT 0 and PORT 1 described by facts only (1.419.4, the PORT line alone moved). 16 December 2026: the mac-* readers reworded (1.419.1), and the lines of CODE, CDEF, LDEF, MDEF, WDEF, Page and LINF alone moved, for the 68K note, the empty help page and the LINF note. 8 December 2026: PORT 1 read as a PowerPC stack, then its reading given the frame count and the longest chain (its line alone moved both times). 2 December 2026: PORT 0 drawn and PORT 1 read as memory (the data file's line alone moved). 25 October 2026: mctb read as menu color entries (ea7b0c7651d2, its line alone moved), then MAC_4BIT_PAL as high bytes (icl4's line alone, ics4 using none of the five entries)
   /* The same decoders held to resource_dasm, a second implementation, on
      every picture, icon, cursor, pattern, color table, font, sound and string
      of both forks; the snapshot above proves them unchanged, and this row
@@ -784,7 +784,7 @@ if (planArg) {
   });
   const covered = new Set(shares.flatMap(s => [...s]));
   const missing = CHECKS.filter(c => !covered.has(c.name));
-  writeLine(missing.length ? `  No share has ${missing.map(c => c.name).join(', ')}.` : `  Every one of the ${CHECKS.length} checks is in a share.`);
+  writeLine(missing.length ? `  These checks are not in a share (${missing.map(c => c.name).join(', ')}).` : `  Every one of the ${CHECKS.length} checks is in a share.`);
   process.exit(missing.length ? 1 : 0);
 }
 const shardArg = (process.env.CHECK_SHARD || '').match(/^(\d+)\/(\d+)$/);
@@ -802,7 +802,7 @@ const chosen = check => inShard(check) && (!only || (byName ? check.name === onl
 // A name that matches nothing once ran nothing and print "A clean run is
 // 0 ok", which reads as a pass.
 if (!CHECKS.some(chosen)) {
-  writeLine(`  No page or check is called "${only}". Pages: ${[...new Set(CHECKS.map(c => c.page))].join(', ')}.`);
+  writeLine(`  "${only}" is not a page or a check. Pages: ${[...new Set(CHECKS.map(c => c.page))].join(', ')}.`);
   process.exit(1);
 }
 if (CHECKS.some(c => chosen(c) && c.page === 'viewer')) { ensureGraphicsRef(); await ensureQuickTime(); await ensureArtPack(); }

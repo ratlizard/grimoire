@@ -1225,7 +1225,7 @@ function renderCheatsSheet() {
       actionChip('Saved Game', "showCategory('SAVEGAME')") + '</li></ul></div>';
   }
 
-  h += '<div class="mechSec"><h4 class="cheatH4">Cheats That Need No Cheat Mode</h4>' +
+  h += '<div class="mechSec"><h4 class="cheatH4">Cheats Without Cheat Mode</h4>' +
     '<div class="cheatNote">Changes this page can make to a file the game will open.' +
     '</div><ul class="ruleList">' +
     '<li><b>The party’s records.</b> Where they stand, how strong they are, how well fed they are, and how many training ' +
@@ -1917,7 +1917,7 @@ function renderSaveSheet() {
     grid.innerHTML = '<div class="changesView"><p>This file has no 0xF009 character table. ' +
       'There is nothing to show here. A Cythera player file always has one and so does ' +
       'Cythera Data.</p></div>';
-    out.textContent = 'No character records in this file.';
+    out.textContent = 'Character records: 0';
     return;
   }
   const isSave = (window.ARCHIVE_FINDER || {}).type === 'DelP';
@@ -2744,7 +2744,7 @@ function makeSaveFromForm(download) {
    level below zero ignores the clock, and AmbientLight leaves every square
    alone from 160 up (the workbench's GRIMOIRE-NOTES.md, *The ambient
    plumbing, traced end to end*), so -255 is lit at every hour; it showed
-   bare grass at full brightness in the fork. No level in the file will do.
+   bare grass at full brightness in the fork. The levels in the file will not do.
    v1.268.0 offered the level furthest from 0 that any zone sets, which in
    Cythera is Land King Hall's -128, and on grass with none of the hall's
    lamps that came out five squares in six black: its "Always lit" was
@@ -3261,7 +3261,7 @@ function questStateHTML(words) {
   let h = '<h4 class="saveH4">Quest Values and Flags</h4>' +
     '<div class="saveNote">The 32 quest values and 256 quest flags in which the scripts record the story (from the start of 0x0400). ' +
     (words ? 'The list has the ones a script sets or checks and any that this save has set. It leaves out the rest that no script uses and this save has not changed. The files do not say what each one means. They appear as numbers.'
-           : 'No scenario was open before this save, so the page cannot find which scripts use each one, and shows every value.') + '</div>' +
+           : 'Every value is here. Open a scenario before this save to see the scripts for each one.') + '</div>' +
     '<div class="tableScroll"><table class="forkTable">' + head + '<tbody>' + valueRows.join('') + '</tbody></table></div>' +
     '<div class="tableScroll"><table class="forkTable">' + head.replace('<th>value</th>', '<th>set</th>') + '<tbody>' + flagRows.join('') + '</tbody></table></div>' +
     '<div class="propEdit"><button class="sv-chip" onclick="applyQuestStateForm()">Apply</button>' +
@@ -3311,7 +3311,7 @@ function roomsEnteredHTML(words) {
   const entered = rows.filter(r => b[2 * r.n + 1] & 1).length;
   return '<h4 class="saveH4">Rooms Entered</h4>' +
     '<div class="saveNote">0xF00E has a switch for each room that the game sets the first time the player walks in. A room whose switch is clear shows its description when the player enters it. ' +
-    'The party has entered ' + entered + ' of the ' + rows.length + ' rooms listed.' + (words ? '' : ' No scenario was open before this save. The list has only the rooms the party has entered.') + '</div>' +
+    'The party has entered ' + entered + ' of the ' + rows.length + ' rooms listed.' + (words ? '' : ' These are only the rooms the party has entered. Open a scenario before this save to see every room.') + '</div>' +
     '<details><summary>Every room</summary><div class="tableScroll"><table class="forkTable">' +
     '<thead><tr><th class="num">room</th><th>entered</th><th>where</th><th>its description</th></tr></thead><tbody>' +
     rows.map(r => '<tr><td class="num">' + r.n + '</td><td><input type="checkbox" id="rm-' + r.n + '"' + ((b[2 * r.n + 1] & 1) ? ' checked' : '') + '></td>' +
@@ -3358,7 +3358,7 @@ function gremlinsHTML(words) {
     '<div class="saveNote">A gremlin is a script the game runs when the party enters a room or a zone and when a script sends a signal. ' +
     'A save records each gremlin as on, off, or none at the moment of saving. A gremlin added to Cythera Data later shows as none here until switched on. ' +
     (words ? (scripted.size ? 'The scenario opened before this save has ' + scripted.size + ' gremlin' + (scripted.size === 1 ? '' : 's') + '.' : 'The scenario opened before this save has no gremlins.')
-           : 'No scenario was open before this save. The list has only the gremlins the save has on or off.') + '</div>' +
+           : 'These are only the gremlins that are on or off in the save. Open a scenario before this save to see every gremlin.') + '</div>' +
     '<div class="tableScroll"><table class="forkTable"><thead><tr><th class="num">gremlin</th><th>state</th><th>in the scenario</th></tr></thead><tbody>' +
     rows.map(r => '<tr><td class="num">' + r.n + '</td><td><select id="grem-' + r.n + '">' + gremlinStateOptions(r.st) + '</select></td><td>' +
       (!words ? '' : scripted.has(r.n) ? 'has a script' : 'no script') + '</td></tr>').join('') +
@@ -3390,7 +3390,7 @@ function writeGremlinStates(changes) {
     if (p + 2 > g.end || ((u16be(b, p) << 16) >> 16) === v) continue;
     b[p] = (v >> 8) & 0xFF; b[p + 1] = v & 0xFF; changed++;
   }
-  if (!changed) { setStatus('No gremlin changed.'); return false; }
+  if (!changed) { setStatus('Gremlins changed: 0'); return false; }
   const ok = applyResourceEdit(0x0400, b);
   if (ok) setStatus(changed + ' gremlin' + (changed === 1 ? '' : 's') + ' rewritten.');
   return ok;
@@ -4269,7 +4269,7 @@ function showRecordDetail(resid, byte) {
   const t = recordTables().find(x => x.resid === resid);
   let d = null;
   try { d = smartDecrypt(getResourceBytes(ARCHIVE, resid), resid).data; } catch (e) { quiet(e); }
-  if (!t || !d) { out.textContent = 'No table ' + propWordHex(resid) + ' in this file.'; return; }
+  if (!t || !d) { out.textContent = 'Table ' + propWordHex(resid) + ' is not in this file.'; return; }
   const back = document.createElement('button');
   back.className = 'secondary';
   back.textContent = 'All records';
@@ -4278,7 +4278,7 @@ function showRecordDetail(resid, byte) {
 
   const spans = recordSpans(t, d);
   const n = spans.length;
-  if (!n) { out.textContent = 'No records in ' + propWordHex(resid) + '.'; return; }
+  if (!n) { out.textContent = 'Records in ' + propWordHex(resid) + ': 0'; return; }
   // The requested byte is in the last record starting at or before it,
   // which for a fixed table is the byte over the stride.
   let idx = 0;

@@ -263,7 +263,7 @@ function tileFactsHTML(tileId, opts) {
   if (atAspect.length) rows.push(partsStrip('Drawn by', atAspect.map(chip)));
   let orphan = false;
   try { orphan = orphanItemArt().some(o => o.tile === tileId); } catch (e) { orphan = false; }
-  if (orphan) rows.push('<div class="partsNote" style="color:#f0ede4">No class owns this picture and nothing in the file places it.</div>');
+  if (orphan) rows.push('<div class="partsNote" style="color:#f0ede4">This picture is in no class and on no map.</div>');
   // The index is built on the first zoom of a visit, from every map and
   // script. That zoom opens with a "Reading" line in place of the answer,
   // and showSpriteZoom fills the facts in a frame later (`ready` false).

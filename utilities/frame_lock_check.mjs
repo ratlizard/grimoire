@@ -130,7 +130,7 @@ for (const resid of SUBJECTS) {
   else console.log(`  the vintner's grapes: ${held}/${held + moved} pixels exactly as drawn`);
 }
 
-/* No corpus, no evidence, no lock. This is what a harness that hands bytes
+/* Without a corpus there is no evidence and no lock. This is what a harness that hands bytes
    straight to the decoders receives, and it must be the filter as it always was. */
 {
   const p = portrait(0x8811);

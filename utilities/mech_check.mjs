@@ -34,7 +34,7 @@
 // -- 12, 42, 30, 10 and 35 health an hour -- come out of the model exactly.
 // Those came from outside this project entirely, which is what an oracle is.
 //
-// No inputs beyond the two files: no archive, no network, no delvmod. It runs
+// The two files are the only inputs, without an archive, a network or delvmod. It runs
 // on a bare checkout in under a second.
 
 import { readFileSync } from 'node:fs';
@@ -197,7 +197,7 @@ for (const casting of [0, 2, 5, 10, 20]) for (const level of [1, 5, 8]) {
 }
 
 // ---- 5. hunger, healing and a night's sleep --------------------------------
-// No rolls in either, so these must match exactly rather than nearly.
+// There are no rolls in either, so these must match exactly rather than nearly.
 const RUNS = [
   { name: 'fed', p: { level: 6, hours: 8, nutrition: 24, health: 40, fullHealth: 100 } },
   { name: 'starving', p: { level: 6, hours: 8, nutrition: 0, health: 40, fullHealth: 100 } },

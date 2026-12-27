@@ -237,7 +237,7 @@ function tileIsAnimated(tileId) {
    first + (phase / divisor) mod count in phase `phase`. MaskAnyTile draws
    every tile through the table of the current phase. The shipped list is
    eight tiles: the fountain, four flags, the burning incense, the distiller
-   and a button that blinks. No script touches it (the syscall that could,
+   and a button that blinks. It is changed by no script (the syscall that could,
    cbanimatetiles, is called by none), and nothing else animates a sprite:
    the units whose layout AdjustAspect maps to aspect 0 stand still. */
 function tileAnimTable() {
@@ -311,7 +311,7 @@ function drawTileToCanvas(canvas, tileId, size, rotated) {
   size = size || 32;
   canvas.width = size; canvas.height = size;
   const ctx = canvas.getContext('2d');
-  // No forced fill: index 0 is the engine's real transparent marker (see
+  // The fill is not forced: index 0 is the engine's real transparent marker (see
   // getTileCanvas), and painting a slab behind it here is what made sprites
   // look like they had a solid black background instead of being cut out.
   // Callers that need a panel behind the sprite set that via CSS.
@@ -529,7 +529,7 @@ function scheduleDay(i) {
     }
     if (ok) out.push(e);
   }
-  // No segment is true: ScheduleOne moves no one, so the character stands
+  // When every segment is false ScheduleOne moves no one, so the character stands
   // where the record puts them, which is a post in itself for all day.
   if (!out.length) {
     const c = loadCharacterTable()[i];
@@ -1376,7 +1376,7 @@ function isConcealedProp(pt) { return HIDDEN_PROPS.test((propTypeName(pt) || '')
    streets, houses and interiors. Checked directly before any of this was
    built: sliding every zone map over the world grid at every offset, the best
    tile-for-tile agreement any of them reaches is 44%, and that is the 24x16
-   Sitia bridge matching open water and grass. No zone map is embedded in the
+   Sitia bridge matching open water and grass. The zone maps are not embedded in the
    world map, and the pictograms are not their layouts.
 
    What the archive does have, exactly, is which pictogram is which town. A

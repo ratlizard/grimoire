@@ -295,8 +295,8 @@ const RESHINTS = {
   0xF012:"Prop-aspect Y offsets", 0xF015:"Persistence Store Symbols"
 };
 // The archive's sounds (subindex 144) by delvmod's wiki, page "Cythera Data
-// Subindex 144": a listener wrote them, question marks included. No file of
-// the game has names for these sounds, so they show only with the names from
+// Subindex 144": a listener wrote them, question marks included. There are no
+// names for these sounds in the game's files, so they show only with the names from
 // outside the game's text, and a sound's page lists what plays it either way.
 // The names went on 23 September 2026 (v1.163.0) with the other typed labels
 // and came back behind the switch on 25 October 2026, at the maintainer's
@@ -642,7 +642,7 @@ function renderLabelPrecedence() {
   }).join('');
 }
 
-/* A tune's name. No tune has a name in the file, so with outside names on
+/* A tune's name. The tunes are without names in the file, so with outside names on
    a tune reads as its track on the 20th Anniversary Soundtrack, whose liner
    notes list all eleven; the workbench matched each to its tune by length,
    and every length matches to within a few seconds. With outside names
