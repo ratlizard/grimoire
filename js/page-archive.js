@@ -218,8 +218,18 @@ function archiveCacheClear() {
     .catch(() => setStatus('There was nothing remembered to clear.'));
 }
 
+// A promise with a limit. A download with nothing new for a minute was a wait
+// with no end under a bar that stood still, and now it is an error, so the next
+// source or the message about the installer comes. The limit for the first
+// reply is two minutes. Some files at archive.org are inside a disk image, and
+// the reply for one of them is slow.
+function within(promise, ms) {
+  let timer;
+  return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error('nothing came for ' + ms / 60000 + ' min')), ms); })])
+    .finally(() => clearTimeout(timer));
+}
 async function fetchWithProgress(url, label) {
-  const res = await fetch(url);
+  const res = await within(fetch(url), 120000);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const total = +(res.headers.get('content-length') || 0);
   if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
@@ -227,7 +237,7 @@ async function fetchWithProgress(url, label) {
   const chunks = [];
   let receivedBytes = 0, painted = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await within(reader.read(), 60000).catch(e => { reader.cancel().catch(() => {}); throw e; });
     if (done) break;
     chunks.push(value); receivedBytes += value.length;
     const now = performance.now();
