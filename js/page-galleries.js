@@ -1788,11 +1788,13 @@ document.addEventListener('DOMContentLoaded', () => {
   try { window.LOUD_QUIET = /[?&]loud\b/.test(location.search); } catch (e) { quiet(e); }
   window.addEventListener('error', ev => {
     quiet(ev.error || ev.message, 'uncaught');
-    try { setStatus('Something went wrong: ' + (ev.message || ev.error) + '. Tools lists what fell back.', true); } catch (e) { quiet(e); }
+    // Without an error object the event is the browser's (a ResizeObserver
+    // behind by a frame), and nothing on the page is broken.
+    try { if (ev.error) setStatus('Something went wrong: ' + String(ev.message || ev.error).replace(/\.$/, '') + '. The list of failures is in Tools.', true); } catch (e) { quiet(e); }
   });
   window.addEventListener('unhandledrejection', ev => {
     quiet(ev.reason, 'unhandled');
-    try { setStatus('Something went wrong: ' + (ev.reason && ev.reason.message || ev.reason) + '. Tools lists what fell back.', true); } catch (e) { quiet(e); }
+    try { setStatus('Something went wrong: ' + String(ev.reason && ev.reason.message || ev.reason).replace(/\.$/, '') + '. The list of failures is in Tools.', true); } catch (e) { quiet(e); }
   });
   const slider=document.getElementById('zoomSlider');
   slider.addEventListener('pointerdown', e => { slider.setPointerCapture?.(e.pointerId); });

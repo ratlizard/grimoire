@@ -3211,7 +3211,9 @@ function charactersOnLevel(level, hour) {
     const e = w && w.e;
     if (!e || e.level !== level) continue;
     const c = chars[i];
-    if (!c) continue;
+    // Slot 0 is zeros, which is a place too: zone 1, at 0, 0. The World
+    // zone had one inhabitant, Character 0, in the sea.
+    if (!delverCharacterInUse(c)) continue;
     const base = props[c.proptype];
     if (base === undefined) continue;
     // A sheet is 4 facings x 4 poses. While walking, face the direction of
