@@ -2691,7 +2691,7 @@ function renderLicenseSheet() {
   about.innerHTML = '<div class="changesGroupTitle">' + svEsc(LICENSE_FILE_NAME) + '</div>' +
     '<div class="changesNote" style="margin-left:0">' + svEsc('The game stores its registration in this file in the Preferences folder of the System Folder. Choose one to see the registered name.') + '</div>';
   const inp = document.createElement('input');
-  inp.type = 'file'; inp.id = 'licenseFile'; inp.accept = '*/*';
+  inp.type = 'file'; inp.id = 'licenseFile'; inp.accept = '*/*'; inp.setAttribute('aria-label', 'Registration file');
   about.appendChild(inp);
   const shownText = document.createElement('div');
   shownText.className = 'changesNote'; shownText.id = 'licenseSaid';

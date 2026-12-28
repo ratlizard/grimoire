@@ -1936,7 +1936,7 @@ function renderGremlinMaker() {
     return b;
   };
   const num = document.createElement('input');
-  num.type = 'text'; num.id = 'gremlinNum'; num.value = String(n);
+  num.type = 'text'; num.id = 'gremlinNum'; num.value = String(n); num.setAttribute('aria-label', 'Gremlin');
   num.onchange = function () {
     const t = num.value.trim();
     gremlinSet('num', /^\d+$/.test(t) && +t <= 255 ? +t : null);
@@ -1952,7 +1952,7 @@ function renderGremlinMaker() {
     if (st.rules.length > 1) head.appendChild(small('Remove', () => gremlinRuleRemove(i)));
     host.appendChild(head);
     const g = el('div', 'gremlinForm');
-    const row = (t, ...kids) => { g.appendChild(el('span', '', t)); const d = el('div', ''); for (const k of kids) d.appendChild(k); g.appendChild(d); };
+    const row = (t, ...kids) => { g.appendChild(el('span', '', t)); const d = el('div', ''); for (const k of kids) d.appendChild(k); nameFields(kids, t); g.appendChild(d); };
     const which = String(r.which).trim();
     let whichName = '';
     if (which !== '' && /^\d+$/.test(which)) {
@@ -1999,6 +1999,7 @@ function renderGremlinMaker() {
     if (shown.length > 1) host.appendChild(el('div', 'mechSub', svEsc(DVM_SYM.method[m.key] || 'method ' + m.key)));
     const area = document.createElement('textarea');
     area.id = 'gremlinListing' + k; area.className = 'gremlinListing'; area.spellcheck = false;
+    area.setAttribute('aria-label', 'Script');
     area.value = m.text;
     area.oninput = function () {
       st.listing = shown.map((x, n) => ({ key: x.key, text: n === k ? area.value : x.text }));
@@ -2475,6 +2476,11 @@ function scenarioOpenHere() {
   setStatus('Made a scenario with one zone. The Patch in Progress in Tools › Patch Generator downloads it.');
   return true;
 }
+// In a form of two columns the name of a field is in the other column, where a
+// screen reader does not find it.
+function nameFields(kids, name) {
+  for (const k of kids) if (/^(input|select)$/i.test(k.tagName)) k.setAttribute('aria-label', name);
+}
 function renderScenarioMaker() {
   const host = document.getElementById('scenarioMaker');
   if (!host) return;
@@ -2488,8 +2494,9 @@ function renderScenarioMaker() {
   }
   const st = window.SCENARIO_STATE;
   const form = el('div', 'gremlinForm');
-  const label = t => form.appendChild(el('span', '', t));
-  const cell = (...kids) => { const c = el('div', ''); for (const k of kids) c.appendChild(k); form.appendChild(c); return c; };
+  let named = '';
+  const label = t => { named = t; form.appendChild(el('span', '', t)); };
+  const cell = (...kids) => { const c = el('div', ''); for (const k of kids) c.appendChild(k); nameFields(kids, named); form.appendChild(c); return c; };
   const field = (id, key, type, placeholder) => {
     const i = document.createElement('input');
     i.type = type; i.id = id; i.value = st[key]; if (placeholder !== undefined) i.placeholder = String(placeholder);
@@ -2612,7 +2619,7 @@ function renderSpanishMaker() {
            : 'Open the installer or the program in MacBinary or BinHex for this.');
   const d = bar([['Download the program for a Mac', function () { spanishProgramDownload(false); }], ['Download both as a disk image', function () { spanishProgramDownload(true); }]]);
   const inp = document.createElement('input');
-  inp.type = 'file'; inp.id = 'spanishAppFile'; inp.accept = '*/*';
+  inp.type = 'file'; inp.id = 'spanishAppFile'; inp.accept = '*/*'; inp.setAttribute('aria-label', 'The program');
   inp.onchange = function () { appFixOpenFile(inp.files && inp.files[0]); };
   d.appendChild(inp);
 }
@@ -5390,7 +5397,7 @@ function renderMechanicsSheet(value) {
       bar.appendChild(b);
     }
     const inp = document.createElement('input');
-    inp.type = 'file'; inp.id = 'compareFile'; inp.accept = '*/*';
+    inp.type = 'file'; inp.id = 'compareFile'; inp.accept = '*/*'; inp.setAttribute('aria-label', 'The older file');
     bar.appendChild(inp);
     sec2.appendChild(bar);
     // The other releases in the installer file open, a button each.

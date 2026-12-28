@@ -2666,7 +2666,7 @@ function saveMakerHTML() {
       '<span class="mechSub" id="mkArchNote" style="display:inline"></span></div>' : '') +
     '<div class="mkRow">' + num('mkBody', 'Body', d.body) + num('mkReflex', 'Reflex', d.reflex) + num('mkMind', 'Mind', d.mind) + num('mkLevel', 'Level', d.level) + '</div>' +
     '<div class="mkRow"><label class="mkField">Place <select id="mkZone" onchange="saveMakerPlace()">' + d.zones.map(z => '<option value="' + z.zone + '"' + (z.zone === d.zone ? ' selected' : '') + '>' + svEsc(z.name) + '</option>').join('') + '</select></label>' +
-    (() => { const at = saveMakerArrival(d.zone) || { x: 0, y: 0 }; return '<label class="mkField">at <input type="number" id="mkX" min="0" value="' + at.x + '"> , <input type="number" id="mkY" min="0" value="' + at.y + '"></label>'; })() + '</div>' +
+    (() => { const at = saveMakerArrival(d.zone) || { x: 0, y: 0 }; return '<label class="mkField">at <input type="number" id="mkX" min="0" value="' + at.x + '"> , <input type="number" id="mkY" aria-label="down" min="0" value="' + at.y + '"></label>'; })() + '</div>' +
     '<div class="mkRow"><label class="mkField">Hour <input type="number" id="mkHour" min="0" max="23" value="' + Math.floor(NEW_GAME_SHIPPED.clock / SAVE_CLOCK_HOUR) + '"></label>' +
     '<label class="mkField">Day <input type="number" id="mkDay" min="1" value="' + NEW_GAME_SHIPPED.day + '"></label>' +
     (d.stories.length ? '<label class="mkField">Story <select id="mkStory">' + d.stories.map(t => '<option value="' + svEsc(t.name) + '">' + svEsc(t.name) + '</option>').join('') + '</select></label>' : '') + '</div>' +

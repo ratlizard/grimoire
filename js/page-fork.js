@@ -136,7 +136,7 @@ function fontSwapPanel() {
       ? '<p class="mechLede">Choose a TrueType font (<b>.ttf</b>) to replace the game’s font ' + svEsc(target.name || 'ArgosANouveau') + ' (<b>sfnt ' + target.id + '</b>) in the copy of the file in this browser.</p>' +
         '<ul class="ruleList"><li>Download the <b>Patch in Progress</b> in the ' + actionChip('Patch Generator', "showCategory('CHANGES')") + ' as a disk image and run the game from it in an emulator to play with it.</li>' +
         '<li>A classic Mac cannot draw an <b>.otf</b> font.</li></ul>' +
-        '<div class="mechStats"><input type="file" id="fontSwapFile" accept=".ttf,font/ttf,application/font-sfnt,application/x-font-ttf">' +
+        '<div class="mechStats"><input type="file" id="fontSwapFile" aria-label="TrueType font" accept=".ttf,font/ttf,application/font-sfnt,application/x-font-ttf">' +
         (sw ? '<button class="secondary" style="width:auto;margin:0;padding:6px 12px" onclick="undoFontSwap()">Restore the game’s font</button>' : '') +
         '</div>' +
         (sw ? '<blockquote class="mechQuote">' + svEsc(sw.name) + ' is in the file as sfnt ' + sw.from + '. ' +
@@ -465,7 +465,7 @@ function strikeSwapPanel() {
         '<ul class="ruleList">' +
         '<li>The page replaces only the 24 letters Seldane has. It has no L and no O.</li>' +
         '<li>A thin font may come out broken up at the small size.</li></ul>' +
-        '<div class="mechStats"><input type="file" id="strikeSwapFile" accept=".ttf,font/ttf,application/font-sfnt,application/x-font-ttf">' +
+        '<div class="mechStats"><input type="file" id="strikeSwapFile" aria-label="TrueType font" accept=".ttf,font/ttf,application/font-sfnt,application/x-font-ttf">' +
         (sw ? '<button class="secondary" style="width:auto;margin:0;padding:6px 12px" onclick="undoStrikeSwap()">Restore the file’s script</button>' : '') +
         '</div>' +
         '<p class="mechLede">Or save each size of the Seldane script as a TrueType font that draws exactly these pixels at that size.</p>' +

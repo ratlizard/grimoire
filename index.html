@@ -2333,7 +2333,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
      It stays in the DOM because every other code path treats it as the single
      source of truth for the current category. -->
 <div id="pickerWrap" style="display:none; height:0; overflow:hidden">
-  <select id="categorySelect" onchange="onCategoryChange()">
+  <select id="categorySelect" aria-label="Section" onchange="onCategoryChange()">
       <optgroup label="People & creatures">
         <option value="CHARACTERS">Characters (all info)</option>
         <option value="SCHEDULES">Schedules (where everyone is each hour)</option>
@@ -2445,7 +2445,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
        which resource is selected -- navigateResource, jumpToResource and the
        character map jump all read and write it. -->
   <div id="singleControls" style="display:none">
-    <select id="residSelect" onchange="setMode('single')"></select>
+    <select id="residSelect" aria-label="Resource" onchange="setMode('single')"></select>
   </div>
 </div>
   <div id="propFilterWrap" style="display:none">
@@ -2520,7 +2520,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
 </div>
   <div class="zoomrow" style="max-width:720px; margin:10px auto 0;">
     <span style="white-space:nowrap;">Zoom:</span>
-    <input type="range" id="mapZoomSlider" min="5" max="400" value="100" oninput="onMapZoomSlider()">
+    <input type="range" id="mapZoomSlider" aria-label="Map zoom" min="5" max="400" value="100" oninput="onMapZoomSlider()">
     <span id="mapZoomLabel" style="min-width:52px; text-align:right;">100%</span>
     <button class="secondary" style="width:auto; margin:0; padding:8px 14px;" onclick="onMapFit()">Fit</button>
   </div>
@@ -2548,7 +2548,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
       <label><input type="checkbox" id="chkMarkEggs" onchange="toggleMapMarks('eggs',this.checked)"> Eggs</label>
       <label><input type="checkbox" id="chkMarkPath" onchange="toggleMapMarks('path',this.checked)"> Path of</label>
       <label><input type="checkbox" id="chkMarkSave" onchange="toggleMapMarks('save',this.checked)"> Save</label>
-      <select id="pathWho" onchange="setMapPathCharacter(this.value)"></select>
+      <select id="pathWho" aria-label="Character whose day is on the map" onchange="setMapPathCharacter(this.value)"></select>
     </div>
     <div class="mapToggleGroup">
       <span class="mtgLabel">Time</span>
@@ -2563,7 +2563,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
           <option value="40">40&times;</option>
         </select>
       </label>
-      <input type="range" id="mapHourSlider" min="0" max="23" value="12" oninput="setMapHour(this.value)">
+      <input type="range" id="mapHourSlider" aria-label="Hour" min="0" max="23" value="12" oninput="setMapHour(this.value)">
       <span id="mapHourLabel">12 pm</span>
     </div>
     <div class="mapToggleGroup mtgNotes">
@@ -2630,7 +2630,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
   </div>
   <div class="zoomrow">
     <label style="font-size:0.75rem;">Zoom</label>
-    <input type="range" id="zoomSlider" min="1" max="16" value="4" oninput="applyZoom()">
+    <input type="range" id="zoomSlider" aria-label="Zoom" min="1" max="16" value="4" oninput="applyZoom()">
     <span id="zoomLabel" style="font-size:0.75rem;">4x</span>
   </div>
 </div>
