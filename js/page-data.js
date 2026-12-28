@@ -2260,7 +2260,7 @@ function applyCharEditForm(index) {
   for (const g of CHAR_GROUPS) for (const it of g.items) {
     const el = document.getElementById('ce-' + index + '-' + it.id);
     if (!el) return;
-    const v = parseInt(el.value, it.base || 10);
+    const v = formNumber(el.value, it.base || 10);
     if (!Number.isInteger(v) || v < 0 || v > it.max) { setStatus('The page cannot use that value for ' + it.label + '. Nothing changed.', true); return; }
     if (it.key) fields[it.key] = v;
     else if (it.raw[1] === 2) { raw[it.raw[0]] = v >> 8; raw[it.raw[0] + 1] = v & 0xFF; }
@@ -3286,7 +3286,7 @@ function applyQuestStateForm() {
   for (let n = 0; n < 32; n++) {
     const el = document.getElementById('qv-' + n);
     if (!el) continue;
-    const v = parseInt(el.value, 10);
+    const v = formNumber(el.value, 10);
     if (!Number.isInteger(v) || v < 0 || v > 255) { setStatus('The page cannot use that value for quest value ' + n + '. Nothing changed.', true); return; }
     values[n] = v;
   }
@@ -3295,7 +3295,7 @@ function applyQuestStateForm() {
 }
 function setQuestFlagByNumber(on) {
   const el = document.getElementById('qf-other');
-  const n = el ? parseInt(el.value, 10) : NaN;
+  const n = el ? formNumber(el.value, 10) : NaN;
   if (!Number.isInteger(n) || n < 0 || n > 255) { setStatus('A quest flag is a number from 0 to 255. Nothing changed.', true); return; }
   writeQuestState({}, { [n]: on });
 }
@@ -3502,7 +3502,7 @@ function giveToCharacter(index, fields) {
 }
 function applyGiveForm(index) {
   const get = id => document.getElementById('gv-' + index + '-' + id);
-  const pt = parseInt(get('pt').value, 10), aspect = parseInt(get('aspect').value, 10), d3 = parseInt(get('d3').value, 16), flags = parseInt(get('kind').value, 10);
+  const pt = formNumber(get('pt').value, 10), aspect = formNumber(get('aspect').value, 10), d3 = formNumber(get('d3').value, 16), flags = parseInt(get('kind').value, 10);
   if (!Number.isInteger(pt) || pt < 1 || pt > 0x3FF) { setStatus('A prop type is a number from 1 to 1023. The page gave nothing.', true); return; }
   if (!Number.isInteger(aspect) || aspect < 0 || aspect > 31) { setStatus('An aspect is a number from 0 to 31. The page gave nothing.', true); return; }
   if (!Number.isInteger(d3) || d3 < 0 || d3 > 0xFFFF) { setStatus('The page cannot use that data word and gave nothing.', true); return; }

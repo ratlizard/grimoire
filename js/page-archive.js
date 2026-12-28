@@ -850,7 +850,12 @@ function parseDeepLink() {
   const q = {};
   for (const part of h.split('&')) {
     const i = part.indexOf('=');
-    if (i > 0) q[part.slice(0, i)] = decodeURIComponent(part.slice(i + 1));
+    if (i <= 0) continue;
+    // A bare % at the end of a cut address is an error in decodeURIComponent.
+    // This is the first step of parseArchiveBytes, so until 28 December 2026
+    // nobody could open a file from such an address.
+    const v = part.slice(i + 1);
+    try { q[part.slice(0, i)] = decodeURIComponent(v); } catch (e) { quiet(e, 'the address'); q[part.slice(0, i)] = v; }
   }
   if (!q.c && !q.r && /^(0x)?[0-9a-f]{3,4}$/i.test(h)) q.r = h.replace(/^0x/i, '');
   /* A link made before the Mechanics sheet became seven tabs points at the whole
@@ -884,7 +889,7 @@ function applyDeepLink(q) {
   if (!q) return false;
   if (q.d && q.c) {
     const [kind, ...rest] = q.d.split(':');
-    const open = DETAIL_OPENERS[kind];
+    const open = Object.prototype.hasOwnProperty.call(DETAIL_OPENERS, kind) ? DETAIL_OPENERS[kind] : null;
     // Two of the detail views have an id that is not a number: a stamp is
     // "eSTM:2558" and a Mac resource is "PICT:129" -- type and id both, so
     // everything after the first colon is the id. This used to test for 'rsrc'

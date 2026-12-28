@@ -23,6 +23,18 @@
    reads the archive: those readers stay in the page beside the sheets that
    call them, until there is a reason to move them too. */
 
+/* A number typed into a form: decimal digits, or hex after 0x, and hex with or
+   without the 0x where the field's base is 16. NaN for anything else.
+   parseInt alone stops at the first character that is not a digit, so until
+   28 December 2026 a quest value typed as 0x10 went into the save as 0, and
+   12abc as 12. */
+function formNumber(text, base) {
+  const t = String(text).trim();
+  if (/^0x[0-9a-f]+$/i.test(t)) return parseInt(t, 16);
+  if (base === 16) return /^[0-9a-f]+$/i.test(t) ? parseInt(t, 16) : NaN;
+  return /^\d+$/.test(t) ? parseInt(t, 10) : NaN;
+}
+
 /* A section of a rules sheet, built anywhere.
 
    These were closures inside renderMechanicsSheet, which meant a section

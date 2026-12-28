@@ -137,6 +137,13 @@ if (savePath && !onlyCat) {
       else console.log('  save forms: the scenario\u2019s words kept, quest flags 77 and 200 and value 5 through the Char block, room 2 entered, ' +
                        'To Do line 114 in slot 10 shown by its text, and prop type 66 given to the hero');
     } catch (e) { fail('save forms', e); }
+    /* A number typed into a form (28 December 2026). 0x10 in a decimal
+       field is 16 (it was 0 with parseInt), and 12abc is not a number. */
+    try {
+      const got = [['0x10', 10], [' 12 ', 10], ['12abc', 10], ['1.5', 10], ['', 10], ['-1', 10], ['1F', 16], ['0x1f', 16], ['1G', 16]].map(([t, b]) => ctx.formNumber(t, b)).join(',');
+      if (got !== '16,12,NaN,NaN,NaN,NaN,31,31,NaN') fail('form numbers', 'read as ' + got);
+      else console.log('  form numbers: hex after 0x in a decimal field, and text that is not a whole number is NaN');
+    } catch (e) { fail('form numbers', e); }
     /* The gremlins in a save (26 September 2026). I.M.Cheater has every
        one as none, since the shipped game has no gremlin scripts, and the
        scenario kept before it lists none. Switching gremlin 5 on goes

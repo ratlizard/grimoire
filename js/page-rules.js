@@ -4150,21 +4150,13 @@ function thinkADotRules() {
   const path = st => { const out = []; for (let k = key(st); prev.get(k); k = prev.get(k)[0]) out.unshift(prev.get(k)[1]); return prev.has(key(st)) ? out : null; };
   // The doors: a placed prop whose Data1 is the signal, of a class with a
   // GetMessage method in the class itself.
-  const doors = new Map(), listens = new Map();
-  const answers = pt => {
-    if (!listens.has(pt)) {
-      let yes = false;
-      try { const raw = getResourceBytes(ARCHIVE, 0x1000 + pt); if (raw) yes = dvmReadRender(ARCHIVE, smartDecrypt(raw, 0x1000 + pt).data, 0x1000 + pt).some(f => f.name === 'GetMessage'); } catch (err) { quiet(err); }
-      listens.set(pt, yes);
-    }
-    return listens.get(pt);
-  };
+  const doors = new Map();
   for (let z = 0; z < 0x100; z++) {
     if (!refExists(0x8100 + z)) continue;
     let list; try { list = parseDelverPropList(smartDecrypt(getResourceBytes(ARCHIVE, 0x8100 + z), 0x8100 + z).data); } catch (err) { continue; }
     for (const r of list) {
       if (r.flags === 0x42 || r.flags === 0x44 || !patterns.some(p => p.signal === r.d1)) continue;
-      if (!answers(r.proptype)) continue;
+      if (!classAnswersSignal(r.proptype)) continue;
       if (!doors.has(r.d1)) doors.set(r.d1, []);
       doors.get(r.d1).push({ zone: z, x: r.x, y: r.y, pt: r.proptype });
     }
@@ -4532,12 +4524,18 @@ function teleportMazes() {
 // itself, the test thinkADotRules makes for the strange device's doors. A bed
 // or a bust whose Data1 happens to equal a lever's signal is sent it and does
 // nothing, so without this a lever in Cademia "opened" three beds.
+// The method's name is read from the class's method table alone. Until 28
+// December 2026 the whole class was rendered for it (dvmReadRender). A
+// comment made from signalReceivers is in the rendering of a class with an
+// EmitSignal, and this test is part of that table's build, so one rendering
+// started the next until the stack was full. The build took five seconds on
+// a Mac.
 DERIVED.SIGNAL_LISTENERS = null;
 function classAnswersSignal(pt) {
   const m = DERIVED.SIGNAL_LISTENERS || (DERIVED.SIGNAL_LISTENERS = new Map());
   if (!m.has(pt)) {
     let yes = false;
-    try { const raw = getResourceBytes(ARCHIVE, 0x1000 + pt); if (raw) yes = dvmReadRender(ARCHIVE, smartDecrypt(raw, 0x1000 + pt).data, 0x1000 + pt).some(f => f.name === 'GetMessage'); } catch (err) { quiet(err, 'whether a class answers a signal'); }
+    try { const raw = getResourceBytes(ARCHIVE, 0x1000 + pt); if (raw) yes = [...dvmSlotNames(smartDecrypt(raw, 0x1000 + pt).data, 0x1000 + pt).values()].includes('GetMessage'); } catch (err) { quiet(err, 'the method table of a class'); }
     m.set(pt, yes);
   }
   return m.get(pt);

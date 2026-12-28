@@ -5659,7 +5659,7 @@ function codeEditBytes() {
   const raw = getResourceBytes(ARCHIVE, resid);
   if (!raw) throw new Error('this resource has no bytes');
   const b = smartDecrypt(raw, resid).data;
-  const num = id => { const v = document.getElementById(id).value.trim(); if (!v) return null; const n = /^0x/i.test(v) ? parseInt(v, 16) : parseInt(v, 16); if (!Number.isFinite(n)) throw new Error(v + ' is not an offset'); return n; };
+  const num = id => { const v = document.getElementById(id).value.trim(); if (!v) return null; const n = formNumber(v, 16); if (!Number.isFinite(n)) throw new Error(v + ' is not an offset'); return n; };
   const at = num('editCodeAt'), to = num('editCodeTo');
   if (at === null) throw new Error('give the offset where the new code goes');
   // Both ends must be where an instruction starts, in one function.
@@ -5823,7 +5823,7 @@ function togglePropEdit(propResid, index) {
 function applyPropEditForm(propResid, index) {
   const get = id => document.getElementById('pe-' + index + '-' + id);
   const num = (id, base, max) => {
-    const v = parseInt(get(id).value, base);
+    const v = formNumber(get(id).value, base);
     return (Number.isInteger(v) && v >= 0 && v <= max) ? v : null;
   };
   const fields = {

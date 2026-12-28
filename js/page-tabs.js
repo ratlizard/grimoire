@@ -177,7 +177,7 @@ function relChip(o) {
     '<span class="relText"><span class="relMain">' + svEsc(o.main) + '</span>' +
     (o.sub ? '<span class="relSub">' + svEsc(o.sub) + '</span>' : '') + '</span>' +
     (hex && o.main !== hex ? '<span class="relHex">' + hex + '</span>' : '') +
-    (o.note ? '<span class="relNote">' + svEsc(o.note) + '</span>' : '') +
+    (o.note && o.note !== o.main ? '<span class="relNote">' + svEsc(o.note) + '</span>' : '') +
     '</button>';
 }
 

@@ -132,10 +132,12 @@ function mechPlot(spec) {
   // A label at the very edge of the plot would be cut off, so a mark can say
   // which side of its point to sit on, and can be nudged down the page to get
   // out of the way of the one before it.
-  const marks = (spec.marks || []).map(m => '<span class="pMark' + (m.side ? ' ' + m.side : '') + '" style="left:' + sx(m.x).toFixed(2) + '%;top:' + sy(m.y).toFixed(2) + '%' +
-    (m.dy ? ';margin-top:' + m.dy + 'px' : '') + (m.color ? ';color:' + m.color : '') + '">' +
-    (m.dot ? '<i class="pDot" style="background:' + (m.color || MECH_INK.gold) + '"></i>' : '') +
-    (m.label ? '<b>' + svEsc(m.label) + '</b>' : '') + '</span>').join('');
+  // The dot is drawn on its point and the label is placed separately. With the
+  // two in one box the dot was over the middle of its label, away from the
+  // curve (28 December 2026).
+  const marks = (spec.marks || []).map(m => (m.dot ? '<i class="pDot" style="left:' + sx(m.x).toFixed(2) + '%;top:' + sy(m.y).toFixed(2) + '%;background:' + (m.color || MECH_INK.gold) + '"></i>' : '') +
+    (m.label ? '<span class="pMark' + (m.side ? ' ' + m.side : '') + '" style="left:' + sx(m.x).toFixed(2) + '%;top:' + sy(m.y).toFixed(2) + '%' +
+    (m.dy ? ';margin-top:' + m.dy + 'px' : '') + (m.color ? ';color:' + m.color : '') + '"><b>' + svEsc(m.label) + '</b></span>' : '')).join('');
   const named = (spec.series || []).filter(s => s.name);
   return '<div class="mechPlot">' +
     '<div class="pY">' + (Y.ticks || []).map(t => '<span style="top:' + sy(t.v).toFixed(2) + '%">' + svEsc(t.label) + '</span>').join('') + '</div>' +
@@ -148,16 +150,31 @@ function mechPlot(spec) {
 // A number line, for the things that are one number on a scale rather than a
 // distribution: what a lesson costs, how long a status lasts, where karma
 // starts. Labels alternate above and below so two close marks do not collide.
+// Two long labels on one side go on separate rows when they would meet on a
+// phone (270 pixels of line, about 5.3 a letter). A label moves left by the
+// mark's share of the line, so the first starts at the left end and the last
+// ends at the right end, inside the figure.
 function mechNumberLine(spec) {
   const f = spec.log ? Math.log10 : (v => v);
   const a = f(spec.min), b = f(spec.max);
   const at = v => 100 * (f(Math.max(spec.min, Math.min(spec.max, v))) - a) / ((b - a) || 1);
-  return '<div class="mechLine">' +
+  const rows = { above: [], below: [] };
+  const marks = (spec.marks || []).map((m, i) => {
+    const side = m.above || (i % 2 === 0 && !m.below) ? 'above' : 'below', x = at(m.v);
+    const w = String(m.label).length * 5.3 + 6, left = x * (270 - w) / 100;
+    let row = rows[side].findIndex(taken => taken.every(t => left >= t[1] || left + w <= t[0]));
+    if (row < 0) row = rows[side].push([]) - 1;
+    rows[side][row].push([left, left + w]);
+    return { m, side, x, row };
+  });
+  const up = 13 * Math.max(0, rows.above.length - 1), down = 13 * Math.max(0, rows.below.length - 1);
+  return '<div class="mechLine" style="margin-top:' + (2 + up) + 'px;margin-bottom:' + (4 + down) + 'px">' +
     '<div class="lRule"></div>' +
     (spec.bands || []).map(bd => '<div class="lBand" style="left:' + at(bd.from).toFixed(2) + '%;width:' +
       Math.max(0.4, at(bd.to) - at(bd.from)).toFixed(2) + '%;background:' + bd.color + '" title="' + svEsc(bd.label || '') + '"></div>').join('') +
-    (spec.marks || []).map((m, i) => '<div class="lTick" style="left:' + at(m.v).toFixed(2) + '%' + (m.color ? ';background:' + m.color : '') + '"></div>' +
-      '<div class="lLab ' + (m.above || (i % 2 === 0 && !m.below) ? 'above' : 'below') + '" style="left:' + at(m.v).toFixed(2) + '%' +
+    marks.map(({ m, side, x, row }) => '<div class="lTick" style="left:' + x.toFixed(2) + '%' + (m.color ? ';background:' + m.color : '') + '"></div>' +
+      '<div class="lLab ' + side + '" style="left:' + x.toFixed(2) + '%;transform:translateX(-' + x.toFixed(2) + '%)' +
+      (row ? ';margin-top:' + (side === 'above' ? -13 : 13) * row + 'px' : '') +
       (m.color ? ';color:' + m.color : '') + '">' + svEsc(m.label) + '</div>').join('') +
     '</div>';
 }
@@ -552,7 +569,8 @@ function mechLockFigure(lk) {
   // One dot per distinct difficulty rather than one per class: eight of the
   // classes have 15, and eight labels on one point is a smudge. The names
   // are joined, the labels alternate down the page so two nearby dots do not
-  // collide, and a dot near the right edge hangs its label to the left.
+  // collide, and a dot near the right edge hangs its label to the left. A dot
+  // near the bottom has its label above it, clear of the numbers of the axis.
   const byDiff = new Map();
   for (const c of (lk.classes || [])) {
     const d = c.words && c.words[0];
@@ -563,7 +581,7 @@ function mechLockFigure(lk) {
   const marks = [...byDiff.entries()].sort((a, b) => a[0] - b[0]).map(([d, names], i) => ({
     x: d, y: 100 * mechLockChance(20, d, rules), dot: true, color: MECH_INK.ink,
     label: names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '') + ' (' + d + ')',
-    dy: 11 + (i % 2) * 13, side: d > 190 ? 'right' : 'left'
+    dy: 100 * mechLockChance(20, d, rules) < 10 ? -13 : 11 + (i % 2) * 13, side: d > 190 ? 'right' : 'left'
   }));
   return mechFig('Chance of picking a lock by its difficulty', mechPlot({
     height: 150, series, marks,
