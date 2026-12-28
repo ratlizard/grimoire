@@ -1062,6 +1062,7 @@ function parseArchiveBytes(bytes, sourceName, meta) {
     // scenario is still what every reader reads (keepScenarioSaveWords).
     if (savedAs && meta.via !== 'edit' && ARCHIVE && ARCHIVE.bytes && !(ARCHIVE.bytes[0x20] >= 1 && ARCHIVE.bytes[0x20] <= 31))
       keepScenarioSaveWords();
+    if (meta.via !== 'edit' && ARCHIVE) { try { keepTabPictures(); } catch (e) { quiet(e, 'the tab pictures'); } }
     ARCHIVE = arc;
     const masterIndex = arc.index;
     dvmSetResourceSymbols(loadResourceSymbols(arc));
@@ -1146,7 +1147,7 @@ function parseArchiveBytes(bytes, sourceName, meta) {
        where such a file landed until now -- shows six subindexes and states
        nothing about any of them. The Saved Game sheet reads the one that
        matters. */
-    const landOn = SEARCH_CRAWL ? 'DATAFORK' : hasWorld ? 'WORLD' : (savedAs && getResourceBytes(ARCHIVE, 0xF009) ? 'SAVEGAME' : 'DATAFORK');
+    const landOn = SEARCH_CRAWL ? 'DATAFORK' : hasWorld ? 'WORLD' : (savedAs ? 'SAVEGAME' : 'DATAFORK');
     if (!restoring && !showCategory(landOn)) onCategoryChange();
     out.textContent = 'Title: ' + title + (savedAs ? ', saved game “' + savedAs + '”' : '') + ', ' + sourceName;
     // Kept for the search: the next tab replaces this line, and it is the

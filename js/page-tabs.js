@@ -1099,8 +1099,10 @@ function navIconFromFork(spec) {
   return null;
 }
 
+const NAV_TILES = new Map();
 function navIconCanvas(spec, px) {
   const c = document.createElement('canvas');
+  const key = JSON.stringify(spec);
   try {
     const art = navIconFromFork(spec);
     if (art && art.width) {
@@ -1108,6 +1110,7 @@ function navIconCanvas(spec, px) {
       const g = c.getContext('2d');
       if (g) g.drawImage(art, 0, 0);
       c.style.cssText = 'width:' + px + 'px;height:' + px + 'px;image-rendering:pixelated;display:block;margin:0 auto';
+      NAV_TILES.set(key, c);
       return c;
     }
     let tile = null;
@@ -1127,7 +1130,15 @@ function navIconCanvas(spec, px) {
       }
       tile = base + best;
     }
-    if (tile !== null) drawTileToCanvas(c, tile, 32);
+    // There are no tiles in a save or in most patches, so the pictures of the
+    // scenario opened earlier in the session stay on the tabs. With none, the
+    // tab is its name and no gap.
+    if (tile !== null && resolveTileImage(tile)) { drawTileToCanvas(c, tile, 32); NAV_TILES.set(key, c); }
+    else if (NAV_TILES.has(key)) {
+      const was = NAV_TILES.get(key), g = c.getContext('2d');
+      c.width = was.width; c.height = was.height;
+      if (g) g.drawImage(was, 0, 0);
+    } else { c.width = c.height = 0; c.style.display = 'none'; return c; }
   } catch (e) { quiet(e); }
   c.style.cssText = 'width:' + px + 'px;height:' + px + 'px;image-rendering:pixelated;display:block;margin:0 auto';
   return c;
@@ -1137,6 +1148,20 @@ function optionLabel(v) {
   const sel = document.getElementById('categorySelect');
   for (const o of sel.options) if (o.value === v) return o.textContent;
   return v;
+}
+
+function tabPicture(n, open) {
+  return { tile: (open && n.tileOpen) ? n.tileOpen : n.tile, finder: n.finder, crsr: n.crsr, installed: n.installed, magpie: n.magpie };
+}
+/* Every tab's picture, drawn while the scenario is still open, for the tabs
+   over a save or a patch opened next (parseArchiveBytes). Only the rows on the
+   screen are drawn until then. */
+function keepTabPictures(nodes) {
+  for (const n of nodes || TAB_TREE) {
+    navIconCanvas(tabPicture(n, false), 18);
+    if (n.tileOpen) navIconCanvas(tabPicture(n, true), 18);
+    if (n.children) keepTabPictures(n.children);
+  }
 }
 
 function renderTabRow(row, nodes, selectedId) {
@@ -1159,7 +1184,7 @@ function renderTabRow(row, nodes, selectedId) {
     // The whole icon spec, not just the tile: a Data tab may give the file
     // type or the cursor its picture comes from, with the tile as the
     // fallback for before the application is open.
-    b.appendChild(navIconCanvas({ tile: (n.id === selectedId && n.tileOpen) ? n.tileOpen : n.tile, finder: n.finder, crsr: n.crsr, installed: n.installed, magpie: n.magpie }, 18));
+    b.appendChild(navIconCanvas(tabPicture(n, n.id === selectedId), 18));
     const t = document.createElement('span');
     t.textContent = n.label;
     b.appendChild(t);

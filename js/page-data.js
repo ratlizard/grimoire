@@ -1933,9 +1933,12 @@ function renderSaveSheet() {
   document.getElementById('singleControls').style.display = 'none';
   const recs = loadCharacterTable();
   if (!recs.length) {
-    grid.innerHTML = '<div class="changesView"><p>This file has no 0xF009 character table. ' +
-      'There is nothing to show here. A Cythera player file always has one and so does ' +
-      'Cythera Data.</p></div>';
+    // The player's name at 0x20 is in a saved game only (`savedAs`). Opened in
+    // Cythera, one with no characters is at the start of the story.
+    const len = ARCHIVE ? ARCHIVE.bytes[0x20] : 0;
+    grid.innerHTML = '<div class="changesView"><p>' + (len >= 1 && len <= 31
+      ? 'Part of this saved game is missing. There are no characters in it.'
+      : 'There is no 0xF009 character table in this file and nothing to show here.') + '</p></div>';
     out.textContent = 'Character records: 0';
     return;
   }
