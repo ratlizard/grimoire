@@ -2470,6 +2470,7 @@ function scenarioOpenHere() {
   // The resource fork and the Finder's name and type ride along, so the
   // file made here downloads whole from the Changes tab.
   const f = window.ARCHIVE_FINDER;
+  if (keepsChanges('the new scenario')) return false;
   parseArchiveBytes(bytes, (f && f.name) || DISK_ARCHIVE_NAME, { via: 'made here', rsrc: window.CYTHERA_RSRC_RAW, finder: f || undefined });
   setStatus('Made a scenario with one zone. The Patch in Progress in Tools › Patch Generator downloads it.');
   return true;
@@ -3393,10 +3394,32 @@ function basketDisk() {
   basketStatus(d.message + (r.clash.length ? ' ' + r.clash.join(', ') + ' change the same thing. The later one stays.' : ''), d.bad);
   return Object.assign(r, { disk: d.built });
 }
+/* The changes made here that no download has yet, as a count. They are in
+   the page's memory alone, so closing the page or opening another file ends
+   them, and a person is warned first. EDITS_SAVED is the file and the changes
+   at the last download. A later change to the same resource is a new
+   ARCHIVE. */
+window.EDITS_SAVED = null;
+function editsKey() { const e = basketEdits(); return e.resids.concat(e.fork, e.prog).join(); }
+function editsUnsaved() {
+  if (!ARCHIVE) return 0;
+  const s = window.EDITS_SAVED;
+  return s && s.archive === ARCHIVE && s.key === editsKey() ? 0 : basketEdits().count;
+}
+// `left` is what that kind of download cannot contain.
+function basketSaved(result, left) {
+  if (result && !left.length) window.EDITS_SAVED = { archive: ARCHIVE, key: editsKey() };
+  return result;
+}
+if (window.addEventListener) window.addEventListener('beforeunload', e => {
+  if (!editsUnsaved()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 function basketDownload() {
   const where = window.PATCH_BASKET.where;
   if (where === 'site') return basketApply();
-  if (where === 'disk') return basketDisk();
+  if (where === 'disk') return basketSaved(basketDisk(), basketEdits().prog);
   if (where === 'files') {
     const r = basketFiles();
     if (!r) return null;
@@ -3405,14 +3428,14 @@ function basketDownload() {
     for (const f of r.entries) dlBlob(new Blob([writeMacBinary(f)], { type: 'application/macbinary' }), f.name + '.bin');
     basketStatus(r.entries.map(f => f.name + '.bin').join(' and ') + ', to put in place of the files in the game’s folder.' +
       (r.clash.length ? ' ' + r.clash.join(', ') + ' change the same thing. The later one stays.' : ''));
-    return r;
+    return basketSaved(r, []);
   }
   const w = basketPatch();
   if (!w) return null;
   const bin = writeMacBinary({ name: w.name, type: 'DelP', creator: DELV_PATCH_CREATOR, data: w.bytes });
   dlBlob(new Blob([bin], { type: 'application/macbinary' }), w.name + '.bin');
   basketStatus('Install it with Magpie.' + (w.merged.clash.length ? ' ' + w.merged.clash.join(', ') + ' change the same thing. The later one stays.' : ''));
-  return w;
+  return basketSaved(w, basketEdits().fork.concat(basketEdits().prog));
 }
 /* Apply to Site Data: everything in the patch, into the files the site has
    open, in this browser only. Cythera Data receives the patch the way any

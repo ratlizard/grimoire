@@ -362,12 +362,21 @@ document.addEventListener('keydown', e => {
   if (b && b.focus) b.focus();
 });
 
+/* The question before a button opens another file over changes made here
+   that no download has. True is a person's Cancel. A file dropped or picked
+   has the choice of openOrCompare in its place. */
+function keepsChanges(name) {
+  const n = editsUnsaved();
+  return !!n && typeof window.confirm === 'function' &&
+    !window.confirm('Open ' + name + ' and lose the ' + (n === 1 ? 'change' : n + ' changes') + ' made here? To keep ' + (n === 1 ? 'it' : 'them') + ' cancel and download the Patch in Progress in Tools › Patch Generator.');
+}
+
 /* Open another of the Delver archives in the same zip or StuffIt file,
    from the bytes kept when the file was opened; the Settings menu's chips
    call this. The same shape as switchInstaller. */
 function switchContained(name) {
   const c = window.CONTAINED;
-  if (!c || !c.raw || name === c.picked) return;
+  if (!c || !c.raw || name === c.picked || keepsChanges(name)) return;
   setStatus('Opening ' + name + '…');
   if (!adoptArchive(c.raw, c.sourceName, { pick: name, store: true, url: c.url || undefined }))
     setStatus('The page could not open ' + name + ': ' + lastArchiveError, true);
@@ -522,9 +531,9 @@ function openOrCompare(name) {
   if (window.OPEN_CHOICE_ANSWER) return Promise.resolve(window.OPEN_CHOICE_ANSWER);
   const d = document.getElementById('openChoice');
   if (!d) return Promise.resolve('open');
-  const t = document.getElementById('openChoiceText');
+  const t = document.getElementById('openChoiceText'), n = editsUnsaved();
   if (t) t.textContent = (window.ARCHIVE_SOURCE_NAME || 'A file') + ' is open. Compare ' + name +
-    ' with it or open ' + name + ' in its place?';
+    ' with it or open ' + name + ' in its place?' + (n ? ' Cancel and download the Patch in Progress to keep the ' + (n === 1 ? 'change' : n + ' changes') + ' made here.' : '');
   d.style.display = 'flex';
   try { document.body.classList.add('gated'); } catch (e) { quiet(e); }
   // For the keyboard, which is otherwise on the page under the choice.

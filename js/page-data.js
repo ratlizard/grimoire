@@ -2740,6 +2740,7 @@ function makeSaveFromForm(download) {
     setStatus('Made a save for ' + name + ', ' + bytes.length.toLocaleString() + ' bytes.' + heldNote);
     return true;
   }
+  if (keepsChanges('the new save')) return false;
   parseArchiveBytes(bytes, name, { via: 'made here' });
   showCategory('SAVEGAME');
   setStatus('Made a save for ' + name + '. The forms here set the rest.' + heldNote);
@@ -3713,7 +3714,7 @@ function showInstallerText(index) {
 // any other open, and the remembered copy learns the choice.
 function switchInstaller(name) {
   const inst = window.INSTALLER;
-  if (!inst || !inst.raw || name === inst.picked) return;
+  if (!inst || !inst.raw || name === inst.picked || keepsChanges(name)) return;
   setStatus('Opening ' + name + '…');
   if (!adoptArchive(inst.raw, inst.sourceName, { pick: name, store: true, url: inst.url || undefined }))
     setStatus('The page could not open ' + name + ': ' + lastArchiveError, true);

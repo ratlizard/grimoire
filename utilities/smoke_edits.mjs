@@ -309,6 +309,19 @@ if (take()) try {
     if (countAfter !== countBefore) fail('edit path', `resource count moved: ${countBefore} -> ${countAfter}`);
     else console.log(`  edit path: 0x${resid.toString(16).toUpperCase()} edited, re-encrypted, and served back from a ${peek('ARCHIVE.bytes').length}-byte rebuild`);
   }
+  // A change no download has is a question before the page closes or a button
+  // opens another file, and none after the download.
+  const kept = peek(`(() => {
+    const send = dlBlob, where = PATCH_BASKET.where, was = window.confirm; let questions = 0;
+    window.confirm = () => { questions++; return false; };
+    dlBlob = () => {};
+    const before = [editsUnsaved(), keepsChanges('another')];
+    PATCH_BASKET.where = 'magpie'; basketDownload();
+    const after = [editsUnsaved(), keepsChanges('another')];
+    dlBlob = send; PATCH_BASKET.where = where; window.confirm = was; window.EDITS_SAVED = null;
+    return [...before, ...after, questions].join(' ');
+  })()`);
+  if (kept !== '1 true 0 false 1') fail('edit path', 'the question before a change is lost, ' + kept);
 } catch (e) { fail('edit path', e); }
 
 /* The edit just made is in Your Patch (19 October 2026), since the Patch
