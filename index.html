@@ -852,8 +852,8 @@ button.linky { position:fixed; bottom:6px; right:8px; z-index:40;
   color:var(--gold); text-decoration:none; text-shadow:none; font-weight:400;
   letter-spacing:.04em; margin:0; display:block; opacity:.55; }
 button.linky:active { opacity:1; }
-#sourceStatus { font-size:0.6875rem; color:#7d7a72; opacity:.7; }
-#sourceStatus.failed { font-size:0.9375rem; opacity:1; }
+#sourceStatus { font-size:0.6875rem; color:#dcd8cc; }
+#sourceStatus.failed { font-size:0.9375rem; }
 button.linky::after { display:none; }
 button.linky:hover { color:var(--gold); filter:none; }
 #sourceStatus.failed { color:#e6b96a; }
@@ -1192,7 +1192,7 @@ body.dropping::after { content:'Drop the Cythera installer (.sit or .bin) or a C
 }
 @keyframes ccMarkCycle { from { background-position:0 0; } to { background-position:-200% 0; } }
 .quietLog { margin-top:22px; padding-top:8px; font-size:0.7188rem; color:#dcd8cc; }
-.quietLog > summary { color:var(--gold); opacity:.55; }
+.quietLog > summary { color:var(--gold); opacity:.8; }
 .quietLog > summary { cursor:pointer; list-style:none; }
 .quietLog > summary::-webkit-details-marker { display:none; }
 .quietLog > summary::before { content:''; display:inline-block; width:6px; height:6px; margin:0 6px 1px 0;
@@ -2153,7 +2153,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
   .topLink { font-size:1.125rem !important; }
   #archiveMenuBtn.urgent { font-size:1.0625rem !important; }
   #archiveMenu .amNote { font-size:0.875rem; color:#c9bd93; }
-  #sourceStatus { font-size:0.9375rem; color:#b3a781; opacity:1; }
+  #sourceStatus { font-size:0.9375rem; }
   #sourceStatus.failed { font-size:1.125rem; }
   .ftab { font-size:1.0625rem !important; padding:6px 18px 5px !important; gap:9px; }
   .ftab.sel, .ftab.sel:hover { padding:9px 20px 7px !important; }
@@ -2198,7 +2198,6 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
   .tabSheet #labelLegend, .tabSheet #filterNote, .tabSheet .propHead, .tabSheet #exportNote,
   .tabSheet .sv-why, .tabSheet .crumbNote,
   .installerVersions .amNote, .installerOpen .amNote { color:#e4dbb8; }
-  .forkTable th, .propHead, .convHead { color:#c3b78d; }
   .sv-facts > div { color:#fff; }
   .cell .lbl.nolabel { color:var(--gold); opacity:.72; }
 }

@@ -137,7 +137,7 @@ function mechPlot(spec) {
   // curve (28 December 2026).
   const marks = (spec.marks || []).map(m => (m.dot ? '<i class="pDot" style="left:' + sx(m.x).toFixed(2) + '%;top:' + sy(m.y).toFixed(2) + '%;background:' + (m.color || MECH_INK.gold) + '"></i>' : '') +
     (m.label ? '<span class="pMark' + (m.side ? ' ' + m.side : '') + '" style="left:' + sx(m.x).toFixed(2) + '%;top:' + sy(m.y).toFixed(2) + '%' +
-    (m.dy ? ';margin-top:' + m.dy + 'px' : '') + (m.color ? ';color:' + m.color : '') + '"><b>' + svEsc(m.label) + '</b></span>' : '')).join('');
+    (m.dy ? ';margin-top:' + m.dy + 'px' : '') + '"><b>' + svEsc(m.label) + '</b></span>' : '')).join('');
   const named = (spec.series || []).filter(s => s.name);
   return '<div class="mechPlot">' +
     '<div class="pY">' + (Y.ticks || []).map(t => '<span style="top:' + sy(t.v).toFixed(2) + '%">' + svEsc(t.label) + '</span>').join('') + '</div>' +
@@ -175,7 +175,7 @@ function mechNumberLine(spec) {
     marks.map(({ m, side, x, row }) => '<div class="lTick" style="left:' + x.toFixed(2) + '%' + (m.color ? ';background:' + m.color : '') + '"></div>' +
       '<div class="lLab ' + side + '" style="left:' + x.toFixed(2) + '%;transform:translateX(-' + x.toFixed(2) + '%)' +
       (row ? ';margin-top:' + (side === 'above' ? -13 : 13) * row + 'px' : '') +
-      (m.color ? ';color:' + m.color : '') + '">' + svEsc(m.label) + '</div>').join('') +
+      '">' + svEsc(m.label) + '</div>').join('') +
     '</div>';
 }
 
