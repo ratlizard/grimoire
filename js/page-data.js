@@ -2897,6 +2897,10 @@ function manboroughMap(bytes) {
   } else text = new TextDecoder().decode(bytes);
   let m;
   try { m = JSON.parse(text); } catch (e) { throw new Error('The map is not JSON: ' + e.message); }
+  // A list that is not a list, or an empty entry in one, was a script error
+  // on the page in place of a message.
+  if (!m || typeof m !== 'object') m = {};
+  for (const k of ['objects', 'spawns']) m[k] = Array.isArray(m[k]) ? m[k].filter(x => x && typeof x === 'object') : [];
   const width = m.width | 0, height = m.height | 0;
   if (!Array.isArray(m.cells) || width < 1 || height < 1 || width > 4096 || height > 4096) throw new Error('The file is not a map from Manborough’s editor');
   const tiles = new Uint16Array(width * height);
