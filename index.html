@@ -1246,7 +1246,11 @@ button.linkbtn:focus-visible { outline:2px solid var(--gold); outline-offset:2px
 @media (min-width:900px) {
   /* !important: renderMapResource writes display:block on the panel, which
      outranks any rule without it, and kept this grid from applying. */
-  #mapPreview.hasInspect { display:grid !important; grid-template-columns:minmax(0,1fr);
+  /* !important, since the panel is display:block when it is on, and :not()
+     for when it is off. Without the :not() the map of the last zone opened
+     was above every other page on a wide screen, from 13 September to 28
+     December 2026. */
+  #mapPreview.hasInspect:not([style*="none"]) { display:grid !important; grid-template-columns:minmax(0,1fr);
     grid-template-areas: 'label' 'stage' 'zoom' 'chars' 'legend' 'parts' 'save' 'strip';
     gap:0 16px; align-items:start; }
   #mapPreview.hasInspect > #mapLabel { grid-area:label; }
