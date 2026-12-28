@@ -139,6 +139,11 @@ for (let r = 0x9000; r <= 0x900A; r++) {
 // What a rejection reports.
 const throws = (what, code, expected) => { try { ev(code); fail(what, 'did not throw'); } catch (e) { if (!expected.test(e.message)) fail(what, 'threw "' + e.message + '"'); } };
 throws('not a MIDI file', 'midiRead(new Uint8Array(32))', /MThd/);
+// Times without an end. For each of them a rest in the tune was a loop
+// with no end before 28 December 2026.
+const smf = (division, track) => `midiRead(new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,${division >> 8},${division & 255},77,84,114,107,0,0,0,${track.length},${track}]))`;
+throws('0 ticks to a beat', smf(0, [96, 0x90, 60, 64, 96, 0x80, 60, 0, 0, 0xFF, 0x2F, 0]), /0 ticks/);
+throws('a number of five bytes', smf(480, [0xFF, 0xFF, 0xFF, 0xFF, 0x7F, 0x90, 60, 64, 0, 0xFF, 0x2F, 0]), /four bytes/);
 ctx.R = 0x9000;
 throws('no tune to copy from', 'midiToQtma(qtmaToMidi(getResourceBytes(ARC, R)).midi, {})', /synthesizer/);
 
