@@ -3074,6 +3074,7 @@ function applyCharacterRecordEdit(index, fields, rawBytes) {
   if (!raw) { setStatus('This file has no character table.', true); return false; }
   const records = parseDelverCharacterRecords(smartDecrypt(raw, 0xF009).data);
   if (!records[index]) return false;
+  const moved = ['x', 'y'].some(k => fields[k] !== undefined && fields[k] !== records[index][k]);
   // Bytes no field of the parser covers, written into the record's raw
   // bytes, which the writer lays down before the fields.
   for (const [o, v] of Object.entries(rawBytes || {})) records[index].raw[+o] = v & 0xFF;
@@ -3087,8 +3088,12 @@ function applyCharacterRecordEdit(index, fields, rawBytes) {
      19 September 2026, the first time a save this page wrote was put in
      front of the game. So a square edited here moves the prop record too.
      A zone is not carried across: a character in another zone goes in
-     that zone's list, which is a move this form does not make. */
-  if (ok && (fields.x !== undefined || fields.y !== undefined) && getResourceBytes(ARCHIVE, 0xF306)) {
+     that zone's list, which is a move this form does not make.
+     The form sends the square on every Apply, so the prop record is written
+     only when the square is another one. For a character in another zone
+     the two differ in every played save, and until 28 December 2026 any
+     Apply changed the prop record too. */
+  if (ok && moved && getResourceBytes(ARCHIVE, 0xF306)) {
     const props = parseDelverPropList(smartDecrypt(getResourceBytes(ARCHIVE, 0xF306), 0xF306).data);
     if (props[index]) {
       const move = {};

@@ -541,6 +541,13 @@ function dvmDisassemble(b, start) {
       bad++; out.push([at, 0, '??', '0x' + op.toString(16).padStart(2,'0'), 0, op]); continue;
     }
     const mn = e[0], spec = e[1], expect = e[2];
+    // An operand past the end of the bytes, in a damaged or a half-edited
+    // script. The rest of the listing is kept, and the last line is `??`. An
+    // error here cost the page the whole outline until 28 December 2026.
+    if (typeof spec === 'number' && p + spec > b.length) {
+      if (lastDrain) return { ops: out.slice(0, lastDrain[0]), bad: 0 };
+      bad++; out.push([at, 0, '??', '0x' + op.toString(16).padStart(2,'0'), 0, op]); break;
+    }
     const encl = stack.length ? stack[stack.length - 1] : -1;
     const argIdx = argn.length ? argn[argn.length - 1] - 1 : -1;
     let arg = '';
