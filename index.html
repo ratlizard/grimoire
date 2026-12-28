@@ -290,7 +290,7 @@ button::before, button::after { display:none !important; }
 #zoomControls input[type=range] { touch-action:none; cursor:ew-resize; pointer-events:auto; }
 
 .cell.wide { grid-column: span 2; }
-#sheetGrid.landscapeGrid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+#sheetGrid.landscapeGrid { grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 
 /* ---- v39 layout containment -------------------------------------------
    Previously every control was a full-bleed block sitting directly on
