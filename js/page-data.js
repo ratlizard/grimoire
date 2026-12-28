@@ -1878,10 +1878,27 @@ function openSaveBytePart(el, key) {
   if (!body || body.dataset.filled) return;
   const m = saveByteMap(), p = m && m.parts.find(x => String(x.key) === String(key));
   if (!p) return;
-  body.innerHTML = byteMapTableHTML(p.fields);
+  byteMapFill(body, p.fields);
   body.dataset.filled = '1';
 }
-function byteMapTableHTML(fields) {
+/* A table into its place, with the table of each record in it drawn when that
+   record is opened (openSaveByteRec). There are two thousand records in a
+   long prop list, and with a table for every one of them from the start, the
+   page was frozen for 20 seconds on the list of Cademia (28 December 2026). */
+function byteMapFill(host, fields) {
+  const later = [];
+  host.innerHTML = byteMapTableHTML(fields, later);
+  host.querySelectorAll('.byteMapRec').forEach((d, i) => { d.byteMapKids = later[i]; });
+}
+function openSaveByteRec(el) {
+  const body = el.querySelector('.byteMapBody');
+  if (!el.open || !el.byteMapKids || !body || body.dataset.filled) return;
+  byteMapFill(body, el.byteMapKids);
+  body.dataset.filled = '1';
+}
+// `later` is a list for the fields of each record, whose table is then left
+// out. Without it every table is drawn.
+function byteMapTableHTML(fields, later) {
   const rows = [];
   const hex = n => '0x' + n.toString(16).toUpperCase();
   for (let i = 0; i < fields.length; i++) {
@@ -1895,8 +1912,10 @@ function byteMapTableHTML(fields) {
         i = j; continue;
       }
     }
+    if (x.kids && later) later.push(x.kids);
     const what = x.kids
-      ? '<details class="byteMapRec"><summary>' + svEsc(x.name) + '</summary>' + byteMapTableHTML(x.kids) + '</details>'
+      ? '<details class="byteMapRec"' + (later ? ' ontoggle="openSaveByteRec(this)"' : '') + '><summary>' + svEsc(x.name) + '</summary>' +
+        (later ? '<div class="byteMapBody"></div>' : byteMapTableHTML(x.kids)) + '</details>'
       : svEsc(x.name) + (x.unread ? ' <span class="byteUnread">not read</span>' : '');
     rows.push('<tr><td class="num">' + hex(x.at) + '</td><td class="num">' + x.len.toLocaleString('en-US') + '</td><td>' + what + '</td><td>' +
       (x.kids ? '' : svEsc(x.value === undefined ? '' : String(x.value))) + '</td></tr>');
