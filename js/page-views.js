@@ -3039,6 +3039,11 @@ function imageOpens(el, resid, what) {
   el.style.cursor = 'pointer';
   el.title = (what ? what + ' ' : '') + '0x' + resid.toString(16).toUpperCase() + ', tap to open';
   el.onclick = e => { e.stopPropagation(); jumpToResource(resid); };
+  // For the keyboard, as a gallery's cell is.
+  el.tabIndex = 0;
+  el.setAttribute('role', 'link');
+  el.setAttribute('aria-label', el.title.replace(', tap to open', ''));
+  el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); el.onclick(e); } };
   return el;
 }
 function tileSheetClick(ev, resid) {

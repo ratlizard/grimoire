@@ -349,6 +349,18 @@ document.addEventListener('click', e => {
   if (inside('archiveMenu', '#archiveMenuBtn') || inside('searchWrap', '#searchLink') || inside('creditsMenu', '#creditsLink')) return;
   closeTopPanels();
 });
+/* Escape is Cancel in the choice of a second file, and otherwise closes the
+   panel that is open. The focus is then on that panel's button. */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (openChoiceResolve) { openChoiceAnswer('cancel'); return; }
+  const shown = (id, cls) => { const el = document.getElementById(id); return !!el && (cls ? el.classList.contains('open') : el.style.display !== 'none'); };
+  const btn = shown('searchWrap') ? 'searchLink' : shown('archiveMenu', true) ? 'archiveMenuBtn' : shown('creditsMenu', true) ? 'creditsLink' : null;
+  if (!btn) return;
+  closeTopPanels();
+  const b = document.getElementById(btn);
+  if (b && b.focus) b.focus();
+});
 
 /* Open another of the Delver archives in the same zip or StuffIt file,
    from the bytes kept when the file was opened; the Settings menu's chips
@@ -515,6 +527,9 @@ function openOrCompare(name) {
     ' with it or open ' + name + ' in its place?';
   d.style.display = 'flex';
   try { document.body.classList.add('gated'); } catch (e) { quiet(e); }
+  // For the keyboard, which is otherwise on the page under the choice.
+  const first = d.querySelector && d.querySelector('button');
+  if (first && first.focus) first.focus();
   return new Promise(res => { openChoiceResolve = res; });
 }
 function openChoiceAnswer(which) {

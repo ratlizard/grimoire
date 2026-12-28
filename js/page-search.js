@@ -691,7 +691,10 @@ function openSearch() {
   if (!w) return;
   w.style.display = 'block';
   const box = document.getElementById('searchBox');
-  if (box) box.focus();
+  // Not in the hidden reader. Its box took the focus from the page around it
+  // for the seconds it reads, and what a visitor typed then was lost
+  // (28 December 2026).
+  if (box && !SEARCH_CRAWL) box.focus();
   const meaning = document.getElementById('chkMeaning');
   if (meaning) meaning.checked = !!window.SEARCH_MEANING;
   if (ARCHIVE && !_siteSearchTimer) _siteSearchTimer = setTimeout(siteSearchRun, 0);
