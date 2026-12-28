@@ -70,8 +70,14 @@ function sitxByte(r) {
   return r.b[i];
 }
 function sitxU32(r) { let v = 0; for (let i = 0; i < 4; i++) v = ((v << 8) | sitxByte(r)) >>> 0; return v; }
-function sitxSkip(r, n) { r.bp = (sitxAt(r) + n) * 8; }
-function sitxSeek(r, at) { r.bp = at * 8; }
+function sitxSkip(r, n) { sitxSeek(r, sitxAt(r) + n); }
+// A length from a damaged file can be past the end, and at 256 MB the
+// position in bits is past 32 bits, so the next read was at the wrong place. One
+// damaged file of 12 KB was a loop of 55 seconds (28 December 2026).
+function sitxSeek(r, at) {
+  if (!(at >= 0 && at <= r.b.length)) throw new Error('StuffIt X: read past the end of the data');
+  r.bp = at * 8;
+}
 // A number as StuffIt X writes it (ReadSitxP2): a count of ones in unary, then
 // that many ones spread among the bits of the value, least significant first.
 function sitxP2(r, limit) {
@@ -141,6 +147,8 @@ function parseStuffItXArchive(bytes) {
       const type = sitxP2(r, true);
       if (!streams.has(stream)) streams.set(stream, []);
       const list = streams.get(stream);
+      // Every fork is an element of some bytes, so a number above this is damage.
+      if (!(index >= 0 && index < bytes.length)) throw new Error('StuffIt X: a fork out of place');
       if (index > list.length) while (list.length < index) list.push(null);
       if (index === list.length) list.push({ entries: [entry], type, length });
       else if (!list[index]) list[index] = { entries: [entry], type, length };
@@ -224,6 +232,7 @@ function stuffItXFork(bytes, entry, which) {
 function sitxElementBytes(bytes, el, check) {
   const method = el.alglist[0], sum = el.alglist[1], pre = el.alglist[2], crypto = el.alglist[3];
   if (crypto >= 0) throw new Error('StuffIt X: this archive is encrypted');
+  if (!(el.actualsize >= 0 && el.actualsize <= 0x7FFFFFFF)) throw new Error('StuffIt X: a bad length for a stream (' + el.actualsize + ')');
   // the stream: P2-sized blocks one after another (XADStuffItXBlockHandle)
   const r = sitxReader(bytes, el.dataoffset), parts = [];
   let total = 0;

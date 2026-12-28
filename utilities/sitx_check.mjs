@@ -142,6 +142,15 @@ else {
   else ok('a method not read', named);
 }
 
+// ---- 3b. a length past the end of the file ---------------------------------
+// 2^29 bytes on is bit 2^32, which as a 32-bit position is bit 0 again. That
+// was a loop of 55 seconds for one damaged file (28 December 2026).
+{
+  const far = ev(`(() => { const r = sitxReader(new Uint8Array(16).fill(7), 0); try { sitxSkip(r, 536870912); return 'read ' + sitxBitsLE(r, 8); } catch (e) { return e.message; } })()`);
+  if (!/past the end/.test(far)) fail('a length past the end', far);
+  else ok('a length past the end', far);
+}
+
 // ---- 4. StuffIt X's Deflate, a count of distance codes in six bits -----------
 {
   const text = readFileSync(new URL(import.meta.url));
