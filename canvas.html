@@ -1562,10 +1562,15 @@ function quant(rgb) {
 function basePalette(d) {
   if (d === 'direct') return [[0, 0, 0]];         // only transparent; every other colour comes from the picture
   if (d === 'cythera') return CLUT.slice();
+  // Index 0 is transparent, so black needs a slot too. It is the last one,
+  // which leaves the numbers in a GIF saved before 28 December 2026 as they
+  // were. Until then black was missing: 1-bit was white alone, and dark rock
+  // at 4 bits was green.
   var out = [[0, 0, 0]], seen = { '0,0,0': 1 }, s = bitSplit(d), i;
   function add(c) { var k = c.join(','); if (!seen[k]) { seen[k] = 1; out.push(c); } }
   if (!s[1]) { var n = (1 << d) - 1;
     for (i = 0; i <= n; i++) { var w = Math.round(i / n * 255); add([w, w, w]); }
+    out.push([0, 0, 0]);
     return out; }
   var nr = 1 << s[0], ng = 1 << s[1], nb = 1 << s[2], r, g, b;
   // Above twelve bits the whole grid is millions of entries; materialise a
@@ -1576,6 +1581,7 @@ function basePalette(d) {
     add(quant([Math.round(r / Math.max(1, sr - 1) * 255),
                Math.round(g / Math.max(1, sg - 1) * 255),
                Math.round(b / Math.max(1, sb - 1) * 255)]));
+  out.push([0, 0, 0]);
   return out;
 }
 function nearestIn(list, rgb, from) {
@@ -1726,6 +1732,7 @@ function invalidateMap() { _mapF = -1; }
  */
 function bakeCycling(change) {
   var before = frameMap(frame % LOOP).slice();     // a copy: the cache is reused in place
+  var fx = { slug: FX.slug, undead: FX.undead, tempo: Object.assign({}, TEMPO) };
   change();
   invalidateMap(); rebuildLoop();
   frame = ((frame % LOOP) + LOOP) % LOOP;
@@ -1735,6 +1742,7 @@ function bakeCycling(change) {
   var inv = new Int32Array(PAL.length).fill(-1);
   for (i = 0; i < PAL.length; i++) { var t = after[i]; if (t >= 0 && t < PAL.length) inv[t] = i; }
   snapshot();
+  undoStack[undoStack.length - 1].fx = fx;         // Undo turns the creature back too
   for (var q = 0; q < idx.length; q++) {
     var v = idx[q];
     if (!v || v >= PAL.length) continue;
@@ -1746,32 +1754,60 @@ function bakeCycling(change) {
 /* Switching depth rebuilds the base palette and re-snaps the picture through
  * it. A ramp is a run of colours, not a set of CLUT offsets, so every ramp
  * that was turning is rebuilt in the new grid. Cythera's five only exist
- * in Cythera's palette and stand down anywhere else.
+ * in Cythera's palette and stand down anywhere else. The rebuilt copy of one
+ * has `of`, the id of the first, so a change back to Cythera's palette turns
+ * the real one on again and leaves no copy.
  */
+function nearestStill(rgb) {
+  var best = 1, bd = Infinity;
+  for (var i = 1; i < PAL.length; i++) {
+    if (rlut(i) >= 0) continue;                    // still paint stays still
+    var p = PAL[i], rm = (p[0] + rgb[0]) / 2;
+    var dr = p[0] - rgb[0], dg = p[1] - rgb[1], db = p[2] - rgb[2];
+    var d = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
 function setDepth(d) {
   if (d === depth) return;
-  snapshot();
-  var oldPal = PAL;
+  snapshot(true);
+  var oldPal = PAL, inRamp = {}, moved = null;
   // What was turning, as colours -- plus every hand-built ramp, on or off.
   var carry = allRegs().filter(function (r) {
     return CUSTOM.indexOf(r) >= 0 || (r.on && d !== 'cythera');
   }).map(function (r) {
     var cols = [];
-    for (var i = 0; i < r.len; i++) cols.push((oldPal[r.base + i] || [0, 0, 0]).slice());
-    return { name: r.name, hint: r.hint, dir: r.dir, on: r.on, cols: cols, from: r.base };
+    for (var i = 0; i < r.len; i++) { cols.push((oldPal[r.base + i] || [0, 0, 0]).slice()); inRamp[r.base + i] = 1; }
+    return { name: r.name, hint: r.hint, dir: r.dir, on: r.on, cols: cols, from: r.base, reg: r,
+             of: r.of || (CUSTOM.indexOf(r) < 0 ? r.id : '') };
   });
   depth = d;
   PAL = basePalette(d);
+  var remap = {};
+  // Direct has no grid, so the still colors of the picture are its palette.
+  // Before, only the ramps were in it and the rest of the picture was drawn
+  // in their colors.
+  if (d === 'direct') {
+    var slots = {}, keep = function (v) {
+      if (!v || inRamp[v] || remap[v] !== undefined) return;
+      var c = (oldPal[v] || [0, 0, 0]).slice(), key = c.join();
+      if (slots[key] === undefined) { slots[key] = PAL.length; PAL.push(c); }
+      remap[v] = slots[key];
+    };
+    idx.forEach(keep); keep(still);
+  }
   CLUT_N = PAL.length;
   CUSTOM.length = 0;
   if (d !== 'cythera') {
     ENGINE.forEach(function (r) { r.on = 0; });
     PRESET.forEach(function (r) { r.on = 0; });
   }
-  var remap = {};
   carry.forEach(function (k) {
-    var r = makeRamp(k.cols, k.name, k.hint);
+    var r = d === 'cythera' && k.of && ENGINE.concat(PRESET).filter(function (e) { return e.id === k.of; })[0];
+    if (!r) { r = makeRamp(k.cols, k.name, k.hint); r.of = k.of; }
     r.dir = k.dir; r.on = k.on;
+    if (k.reg === ramp) moved = r;
     for (var i = 0; i < k.cols.length; i++) remap[k.from + i] = r.base + i;
   });
   relut(); invalidateMap();
@@ -1781,10 +1817,12 @@ function setDepth(d) {
     var v = idx[p];
     if (!v) continue;
     if (remap[v] !== undefined) { idx[p] = remap[v]; continue; }
-    if (cache[v] === undefined) cache[v] = nearestIn(PAL, oldPal[v] || [0, 0, 0], 1);
+    if (cache[v] === undefined) cache[v] = nearestStill(oldPal[v] || [0, 0, 0]);
     idx[p] = cache[v];
   }
-  still = nearestIn(PAL, oldPal[still] || [200, 200, 200], 1);
+  // 0 is the eraser, and it is 0 in every palette.
+  if (still) still = remap[still] !== undefined && !inRamp[still] ? remap[still] : nearestStill(oldPal[still] || [200, 200, 200]);
+  if (moved) ramp = moved;
   if (!ramps().length) { ramp = null; inkMode = 'still'; }
   else if (ramps().indexOf(ramp) < 0) ramp = ramps()[0];
 }
@@ -1847,9 +1885,33 @@ var frame = 0, playing = true, rateMs = 140;
 var SPIN_BY = { flow: 0, burst: 0, pool: 0, divert: 2.6, spray: 0, select: 0, melt: 0, pick: 0 };
 function amt() { return Math.abs(spin); }
 
-function snapshot() {
+/* A change of palette (another depth, an opened GIF) is undone with the
+ * palette in it. The pixels are only numbers, so without it Undo gave the old
+ * picture in the new colors. */
+function paletteState() {
+  return { depth: depth, pal: PAL.slice(), n: CLUT_N, custom: CUSTOM.slice(), ramp: ramp, still: still, ink: inkMode,
+           regs: allRegs().map(function (r) { return [r, r.on, r.dir]; }) };
+}
+function restorePalette(p) {
+  depth = p.depth; PAL = p.pal.slice(); CLUT_N = p.n;
+  CUSTOM.length = 0; p.custom.forEach(function (r) { CUSTOM.push(r); });
+  p.regs.forEach(function (a) { a[0].on = a[1]; a[0].dir = a[2]; });
+  ramp = p.ramp; still = p.still;
+  relut(); invalidateMap(); paintRegs(); paintRamps(); paintPal(); previewBuilder();
+  setInk(ramp ? p.ink : 'still'); sync();
+}
+function restoreFX(f) {
+  FX.slug = f.slug; FX.undead = f.undead; TEMPO = Object.assign({}, f.tempo);
+  invalidateMap(); rebuildLoop();
+  ['slug', 'undead'].forEach(function (id) {
+    var b = document.querySelector('.fx[data-fx="' + id + '"]');
+    if (b) b.setAttribute('aria-pressed', String(!!FX[id]));
+  });
+  paintCreatures();
+}
+function snapshot(withPalette) {
   dirty = true;
-  undoStack.push({ w: W, h: H, px: idx.slice() });
+  undoStack.push({ w: W, h: H, px: idx.slice(), pal: withPalette ? paletteState() : null });
   if (undoStack.length > 24) undoStack.shift();
   redoStack.length = 0;
   refreshHistory();
@@ -2707,6 +2769,9 @@ function gestureState() {
   return { d: d, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 };
 }
 function startStroke(p) {
+  // A press on the very edge can round to one pixel outside the picture, and
+  // a fill from there never ends.
+  p = [clamp(p[0], 0, W - 1), clamp(p[1], 0, H - 1)];
   strokeMark = { px: idx.slice(), w: W, h: H, sel: sel && sel.slice(),
     top: undoStack[undoStack.length - 1], redo: redoStack.slice() };
   begin(p[0], p[1]);
@@ -3617,17 +3682,21 @@ document.getElementById('stepF').addEventListener('click', function () { playing
 // with it: off when undone to it, back on when redone past it.
 function undoOnce() {
   var s = undoStack.pop(); if (!s) return false;
-  redoStack.push({ w: W, h: H, px: idx.slice(), melt: s.melt });
+  redoStack.push({ w: W, h: H, px: idx.slice(), melt: s.melt, pal: s.pal && paletteState(), fx: s.fx && { slug: FX.slug, undead: FX.undead, tempo: TEMPO } });
   if (s.w !== W || s.h !== H) resize(s.w, s.h, false);
   idx = s.px;
+  if (s.pal) restorePalette(s.pal);
+  if (s.fx) restoreFX(s.fx);
   if (s.melt) meltUndo(s.melt);
   refreshHistory(); draw(); return true;
 }
 function redoOnce() {
   var s = redoStack.pop(); if (!s) return false;
-  undoStack.push({ w: W, h: H, px: idx.slice(), melt: s.melt });
+  undoStack.push({ w: W, h: H, px: idx.slice(), melt: s.melt, pal: s.pal && paletteState(), fx: s.fx && { slug: FX.slug, undead: FX.undead, tempo: TEMPO } });
   if (s.w !== W || s.h !== H) resize(s.w, s.h, false);
   idx = s.px;
+  if (s.pal) restorePalette(s.pal);
+  if (s.fx) restoreFX(s.fx);
   if (s.melt) meltRedo(s.melt);
   refreshHistory(); draw(); return true;
 }
@@ -3874,7 +3943,7 @@ async function takeFile(f, how) {
       // no amount of watching the colours could reveal.
       try {
         var cfg = gifFindConfig(bytes);
-        if (cfg) { snapshot(); await decodeCanvas(cfg); showStatus('opened with its palette and registers'); return; }
+        if (cfg) { snapshot(true); await decodeCanvas(cfg); showStatus('opened with its palette and registers'); return; }
       } catch (err2) { /* not a GIF of ours */ }
       // Anyone else's: work the cycling out from what moves.
       try { if (importByMotion(bytes)) return; } catch (err3) { /* fall through to a still picture */ }
@@ -4155,7 +4224,7 @@ function importByMotion(bytes) {
     ring.forEach(function (k) { map[k] = pal.length; pal.push(tab[k].slice()); });
     regs.push({ base: base, len: ring.length });
   });
-  snapshot();
+  snapshot(true);
   depth = 'direct';
   PAL = pal;                                      // index 0 is transparent here, always
   CLUT_N = PAL.length;
@@ -4640,7 +4709,7 @@ async function fileAction(what) {
 
 /* ================= scene helpers ======================================== */
 var quiet = false, _snap = snapshot;
-snapshot = function () { if (!quiet) _snap(); };
+snapshot = function (withPalette) { if (!quiet) _snap(withPalette); };
 
 function scripted(t, r, p, pts) {
   tool = (t === 'paint' ? 'flow' : t === 'liquid' ? 'flow' : t === 'fill' ? 'pool' : t);
@@ -4746,10 +4815,20 @@ var SCENES = [
   sel.addEventListener('change', function () { loadScene(SCENES[+sel.value]); });
 })();
 async function loadScene(s) {
-  _snap(); quiet = true;
+  // The examples are numbers in Cythera's palette. At another depth the
+  // picture is made there, with the five ramps on, and then converted. Until
+  // 28 December 2026 the numbers went in as they were and the picture was black.
+  var was = depth;
+  _snap(was !== 'cythera'); quiet = true;
+  if (was !== 'cythera') {
+    setDepth('cythera');
+    ENGINE.forEach(function (r) { r.on = 1; });
+    relut(); invalidateMap();
+  }
   resize(s.w, s.h, false);
   idx.fill(0);
   try { await s.run(); } catch (e) { showStatus('could not build that scene'); }
+  if (was !== 'cythera') { setDepth(was); paintRegs(); previewBuilder(); }
   quiet = false;
   afterScene(); draw(); showStatus(s.name + ', ' + s.note);
 }
