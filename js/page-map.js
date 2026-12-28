@@ -514,7 +514,9 @@ function scheduleDay(i) {
   const why = scheduleSkipReason(i);
   if (why) {
     const c = loadCharacterTable()[i];
-    return c && c.zone ? [{ hour: 0, mode: 0x86, cond: 0, arg: 0, script: 0, level: c.zone, x: c.x, y: c.y, at: null, fromRecord: true, why }] : [];
+    // Slot 0 is zeros except for its zone, 1. The World zone had one
+    // inhabitant, Character 0, in the sea at 0, 0.
+    return c && c.zone && delverCharacterInUse(c) ? [{ hour: 0, mode: 0x86, cond: 0, arg: 0, script: 0, level: c.zone, x: c.x, y: c.y, at: null, fromRecord: true, why }] : [];
   }
   if (!segs.some(e => e.cond)) return segs;
   const state = scheduleState();
@@ -3211,9 +3213,7 @@ function charactersOnLevel(level, hour) {
     const e = w && w.e;
     if (!e || e.level !== level) continue;
     const c = chars[i];
-    // Slot 0 is zeros, which is a place too: zone 1, at 0, 0. The World
-    // zone had one inhabitant, Character 0, in the sea.
-    if (!delverCharacterInUse(c)) continue;
+    if (!c) continue;
     const base = props[c.proptype];
     if (base === undefined) continue;
     // A sheet is 4 facings x 4 poses. While walking, face the direction of
