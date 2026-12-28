@@ -452,8 +452,11 @@ function adoptArchive(raw, sourceName, opts) {
      which is the only way to look inside a patch before applying it. */
   if (ARCHIVE && delverArchivePatchPeek(found.bytes) &&
       patchesOpenBytes(found.bytes, (found.forks && found.forks.name) || sourceName)) {
-    setStatus('That is a Magpie patch and not a game file. The page compared it with the open file instead of opening it in its place. ' +
-              'Tools \u203a Patch Generator shows what it changes and can apply it.');
+    // The status line is inside Settings, out of sight for a person who drops a
+    // patch on the page.
+    showCategory('PATCHES');
+    showFoldOf('patchReport');
+    setStatus('That is a Magpie patch and not a game file. What it changes is under Tools › Patch Generator.');
     return true;
   }
   applyNamesDefault(opts.cached ? opts.source === 'local file' : !opts.url);
@@ -489,11 +492,22 @@ function adoptArchive(raw, sourceName, opts) {
   return true;
 }
 
-function archiveLoadFailed(failures) {
+// `name` is a file the visitor gave. The first line is about it, since the
+// reason under the tabs is behind the Settings panel. The line was the same as
+// for a page with no file, with no word of the one just chosen.
+function archiveLoadFailed(failures, name) {
+  if (name && ARCHIVE) {
+    openArchiveMenu(true);
+    setStatus('There is no Cythera Data or saved game in ' + name + '. The file that was open is still open.', true);
+    const line = document.getElementById('output');
+    if (line) line.textContent = failures.join('\n');
+    return;
+  }
   const mb = document.getElementById('archiveMenuBtn');
   if (mb) { mb.classList.add('urgent'); mb.textContent = 'Choose a Cythera Data file'; }
   openArchiveMenu(true);
-  setStatus('Choose or drop the Cythera installer (.sit or .bin) or a "Cythera Data" file (.hqx is fine).', true);
+  setStatus((name ? 'There is no Cythera Data or saved game in ' + name + '. ' : '') +
+    'Choose or drop the Cythera installer (.sit or .bin) or a "Cythera Data" file (.hqx is fine).', true);
   const out = document.getElementById('output');
   if (out) out.textContent = 'Tried in order:\n  ' + failures.join('\n  ') +
     '\n\nThe installer is at ' + REMOTE_ARCHIVE_URLS.join(' and at ') +
@@ -524,7 +538,7 @@ async function ingestArchiveFile(f) {
   try {
     let raw;
     try { raw = await fileFromDiskImage(new Uint8Array(await f.arrayBuffer())); }
-    catch (err) { archiveLoadFailed([f.name + ': ' + err.message]); return; }
+    catch (err) { archiveLoadFailed([f.name + ': ' + err.message], f.name); return; }
     // With a file already open, the visitor chooses between opening this one
     // in its place and comparing the two. A Magpie patch skips the choice,
     // since adoptArchive sends it to the Patch Generator whatever the answer.
@@ -541,7 +555,7 @@ async function ingestArchiveFile(f) {
     }
     loadProgress('Opening ' + f.name, null);
     await paintPause();
-    if (!adoptArchive(raw, f.name, { store: true })) archiveLoadFailed([f.name + ': ' + lastArchiveError]);
+    if (!adoptArchive(raw, f.name, { store: true })) archiveLoadFailed([f.name + ': ' + lastArchiveError], f.name);
   } finally { loadProgress(null); }
 }
 

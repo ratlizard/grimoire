@@ -3764,6 +3764,15 @@ function compareWithRelease(name) {
     newer: String(name).localeCompare(String(inst.picked), undefined, { numeric: true }) > 0 });
 }
 
+// The section is the fold around its note (mechSectionEl).
+function showFoldOf(id) {
+  let sec = document.getElementById(id);
+  while (sec && sec.tagName !== 'DETAILS') sec = sec.parentNode;
+  if (!sec) return;
+  sec.open = true;
+  setTimeout(() => { if (sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+}
+
 /* A file opened over another, with Compare chosen (openOrCompare): the
    File Comparison section on the Patch Generator page, opened and scrolled
    to, with the report drawn. A saved game is also held for the map's Save
@@ -3772,13 +3781,8 @@ function compareWithRelease(name) {
 function compareWithOpenFile(bytes, name) {
   showCategory('PATCHES');
   const ok = compareOpenBytes(bytes, name);
-  // The section is the fold around its note (mechSectionEl).
-  let sec = document.getElementById('compareNote');
-  while (sec && sec.tagName !== 'DETAILS') sec = sec.parentNode;
-  if (sec) {
-    sec.open = true;
-    setTimeout(() => { if (sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
-  }
+  showFoldOf('compareNote');
+  if (!ok) setStatus('There is nothing in ' + name + ' for a comparison. The file that was open is still open.');
   if (ok) setStatus('Compared ' + name + ' with the open file under Tools › Patch Generator › File Comparison.' +
     (window.SAVE_BESIDE ? ' Its records show on a zone’s map with Save ticked under Mark.' : ''));
   return ok;
