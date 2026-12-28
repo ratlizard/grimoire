@@ -801,7 +801,7 @@ function patchesOpenBytes(bytes, name, baseSpec) {
    and extractDelverArchive already has the order to try them in. */
 function patchesOpenFile(file) {
   if (!file) return;
-  file.arrayBuffer().then(buf => { const b = new Uint8Array(buf); noteMagpieFrom(b); basketAddFile(b, file.name); }).catch(e => {
+  file.arrayBuffer().then(buf => fileFromDiskImage(new Uint8Array(buf))).then(b => { noteMagpieFrom(b); basketAddFile(b, file.name); }).catch(e => {
     const note = document.getElementById('patchNote');
     if (note) { note.textContent = 'The page could not read that file: ' + e.message; note.className = 'mechSub patchBad'; }
   });
@@ -877,7 +877,7 @@ function renderPatchOverlaps() {
    Magpie's code. */
 function unpatchOpenFile(file) {
   if (!file) return;
-  file.arrayBuffer().then(buf => unpatchOpenBytes(new Uint8Array(buf), file.name)).catch(e => {
+  file.arrayBuffer().then(buf => fileFromDiskImage(new Uint8Array(buf))).then(b => unpatchOpenBytes(b, file.name)).catch(e => {
     const host = document.getElementById('patchUnpatch');
     if (host) host.innerHTML = '<p class="mechSub patchBad">That file is unreadable here. ' + svEsc(e.message) + '</p>';
   });
@@ -5718,7 +5718,7 @@ function renderMechanicsSheet(value) {
     cf.onchange = function () {
       const file = cf.files && cf.files[0];
       if (!file) return;
-      file.arrayBuffer().then(buf => compareOpenBytes(new Uint8Array(buf), file.name)).catch(e => {
+      file.arrayBuffer().then(buf => fileFromDiskImage(new Uint8Array(buf))).then(b => compareOpenBytes(b, file.name)).catch(e => {
         const note = document.getElementById('compareNote');
         if (note) { note.textContent = 'The page could not read that file: ' + e.message; note.className = 'mechSub patchBad'; }
       });

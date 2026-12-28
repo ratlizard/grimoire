@@ -456,6 +456,22 @@ function archiveLoadFailed(failures) {
       '. Download it from there and drop it here when this page cannot fetch it.';
 }
 
+/* A disk image comes back as a MacBinary file for adoptArchive, with both
+   forks. The file is Cythera Data when it is on the disk, else the first
+   saved game. The disk image from the Patch Generator is one, and so is a saved
+   disk from Infinite Mac. The reader (js/mac-hfs-read.js) is asynchronous, so
+   this is a step before adoptArchive and not a branch of
+   extractDelverArchive. An image from Disk Copy 4.2 has 84 bytes before the
+   disk. Anything else comes back unchanged. */
+async function fileFromDiskImage(raw) {
+  const at = [0, 84].find(n => raw.length > n + 1536 && (u16be(raw, n + 1024) === 0x4244 || (!n && u16be(raw, 0) === 0x4552)));
+  if (at === undefined) return raw;
+  const disk = await readHfsVolume(raw.subarray(at));
+  const f = disk.files.find(x => x.type === 'DelS') || disk.files.find(x => x.type === 'DelP');
+  if (!f) throw new Error('The disk “' + disk.name + '” is without Cythera Data or a saved game.');
+  return writeMacBinary({ name: f.name, type: f.type, creator: f.creator, data: await f.readData(), rsrc: await f.readRsrc() });
+}
+
 async function ingestArchiveFile(f) {
   if (!f) return;
   await loadingFileNote();
@@ -463,7 +479,7 @@ async function ingestArchiveFile(f) {
   loadProgress('Reading ' + f.name, null);
   try {
     let raw;
-    try { raw = new Uint8Array(await f.arrayBuffer()); }
+    try { raw = await fileFromDiskImage(new Uint8Array(await f.arrayBuffer())); }
     catch (err) { archiveLoadFailed([f.name + ': ' + err.message]); return; }
     // With a file already open, the visitor chooses between opening this one
     // in its place and comparing the two. A Magpie patch skips the choice,
@@ -618,7 +634,7 @@ async function loadDefaultArchiveSteps() {
     try {
       setStatus(label + '…');
       if (remote) loadProgress(label, null);
-      const raw = await fetchWithProgress(u, label);
+      const raw = await fileFromDiskImage(await fetchWithProgress(u, label));
       const name = decodeURIComponent(u.replace(/^.*\//, '')) || u;
       loadProgress('Opening ' + name, null);
       await paintPause();

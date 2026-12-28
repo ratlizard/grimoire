@@ -367,9 +367,13 @@ DERIVED.ZONE_NAMES = null;
    beside it when it differs. */
 DERIVED.EDITOR_ZONE_NAMES = null;
 function loadEditorZoneNames() {
-  if (DERIVED.EDITOR_ZONE_NAMES) return DERIVED.EDITOR_ZONE_NAMES;
+  // The names are for one fork object. After a spelling fix there is a new
+  // fork, and before 28 December 2026 the old spelling was still on the pages.
+  const fork = window.CYTHERA_RSRC;
+  if (DERIVED.EDITOR_ZONE_NAMES && DERIVED.EDITOR_ZONE_FORK === fork) return DERIVED.EDITOR_ZONE_NAMES;
+  DERIVED.EDITOR_ZONE_FORK = fork;
   const names = {};
-  const list = forkStringList(window.CYTHERA_RSRC, 135);
+  const list = forkStringList(fork, 135);
   if (list) list.forEach((nm, i) => { if (nm) names[i + 1] = nm; });
   return (DERIVED.EDITOR_ZONE_NAMES = names);
 }

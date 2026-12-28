@@ -207,7 +207,7 @@ function analyze(path) {
     for (const m of src.matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) add(m[1]);
     for (const m of src.matchAll(/([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/g)) add(m[1]);
 
-    const KEYWORDS = /^(if|for|while|switch|return|typeof|new|function|catch|do|else|delete|void|in|of|instanceof|await|yield|throw|case|try|super|this)$/;
+    const KEYWORDS = /^(if|for|while|switch|return|typeof|new|function|catch|do|else|delete|void|in|of|instanceof|async|await|yield|throw|case|try|super|this)$/;
     const called = new Map();
     for (const m of src.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)\s*\(/g)) {
       const name = m[1];

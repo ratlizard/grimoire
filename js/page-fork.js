@@ -55,7 +55,6 @@ function swapGameFont(bytes, filename) {
   const reopened = openResourceFork(raw);     // it must read back, or it is not written
   window.CYTHERA_RSRC_RAW = raw;
   window.CYTHERA_RSRC = reopened;
-  DERIVED.EDITOR_ZONE_NAMES = null;            // named out of the fork
   DERIVED.AI_HOOK_NAMES = null;
   window.FONT_SWAP = { name: filename || 'a font', mapped: made.mapped, format: made.format,
                        from: target.id, bytes: made.bytes.length, was: bytes.length };
@@ -180,7 +179,6 @@ function undoFontSwap() {
   window.CYTHERA_RSRC = openResourceFork(rec);
   window.FONT_SWAP = null;
   window.RSRC_PICTURES = new Map();   // the whole fork is put back, the pictures with it
-  DERIVED.EDITOR_ZONE_NAMES = null;
   try { installGameFont(); } catch (e) { quiet(e); }
   try { installDialogueBox(); } catch (e) { quiet(e); }
   setStatus('Restored the game’s font.');
@@ -1396,6 +1394,7 @@ const _rsrcArtifactCache = new Map();
    application's shared 'd:', so Register Cythera's icon 128 came back as
    the VISE installer's, drawn first under the same key. */
 const _rsrcForkKeys = new WeakMap();
+const _rsrcCachedFork = { a: null, d: null };
 let _rsrcForkCount = 0;
 
 /* The two PORT resources in Cythera Data's fork, which nothing in the game
@@ -1567,6 +1566,14 @@ function rsrcArtifacts(fork, type, entry) {
   let fk = fork === window.APP_RSRC ? 'a' : fork === window.CYTHERA_RSRC ? 'd' : _rsrcForkKeys.get(fork);
   if (!fk) { fk = 'f' + (++_rsrcForkCount); _rsrcForkKeys.set(fork, fk); }
   const key = fk + ':' + type + ':' + entry.id;
+  // There is a new fork object after a fix, a new font or an undo, with the
+  // same letter as the old one. Whatever is in the cache from the old fork is
+  // deleted here. Before 28 December 2026 an old string list was still in
+  // use after a spelling fix.
+  if ((fk === 'a' || fk === 'd') && _rsrcCachedFork[fk] !== fork) {
+    for (const k of [..._rsrcArtifactCache.keys()]) if (k.startsWith(fk + ':')) _rsrcArtifactCache.delete(k);
+    _rsrcCachedFork[fk] = fork;
+  }
   if (_rsrcArtifactCache.has(key)) return _rsrcArtifactCache.get(key);
   let out = [];
   try {

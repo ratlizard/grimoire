@@ -987,6 +987,41 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       for (const v of CATEGORY_VALUES) { try { if (!ctx.showCategory(v)) bad++; } catch (e) { bad++; if (bad <= 2) fail('1.0.1 gallery ' + v, e); } }
       if (bad) fail('installer versions', bad + ' galleries failed on 1.0.1');
     }
+    // A disk image from this page is opened here again, both forks the same,
+    // bare and with Disk Copy 4.2's 84 bytes before it. A disk without the
+    // game is an error with its name. Before 28 December 2026 you could not
+    // open a disk image here at all.
+    {
+      const data = peek('ARCHIVE.bytes').slice(), rsrc = ctx.CYTHERA_RSRC_RAW;
+      const disk = entries => ctx.writeHfsImage({ volumeName: 'Smoke Disk', entries });
+      const text = { name: 'Read Me', type: 'TEXT', creator: 'ttxt', data: new Uint8Array(9) };
+      const image = disk([text, { name: 'Cythera Data', type: 'DelS', creator: 'Delv', data, rsrc }]);
+      const longer = new Uint8Array(image.length + 84);
+      longer.set(image, 84);
+      const same = (a, b) => !!a && !!b && Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
+      for (const [what, bytes] of [['bare', image], ['Disk Copy 4.2', longer]]) {
+        const file = await ctx.fileFromDiskImage(bytes);
+        const got = ctx.extractDelverArchive(file);
+        if (!same(got.bytes, data) || !same(got.forks.rsrc, rsrc)) fail('disk image', what + ': the forks differ from what was written');
+      }
+      if (await ctx.fileFromDiskImage(data) !== data) fail('disk image', 'a file that is not a disk image was changed');
+      let said = '';
+      try { await ctx.fileFromDiskImage(disk([text])); } catch (e) { said = e.message; }
+      if (!/Smoke Disk/.test(said)) fail('disk image', 'a disk without the game is ' + (said || 'no error'));
+      console.log(`  disk image: ${image.length} bytes written and opened again, bare and as Disk Copy 4.2`);
+    }
+    // The editor's zone names after a spelling fix to the resource fork, which
+    // were the old ones until the file was opened again.
+    {
+      const before = ctx.editorZoneName(0x8021);
+      const raw0 = ctx.CYTHERA_RSRC_RAW, fork0 = ctx.CYTHERA_RSRC;
+      ctx.CYTHERA_RSRC_RAW = ctx.applyDataRsrcFixes(raw0, peek('DATA_RSRC_FIXES').map(f => f.id)).rsrc;
+      ctx.CYTHERA_RSRC = ctx.openResourceFork(ctx.CYTHERA_RSRC_RAW);
+      const after = ctx.editorZoneName(0x8021);
+      ctx.CYTHERA_RSRC_RAW = raw0; ctx.CYTHERA_RSRC = fork0;
+      if (!before || before === after || ctx.editorZoneName(0x8021) !== before) fail('zone names after a fix', JSON.stringify([before, after, ctx.editorZoneName(0x8021)]));
+      else console.log(`  zone names after a fix, ${before} is ${after}`);
+    }
     console.log(`  installer: ${arc.entries.length} files; views drew ${Object.entries(drawn).map(([k, n]) => k + '=' + n).join(' ')}; licence read; a .bin offered${saved >= 0 ? ' (' + (ctx.__downloads.length - saved) + ' download)' : ''}`);
   } catch (e) { fail('installer', e); }
 }
