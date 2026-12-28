@@ -2262,7 +2262,7 @@ function showCharacterDetail(i) {
   const info = document.createElement('div');
   info.style.cssText = 'font-size:0.875rem;line-height:1.7';
   info.innerHTML =
-    '<div style="font-size:1.1875rem;color:#fff;margin-bottom:6px">' + d.name +
+    '<div style="font-size:1.1875rem;color:#fff;margin-bottom:6px">' + svEsc(d.name) +
       ' <span style="font-size:0.75rem;color:#f0ede4">character ' +
       srcNum(cSrc(0, 'the whole record'), String(i)) + '</span></div>' +
     // A zero in this table nearly always means "no value recorded", not
