@@ -540,24 +540,51 @@ let _ditherSrc = null;      // the loaded Image, kept so sliders re-render
    no server, no clipboard. A portrait comes back into its resource; any
    other picture comes back into the ditherizer, which writes portraits
    only. */
+/* The picture as it is in the file: a tile sheet as its 128×128 grid whatever
+   the shape on screen, with no lines over it and the animated colors at their
+   first step. Until 28 December 2026 the picture on screen went over. A
+   sheet shown as a column was in pieces when it came back, the grid lines were
+   paint in it, and the water was a few steps along. */
+function pictureAtRest(resid) {
+  const raw = getResourceBytes(ARCHIVE, resid), subn = (resid >> 8) - 1;
+  if (!raw) return null;
+  let { W, H, image } = decodeResource(ARCHIVE, raw, subn, resid);
+  if (subn === 141) ({ W, H, image } = reshapeTileSheet(W, H, image, 'grid'));
+  const clear = transparentIndexFor(subn), rgba = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < W * H; i++) {
+    if (image[i] === clear) continue;
+    rgba.set(PAL_RGB[image[i]] || [0, 0, 0], i * 4);
+    rgba[i * 4 + 3] = 255;
+  }
+  return { W, H, image, rgba };
+}
 function sendToCanvas() {
   const canvas = document.getElementById('canvas');
   const resid = currentResid;
   if (!canvas || !resid) return;
   try {
-    const st = document.createElement('canvas'); st.width = canvas.width; st.height = canvas.height;
-    st.getContext('2d').drawImage(canvas, 0, 0);
-    localStorage.setItem('grimoire.handoff', JSON.stringify({ resid, subn: window.CUR_SUBN, name: labelFor(resid) || ('0x' + resid.toString(16).toUpperCase()), png: st.toDataURL('image/png'), at: Date.now() }));
+    const st = document.createElement('canvas');
+    // With Undither on, a person sends the smooth picture they see.
+    const rest = unditherOn() && resid >> 8 !== 0x8E ? null : pictureAtRest(resid);
+    st.width = rest ? rest.W : canvas.width; st.height = rest ? rest.H : canvas.height;
+    if (rest) st.getContext('2d').putImageData(new ImageData(rest.rgba, rest.W, rest.H), 0, 0);
+    else st.getContext('2d').drawImage(canvas, 0, 0);
+    localStorage.setItem('grimoire.handoff', JSON.stringify({ resid, subn: window.CUR_SUBN, name: labelFor(resid) || ('0x' + resid.toString(16).toUpperCase()), png: st.toDataURL('image/png'), idx: rest ? window.btoa(Array.from(rest.image, v => String.fromCharCode(v)).join('')) : null, w: st.width, at: Date.now() }));
   } catch (e) { setStatus('The page could not hand the picture over: ' + e.message, true); return; }
   window.open('canvas.html', 'colorcyclecanvas');
 }
 function receiveFromCanvas() {
   let back = null;
+  // After a reload the picture is here before the file is. For the list of
+  // places to put it, the ditherizer needs the open file.
+  try { if (!ARCHIVE && localStorage.getItem('grimoire.return')) { setTimeout(receiveFromCanvas, 400); return; } } catch (e) { quiet(e); }
   try { const raw = localStorage.getItem('grimoire.return'); if (raw) { back = JSON.parse(raw); localStorage.removeItem('grimoire.return'); } } catch (e) { back = null; }
   if (!back || !back.png) return;
   const img = new Image();
   img.onload = () => {
     openDitherTool();
+    img.fromResid = +back.resid;
+    img.fromIndexed = back.idx && back.w === img.width ? Uint8Array.from(window.atob(back.idx), c => c.charCodeAt(0)) : null;
     _ditherSrc = img;
     const mode = document.getElementById('dtMode'), tgt = document.getElementById('dtTarget');
     const kinds = { 135: 'portrait', 131: 'landscape', 137: 'icon', 141: 'sheet', 142: 'free' };
@@ -903,6 +930,26 @@ function renderDither() {
     allowAnimated: ditherAllowAnimated(),
     tones: document.getElementById('dtSeldane').checked ? seldaneTones() : null
   });
+  // A pixel that a person did not paint has its color number from the file. A
+  // color can be in the palette twice, once still and once animated, and by
+  // its color alone water came back still.
+  if (img.fromResid && !fm && !itemMode && !document.getElementById('dtSeldane').checked) {
+    let was = null;
+    try { was = pictureAtRest(img.fromResid); } catch (e) { quiet(e, 'the picture from before the paint page'); }
+    if (was && was.W === W && was.H === H && img.width === W && img.height === H) {
+      const sent = img.fromIndexed && img.fromIndexed.length === W * H ? img.fromIndexed : null;
+      const still = v => v < 0xE0 || v > 0xFB;
+      for (let i = 0; i < W * H; i++) {
+        const p = i * 4, a = was.rgba[p + 3];
+        // The paint page's color number is the best answer, and water painted
+        // there is water here. "Avoid the colors the game animates" is about
+        // new paint only.
+        if (sent) { if (sent[i] === was.image[i] || still(sent[i]) || ditherAllowAnimated()) indexed[i] = sent[i]; continue; }
+        if (a !== rgba[p + 3]) continue;
+        if (!a || (was.rgba[p] === rgba[p] && was.rgba[p + 1] === rgba[p + 1] && was.rgba[p + 2] === rgba[p + 2])) indexed[i] = was.image[i];
+      }
+    }
+  }
   if (fm) {
     const out = new Uint8Array(W * H);
     for (let i = 0; i < W * H; i++) out[i] = fm.hole[i] ? indexed[i] : fm.frame[i];

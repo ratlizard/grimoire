@@ -3969,8 +3969,15 @@ function takeImageURL(url, how) {
       var dw = Math.round(im.width * s), dh = Math.round(im.height * s);
       g.drawImage(im, ((W - dw) / 2) | 0, ((H - dh) / 2) | 0, dw, dh);
       var d = g.getImageData(0, 0, W, H).data;
+      // A color that is in the palette needs no dither. Until 28 December 2026
+      // the dither was on every pixel, and one of the game's pictures was
+      // speckled as soon as you opened it.
+      var exact = {};
+      for (var e = PAL.length - 1; e > 0; e--) if (useRegs || !rampOf(e)) exact[PAL[e].join()] = e;
       for (var i = 0; i < W * H; i++) {
         if (d[i * 4 + 3] < 40) { idx[i] = 0; continue; }
+        var hit = exact[d[i * 4] + ',' + d[i * 4 + 1] + ',' + d[i * 4 + 2]];
+        if (hit) { idx[i] = hit; continue; }
         var j = (bay(i % W, (i / W) | 0) - 0.5) * 16;
         idx[i] = snapStill([d[i * 4] + j, d[i * 4 + 1] + j, d[i * 4 + 2] + j], useRegs);
       }
@@ -4847,6 +4854,15 @@ async function takeGrimoireHandoff() {
   try { fromGrimoire = JSON.parse(raw); } catch (e) { return false; }
   if (!fromGrimoire || !fromGrimoire.png) return false;
   await takeImageURL(fromGrimoire.png, 'open');
+  // The color numbers are beside the picture. One color can have two numbers,
+  // one still and one animated, and the picture alone does not say which.
+  if (fromGrimoire.idx && depth === 'cythera' && PAL.length === 256) {
+    var nums = atob(fromGrimoire.idx);
+    if (nums.length === W * H && fromGrimoire.w === W) {
+      for (var n = 0; n < nums.length; n++) idx[n] = nums.charCodeAt(n);
+      draw();
+    }
+  }
   var b = document.getElementById('sendBackBtn'); if (b) b.hidden = false;
   showStatus('opened ' + (fromGrimoire.name || 'a picture') + ' from Grimoire. Send back to Grimoire is in the file menu');
   return true;
@@ -4855,8 +4871,14 @@ async function sendBackToGrimoire() {
   if (!fromGrimoire) { showStatus('nothing came from Grimoire'); return; }
   var bytes = await pngOut(), bin = '';
   for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  var nums = null;
+  if (depth === 'cythera' && PAL.length === 256) {
+    nums = '';
+    for (var n = 0; n < W * H; n++) nums += String.fromCharCode(idx[n]);
+    nums = btoa(nums);
+  }
   try {
-    localStorage.setItem('grimoire.return', JSON.stringify({ resid: fromGrimoire.resid, subn: fromGrimoire.subn, name: fromGrimoire.name, png: 'data:image/png;base64,' + btoa(bin), at: Date.now() }));
+    localStorage.setItem('grimoire.return', JSON.stringify({ resid: fromGrimoire.resid, subn: fromGrimoire.subn, name: fromGrimoire.name, png: 'data:image/png;base64,' + btoa(bin), idx: nums, w: W, at: Date.now() }));
     showStatus('sent back to Grimoire. It is in the ditherizer there');
   } catch (e) { showStatus('could not send it back: ' + (e.message || e)); }
 }
