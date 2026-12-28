@@ -587,6 +587,14 @@ function characterRecord(i) {
   return nm && nm !== '???' && nm !== 'x' ? c : null;
 }
 
+// A name in a sentence. There is no article before a plural or a mass noun
+// ("Ribs", "Sandals", "Bread"), as LanguageTool found in "a Ribs" (2 November
+// 2026), and "an" is for a vowel ("an oak door").
+function withArticle(name) {
+  if ((/s$/i.test(name) && !/ss$/i.test(name)) || /^(bread|cheese|fish|flax|meat)$/i.test(name)) return name;
+  return (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name;
+}
+
 function characterName(i) {
   const t = nameTable();
   const nm = (t && t[i] ? String(t[i]).trim() : '');

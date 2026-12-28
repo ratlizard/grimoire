@@ -1040,6 +1040,10 @@ function locksForKey(id) { return buildKeyLockIndex().locks.filter(l => l.id ===
 // for one inside something.
 function keyLocationChip(k) {
   const zone = zoneNameFor(k.map) || ('0x' + k.map.toString(16).toUpperCase());
+  // One key in Land King Hall is held by a number that is not a character
+  // (placeChip in js/page-props.js).
+  if (k.rec.carriedBy !== null && !characterRecord(k.rec.carriedBy))
+    return '<button class="sv-chip" onclick="openResource(' + k.map + ')">' + keyLabel(k) + ', ' + svEsc(zone) + ' (carried)</button>';
   if (k.rec.carriedBy !== null)
     return '<button class="sv-chip" onclick="showCharacterDetail(' + k.rec.carriedBy + ')">' + keyLabel(k) +
       ', ' + svEsc(characterName(k.rec.carriedBy)) + (k.rec.equipped ? ' (equipped)' : ' carries it') + '</button>';
@@ -1052,7 +1056,7 @@ function keyLocationChip(k) {
     } catch (e) { quiet(e); }
     if (!host) return '';
     x = host.x; y = host.y;
-    how = ', in a ' + svEsc((propDisplayName(host.proptype) || 'container'));
+    how = ', in ' + svEsc(withArticle(propDisplayName(host.proptype) || 'container'));
   }
   return '<button class="sv-chip" onclick="showSquareOnMap(' + k.map + ',' + x + ',' + y + ')">' + keyLabel(k) +
     ', ' + svEsc(zone) + how + '</button>';
@@ -1492,7 +1496,7 @@ function renderContactSheet() {
         okCount++;
       }
       refreshLabelLegend();
-      out.textContent = "Gallery: " + okCount + " scripts.";
+      out.textContent = "Gallery: " + okCount + (okCount === 1 ? " script." : " scripts.");
       return;
     }
     for (const [resid, roff, rlen] of resids) {

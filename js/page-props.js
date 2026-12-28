@@ -1384,7 +1384,7 @@ function itemFieldValue(f) {
   if (info.scalar && f.words.length === 1 && (f.words[0] & 0xF0000000) === 0) {
     const n = f.words[0] & 0x0FFFFFFF;
     if (info.hex) return '0x' + n.toString(16).toUpperCase() + ' (' + n + ')';
-    return n + (info.unit ? ' ' + info.unit : '');
+    return n + (info.unit ? ' ' + (n === 1 ? info.unit.replace(/s$/, '') : info.unit) : '');
   }
   return f.words.map(dvmWord).join(', ');
 }
@@ -1913,7 +1913,7 @@ function propWordRender() {
     if (g.block !== null && g.block !== undefined) kept.push('blocks ' + g.block);
   }
   const wt = itemWeight(pt);
-  if (wt !== null) kept.push(wt + ' grains');
+  if (wt !== null) kept.push(wt + (wt === 1 ? ' grain' : ' grains'));
   h += '<div class="sv-note" style="margin:0 0 4px">' + (a === 0
     ? 'Aspect 0 is the prop type’s base tile ' + w(svEsc(own || 'unnamed')) + ' (' + propWordHex(base) + ').'
     : 'Aspect ' + a + ' shows tile ' + propWordHex(tile) + ', ' + w(svEsc(name || 'unnamed')) + ', and has that name. It is still prop type ' + pt + ', class ' + propWordHex(0x1000 + pt) + (kept.length ? ': ' + kept.join(', ') : '') + '.') + propWordUseSentence(pt, a) + '</div>';
@@ -2173,7 +2173,7 @@ function placeChip(p, n) {
   // carried.
   if (p.carriedBy !== undefined) return characterRecord(p.carriedBy) ? characterChip(p.carriedBy)
     : relChip({ resid: map, main: zoneLabel(p.zone), sub: 'carried', note, title: trailForResid(map) });
-  const inside = p.host !== null ? 'in a ' + (propDisplayName(p.host) || 'container') : '';
+  const inside = p.host !== null ? 'in ' + withArticle(propDisplayName(p.host) || 'container') : '';
   if (p.x === undefined) return relChip({ resid: map, main: zoneLabel(p.zone), sub: inside, note, title: trailForResid(map) });
   return relChip({ js: 'showSquareOnMap(' + map + ',' + p.x + ',' + p.y + ')', main: zoneLabel(p.zone),
                    sub: (inside ? inside + ', ' : '') + 'at ' + p.x + ', ' + p.y, note,
@@ -2527,8 +2527,12 @@ function showItemDetail(pt) {
 
     if (idx.held.length) {
       const byChar = {};
+      // A few records are held by a number that is not a character (placeChip),
+      // so those are the map they are on.
+      const loose = new Map();
       for (const h of idx.held) {
         const k = h.character;
+        if (!characterRecord(k)) { loose.set(h.resid - 0x100, (loose.get(h.resid - 0x100) || 0) + 1); continue; }
         byChar[k] = byChar[k] || { n: 0, equipped: 0 };
         byChar[k].n++; if (h.equipped) byChar[k].equipped++;
       }
@@ -2537,6 +2541,8 @@ function showItemDetail(pt) {
           '<button class="sv-chip" onclick="showCharacterDetail(' + k + ')">' +
           svEsc(characterName(+k)) + (byChar[k].equipped ? ' <em>equipped</em>' : '') +
           (byChar[k].n > 1 ? ' <em>\u00d7' + byChar[k].n + '</em>' : '') + '</button>').join(' ') +
+        [...loose].map(([map, n]) => ' <button class="sv-chip" onclick="openResource(' + map + ')">' + svEsc(zoneLabel(map & 0xFF)) +
+          ' <em>carried</em>' + (n > 1 ? ' <em>×' + n + '</em>' : '') + '</button>').join('') +
         '</div>';
     }
 
@@ -2584,7 +2590,7 @@ function showItemDetail(pt) {
   grid.appendChild(panel);
   const w = itemWeight(pt);
   out.textContent = (propDisplayName(pt, base) || 'item 0x' + pt.toString(16).toUpperCase()) +
-    (w !== null ? ', ' + w + ' grains' : '') +
+    (w !== null ? ', ' + w + (w === 1 ? ' grain' : ' grains') : '') +
     (idx && idx.total ? ', ' + idx.total + ' placed in the world' : '');
 }
 

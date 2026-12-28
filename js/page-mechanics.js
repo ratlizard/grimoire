@@ -3910,7 +3910,7 @@ function compareRecordsHTML(rep) {
          mark's fault in words). A container is another record of the same
          list, by index. */
       const place = (r, list) => r.flags === 0xFF ? 'deleted'
-        : r.carriedBy !== null ? (r.equipped ? 'worn by ' : 'carried by ') + svEsc(characterName(r.carriedBy))
+        : r.carriedBy !== null ? (characterRecord(r.carriedBy) ? (r.equipped ? 'worn by ' : 'carried by ') + svEsc(characterName(r.carriedBy)) : 'carried')
         : r.container !== null ? 'inside ' + (list[r.container] ? svEsc(name(list[r.container])) : 'record ' + r.container)
         : 'at ' + r.x + ', ' + r.y;
       const n = Math.max(A.length, B.length);

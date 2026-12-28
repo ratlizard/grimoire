@@ -257,14 +257,11 @@ function searchShopSentences(sh) {
   for (const s of sh.shops) {
     const who = s.character !== null ? searchPersonAt(s.character) : (labelFor(s.resid) || null);
     for (const g of s.goods) {
-      // There is no article before a plural or a mass noun ("Ribs", "Sandals", "Bread"),
-      // which LanguageTool caught as "a Ribs" (2 November 2026).
-      const noArticle = (/s$/i.test(g.name) && !/ss$/i.test(g.name)) || /^(bread|cheese|fish|flax|meat)$/i.test(g.name);
       // The first price on the counter, from the vendor's markup, then the
       // listed price that haggling can bring it down to (shopRules).
       const first = shopCounterPrice(sh, s.figure, g.price);
       const ob = n => n + ' obol' + (n === 1 ? '' : 'oi');
-      const line = 'The hero can buy ' + (g.count > 1 ? g.count + ' ' : noArticle ? '' : /^[aeiou]/i.test(g.name) ? 'an ' : 'a ') + g.name + (who ? ' from ' + who : '') + ' for ' + ob(first !== null ? first : g.price) + '.' +
+      const line = 'The hero can buy ' + (g.count > 1 ? g.count + ' ' + g.name : withArticle(g.name)) + (who ? ' from ' + who : '') + ' for ' + ob(first !== null ? first : g.price) + '.' +
         (first !== null && first !== g.price ? ' Haggling brings the price down to ' + ob(g.price) + '.' : '');
       if (!seen.has(line)) { seen.add(line); out.push(line); }
     }
