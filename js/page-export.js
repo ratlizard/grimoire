@@ -1531,6 +1531,12 @@ function updateUsagePanel(resid, subn) {
 }
 
 function renderImage() {
+  const open = (window.CUR_RESIDS || [])[parseInt(document.getElementById('residSelect').value)];
+  closeEditors(open && open[0]);
+  // Before the drawing, so that a picture with damaged bytes is the open
+  // resource too, and Edit bytes is for that one. The number was set at the end of a drawing, and it was
+  // still the last picture's when a drawing failed (28 December 2026).
+  if (open) currentResid = open[0];
   // Stop any cycle left running for the previous resource.
   if (typeof stopPaletteAnimation === 'function') stopPaletteAnimation();
   const subn = window.CUR_SUBN;

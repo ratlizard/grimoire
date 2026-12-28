@@ -4535,9 +4535,7 @@ function renderText(sameResource) {
   const sel = document.getElementById('residSelect');
   const idx = parseInt(sel.value);
   const [resid, roff, rlen] = window.CUR_RESIDS[idx];
-  // An open editor has the PREVIOUS resource's bytes; left open across
-  // navigation, Apply would write them into whatever is showing now.
-  cancelResourceEdit();
+  closeEditors(resid);
   try {
     const resDataRaw = ARCHIVE.bytes.slice(roff, roff+rlen);
     const { data: resData, wasDecrypted, rawEntropy, decEntropy, shape, allZero, inTables } = smartDecrypt(resDataRaw, resid);
@@ -5630,6 +5628,7 @@ function startResourceEdit() {
   if (currentResid == null || !ARCHIVE) return;
   const raw = getResourceBytes(ARCHIVE, currentResid);
   if (!raw) { setStatus('This resource has no bytes to edit.', true); return; }
+  window.EDITING_RESID = currentResid;
   const dec = smartDecrypt(raw, currentResid);
   let hex = '';
   for (let i = 0; i < dec.data.length; i++) {
@@ -5675,6 +5674,7 @@ function codeEditBytes() {
 }
 function startCodeEdit() {
   if (currentResid == null || !ARCHIVE) return;
+  window.EDITING_RESID = currentResid;
   const ring = window.LISTING_AT && window.LISTING_AT.resid === currentResid ? window.LISTING_AT.at : null;
   document.getElementById('editCodeAt').value = ring !== null ? '0x' + ring.toString(16).toUpperCase().padStart(4, '0') : '';
   document.getElementById('editCodeTo').value = '';
@@ -5708,6 +5708,18 @@ function applyCodeEdit() {
 
 function cancelResourceEdit() {
   document.getElementById('editBytesWrap').style.display = 'none';
+}
+
+/* Both editors go when their resource is left. Apply writes to the resource
+   on screen, so an editor left open over Next would put one resource's bytes
+   or code into another. Only the byte editor was closed, and only by a script,
+   until 28 December 2026: with a portrait open, Next and then Apply wrote the
+   first portrait over the second. A drawing of the same resource again leaves
+   the editor open, with what the visitor typed. */
+function closeEditors(resid) {
+  if (resid !== undefined && resid === window.EDITING_RESID) return;
+  cancelResourceEdit();
+  cancelCodeEdit();
 }
 
 function parseHexBytes(text) {
@@ -5782,6 +5794,13 @@ function showEditNotice(resid, what, count) {
   if (!el) return;
   el.innerHTML = '0x' + resid.toString(16).toUpperCase() + ' ' + what + ' in memory. ' + count + ' resource' + (count === 1 ? '' : 's') +
     ' changed this session. The ' + svLink('Patch in Progress', "showCategory('CHANGES')", 'is where to download it');
+  showNotice('');
+}
+/* Shows the notice for 15 seconds. The class is 'failed' for a message of
+   setStatus's. */
+function showNotice(cls) {
+  const el = document.getElementById('editNotice');
+  el.className = cls;
   el.style.display = '';
   if (_editNoticeTimer) clearTimeout(_editNoticeTimer);
   _editNoticeTimer = setTimeout(() => { el.style.display = 'none'; }, 15000);

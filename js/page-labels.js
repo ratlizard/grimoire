@@ -742,6 +742,9 @@ function drawWaveform(samples, canvas = document.getElementById('waveform')) {
   ctx.strokeStyle = '#f9f86f'; ctx.beginPath();
   const step = Math.max(1, Math.ceil(samples.length / w));
   for (let x=0; x<w; x++) {
+    // Nothing past the last sample, where a column came out as a line the
+    // whole height of the picture (28 December 2026).
+    if (x * step >= samples.length) break;
     let lo=32767, hi=-32768;
     for (let i=x*step; i<Math.min(samples.length,(x+1)*step); i++) { const v=samples[i]; if(v<lo)lo=v; if(v>hi)hi=v; }
     const y1 = mid - (hi / 32768) * (mid - 4), y2 = mid - (lo / 32768) * (mid - 4);
@@ -795,6 +798,8 @@ function renderSound() {
   const sel = document.getElementById('residSelect');
   const idx = parseInt(sel.value);
   const [resid, roff, rlen] = window.CUR_RESIDS[idx];
+  document.getElementById('resourceNav').style.display = 'flex';
+  document.getElementById('backToSheet').style.display = 'block';
   try {
     const resData = ARCHIVE.bytes.slice(roff, roff+rlen);
     const {rate, samples} = decodeSound(resData);

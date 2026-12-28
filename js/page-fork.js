@@ -2479,6 +2479,7 @@ function onCategoryChange() { clearPropFilter(); onCategoryChangeImpl(); syncDee
 // on playing from a panel that was no longer on screen.
 function stopAllViewActivity() {
   try { document.body.classList.remove('worldTab'); } catch (e) { quiet(e); }
+  closeEditors();
   stopLazyTiles();
   stopSpriteAnimations();
   stopMapAnimation();

@@ -624,7 +624,10 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
    at the top of the page, and the two are the same kind of thing: the page's
    own controls, out of the way of the thing you came to look at. */
 #editNotice { text-align:center; color:#fff; font-size:0.8125rem; margin:0 0 10px; padding:6px 10px;
-  background:rgba(20,18,14,.7); border:1px solid var(--edge); border-radius:8px; }
+  background:rgba(20,18,14,.95); border:1px solid var(--edge); border-radius:8px; overflow-wrap:anywhere;
+  /* In view when the form is a long way down the page. */
+  position:sticky; top:6px; z-index:41; }
+#editNotice.failed { font-size:0.9375rem; border-color:#e6b96a; }
 /* The name on the left; Credits, Search and Settings spaced out on the
    right as gold words the size of the name (the maintainer, 9 September
    2026, after two other arrangements the same day). */

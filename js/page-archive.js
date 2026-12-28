@@ -139,6 +139,15 @@ function setStatus(msg, failed) {
   if (!ss) return;
   ss.textContent = msg;
   ss.classList.toggle('failed', !!failed);
+  // The line is in the Settings panel. Until 28 December 2026 the message
+  // about a value that is out of range was there and nowhere else, so a
+  // visitor who pressed Apply saw nothing at all. The message is
+  // under the top row too when Settings is not open, in the place of an edit's
+  // notice.
+  const notice = document.getElementById('editNotice');
+  if (!notice) return;
+  if (failed && ss.getClientRects && !ss.getClientRects().length) { notice.textContent = msg; showNotice('failed'); }
+  else if (!failed && notice.className === 'failed') notice.style.display = 'none';
 }
 
 // --- Remembering the archive between visits --------------------------------
@@ -437,10 +446,10 @@ function adoptArchive(raw, sourceName, opts) {
 }
 
 function archiveLoadFailed(failures) {
-  setStatus('Choose or drop the Cythera installer (.sit or .bin) or a "Cythera Data" file (.hqx is fine).', true);
   const mb = document.getElementById('archiveMenuBtn');
   if (mb) { mb.classList.add('urgent'); mb.textContent = 'Choose a Cythera Data file'; }
   openArchiveMenu(true);
+  setStatus('Choose or drop the Cythera installer (.sit or .bin) or a "Cythera Data" file (.hqx is fine).', true);
   const out = document.getElementById('output');
   if (out) out.textContent = 'Tried in order:\n  ' + failures.join('\n  ') +
     '\n\nThe installer is at ' + REMOTE_ARCHIVE_URLS.join(' and at ') +
