@@ -829,18 +829,12 @@ const QT_DB = 'grimoire-qt-instruments', QT_STORE = 'instruments', QT_KEY = 'qui
 let QT_LIB = null;
 
 function qtCache(mode, fn) {
-  return new Promise((resolve, reject) => {
-    let req;
-    try { req = indexedDB.open(QT_DB, 1); } catch (e) { reject(e); return; }
-    req.onupgradeneeded = () => req.result.createObjectStore(QT_STORE);
-    req.onerror = () => reject(req.error || new Error('IndexedDB unavailable'));
-    req.onsuccess = () => {
-      const db = req.result, tx = db.transaction(QT_STORE, mode), r = fn(tx.objectStore(QT_STORE));
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-      tx.oncomplete = () => db.close();
-    };
-  });
+  return dbOpen(QT_DB, 1, db => db.createObjectStore(QT_STORE)).then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(QT_STORE, mode), r = fn(tx.objectStore(QT_STORE));
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    tx.oncomplete = () => db.close();
+  }));
 }
 
 async function qtLoadInstruments() {

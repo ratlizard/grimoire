@@ -159,22 +159,35 @@ const ARCHIVE_DB = 'cythera-viewer', ARCHIVE_STORE = 'archive', ARCHIVE_KEY = 'c
    ratlizard/alchemy; the store stays declared so that a browser already at
    database version 2 upgrades cleanly, and nothing writes to it. */
 const HANDOFF_STORE = 'handoff', HANDOFF_KEY = 'disk', ARCHIVE_DB_VERSION = 2;
-function idbOpen() {
+/* The browser's database, or null. With storage blocked in its settings a
+   browser throws an error at the mere name, `typeof` included. */
+function browserDb() {
+  try { return window.indexedDB || null; } catch (e) { return null; }
+}
+/* A database opened, or an error after eight seconds. Safari has had versions
+   with no reply of any kind to an open, and the page was on "Looking for the
+   Cythera Data archive" until a reload. */
+function dbOpen(name, version, upgrade) {
   return new Promise((resolve, reject) => {
-    let req;
-    try { req = indexedDB.open(ARCHIVE_DB, ARCHIVE_DB_VERSION); }
+    const dbs = browserDb();
+    if (!dbs) { reject(new Error('IndexedDB unavailable')); return; }
+    let req, late = false;
+    try { req = dbs.open(name, version); }
     catch (e) { reject(e); return; }
+    const wait = setTimeout(() => { late = true; reject(new Error('no reply from IndexedDB in eight seconds')); }, 8000);
+    req.onupgradeneeded = () => upgrade(req.result);
+    req.onsuccess = () => { clearTimeout(wait); if (late) req.result.close(); else resolve(req.result); };
+    req.onerror = () => { clearTimeout(wait); reject(req.error || new Error('IndexedDB unavailable')); };
+    req.onblocked = () => { clearTimeout(wait); late = true; reject(new Error('IndexedDB blocked')); };
+  });
+}
+function idbOpen() {
+  return dbOpen(ARCHIVE_DB, ARCHIVE_DB_VERSION, db => {
     // Version 1 had only the archive store, and a visitor who has been here
     // before is still on it. Creating each store only when it is absent means
     // an upgrade from either version ends at the same shape.
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(ARCHIVE_STORE)) db.createObjectStore(ARCHIVE_STORE);
-      if (!db.objectStoreNames.contains(HANDOFF_STORE)) db.createObjectStore(HANDOFF_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error('IndexedDB unavailable'));
-    req.onblocked = () => reject(new Error('IndexedDB blocked'));
+    if (!db.objectStoreNames.contains(ARCHIVE_STORE)) db.createObjectStore(ARCHIVE_STORE);
+    if (!db.objectStoreNames.contains(HANDOFF_STORE)) db.createObjectStore(HANDOFF_STORE);
   });
 }
 function idbTx(mode, fn, store) {

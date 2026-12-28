@@ -578,24 +578,16 @@ function siteSearchKey() {
     window.INSTALLER ? 'installer' : '', window.SHOW_BUILTIN_LABELS ? 'labels' : ''].join('|');
 }
 function siteSearchDb(mode, fn) {
-  return new Promise((resolve, reject) => {
-    let req;
-    try { req = indexedDB.open(SEARCH_DB, 1); } catch (e) { reject(e); return; }
-    req.onupgradeneeded = () => req.result.createObjectStore(SEARCH_STORE);
-    req.onerror = () => reject(req.error || new Error('IndexedDB unavailable'));
-    req.onblocked = () => reject(new Error('IndexedDB blocked'));
-    req.onsuccess = () => {
-      const db = req.result;
-      const tx = db.transaction(SEARCH_STORE, mode);
-      const r = fn(tx.objectStore(SEARCH_STORE));
-      // Settled when the transaction commits, not when the request
-      // succeeds: the hidden reader's frame is removed on the message that
-      // follows a write, and a frame unloaded before the commit loses it.
-      r.onerror = () => reject(r.error);
-      tx.onabort = () => reject(tx.error || new Error('the browser ended the transaction before it committed'));
-      tx.oncomplete = () => { db.close(); resolve(r.result); };
-    };
-  });
+  return dbOpen(SEARCH_DB, 1, db => db.createObjectStore(SEARCH_STORE)).then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(SEARCH_STORE, mode);
+    const r = fn(tx.objectStore(SEARCH_STORE));
+    // Settled when the transaction commits, not when the request
+    // succeeds: the hidden reader's frame is removed on the message that
+    // follows a write, and a frame unloaded before the commit loses it.
+    r.onerror = () => reject(r.error);
+    tx.onabort = () => reject(tx.error || new Error('the browser ended the transaction before it committed'));
+    tx.oncomplete = () => { db.close(); resolve(r.result); };
+  }));
 }
 // Starts the reading from the copy kept in the browser when it matches,
 // else from the first page; until it is known which, nothing is drawn.
@@ -606,7 +598,7 @@ function siteSearchFromCache(S, onMiss) {
     if (onMiss) onMiss();
     if (!_siteSearchTimer) _siteSearchTimer = setTimeout(siteSearchRun, 0);
   };
-  if (!S.key || typeof indexedDB === 'undefined') { S.cache = 'miss'; go(); return; }
+  if (!S.key || !browserDb()) { S.cache = 'miss'; go(); return; }
   siteSearchDb('readonly', s => s.get(SEARCH_KEY)).then(rec => {
     if (DERIVED.SITE_SEARCH !== S) return;
     if (rec && rec.key === S.key && Array.isArray(rec.pages)) {
@@ -618,7 +610,7 @@ function siteSearchFromCache(S, onMiss) {
   }).catch(e => { quiet(e, 'reading the search’s kept pages'); S.cache = 'miss'; go(); });
 }
 function siteSearchToCache(S) {
-  if (!S.key || typeof indexedDB === 'undefined') { if (SEARCH_CRAWL) searchCrawlTell({ failed: 'nowhere to store the pages' }); return; }
+  if (!S.key || !browserDb()) { if (SEARCH_CRAWL) searchCrawlTell({ failed: 'nowhere to store the pages' }); return; }
   const pages = S.pages.map(p => ({ title: p.title, trail: p.trail, lines: p.lines, open: p.open, solo: p.solo }));
   siteSearchDb('readwrite', s => s.put({ key: S.key, pages }, SEARCH_KEY))
     .then(() => { if (SEARCH_CRAWL) searchCrawlTell({ done: true, key: S.key }); })
@@ -646,7 +638,7 @@ function siteSearchRun() {
      them, showed as the page loading its data again and again while search
      by meaning loaded. The page reads the pages itself only from file://,
      or after a frame gave up (S.frameGaveUp). */
-  if (!SEARCH_CRAWL && !S.frameGaveUp && /^https?:$/.test(location.protocol) && typeof indexedDB !== 'undefined') {
+  if (!SEARCH_CRAWL && !S.frameGaveUp && /^https?:$/.test(location.protocol) && browserDb()) {
     searchCrawlInFrame(S);
     drawSearchResults();
     return;
@@ -1039,18 +1031,12 @@ function meaningPieces(S) {
   return pieces;
 }
 function meaningDb(mode, fn) {
-  return new Promise((resolve, reject) => {
-    let req;
-    try { req = indexedDB.open(MEANING_DB, 1); } catch (e) { reject(e); return; }
-    req.onupgradeneeded = () => req.result.createObjectStore('vectors');
-    req.onerror = () => reject(req.error || new Error('IndexedDB unavailable'));
-    req.onsuccess = () => {
-      const db = req.result, tx = db.transaction('vectors', mode), r = fn(tx.objectStore('vectors'));
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-      tx.oncomplete = () => db.close();
-    };
-  });
+  return dbOpen(MEANING_DB, 1, db => db.createObjectStore('vectors')).then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction('vectors', mode), r = fn(tx.objectStore('vectors'));
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    tx.oncomplete = () => db.close();
+  }));
 }
 /* THE PREBUILT SET (the maintainer, 28 October 2026, who agreed to publish
    numbers made from the game's text). js/meaning-prebuilt.js has the
@@ -1134,7 +1120,7 @@ async function meaningBuild(S) {
       _meaning.key = key; _meaning.pieces = pieces; _meaning.vecs = new Float32Array(pieces.length * MEANING_DIM);
       _meaning.todo = pieces.map((p, n) => n); _meaning.made = 0; _meaning.done = false;
       try {
-        const rec = typeof indexedDB === 'undefined' ? null : await meaningDb('readonly', s => s.get('current'));
+        const rec = !browserDb() ? null : await meaningDb('readonly', s => s.get('current'));
         if (rec && rec.model === model && Array.isArray(rec.texts) && rec.vecs && rec.vecs.byteLength === rec.texts.length * MEANING_DIM * 4) {
           const kept = new Float32Array(rec.vecs), at = new Map(rec.texts.map((t, n) => [t, n]));
           _meaning.todo = [];
@@ -1171,7 +1157,7 @@ async function meaningBuild(S) {
         _meaning.done = true;
         if (_meaning.fresh) try {
           _meaning.fresh = false;
-          if (typeof indexedDB !== 'undefined') await meaningDb('readwrite', s => s.put({ model, texts: _meaning.pieces.map(p => p.text), vecs: _meaning.vecs.buffer.slice(0) }, 'current'));
+          if (browserDb()) await meaningDb('readwrite', s => s.put({ model, texts: _meaning.pieces.map(p => p.text), vecs: _meaning.vecs.buffer.slice(0) }, 'current'));
         } catch (e) { quiet(e, 'keeping the embeddings'); }
         break;
       }
@@ -1194,7 +1180,7 @@ function searchWarmUp() {
   // embeddings. In the harnesses' DOM, which has no IndexedDB, the page
   // list (which reads the program's routines) then stays out of the middle
   // of the views smoke's map steps.
-  const served = /^https?:$/.test(location.protocol) && typeof indexedDB !== 'undefined';
+  const served = /^https?:$/.test(location.protocol) && !!browserDb();
   if (!served && !window.SEARCH_MEANING) return;
   const S = siteSearchState();
   if (S.cache) return;
@@ -1241,7 +1227,7 @@ if (!SEARCH_CRAWL) try {
   if (localStorage.getItem(SEARCH_FRAME_MARK)) { localStorage.setItem(SEARCH_FRAME_DIED, '1'); localStorage.removeItem(SEARCH_FRAME_MARK); }
 } catch (e) { quiet(e, 'reading the search’s note of its hidden reader'); }
 function searchCrawlInFrame(S) {
-  if (_searchFrame || S.done || !/^https?:$/.test(location.protocol) || typeof indexedDB === 'undefined') return;
+  if (_searchFrame || S.done || !/^https?:$/.test(location.protocol) || !browserDb()) return;
   if (searchFrameDied()) { S.frameGaveUp = true; siteSearchResume(S); return; }
   if (!window._searchInputWatched) {
     window._searchInputWatched = true;
