@@ -1653,3 +1653,18 @@ if (take()) try {
   else if (!/^Maps: \d+\./.test(line(ground)) || !/showSquareOnMap\(\d+,\d+,\d+\)/.test(ground)) fail('tile uses', 'no map count or no square link on a ground tile (' + line(ground) + ')');
   else console.log('  tile uses: no route on an unused frame, a link on each used route, and one count for each class');
 } catch (e) { fail('tile uses', e); }
+
+/* The text editor's place for a line (locateGameString). A `string`
+   instruction is the byte 0x44, which is also the letter D, and until 28
+   December 2026 it was in the box as a letter on about 300 lines. The three
+   lines are an instruction, a text with a real D at its start and a line
+   break in it, and a word of three letters. */
+if (take()) try {
+  const at = (resid, off) => { const d = ctx.smartDecrypt(ctx.getResourceBytes(A(), resid), resid).data, l = ctx.locateGameString(d, resid, off); return l && ctx.decodeMacRoman(d.subarray(l.textOffset, l.textOffset + l.cap)); };
+  const right = at(0x0C80, 0x3B), ransom = at(0x0219, 0x37), one = at(0x021E, 0x5B), plain = ctx.plainGameText('It’s “so”…');
+  if (right !== 'Right away!') fail('text editor', 'the string instruction at 0x0C80 is ' + JSON.stringify(right));
+  else if (!/^D -\nKidnapping successful/.test(ransom || '')) fail('text editor', 'the text at 0x0219 is ' + JSON.stringify(ransom));
+  else if (one !== 'one') fail('text editor', 'the word at 0x021E is ' + JSON.stringify(one));
+  else if (plain !== 'It\'s "so"...') fail('text editor', 'curly quotes came out as ' + JSON.stringify(plain));
+  else console.log('  text editor: a line starts after its instruction, a line break is part of it, and curly quotes are plain');
+} catch (e) { fail('text editor', e); }

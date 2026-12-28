@@ -429,33 +429,44 @@ function showSpriteZoom(tileId, label) {
 }
 
 // --- Direct text editing ------------------------------------------------
-// Dialogue and prose are Pascal strings inside script containers, and every
-// byte after one is addressed by absolute offset -- so an in-place edit must
-// not move anything. The rule here: the new text is padded with spaces to
-// EXACTLY the stored length, the length byte stays untouched, and nothing
-// shifts. Growing a string means reassembling the container, which is the
-// script editor's future job, so a longer text is rejected with that
-// explanation rather than half-done.
-function locatePascalString(data, approxOffset) {
-  // Delver text is a run of printable ASCII ended by a non-printing byte
-  // (see dvmImplicitString) -- there is no length prefix, so the editable
-  // slot is the run itself: from the recorded offset to the terminator.
-  // For strings harvested out of bytecode the recorded offset is the
-  // opcode, so skip forward over any non-printing lead-in first.
+// Every byte after a line of text is addressed by its absolute offset, so an
+// edit in place must not move anything. The new text is padded with spaces to
+// exactly the length of the old. For a longer text every offset after it would
+// have to be changed, and there is no such edit here.
+//
+// There are two kinds of line (dvmImplicitString). Text in the open is just
+// its letters. A `string` instruction is the byte 0x44, then the letters and
+// a zero. 0x44 is also the letter D. It is an instruction when it is a line of the
+// listing.
+// Until 28 December 2026 the instruction was in the box as a letter ("DRight
+// away!"), and a visitor who took the stray D out broke the script. The end of
+// a line is a zero or a byte of 0x80 or more, which is an instruction. A line
+// break is part of the line, except at the end.
+function locateGameString(data, resid, approxOffset) {
   let a = approxOffset;
-  while (a < data.length && !(data[a] >= 0x20 && data[a] < 0x7F)) a++;
+  if (data[a] === 0x44) {
+    const fn = dvmExtents(data, resid).find(([st, en, kind]) => kind === 'function' && a >= st && a < en);
+    if (fn && dvmDisassemble(data.subarray(fn[0], Math.min(fn[1], data.length)), 3).ops.some(o => fn[0] + o[0] === a && o[2] === 'string')) a++;
+  }
+  const text = v => (v >= 0x20 && v < 0x7F) || v === 0x0A;
+  while (a < data.length && !text(data[a])) a++;
   if (a >= data.length) return null;
   let q = a;
-  while (q < data.length && data[q] >= 0x20 && data[q] < 0x7F) q++;
-  if (q - a < 4) return null;
-  return { textOffset: a, cap: q - a };
+  while (q < data.length && text(data[q])) q++;
+  while (q > a && data[q - 1] === 0x0A) q--;
+  return q > a ? { textOffset: a, cap: q - a } : null;
 }
+// What a visitor types, in the letters the game's text has. A phone's keyboard
+// puts a curly apostrophe for a straight one, and as a byte of 0x80 or more
+// it would be an instruction in the middle of the line.
+const PLAIN_LETTERS = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...', '\xA0': ' ' };
+function plainGameText(s) { return String(s).replace(/\r\n?/g, '\n').replace(/[‘’“”–—…\xA0]/g, c => PLAIN_LETTERS[c]); }
 
 function editStringAt(resid, approxOffset) {
   const raw = getResourceBytes(ARCHIVE, resid);
   if (!raw) return;
   const data = smartDecrypt(raw, resid).data;
-  const loc = locatePascalString(data, approxOffset);
+  const loc = locateGameString(data, resid, approxOffset);
   if (!loc) { setStatus('There is no text string at that position to edit in place.', true); return; }
   const oldText = decodeMacRoman(data.subarray(loc.textOffset, loc.textOffset + loc.cap));
   let ov = document.getElementById('textEdit');
@@ -476,7 +487,7 @@ function editStringAt(resid, approxOffset) {
   const ta = document.getElementById('teText');
   ta.value = oldText;
   const count = () => {
-    const n = encodeMacRoman(ta.value).length;
+    const n = encodeMacRoman(plainGameText(ta.value)).length;
     const el = document.getElementById('teCount');
     el.textContent = n + ' / ' + loc.cap + ' bytes';
     el.style.color = n > loc.cap ? '#ff8080' : '';
@@ -488,7 +499,16 @@ function editStringAt(resid, approxOffset) {
 function applyStringEdit(resid, textOffset, cap) {
   const ta = document.getElementById('teText');
   if (!ta) return;
-  const enc = encodeMacRoman(ta.value);
+  const typed = plainGameText(ta.value);
+  const odd = /[^\x20-\x7E\n]/u.exec(typed);
+  if (odd) {
+    // In the box, since the status line is under it.
+    const el = document.getElementById('teCount'), said = 'The game’s text cannot have “' + odd[0] + '” in it. Use plain letters.';
+    if (el) { el.textContent = said; el.style.color = '#ff8080'; }
+    setStatus(said, true);
+    return;
+  }
+  const enc = encodeMacRoman(typed);
   if (enc.length > cap) {
     setStatus('That text is ' + enc.length + ' bytes and the slot has room for ' + cap + '. Shorten it.', true);
     return;
