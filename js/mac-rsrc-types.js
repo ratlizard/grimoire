@@ -1372,7 +1372,7 @@ function decodeCodeResource(type, id, data){
     lines.push(`  above A5      : ${aboveA5.toLocaleString()} bytes (application globals and the jump table)`);
     lines.push(`  below A5      : ${belowA5.toLocaleString()} bytes (QuickDraw globals and parameters)`);
     lines.push(`  jump table    : ${tableSize.toLocaleString()} bytes at offset ${tableOffset}, ` +
-               `${Math.floor(tableSize/8).toLocaleString()} entries`);
+               `${Math.floor(tableSize/8).toLocaleString()} ${Math.floor(tableSize/8)===1?'entry':'entries'}`);
     const n=Math.min(Math.floor(tableSize/8), Math.floor((data.length-16)/8));
     let unloaded=0;
     for(let i=0;i<n;i++){
