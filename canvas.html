@@ -26,7 +26,7 @@
 html{font-size:112%}
 :root{
   --ground:#eef1f0; --surface:#fbfcfb; --raise:#ffffff; --line:#c6d0ce; --line-soft:#dde4e2;
-  --ink:#141b1e; --ink-2:#3f4b4f; --muted:#6b7a7e;
+  --ink:#141b1e; --ink-2:#3f4b4f; --muted:#5e6c70;
   --aqua:#116a9e; --aqua-ink:#ffffff; --ember:#a24a06; --free:#7a5aa8;
   --chk-a:#dfe5e3; --chk-b:#cfd7d5;
   --markgrad:linear-gradient(90deg,#1b6fb5,#14568f,#0e4676,#1b6fb5,#2f86c9,#57a6de,#2f86c9,#1b6fb5);
@@ -413,6 +413,8 @@ dialog h4{margin:14px 0 5px; font-size:0.7812rem}
   background:repeating-linear-gradient(180deg,#000 0 1px,#fff 1px 3px)}
 [data-theme="classic"] .bar > *{background:#fff; padding-left:4px; padding-right:4px}
 [data-theme="classic"] .bar .sp{background:transparent}
+/* The name is drawn with its background, and the white above took that away. */
+[data-theme="classic"] .bar .mark{color:#000}
 [data-theme="classic"] .status b{color:#000; font-weight:700}
 [data-theme="classic"] #say{color:#000; font-weight:700}
 [data-theme="classic"] dialog{border-width:2px}
