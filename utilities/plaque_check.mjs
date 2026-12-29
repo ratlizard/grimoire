@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Do the start screen's buttons lose their carved words cleanly, and take new ones where the old ones were?
+// Can the start screen's carved words be lifted cleanly, with new ones cut in the same places?
 //
 //   node utilities/plaque_check.mjs index.html "$TMPDIR/Cythera Data.rsrc"
 //
@@ -10,7 +10,7 @@
 // here, against the shipped pictures:
 //
 //   - START_PLAQUES's places: each of 139 to 144 matches PICT 132 best at
-//     the place the table gives, searched six pixels either way (the
+//     its place in the table, searched six pixels either way (the
 //     pictures are the other lighting, so best, not equal);
 //   - a word is found on all twelve buttons, the six alone and the six on the
 //     screen, and the boxes are as wide as the words are long: Quit, About,
@@ -27,14 +27,16 @@
 //     lighting) than that stone;
 //   - every pixel outside the box is as it was, and a lift with the same
 //     seed gives the same bytes;
-//   - plaqueCarve reaches a pixel past the cover and no further, darkens
-//     the stroke, lights and shades its two ends the way round the
-//     measured cut has them in each lighting, and leaves the stone alone
+//   - the reach of plaqueCarve is a pixel past the cover and no further.
+//     It darkens the stroke, lights and shades its two ends the same way
+//     round as in the measured cut in each lighting, and leaves the
+//     stone alone
 //     for an empty cover.
 //
 // What it cannot see: whether a carved word reads well, which is a person's
 // call (the maintainer judged two rounds illegible on 22 October 2026), or
-// how the game draws the result, for which the disk image is run in an
+// how the result is drawn in the game, for which the disk image is run in
+// an
 // emulator.
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
@@ -130,7 +132,7 @@ const order = ['Quit', 'About', 'Onward', 'New Game', 'Open Game', 'Preferences'
 const alone = order.map(w => lifts.find(l => l.word === w && /^PICT 1[34]\d$/.test(l.where)));
 if (alone.every(Boolean)) {
   const widths = alone.map(l => l.L.ink.x1 - l.L.ink.x0);
-  if (widths.some((w, i) => i && w < widths[i - 1])) fail('word boxes', 'not as wide as the words are long: ' + order.map((w, i) => w + ' ' + widths[i]).join(', '));
+  if (widths.some((w, i) => i && w < widths[i - 1])) fail('word boxes', 'not as wide as the words are long. Found ' + order.map((w, i) => w + ' ' + widths[i]).join(', '));
 }
 // The negative control: a lift darkened twelve levels in its box must fail.
 if (lifts.length) {
@@ -141,7 +143,7 @@ if (lifts.length) {
 
 // The cut: a bar of cover across the middle of a lifted button, in each
 // lighting. The cut's parts reach a pixel past the cover (across and down
-// compare a pixel's two neighbours) and no further; the bar's inside is
+// compare a pixel's two neighbors) and no further; the bar's inside is
 // darkened by the stroke's weight; its left end is lighter than its right
 // when the across weight is negative, as it is for the buttons on PICT 132,
 // and darker when it is positive, as for the lit pictures (Onward's cut, as

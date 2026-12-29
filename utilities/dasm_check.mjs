@@ -13,15 +13,15 @@
 // nearly every classic resource type, written with no knowledge of this one.
 // Where the two match on a resource of the game's, both are likely right; where
 // they differ, one of them is wrong in a way worth reading. It is not built
-// here: the check runs the project's macOS release, and skips when the
-// program is not found, as the unar checks do. The workspace has it at
+// here: it is the project's macOS release, with a skip when the program is
+// not found, the same as in the unar checks. The workspace has it at
 // ~/e-z-g-cythera/resource_dasm-bin/ (DISK.md).
 //
-// What is compared is what the page exports, not what a decoder returns:
+// What is compared is the page's exports, not a decoder's output:
 // exportArtifacts() is the one function behind the fork gallery's downloads,
-// so a mask or a palette the page applies is applied here too. The first draft
-// called the icon decoders directly, without the mask the page passes, and
-// reported 230 transparency differences that a visitor never sees.
+// so a mask or a palette on the page is applied here too. In the first draft
+// the icon decoders were called directly, without the page's mask, for 230
+// transparency differences that a visitor never sees.
 //
 // Per kind:
 //   pictures, icons, cursors and patterns: resource_dasm's BMP against the
@@ -36,8 +36,8 @@
 //     seed 4 in the Mac II, IIx, IIfx and Power Macintosh 6100 to G3 ROMs in
 //     infinite-mac/src/Data/, read on 25 October 2026. resource_dasm's
 //     (DEFAULT_ICON_COLOR_TABLE_4BIT) is a rounder approximation of it, 996633
-//     for 90713A. So each pixel is turned back into its index in the table of
-//     the program that drew it, and the indices are compared.
+//     for 90713A. So each pixel is turned back into its index in the table
+//     behind the drawing, and the indices are compared.
 //   color tables: each entry against resource_dasm's .act, within one step.
 //   bitmap fonts: each glyph's image against resource_dasm's glyph BMP, pixel
 //     by pixel, a dark opaque pixel counted as ink and any other as paper.
@@ -110,8 +110,9 @@ function readBmp(path) {
   return { w, h, px };
 }
 
-// A WAV's format and its samples as numbers from -1 to 1. The page writes
-// 8-bit unsigned or 16-bit signed PCM; resource_dasm writes 32-bit floats
+// A WAV's format and its samples as numbers from -1 to 1. From the page
+// it is 8-bit unsigned or 16-bit signed PCM; from resource_dasm it is
+// 32-bit floats
 // (format 3), each 8-bit sample u as (u - 128) / 128, so the two are compared
 // as values, never as bytes.
 function readWav(buf) {
@@ -237,9 +238,9 @@ function compareGlyph(ours, theirs, mutate) {
 //
 // The table is for a type that one program decodes and the other writes raw.
 // It is empty. Its one entry was mctb, which grimoire read as a color table
-// until 25 October 2026 (the log, grimoire/mctb-ws85q7). decodeMctb reads it
-// as menu color entries, resource_dasm writes it raw, and so it is outside
-// the comparison.
+// until 25 October 2026 (the log, grimoire/mctb-ws85q7). In decodeMctb it is
+// menu color entries, from resource_dasm it is raw, and so it is outside the
+// comparison.
 const KNOWN_ALONE = {};
 
 // resource_dasm writes a string's carriage returns as line feeds.
@@ -380,6 +381,6 @@ for (const t of Object.keys(KNOWN_ALONE)) if (!knownSeen.has(t)) {
   failures++; notes.push(`  the known difference for ${t} did not appear, so remove it from KNOWN_ALONE if it is fixed`);
 }
 for (const n of notes) console.log(n);
-console.log(`resource_dasm: ${compared} resources compared, ${matched} match, ${knownCount} known differences, ` +
+console.log(`resource_dasm: ${compared} compared resources, ${matched} match, ${knownCount} known differences, ` +
             `${compared - matched - knownCount} other differences, ${steps} channels one step apart`);
 process.exit(failures ? 1 : 0);

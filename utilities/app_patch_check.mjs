@@ -8,8 +8,8 @@
 // meant before anyone runs it. Four things are held:
 //
 // 1. THE ASSEMBLER against the decoder, over the code section. Every word
-//    js/mac-ppc.js reads is printed as it prints it and handed to
-//    ppcAssemble at its address, and must come back as the same word.
+//    js/mac-ppc.js reads is printed as there and handed to ppcAssemble
+//    at its address. The result must be the same word.
 //    The decoder is itself held to LLVM word for word (ppc_check.mjs), so a
 //    word that survives the round trip is written as LLVM would read it.
 //    Inside a routine's body (entry to traceback table, by pefTracebacks)
@@ -27,10 +27,11 @@
 //    names. So a fix line is checked by a second assembler, not only by
 //    this one's inverse.
 //
-// 3. THE PROGRAM PATCHED, every fix at once and each fix alone: the PEF
+// 3. THE PROGRAM PATCHED, every fix together and each fix alone: the
+// PEF
 //    container still parses; the code section is the old one grown, word
 //    for word the same outside the sites and the caves; the data section
-//    unpacks to the old one but for the letters the text fixes change; the
+//    unpacks to the old one except the letters in the text fixes; the
 //    loader and its relocations are untouched; every routine the traceback
 //    walk found is found again where it was; the second fragment (the
 //    Control Strip library) sits where cfrg 0 now points, unchanged, and
@@ -38,8 +39,8 @@
 //    cfrg 0, and nowhere else.
 //
 // 4. THE REJECTIONS. A program patched already, a site whose word is not the
-//    one a fix expects, and two fixes that change one word must each
-//    stop, naming the fix; so must a 68K program patched already and a
+//    expected one, and two fixes of one word must each stop, naming the fix;
+//    so must a 68K program patched already and a
 //    68K site whose byte is not the one expected. Each is a negative control too: a check of
 //    `was` that could not fail would pass a patch of the wrong program.
 //
@@ -104,7 +105,7 @@ function roundTrip(shift, mutate) {
 const rt = roundTrip(0, null);
 if (rt.differ) fail(rt.differ + ' words written differently from how they read, first ' + rt.firstDiffer);
 const notFloat = [...rt.bodyRejected].filter(([mn]) => !isFloat(mn));
-if (notFloat.length) fail('rejected inside a routine: ' + notFloat.map(([m, n]) => m + ' ' + n).join(', '));
+if (notFloat.length) fail('rejected inside a routine. Found ' + notFloat.map(([m, n]) => m + ' ' + n).join(', '));
 const floats = [...rt.bodyRejected].reduce((s, [, n]) => s + n, 0);
 // The controls.
 const moved = roundTrip(4, null);
@@ -138,27 +139,27 @@ function holdPatched(fixes, label) {
   let codeChanged = 0;
   for (let k = codeLo; k < codeHi; k++) if (data[k] !== r.data[k]) codeChanged++;
   const siteBytes = r.applied.reduce((s, a) => s + a.words.filter(w => w.was !== null).reduce((t, w) => t + [0, 8, 16, 24].filter(b => ((w.was >>> b) & 0xFF) !== ((w.now >>> b) & 0xFF)).length, 0), 0);
-  if (codeChanged !== siteBytes + codeLetters) fail(label + ': ' + codeChanged + ' bytes of the code changed where the sites change ' + siteBytes + ' and the text ' + codeLetters);
+  if (codeChanged !== siteBytes + codeLetters) fail(label + ': ' + codeChanged + ' changed bytes of the code, with ' + siteBytes + ' in the sites and in the text ' + codeLetters);
   for (let a = 0; a < code.totalSize; a += 4) {
     const was = u32(data, code.containerOffset + a), now = u32(r.data, c2.containerOffset + a);
-    if (!touched.has(a) && was !== now) { fail(label + ': the word at ' + hex(a) + ' changed and no fix names it'); break; }
+    if (!touched.has(a) && was !== now) { fail(label + ': the word at ' + hex(a) + ' is changed, with no fix for it'); break; }
   }
   for (let a = code.totalSize + r.caveBytes; a < c2.totalSize; a += 4)
     if (u32(r.data, c2.containerOffset + a)) { fail(label + ': the padding after the caves is not zero'); break; }
   for (const a of r.applied) for (const w of a.words)
     if (u32(r.data, c2.containerOffset + w.at) !== w.now) fail(label + ': ' + a.id + ' reports ' + hex(w.now) + ' at ' + hex(w.at) + ' and the file has another');
-  // The data section: the same bytes unpacked, but for the letters changed.
+  // The data section: the same bytes unpacked, except the changed letters.
   const i1 = ctx.pefLoad(data), i2 = ctx.pefLoad(r.data);
   const di = pef.sections.findIndex(s => s.kind === 2);
   const d1 = i1.contents[di].bytes, d2 = i2.contents[di].bytes;
   if (i2.contents[di].problem || d1.length !== d2.length) fail(label + ': the data section does not unpack as it did');
   let changed = 0;
   for (let k = 0; k < d1.length; k++) if (d1[k] !== d2[k]) changed++;
-  if (changed !== dataLetters) fail(label + ': ' + changed + ' bytes of the unpacked data section changed where the text fixes change ' + dataLetters);
+  if (changed !== dataLetters) fail(label + ': ' + changed + ' changed bytes of the unpacked data section, with this many in the text fixes, ' + dataLetters);
   // The loader and its relocations.
   const ld1 = pef.sections.find(s => s.kind === 4), ld2 = p2.sections.find(s => s.kind === 4);
   if (!same(data.subarray(ld1.containerOffset, ld1.containerOffset + ld1.packedSize), r.data.subarray(ld2.containerOffset, ld2.containerOffset + ld2.packedSize)))
-    fail(label + ': the loader section changed');
+    fail(label + ': the loader section is changed');
   for (const [sec, m] of i1.relocs.bySection) {
     const m2 = i2.relocs.bySection.get(sec);
     if (!m2 || m2.size !== m.size) { fail(label + ': the relocations of section ' + sec + ' differ'); continue; }
@@ -179,7 +180,7 @@ function holdPatched(fixes, label) {
     const e2 = (f2.resourcesByType[t.type] || []).find(x => x.id === e.id);
     if (!e2) { fail(label + ': ' + t.type + ' ' + e.id + ' is gone'); continue; }
     const differs = !same(f1.dataOf(t.type, e), f2.dataOf(t.type, e2));
-    if (differs && !named.has(t.type + ' ' + e.id)) fail(label + ': ' + t.type + ' ' + e.id + ' changed and no fix names it');
+    if (differs && !named.has(t.type + ' ' + e.id)) fail(label + ': ' + t.type + ' ' + e.id + ' is changed, with no fix for it');
   }
   const cf = f2.dataOf('cfrg', f2.resourcesByType.cfrg.find(e => e.id === 0)), cf1 = f1.dataOf('cfrg', f1.resourcesByType.cfrg.find(e => e.id === 0));
   let p = 0x20, q = 0x20;
@@ -201,10 +202,11 @@ for (const f of FIXES) alone.set(f.id, holdPatched([f, ...(f.needs || []).map(n 
 // ---- 5. the 68K half against the workbench's ---------------------------------
 // js/delv-appfixes68k.js is written by the workbench's export_js.py, with a
 // SHA-256 of what its build68k.py writes for each fix alone and for every
-// fix: CODE 0 to 8 and DATA 0, in that order. The page's program must hash
-// the same, so two implementations of the layout (the caves placed, the
-// segments grown, the tables moved, the values and the text) are held to
-// each other byte for byte; neither can be read for the other.
+// fix: CODE 0 to 8 and DATA 0, in that order. The hash of the page's
+// program must be the same, so two implementations of the layout (the
+// placed caves, the larger segments, the tables' new places, the values
+// and the text) are held to each other byte for byte; neither can be read
+// for the other.
 const T68 = vm.runInContext('APP_FIXES_68K', ctx);
 const hash68 = rf => {
   const fork = ctx.openResourceFork(rf), h = createHash('sha256');
@@ -280,7 +282,7 @@ if (all && llvmMc && existsSync(llvmMc)) {
   let eligible = 0, caught = 0;
   if (enc.length === lines.length) for (let i = 0; i + 1 < lines.length; i++) {
     const { mask, value } = maskOf(enc[i + 1]);
-    if ((((lines[i].word ^ lines[i + 1].word) & mask) >>> 0) === 0) continue;   // alike but for a displacement
+    if ((((lines[i].word ^ lines[i + 1].word) & mask) >>> 0) === 0) continue;   // alike except a displacement
     eligible++;
     if (((lines[i].word & mask) >>> 0) !== value) caught++;
   }
@@ -291,11 +293,11 @@ if (all && llvmMc && existsSync(llvmMc)) {
 // ---- 4. the rejections --------------------------------------------------------------
 const expectThrows = (label, fn, expected) => {
   try { fn(); fail(label + ' was not rejected'); }
-  catch (e) { if (expected && !expected.test(e.message)) fail(label + ' was rejected for another reason: ' + e.message); }
+  catch (e) { if (expected && !expected.test(e.message)) fail(label + ' was rejected for another reason. The error was ' + e.message); }
 };
 if (all) expectThrows('a program patched already', () => ctx.applyAppFixes({ data: all.data, rsrc: all.rsrc }, FIXES), /code section/);
 // The 68K half rejects by itself: its program patched already, and a byte
-// of a site that is not the one a fix expects, each naming the fix.
+// of a site that is not the expected one, each naming the fix.
 const spec68 = rf => ctx.resourceForkSpec(ctx.openResourceFork(rf));
 if (all) expectThrows('a 68K program patched already', () => ctx.applyApp68kFixes(spec68(all.rsrc), names68), /not what the fix expects|gives an A5 world/);
 const site68 = T68.caves[0], bentR = spec68(rsrc);
@@ -306,12 +308,12 @@ const withSite = FIXES.find(f => (f.sites || []).length);
 const bent = Uint8Array.from(data);
 bent[code.containerOffset + withSite.sites[0].at + 3] ^= 1;
 expectThrows('a site whose word is not the expected one', () => ctx.applyAppFixes({ data: bent, rsrc }, [withSite]), new RegExp('^' + withSite.id + ': expected'));
-expectThrows('two fixes that change one word', () => ctx.applyAppFixes({ data, rsrc }, [withSite, Object.assign({}, withSite, { id: 'twin' })]), /twin: changes the word/);
+expectThrows('two fixes of one word', () => ctx.applyAppFixes({ data, rsrc }, [withSite, Object.assign({}, withSite, { id: 'twin' })]), /twin: changes the word/);
 expectThrows('a fix chosen twice', () => ctx.applyAppFixes({ data, rsrc }, [withSite, withSite]), /chosen twice/);
 
 const hooks = FIXES.filter(f => f.kind === 'hook').map(f => f.method);
 console.log(`${rt.written.toLocaleString()} of ${rt.read.toLocaleString()} code words written back the same (${floats} floating-point words inside routines, and ${rt.outsideRejected} outside, not written); ` +
-  `${FIXES.length} fixes applied together and alone${all ? ', the code grown by ' + all.grownBy + ' bytes' : ''}; ${llvmNote}; hooks on methods ${hooks.join(', ')}; ` +
+  `${FIXES.length} fixes applied together and alone${all ? ', the code grown by ' + all.grownBy + ' bytes' : ''}. ${llvmNote}. Hooks on methods ${hooks.join(', ')}; ` +
   `68K: ${held68} programs the workbench's byte for byte; ` +
   `controls: ${moved.differ} branches moved, ${lwzShift.differ} lwz changed, six rejections`);
 if (failed) { console.log(failed + ' failure(s)'); process.exit(1); }

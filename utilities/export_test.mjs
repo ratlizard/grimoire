@@ -37,7 +37,7 @@ try {
   new vm.Script(js + '\n;window.__peek = function(n){ return eval(n); };\n', { filename: htmlPath })
     .runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: script body threw while loading: ' + e.message);
+  console.error('FATAL: script body threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 const peek = n => ctx.__peek(n);
@@ -61,7 +61,7 @@ const peek = n => ctx.__peek(n);
       console.log(`  FAIL crc32(${JSON.stringify(str).slice(0, 24)}) = 0x${actual.toString(16)}, expected 0x${expected.toString(16)}`);
     }
   }
-  if (bad) { console.error('CRC-32 is wrong; not writing an archive.'); process.exit(1); }
+  if (bad) { console.error('CRC-32 is wrong. Not writing an archive.'); process.exit(1); }
   console.log(`  crc32: ${CRC_VECTORS.length} vectors ok`);
 }
 
@@ -115,7 +115,7 @@ for (const [subn, what] of GALLERIES) {
   try {
     await ctx.exportGallery();
   } catch (e) {
-    console.log(`  FAIL sub ${subn} (${what}): ${e.message}`);
+    console.log(`  FAIL sub ${subn} (${what}), ${e.message}`);
     failures++;
     continue;
   }

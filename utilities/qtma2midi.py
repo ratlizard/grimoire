@@ -211,7 +211,7 @@ def build_midi(events, note_requests, ticks_per_beat=480, tempo_us=500000):
  
     abs_events = []  # (tick, order, bytes)
  
-    # program changes
+    # changes of program
     for p, gm in sorted(note_requests.items()):
         ch = chan_of.get(p)
         if ch is None:

@@ -2,8 +2,8 @@
 /* A builder, not a check: killing a townsperson costs karma, as one Magpie
    separate patch, "Cythera Karma Fix". (27 September 2026, at the
    maintainer's word: a separate patch rather than a stage of the combined
-   build, since what a kill should be worth is a design call and not a slip
-   anyone can point to.) The fix is `karma` in js/delv-datafixes.js, where
+   build, since what a kill should be worth is a design call and not a
+   plain slip.) The fix is `karma` in js/delv-datafixes.js, where
    its reasoning is, since 28 September 2026. It touches the kill helper
    alone, which no stage of combined_patch.mjs changes, so it can be
    installed beside "Cythera All Fixes".

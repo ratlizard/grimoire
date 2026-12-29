@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Score the undither against ground truth it can be held to.
+/* Score the undither against ground truth.
  *
  * The filter has never had one. It was tuned by eye and by a
  * cleaning-versus-detail-loss ratio over six portraits, which measures how
@@ -16,15 +16,15 @@
  *
  * The sources are synthetic and are chosen to be the cases that matter rather
  * than to be pretty: smooth ramps, where dither appears and where the filter
- * must remove it; fine linework, which it must leave alone; and a grey-to-warm hue
+ * must remove it; fine linework, which it must leave alone; and a gray-to-warm hue
  * sweep, because the artwork's dither is a checkerboard in WHICH RAMP a pixel
- * comes from -- greys interleaved with warm browns, close in lightness and far
- * in hue -- which a luminance-only view cannot see at all.
+ * comes from -- grays interleaved with warm browns, close in lightness and far
+ * in hue -- all of it invisible in a luminance-only view.
  *
  * What this cannot do is prove a preset is right for the real artwork. The
  * forward process here is one dither; Ambrosia's was another, and this
  * measures recovery from the one we have. Read it as evidence about the
- * filter's behaviour, not as a verdict on the archive.
+ * filter's behavior, not as a verdict on the archive.
  *
  *   node utilities/undither_check.mjs
  */
@@ -44,7 +44,7 @@ const epilogue = '\n;' + EXPORT.map(n => `try{window.__${n}=${n}}catch(e){}`).jo
 try {
   new vm.Script(pageSource(html) + epilogue, { filename: html }).runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: script body threw while loading: ' + e.message);
+  console.error('FATAL: script body threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 const PAL = ctx.__PAL_RGB, UD = ctx.__UD;
@@ -58,14 +58,14 @@ function source(kind, W, H) {
     if (kind === 'ramp') {                       // smooth shading: dither's home
       const t = x / (W - 1), u = y / (H - 1);
       r = 40 + 180 * t; g = 40 + 150 * t * (1 - u * 0.4); b = 50 + 120 * (1 - t);
-    } else if (kind === 'hue') {                 // grey to warm brown, equal lightness
+    } else if (kind === 'hue') {                 // gray to warm brown, equal lightness
       const t = x / (W - 1);
       const L = 120 + 40 * Math.sin(y / H * Math.PI);
       r = L + 45 * t; g = L; b = L - 40 * t;
     } else if (kind === 'lines') {               // detail that must survive
       const on = ((x % 7) < 2) || ((y % 11) < 1) || (Math.abs(x - y) % 13 < 1);
       r = on ? 30 : 200; g = on ? 40 : 190; b = on ? 60 : 170;
-    } else {                                     // a lit sphere: both at once
+    } else {                                     // a lit sphere: both together
       const cx = W / 2, cy = H / 2, rad = Math.min(W, H) * 0.42;
       const dx = (x - cx) / rad, dy = (y - cy) / rad, d2 = dx * dx + dy * dy;
       if (d2 > 1) { r = 25; g = 22; b = 30; }
@@ -152,7 +152,7 @@ const orig = evaluate(PRE.original), meas = evaluate(PRE.measured);
 console.log(`  as tuned by eye                all ${orig.all.toFixed(3)}   flat ${orig.flat.toFixed(3)}   edge ${orig.edge.toFixed(3)}`);
 console.log(`  measured                       all ${meas.all.toFixed(3)}   flat ${meas.flat.toFixed(3)}   edge ${meas.edge.toFixed(3)}`);
 
-// The measured preset has to earn its name on the measure it was named for.
+// The measured preset has to earn its name on the measure behind that name.
 if (!(meas.all < orig.all))
   fail(`the measured preset does not beat the original (${meas.all.toFixed(3)} vs ${orig.all.toFixed(3)})`);
 // ...and must not buy it by throwing edges away, which is the trade the
@@ -174,7 +174,8 @@ for (const [name, p] of Object.entries(PRE)) {
     fail(`${name} removed little of the dither (${before.toFixed(1)} -> ${after.toFixed(1)})`);
 }
 
-/* checkerNotch accepts a `guide` and never reads it, so every pass after the
+/* The `guide` argument of checkerNotch is never read, so every pass after
+   the
    first recomputes an identical result. That is why the measured preset uses
    one. If the smoother ever starts using its guide this stops being true, and
    this check is what shows it. */

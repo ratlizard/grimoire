@@ -3,10 +3,11 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -104,14 +105,13 @@ function itemNameHTML(pt, base) { return propNameHTML(pt, base); }
 // Which of a prop's frames are still the SAME THING. A prop's frame block is
 // bounded by the end of its 16-tile sheet, and that bound is too generous for
 // small props: prop type 0x141 is the crystal ball at tile 0x883, but its
-// block runs to 0x88F, which includes the four paintings at 0x88C-0x88F. The
-// gallery picked its representative frame by looking for span bits, found them
-// on the 2x1 painting at 0x88D, and drew a painting captioned "crystal ball".
-// 0xF004 names tiles in runs and settles it: 0x883-0x886 are "crystal ball"
-// and 0x887 starts "boards". Frames outside the base tile's run are still
-// listed (aspects do run past a run boundary -- the rope is aspect 3 of
-// "post"), they are just not what the prop is shown AS, and the detail view
-// now names each one from the archive.
+// block runs to 0x88F, which includes the four paintings at 0x88C-0x88F. A
+// search for span bits alone finds them on the 2x1 painting at 0x88D, for a
+// painting captioned "crystal ball". The names in 0xF004 are in runs, which
+// settles it: 0x883-0x886 are "crystal ball" and 0x887 starts "boards". Frames
+// outside the base tile's run are still listed (aspects do run past a run
+// boundary -- the rope is aspect 3 of "post"), they are just not what the prop
+// is shown AS, and each has its name from the archive in the detail view.
 let _propBaseTiles = null;
 function propBaseTileSet() {
   if (_propBaseTiles) return _propBaseTiles;
@@ -123,10 +123,9 @@ function framesSharingName(base, present) {
   const own = terrainNameFor(base);
   // A frame that is the base tile of another prop type is that type's, not
   // this one's: the rolled map (0x265, type 378) has the flat map (0x267,
-  // type 273) two tiles on, both called "map", and the Items gallery used
-  // to show one map turning into the other. Found 6 September 2026; the
-  // same rule stops a doorway cycling into an archway and a sword
-  // into the next sword.
+  // type 273) two tiles on, both called "map". This rule is what stops one
+  // map from turning into the other in the Items gallery, a doorway from
+  // cycling into an archway and a sword into the next sword.
   const bases = propBaseTileSet();
   const unsharedFrames = present.filter(f => !f || !bases.has(base + f));
   if (!own) return unsharedFrames;
@@ -150,12 +149,12 @@ function frameRuns(base, present) {
 }
 
 /* Frames that share a name can still be different things: 0x883-0x886 are four
-   crystal balls and the archive calls all four "crystal ball", but they are
-   cobalt, green, magenta and lavender, and a gallery that prints the name four
-   times has thrown away the only thing that distinguishes them. The palette is
-   fixed and indexed, so the dominant colour of a frame is a fact about it, not
-   an assumption -- this averages the SATURATED pixels (the greys and the black
-   outline are shared by every frame and add nothing) and gives the hue's name.
+   crystal balls, all four "crystal ball" in the archive, but they are cobalt,
+   green, magenta and lavender, and the name printed four times throws away the
+   only thing that distinguishes them. The palette is fixed and indexed, so the
+   dominant color of a frame is a fact about it, not an assumption -- this
+   averages the SATURATED pixels (the grays and the black outline are shared by
+   every frame and add nothing) and gives the hue's name.
    */
 const HUE_WORDS = [[15,'red'],[45,'orange'],[70,'yellow'],[160,'green'],[200,'cyan'],
                    [258,'blue'],[320,'purple'],[345,'pink'],[361,'red']];
@@ -174,7 +173,7 @@ function frameColorWord(tileId) {
         ink++;
         lum += (r + g + b) / 3;
         const max = Math.max(r, g, b), min = Math.min(r, g, b);
-        if (max < 24 || (max - min) / max < 0.28) continue;   // grey, or too dark to read
+        if (max < 24 || (max - min) / max < 0.28) continue;   // gray, or too dark to read
         let h;
         const d = max - min;
         if (max === r) h = 60 * (((g - b) / d) % 6);
@@ -198,9 +197,9 @@ function frameColorWord(tileId) {
   return word;
 }
 
-// Colour words are only worth printing where they distinguish, and what
-// distinguishes one frame of a run from another is the colour the OTHERS do
-// not have: the four crystal balls share an identical grey stand and black
+// Color words are only worth printing where they distinguish, and what
+// distinguishes one frame of a run from another is the color the OTHERS do
+// not have: the four crystal balls share an identical gray stand and black
 // outline and differ only in the glass. So the palette indices common to every
 // frame in the run are dropped first, and each frame is then named by what is
 // left. Returns a map frame -> word, or null when the run has nothing to
@@ -245,9 +244,9 @@ function colorWordFor(rgb) {
   const sat = d / max;
   if (lum < 70) return 'dark ' + word;
   if (lum > 195 && sat < 0.55) return 'pale ' + word;
-  // A washed-out hue and a pure one read as different colours even when the
+  // A washed-out hue and a pure one read as different colors even when the
   // hue wheel puts them in the same slice -- crystal ball 3 is a lavender
-  // grey and crystal ball 0 is pure cobalt, and both are nominally "blue".
+  // gray and crystal ball 0 is pure cobalt, and both are nominally "blue".
   if (sat < 0.45) return 'muted ' + word;
   return word;
 }
@@ -282,13 +281,13 @@ function drawPropSprite(tileId, px, later) {
   return { canvas: c, cols, rows, multi: pieces.length > 0, paintNow };
 }
 
-/* A unit's picture, assembled the way the program builds the monster (the
-   readers above exeIntfCache in js/page-rules.js): a crawler is its head
-   with the tail record behind it, an octopus its body with the arms of the
-   class its key 54 names around it, and anything else the frame the tile
-   attributes anchor a span on, or the resting frame alone. Facing the
-   reader where a facing is chosen. The constants stand in when the
-   application is not open, and are what it read when it was. */
+/* A unit's picture, assembled the same way as in the program (the readers
+   above exeIntfCache in js/page-rules.js): a crawler is its head with the
+   tail record behind it, an octopus its body with the arms of the class in
+   its key 54 around it, and anything else the frame the tile attributes
+   anchor a span on, or the resting frame alone. Facing the reader where a
+   facing is chosen. The constants, for when the application is not open,
+   are the same as those read from it. */
 const UNIT_KINDS_DEFAULT = { crawl: [9, 10], dragon: [11], octo: [12] };
 const CRAWL_DEFAULT = { tailOnly: 10, tailOffset: 8 };
 const OCTO_DEFAULT = { arms: 8, aspectStep: 4, dx: [0, 1, 1, 1, 0, -1, -1, -1], dy: [-1, -1, 0, 1, 1, 1, 0, -1] };
@@ -312,14 +311,14 @@ function unitArmClass(pt) {
   const k54 = cls && cls.data.find(x => x.key === 54);
   return k54 && k54.words.length && !(k54.words[0] & 0xF0000000) ? (k54.words[0] & 0x0FFFFFFF) : null;
 }
-/* How many frames an arm class owns, when some octopus-kind unit hangs its
-   arms on it (key 54): the arms times the aspect step the program draws
-   with, off exeOctoRule when the application is open and its constants
-   otherwise. 0 for a class no unit names. Worked out for every class in
-   one pass over the prop types and kept: computed a class at a time, it
-   walked all of them for each sprite a gallery drew, and with the program
-   read again each time the Props tab took half a minute (27 September
-   2026). */
+/* How many frames an arm class owns, when it is the arms of some
+   octopus-kind unit (key 54): the arms times the program's aspect step,
+   off exeOctoRule when the application is open and its constants
+   otherwise. 0 for a class that is no unit's arms. Worked out for every
+   class in one pass over the prop types and stored: computed a class at a
+   time, it is a walk of all of them for each sprite in a gallery, and with
+   the program read again each time the Props tab took half a minute (27
+   September 2026). */
 function unitArmsFrames(pt) {
   if (!DERIVED.ARM_FRAMES) {
     const table = {};
@@ -472,7 +471,7 @@ function unitSteps(pt) {
     if (steps.length > 1) return { steps, kind: 'single', layout: lay, frame: UNIT_FACING, step: steps.length };
   }
   // Everything else: its frames, and the spans they anchor. Same choice
-  // the props gallery makes for a cell, so a creature walks one facing's
+  // as for a cell of the props gallery, so a creature walks one facing's
   // row rather than turning on the spot; the units face east.
   const pool = galleryFrames({ pt, base, info, alive: true, facing: UNIT_FACING });
   const steps = pool.map(f => {
@@ -528,10 +527,10 @@ function drawUnitSprite(pt, px) {
    through, and that many intervals each decoding a tile is work a phone can
    feel. The tick runs at a tenth of a second and each entry advances on its
    own period. A cell whose square is off the screen is skipped rather than
-   drawn, and one whose canvas has left the document drops out -- which is
-   what retires the list when a gallery re-renders, since
-   stopSpriteAnimations clears the timer and the next registration starts a
-   fresh one.
+   drawn, and one whose canvas has left the document drops out. That is
+   what retires the list when a gallery re-renders, since the timer is
+   cleared in stopSpriteAnimations and the next registration starts a fresh
+   one.
 
    Units all move at the same pace and in step with each other. The
    maintainer asked for that on 20 September 2026, having seen the hydra's
@@ -555,8 +554,8 @@ function registerCellCycle(ent) {
     }, { rootMargin: '200px' });
     try { ent.seen = false; cellCycleObs.observe(host); } catch (e) { ent.seen = true; quiet(e); }
   }
-  // Still in the registry means the tick is running; gone means
-  // stopSpriteAnimations cleared it and this gallery needs a new one.
+  // Still in the registry means the tick is running; gone means it was
+  // cleared in stopSpriteAnimations and this gallery is without one.
   if (cellCycleTimer !== null && spriteTimers.indexOf(cellCycleTimer) >= 0) return;
   cellCycleTimer = setInterval(() => {
     const now = Date.now();
@@ -598,15 +597,15 @@ function cyclePropCell(spr, frames, px, ms) {
    span bits live on its anchor tile, so the anchors are the frames worth
    drawing where there are any. A creature's sheet is four frames a facing:
    it walks the south row's stride, facing the reader, rather than spinning
-   through all four facings -- which is what restingFrame already picks for
-   a still one. */
+   through all four facings -- the same as restingFrame's choice for a
+   still one. */
 function galleryFrames(e) {
   const attrs = getTileAttributes(ARCHIVE);
   const own = framesSharingName(e.base, e.info.present);
   // Anchors that lie different ways are the same thing turned, not frames
   // of it: the adobe arch's 1 spans left and its 3 spans up, the arch
   // across a road and the arch along one, and cycling the two turned the
-  // arch round in its cell where the game sets one aspect and leaves it
+  // arch round in its cell, where in the game it is always at one aspect
   // (the maintainer, 16 October 2026). The cell uses the first anchor's
   // way; a creature uses them all, since they are its facings (below).
   // The bookshelf's 1, 3 and 5 all span left and still cycle, three
@@ -635,17 +634,17 @@ function galleryFrames(e) {
 
    How many frames a facing owns is the class's layout, key 55, which
    TActiveMonster::AdjustAspect switches on: code 4 is facing x 4 + step,
-   0, 1 and 10 facing x 2 + step, 3 the facing alone, 7 facing x 8, 9
-   facing x 2 with no step (no class uses it). Every other code sets aspect
-   0 and leaves it there, and nothing else in the game moves those frames:
-   the tile animation table (0xF001, tileAnimTable) lists none of them. So
-   in the game the bird, the ooze and the hydra's body stand on frame 0; the
+   0, 1 and 10 facing x 2 + step, 3 the facing alone, 7 facing x 8, 9 facing
+   x 2 with no step (not used in any class). Every other code sets aspect 0
+   and leaves it there, and there is nothing else to move those frames: none
+   of them is in the tile animation table (0xF001, tileAnimTable). So in the
+   game the bird, the ooze and the hydra's body stand on frame 0; the
    gallery cycles the whole pool to show what is on the sheet, which is the
    rule above rather than the game's (read 23 September 2026). Nor does a
    unit tread when it stops: only HandleMove and HandleSubMove advance the
    step; every other call -- turning, pacing, the turn's DoMove -- passes
-   step 1, the standing frame. A class with no key 55 is a person when it
-   has sixteen frames, which is the one layout every character sheet has.
+   step 1, the standing frame. A class with no key 55 is a person when there
+   are sixteen frames, the one layout of every character sheet.
 
    A four-a-facing row is walked as the stride 1-2-3-2 (WALK_CYCLE), the
    fourth column being the standing pose; anything else in its order.
@@ -753,7 +752,7 @@ function buildSceneryGroups() {
       if (raw) recs = parseDelverPropList(smartDecrypt(raw, resid).data);
     } catch (e) { quiet(e); }
     if (!recs) continue;
-    // One square index a class, so a neighbour is a lookup rather than a scan.
+    // One square index a class, so a neighbor is a lookup rather than a scan.
     const byType = new Map();
     for (const r of recs) {
       if (!r.onMap || !r.proptype || r.flags === 0xFF) continue;
@@ -794,7 +793,7 @@ function buildSceneryGroups() {
               // Two of the class cannot stand on the same square, so a
               // rectangle whose members' own spans collide is not one thing
               // standing there: it is a run of shelves along a wall, each
-              // reaching over its neighbour. Those were drawing as a shelf
+              // reaching over its neighbor. Those were drawing as a shelf
               // with a hole beside it.
               const squares = [[dx, dy]];
               for (const sp of (multiTilePieces(base + c.aspect, !!c.rotated) || [])) squares.push([dx + sp.dx, dy + sp.dy]);
@@ -859,7 +858,7 @@ function renderPropTypeSheet() {
   // Under Scenario, Scenery is what is placed and is neither a unit (a
   // character's class or a class with a stats record) nor a thing that is
   // carried (the Items gallery): doors, furniture, trees, the towns. The
-  // same gallery, filtered by what the file makes a class.
+  // same gallery, filtered by the classes in the file.
   const scenery = window.CUR_SUBN === 'SCENERY';
   const units = new Set();
   if (scenery) try { for (const m of parseMonsterStats()) if (!m.blank) units.add(m.proptype); } catch (e) { quiet(e); }
@@ -899,8 +898,8 @@ function renderPropTypeSheet() {
     wrap.className = 'cellimgwrap';
     // Under Scenery, the placed group where there is one -- and it stands
     // still, because the aspects in it are the scenario's, not a cycle.
-    // Otherwise galleryFrames picks the anchors and the stride, and the cell
-    // shows the first of them and then walks the rest.
+    // Otherwise the anchors and the stride are picked in galleryFrames, and
+    // in the cell it is the first of them and then a walk through the rest.
     // A sprite is laid out immediately and painted, and set walking, when its
     // cell comes near the screen (lazyTile): 392 of them drawn before the
     // gallery showed was most of its first paint on a phone, for the twenty
@@ -937,7 +936,7 @@ function renderPropTypeSheet() {
     grid.appendChild(cell);
   }
   out.textContent = scenery
-    ? entries.length + ' placed things that are neither units nor carried. The page draws each whole over the squares its tiles span. Where the scenario puts several of the same class side by side at different aspects it draws the whole group as it stands' + (q ? '. These match \u201c' + q + '\u201d' : '') + '.'
+    ? entries.length + ' placed things that are neither units nor carried. Each is whole here over the squares its tiles span. Where several of the same class are side by side at different aspects in the scenario it is the whole group' + (q ? '. These match \u201c' + q + '\u201d' : '') + '.'
     : entries.length + ' prop types with artwork' + (q ? ' matching \u201c' + q + '\u201d' : '') + '.';
 }
 
@@ -981,15 +980,15 @@ function showPropTypeDetail(pt) {
     }
   }
 
-  // Frames, in the runs 0xF004 cuts them into. Prop type 0x141's sheet block
-  // runs to the end of its 16-tile sheet, so it includes a board, four staves
-  // and four paintings after the four crystal balls -- and the gallery used to
-  // print all thirteen as one undifferentiated strip of "crystal ball".
+  // Frames, in their runs of 0xF004. Prop type 0x141's sheet block runs to the
+  // end of its 16-tile sheet, so after the four crystal balls it includes a
+  // board, four staves and four paintings, and without the runs all thirteen
+  // would be one undifferentiated strip of "crystal ball".
   const ownName = terrainNameFor(base);
   for (const run of frameRuns(base, info.present)) {
     const own = run.name && run.name === ownName;
-    // Only this prop's frames. The neighbouring runs on the same sheet
-    // were once listed too ("boards -- a neighbour on this sheet, not this
+    // Only this prop's frames. The neighboring runs on the same sheet
+    // were once listed too ("boards -- a neighbor on this sheet, not this
     // prop"), which was about the sheet, not the prop; the sheet
     // itself is one click away for anyone who wants its neighbourhood.
     if (!own) continue;
@@ -1003,7 +1002,7 @@ function showPropTypeDetail(pt) {
     // A frame saves as a GIF from its view, beside the PNG; the button
     // that saved a run as an animated GIF went on 16 September 2026 (the
     // maintainer).
-    const colors = null;   // the colour words ("cobalt", "pale") were removed by request
+    const colors = null;   // the color words ("cobalt", "pale") were removed by request
     const sheet = document.createElement('div');
     sheet.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px';
     // A 2x2 beast -- the titan -- is four tiles a facing, and the tile
@@ -1077,10 +1076,10 @@ function showPropTypeDetail(pt) {
 }
 
 /* --- Inventory items -------------------------------------------------------
-   An item is a prop type that also has a class script, and the wiki's
-   prop-type list gives the rule for finding it: "Scripts for an object are
-   located in 0x1000 + proptype". The Object page calls that class Item and
-   assigns it resources 0x10xx-0x13xx.
+   An item is a prop type that also has a class script, and the rule for
+   finding it is in the wiki's prop-type list: "Scripts for an object are
+   located in 0x1000 + proptype". On the wiki's Object page that class is
+   Item, with resources 0x10xx-0x13xx.
 
    Every such resource ends in a dispatch `table`: per the wiki's Table page
    that is A0 <count> followed by 6-byte entries of {4-byte value, 2-byte key},
@@ -1091,32 +1090,33 @@ function showPropTypeDetail(pt) {
 
    That gives the split this inspector is built on. An entry whose dref lands
    on an array (0x9n) is static data -- weight, armour value, equipment slot;
-   one that lands on a function (0x81) is behaviour. The keys are the same
+   one that lands on a function (0x81) is behavior. The keys are the same
    numbering as DVM_SYM.method, which is what makes reading them safe rather
    than speculative: the wiki independently documents key 0x0024 as Weight and
    method 36 is Weight, and the values match the game (a sword weighs 34
    grains, a cuirass 24 and gives 3 points of armour).
 
    Of the 268 item classes in the shipped archive, 123 have a weight. Where a
-   key has no published meaning the panel states that instead of filling one in.
+   key has no published meaning the panel's text is that, instead of a filled-in
+   one.
 --------------------------------------------------------------------------- */
 
 // Labels come from DVM_SYM.method so the two can never drift apart; only the
 // units and the notes are stated here, and only where the wiki or the archive
 // actually establishes them.
 const ITEM_FIELD_INFO = {
-  0x24: { scalar:true, unit:'grains', gloss:'Weight. The game measures a container’s capacity against the total of these (System.WeightCapacity).' },
+  0x24: { scalar:true, unit:'grains', gloss:'Weight. The limit for a container is on the total of these (System.WeightCapacity).' },
   0x26: { scalar:true, gloss:'Equipment slot this occupies when worn or wielded.' },
   0x27: { scalar:true, hex:true, gloss:'Flags. Nothing documents what each bit means.' },
   // Read by FillIntfCache as seven flag bits (0x01 to 0x40), not a count:
   // 0x04 is the letter under the picture (itemLetter). The rest are copied
   // into the class flag table and not yet followed to their readers.
   0x28: { scalar:true, hex:true, gloss:'Flags. 0x04: the item shows a letter under its picture as the keys do.' },
-  // The combat fields were decoded on 5 September 2026 by following the
-  // routines that read them: the attack resolver 0xE87 (type, skill, the
-  // two sounds, the hit effect), the AI's weapon choice 0x3042 (reach,
-  // squared against the distance), the bow scripts 0x903-0x988
-  // (ammunition class and range) and the weapon describer 0xEB2 (damage).
+  // The combat fields, from the routines with a read of them: the attack
+  // resolver 0xE87 (type, skill, the two sounds, the hit effect), the
+  // AI's weapon choice 0x3042 (reach, squared against the distance), the
+  // bow scripts 0x903-0x988 (ammunition class and range) and the weapon
+  // describer 0xEB2 (damage).
   0x2A: { gloss:'Melee: damage, reach in squares, damage type, the skill it goes with, the miss sound, the hit sound, and the hit effect (a reference into this resource).' },
   0x2B: { gloss:'Thrown: damage, range, the effect, and the sound.' },
   0x2C: { scalar:true, gloss:'Points of protection this armor contributes.' },
@@ -1125,9 +1125,9 @@ const ITEM_FIELD_INFO = {
   0x2F: { gloss:'Shield: how much it blocks and the skill (Shield) added to the block.' },
   0x30: { scalar:true, gloss:'Reagent number for alchemy.' },
   0x32: { gloss:'Light this item casts.' },
-  0x34: { gloss:'Lock settings: what the game tests a key or a lockpick against.' },
+  0x34: { gloss:'Lock settings: the numbers for a key or a lockpick.' },
   0x3B: { gloss:'Sounds. A prop plays the first one where it stands. A creature’s are the sounds of its fights.' },
-  0x3C: { scalar:true, unit:'oboloi', gloss:'Money value. Only the coin itself has one. Scripts work out shop prices.' }
+  0x3C: { scalar:true, unit:'oboloi', gloss:'Money value. Only the coin itself has one. Shop prices are in scripts.' }
 };
 // Keys that mark an item as gear rather than goods, used only for grouping.
 const ITEM_COMBAT_KEYS = [0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F];
@@ -1193,12 +1193,13 @@ function classFieldNumber(cls, key, word, slot) {
   return (w & 0xF0000000) === 0 ? w : null;
 }
 
-/* What word `word` of class member `key` is in every item class that has
-   it: 'text' where each points at a string, 'list' where each points at
-   an array, null for a number, for None alone, or where the classes
-   differ. For the Read view (dvmProseOperator), which writes word 1 of
-   member 51 (`AskedAbout[1]`) as the member's list: the AskAbout helper
-   (0xEB6) prints word 0 and walks word 1 for the characters who answer. */
+/* What word `word` of class member `key` is in every item class with that
+   member: 'text' where each points at a string, 'list' where each points
+   at an array, null for a number, for None alone, or where the classes
+   differ. For the Read view (dvmProseOperator), where word 1 of member 51
+   (`AskedAbout[1]`) is written as the member's list: in the AskAbout
+   helper (0xEB6) word 0 is printed and word 1 is walked for the characters
+   who answer. */
 function classMemberWordKind(key, word) {
   const memo = DERIVED.MEMBER_WORD_KINDS || (DERIVED.MEMBER_WORD_KINDS = new Map());
   const id = key + ':' + word;
@@ -1219,18 +1220,18 @@ function classMemberWordKind(key, word) {
   return v;
 }
 
-/* Whether a class has a member, by its table: what `has_member` in a
-   script answers. Every class table is "Item" (no class here has a
-   parent), so a class without the key has not got it. This is the file's
-   own rule for lockable (Lockable, 52), container (IsContainer, 23), seat
-   (Chair, 34) and portal (Portal, 58), and it replaced four name lists on
-   19 September 2026: the wooden door, the portcullis and the secret door
-   are not Lockable in this archive, the urns are not containers, and the
-   coffer and the trapdoor are locks the names had missed. */
+/* Whether there is such a member in a class's table: the same answer as
+   `has_member` in a script. Every class table is "Item" (no class here
+   has a parent), so a class without the key has not got it. This is the
+   file's rule for lockable (Lockable, 52), container (IsContainer, 23),
+   seat (Chair, 34) and portal (Portal, 58), in place of name lists, which
+   are wrong in both directions: the wooden door, the portcullis and the
+   secret door are not Lockable in this archive, the urns are not
+   containers, and the coffer and the trapdoor are locks. */
 // Does a class's ClassFlags word (key 39) have `bit` set: the file's marker
-// for a door (0x200, which the level loader tests) and the rest of the bits
-// the Mechanics sheet lists by their readers. False where the word is not a
-// plain number.
+// for a door (0x200, tested in the level loader) and the rest of the bits,
+// listed by their readers on the Mechanics sheet. False where the word is
+// not a plain number.
 function classCarriesFlag(pt, bit) {
   const cls = parseItemClass(pt);
   const f = cls && cls.data.find(x => x.key === 39);
@@ -1248,17 +1249,18 @@ function classTravels(pt) {
   if (!e) return false;
   if (/\bsys ChangeZone\b/.test(e.text)) return true;
   // A thing that is dug (Dug, 57) and reads its Data3 is a buried way
-  // somewhere: the loose dirt on the world map has the zoneport the
-  // hole it becomes will use.
+  // somewhere: in the loose dirt on the world map there is already the
+  // zoneport for its hole.
   return classHasMember(pt, 57) && /\bget_field data3\b/.test(e.text);
 }
 
-/* The picture a container opens as, off its class: every container class
-   calls the helper 0xE66 with itself, a picture number and the window's
-   size, and the picture is general graphic 0x8F00 plus the number -- the
-   chest and the coffer 0x0A, the crate 0x09, the sack and the pouch 0x0D,
-   the desk and the dresser 0x0E, the corpses 0x0F. Read off the class's
-   own call, with its offset; null for a class that makes no such call. */
+/* The picture for an open container, off its class: in every container
+   class there is a call to the helper 0xE66 with the class, a picture
+   number and the window's size, and the picture is general graphic 0x8F00
+   plus the number -- the chest and the coffer 0x0A, the crate 0x09, the
+   sack and the pouch 0x0D, the desk and the dresser 0x0E, the corpses
+   0x0F. Read off that call, with its offset; null for a class without
+   one. */
 function classZoomrect(pt) {
   const cache = DERIVED.CLASS_ZOOMRECT || (DERIVED.CLASS_ZOOMRECT = {});
   if (pt in cache) return cache[pt];
@@ -1280,12 +1282,12 @@ function classZoomrect(pt) {
 /* Every script that reads or writes a class field, by key: the
    `has_member`, `get_field` and `set_field` ops over the whole archive,
    each with its offset, so an item's field can say who consults it.
-   `class_member 0xKKNN` reads element NN of the array under key KK, and
-   counts too, with its element (25 October 2026). Before that a script that
-   used an array's elements was linked at its `has_member` test alone, so the
-   Ammunition row reached the combat script at its test for the field, not at
-   the line that plays element 1 as the arrow's flight sound, and no row showed
-   which element a script uses. */
+   `class_member 0xKKNN` reads element NN of the array under key KK, and counts
+   too, with its element (25 October 2026). Without it a script with an array's
+   elements in it would be linked at its `has_member` test alone: the
+   Ammunition row would open the combat script at its test for the field, not
+   at the line that plays element 1 as the arrow's flight sound, and there
+   would be no element numbers on any row. */
 function dvmFieldReaders() {
   if (DERIVED.FIELD_READERS) return DERIVED.FIELD_READERS;
   const by = new Map();
@@ -1313,24 +1315,24 @@ function fieldReadersHTML(key, cap, given) {
   const n = cap || 8;
   const link = s => srcNum({ resid: s.resid, at: s.at }, labelFor(s.resid) || propWordHex(s.resid));
   return sites.slice(0, n).map(link).join(', ') +
-    (sites.length > n ? ' and ' + countLink((sites.length - n) + ' more', 'The ' + sites.length + ' scripts that read ' + itemFieldLabel(key),
+    (sites.length > n ? ' and ' + countLink((sites.length - n) + ' more', 'The ' + sites.length + ' scripts with ' + itemFieldLabel(key),
       sites.map(link)) : '') +
     ' <span style="color:#dcd8cc">(' + all.length + ' site' + (all.length === 1 ? '' : 's') + ')</span>';
 }
-// The scripts that use each element of an array, one line an element, each
-// link opening the script at the read, so a reader can check the gloss's
-// meaning for an element against the code that uses it.
+// The scripts for each element of an array, one line an element, each link
+// opening the script at the read, so a reader can check the gloss's
+// meaning for an element against the code.
 function fieldElementReadersHTML(key, cap) {
   const by = new Map();
   for (const s of dvmFieldReaders().get(key) || []) if (s.el !== undefined) { if (!by.has(s.el)) by.set(s.el, []); by.get(s.el).push(s); }
   return [...by.keys()].sort((a, b) => a - b).map(el => 'Element ' + el + ': ' + fieldReadersHTML(key, cap, by.get(el)));
 }
 
-/* The ClassFlags word (key 39), by bit: which classes have each. The
+/* The ClassFlags word (key 39), by bit: the classes with each. The
    application's per-class flag table is filled at load from the classes
-   (FillIntfCache), and this word is the part of that the file states
-   outright; what a bit means is not read here, so the sheet shows the
-   classes and lets the reader see the pattern. */
+   (FillIntfCache), and this word is the part of it stated outright in
+   the file. What a bit means is not read here, so on the sheet there
+   are only the classes, for the reader to see the pattern. */
 function classFlagBits() {
   const tiles = getPropTileList();
   const bits = new Map();
@@ -1351,12 +1353,12 @@ function classFlagBits() {
 }
 
 /* The letter under a key (the maintainer, 23 September 2026: in the game
-   the keys are labelled with a letter under the sprite that says what they
+   the keys are labeled with a letter under the sprite that says what they
    open). Read off the program: DrawInventoryIcon draws an item's count
    under its picture when it has more than one, and otherwise calls
    GetItemLetter, which answers byte 6 of the item's record -- the high byte
    of d3 -- when the class's cached flags have 0x400, and 0; a byte above
-   0 is drawn as the one character 'A' + byte, centred and outlined.
+   0 is drawn as the one character 'A' + byte, centered and outlined.
    FillIntfCache sets 0x400 from bit 0x04 of the class's member 40, so the
    classes that can wear a letter are the file's: the key, and the mushroom
    steak and the flatbread, none of which has one in the shipped
@@ -1508,9 +1510,9 @@ function buildItemIndex() {
       if (r.flags === 0xFF || !r.proptype) continue;
       if (r.flags !== 0x42 && r.flags !== 0x44) { const k = (r.proptype << 5) | r.aspect; worn.set(k, (worn.get(k) || 0) + 1); }
       // flags 0x09 is ambiguous -- it is both "in a container, takeable" and
-      // the flags nine of Land King Hall's guards stand around with. A prop
-      // whose type is somebody is never inventory, same test the map renderer
-      // uses.
+      // the flags of nine of Land King Hall's guards, who are standing
+      // around. A prop whose type is somebody is never inventory, same test
+      // as in the map renderer.
       const isPerson = chars.has(r.proptype);
       const e = get(r.proptype);
       e.total++;
@@ -1534,37 +1536,39 @@ function buildItemIndex() {
 /* THE ASPECT RULE, and the art no class owns.
 
    A prop record's identity word is (aspect << 10) | class -- ten bits of
-   class, five of aspect (parseDelverPropList) -- and the same word is what
-   the create-a-prop cheat prompts for. The aspect adds onto the class's base
-   tile in 0xF000, and the prop is then named by that tile's name in 0xF004
-   (delvmod prop.py: get_tile(aspect), then the tile's name). What else an
-   aspect changes is the class script's affair: the general foodstuff class
-   reads a nutrition per variant, the weapon classes read nothing per aspect
-   at all, so a mace at aspect 8 is a mace's damage, reach, type and skill
-   wearing whatever picture sits eight tiles along.
+   class, five of aspect (parseDelverPropList) -- and it is the same word as
+   in the prompt of the create-a-prop cheat. The aspect adds onto the class's
+   base tile in 0xF000, and the prop is then named by that tile's name in
+   0xF004 (delvmod prop.py: get_tile(aspect), then the tile's name). What
+   else an aspect changes is the class script's affair: in the general
+   foodstuff class there is a nutrition per variant, and in the weapon
+   classes nothing per aspect at all, so a mace at aspect 8 is a mace's
+   damage, reach, type and skill wearing whatever picture sits eight tiles
+   along.
 
    Which is how two orphan pictures were found (the maintainer, 8 September
    2026, from another session): tiles named in 0xF004, drawn on the weapon
    sheet, the base tile of no class and shared by name with no class's
    frames, placed nowhere in any of the 40 prop lists, built by no script.
-   "hatchet" and "flail". The list is computed rather than typed so a
-   modded archive has its list, and it is stated where it is read: a tile
+   "hatchet" and "flail". The list is computed rather than typed, so it
+   is right for a modded archive too, and it is stated where it is read:
+   a tile
    is an orphan when it has a name, that name is not the name of any
-   class's base tile (framesSharingName's test for "this class's
-   frame"), it is not itself a base, it has pixels, and nothing in any prop
-   list wears it -- a picture the file places at some class's aspect is a
-   variant that class uses (bread and cheese under the foodstuff class, a
+   class's base tile (framesSharingName's test for "this class's frame"),
+   it is not itself a base, it has pixels, and nothing in any prop list
+   wears it -- a picture placed in the file at some class's aspect is a
+   variant of that class (bread and cheese under the foodstuff class, a
    kilt under tunic), not an orphan. An item reaches one when it lies above
-   the item's base on the item's 16-tile sheet: the aspect field can
-   count past the sheet's edge, but what it lands on there is another
-   sheet's art, reached by arithmetic and not by design. And a class whose
-   own script writes its aspect (`set_field aspect`: the torch when lit,
-   the bomb, the shutters, the brazier, 36 classes) owns the pictures above
-   it on its sheet as states, so those are not orphans either. What is
-   left in the shipped file is hatchet and flail on the weapon sheet, two
-   dried foods, a plow, a broken axe, a broken bow, and four petroglyph
-   tiles the two traps reach. "Placed" means by a prop record; whether a
-   map's tile layer draws any of them is not checked here. */
+   the item's base on the item's 16-tile sheet. A larger aspect lands past
+   the sheet's edge, on another sheet's art, by arithmetic and not by
+   design. And a class with `set_field aspect` in its script (the torch
+   when lit, the bomb, the shutters, the brazier, 36 classes) owns the
+   pictures above it on its sheet as states, so those are not orphans
+   either. What is left in the shipped file is hatchet and flail on the
+   weapon sheet, two dried foods, a plow, a broken axe, a broken bow, and
+   four petroglyph tiles within the two traps' reach. "Placed" means by a
+   prop record; whether any of them is drawn in a map's tile layer is not
+   checked here. */
 DERIVED.ORPHAN_ART = null;
 function orphanItemArt() {
   if (DERIVED.ORPHAN_ART) return DERIVED.ORPHAN_ART;
@@ -1574,9 +1578,9 @@ function orphanItemArt() {
   for (let pt = 0; pt < tiles.length; pt++) { const nm = tiles[pt] ? terrainNameFor(tiles[pt]) : ''; if (nm) baseNames.add(nm); }
   const out = new Map();
   const worn = (buildItemIndex(), DERIVED.ITEM_WORN || new Map());
-  // Every (class, aspect) the file places, by the tile it lands on, over
-  // all classes and not only the items; and the tiles a class owns as its
-  // states because its script writes its aspect.
+  // Every (class, aspect) placed in the file, by the tile it lands on,
+  // over all classes and not only the items; and the tiles a class owns
+  // as its states because its aspect is written in its script.
   const placedAt = new Map(), states = new Set();
   const scripts = buildScriptTextIndex();
   for (let pt = 1; pt < tiles.length; pt++) {
@@ -1634,8 +1638,8 @@ function aspectReaders() {
   }
   return (window.ASPECT_READERS = out);
 }
-// What using this item at this aspect does, where the class reads the
-// aspect for it: a food's nutrition and line, a potion's effect.
+// What using this item at this aspect does, where that depends on the
+// aspect: a food's nutrition and line, a potion's effect.
 function aspectUseAt(pt, a) {
   let fd = null;
   try { fd = foodRules(); } catch (e) { return null; }
@@ -1647,25 +1651,25 @@ function aspectUseAt(pt, a) {
 
 /* THE TWO DATA BYTES, and the enchantment (v1.33.0).
 
-   Beside its word a prop record has two bytes the scripts' field table
-   calls data1 and data2 (fields 6 and 7; field 8, data3, is both read as
-   one 16-bit value). They have no fixed meaning: each class script reads
-   them for a different purpose -- a door its lock, a passage its destination,
+   Beside its word there are two bytes in a prop record, data1 and data2 in
+   the scripts' field table (fields 6 and 7; field 8, data3, is both read as
+   one 16-bit value). They have no fixed meaning and are read for a different
+   purpose in each class script -- a door its lock, a passage its destination,
    a candle its countdown -- and the weapons' purpose is not in the weapon
-   classes at all. It is in the attack resolver 0xE87, which reads Data1 off a
-   weapon that is both a MeleeWeapon (0x2A) and Equipment (0x26), adds it to
-   the blow after the damage roll (Random(0, damage) + 1 + Data1) and sets
-   0x80, a magic bit, on the damage type when it is not zero. An arrow's
-   Data1 is not read there: the guard is on MeleeWeapon, and the missile
-   routine 0xE89 reads no data field, so the arrows placed with a Data1 of
-   20 and 30 hit for what their class sets. Three classes -- the dagger and
-   the two swords -- say so in Examine, testing Data1 above 2 and above 0
-   for two lines of the game's text; they are found by that test rather
-   than named. The Mechanics sheet's combat section had read "plus the
-   enchantment" since v1.7.0 without ever stating the enchantment was this
-   byte. Each pattern below is a shape in the listing, so an archive whose
-   resolver has been edited shows what it has. Read by the item page's word
-   block and the Mechanics section of the same name. */
+   classes at all. It is in the attack resolver 0xE87: Data1 is read off a
+   weapon that is both a MeleeWeapon (0x2A) and Equipment (0x26) and added to
+   the blow after the damage roll (Random(0, damage) + 1 + Data1), and 0x80, a
+   magic bit, is set on the damage type when it is not zero. An arrow's Data1
+   is not read there: the guard is on MeleeWeapon, and no data field is read
+   in the missile routine 0xE89, so the arrows placed with a Data1 of 20 and
+   30 hit for their class's damage. Three classes -- the dagger and the two
+   swords -- say so in Examine, with tests of Data1 above 2 and above 0 for
+   two lines of the game's text; they are found by that test rather than
+   named. This byte is the enchantment in "plus the enchantment" in the
+   Mechanics sheet's combat section. Each pattern below is a shape in the
+   listing, so for an archive with an edited resolver it is still the
+   archive's. Read by the item page's word block and the Mechanics section of
+   the same name. */
 DERIVED.PROP_WORD_RULES = null;
 function propWordRules() {
   if (DERIVED.PROP_WORD_RULES) return DERIVED.PROP_WORD_RULES;
@@ -1696,7 +1700,7 @@ function propWordRules() {
     if (/sys ChangeZone[\s\S]{0,80}get_field data3 \(0x8\)/.test(t)) zoneReaders.push(e.resid - 0x1000);
     const m = /get_field data1 \(0x6\)\s+byte (0x[0-9A-F]+)\s+gt[\s\S]{0,40}string\(implicit\) "([^"]+)"[\s\S]{0,80}string\(implicit\) "([^"]+)"/.exec(t);
     if (m) {
-      // The two tests the lines hang on, `data1 > n` nearest before the
+      // The two tests of the lines, `data1 > n` nearest before the
       // first line and the one before that, with their lines.
       const eo = dvmOpsOf(e), hiText = m[2].replace(/\\n$/, '');
       const si = eo.findIndex(o => dvmOpString(o) === hiText);
@@ -1746,10 +1750,10 @@ function propWordOps(ops) {
 /* THE WORD BLOCK ON AN ITEM'S PAGE (v1.33.0). One state, DERIVED.PROP_WORD:
    the item, an aspect, Data1 and Data2. The rail of 32 slots is built once
    with the tile each aspect lands on drawn in it; the bits, the readout and
-   the meaning line re-render when the aspect or a byte changes. The two
-   inputs are built once too and are never re-rendered, so typing into one
-   does not lose the caret. Brought in from a standalone page the maintainer
-   made on 9 September 2026, which had the weapon list typed in; here
+   the meaning line re-render when the reader changes the aspect or a byte.
+   The two inputs are built once too and are never re-rendered, so typing
+   into one does not lose the caret. Brought in from a standalone page the
+   maintainer made on 9 September 2026, with the weapon list typed in; here
    everything comes off the open file. */
 DERIVED.PROP_WORD = null;
 function propWordHex(n, w) { return '0x' + n.toString(16).toUpperCase().padStart(w || 4, '0'); }
@@ -1847,7 +1851,7 @@ function swingFramesHTML(pt) {
   let sw = null;
   try { sw = weaponSwingFrames(pt); } catch (e) { sw = null; }
   if (!sw || !sw.tiles.length) return '';
-  // Each tile opens the line of the list it was read from.
+  // Each tile is a link to its line of the list.
   const tiles = sw.tiles.map(t => { let u = ''; try { u = relIconURL({ tile: t }); } catch (e) { u = ''; }
     return (u ? '<img class="brandTile" src="' + u + '" alt="" width="20" height="20"> ' : '') +
            srcNum({ resid: sw.resid, at: sw.off }, propWordHex(t)); }).join(', ');
@@ -1865,19 +1869,19 @@ function propWordAspectSentence(pt) {
   let ar = null;
   try { ar = aspectReaders().get(pt) || null; } catch (e) { ar = null; }
   if (!ar) return 'This prop type has no class script. The aspect changes only the picture and the name.';
-  if (ar.reads) return w('This class’s script reads its aspect') + ' (' + ar.reads + (ar.reads === 1 ? ' place' : ' places') + '). What a ' + own + ' does depends on it and not just how it looks.' + (ar.writes ? ' It also changes it to keep a state.' : '');
+  if (ar.reads) return w('The aspect is in this class’s script') + ' (' + ar.reads + (ar.reads === 1 ? ' place' : ' places') + '). What a ' + own + ' does depends on it and not just how it looks.' + (ar.writes ? ' It also changes it to keep a state.' : '');
   if (ar.writes) return 'This class’s script ' + w('writes its aspect') + ' to keep a state and never reads it. It turns into the pictures after the base tile.';
-  return w('This class’s script never reads its aspect') + '. At any aspect it is the same ' + own + ' in every number with a different picture and name.';
+  return w('The aspect is nowhere in this class’s script') + '. At any aspect it is the same ' + own + ' in every number with a different picture and name.';
 }
-// What using the item at this aspect does, for the classes that read the
-// aspect at use: a food's nutrition and its line, a potion's effect.
+// What using the item at this aspect does, for the classes where that
+// depends on it: a food's nutrition and its line, a potion's effect.
 function propWordUseSentence(pt, a) {
   const w = s => '<b style="color:#fff">' + s + '</b>';
   const u = aspectUseAt(pt, a);
   if (!u) return '';
-  if (u.kind === 'food') return u.beyond ? ' The class reads a nutrition for ' + u.count + ' variants. Past those the amount comes from whatever follows the table.'
+  if (u.kind === 'food') return u.beyond ? ' There is a nutrition in the class for each of ' + u.count + ' variants. Past those the amount is from the bytes after the table.'
     : ' Eating it feeds ' + w('+' + u.plus) + (u.message ? ' and the eater says “' + svEsc(u.message) + '”' : '') + '.';
-  if (u.kind === 'potion') return u.beyond ? ' The class calls one of ' + u.count + ' effect scripts by the aspect. Past those there is none.'
+  if (u.kind === 'potion') return u.beyond ? ' There is an effect script for each of ' + u.count + ' aspects. Past those there is none.'
     : ' As a drink it is the ' + w(svEsc(u.name)) + (u.does.length ? ': ' + svEsc(u.does.join('; ')) : '') + (u.message ? ' (“' + svEsc(u.message) + '”)' : '') + '.';
   return '';
 }
@@ -1887,7 +1891,7 @@ function propWordRender() {
   const w = s => '<b style="color:#fff">' + s + '</b>';
   const name = terrainNameFor(tile) || '', own = terrainNameFor(base) || propDisplayName(pt) || '';
   const bits = word.toString(2).padStart(16, '0');
-  let h = '<div class="sv-note" style="margin:0 0 8px">The file stores every placed thing as one number. It is the prop type (here ' + w(pt) + ' or ' + w(propWordHex(pt)) + ') plus 1,024 for each step of aspect. ' +
+  let h = '<div class="sv-note" style="margin:0 0 8px">In the file every placed thing is one number. It is the prop type (here ' + w(pt) + ' or ' + w(propWordHex(pt)) + ') plus 1,024 for each step of aspect. ' +
     'Aspect <i>n</i> shows the picture <i>n</i> tiles along and that picture’s name. ' + propWordAspectSentence(pt) + (swingFramesHTML(pt) || (gearTable().some(r => r.pt === pt && r.melee) ? ' The swing in a fight is the class’s animation at every aspect.' : ''));
   let wear = [];
   try { wear = orphanArtReachable(pt); } catch (e) { wear = []; }
@@ -1936,18 +1940,18 @@ function propWordRender() {
       if (ex && ex.hiVal && ex.loVal) m += st.d1 > ex.hiVal.v ? ' Examine shows “' + svEsc(ex.above2) + '”' : st.d1 > ex.loVal.v ? ' Examine shows “' + svEsc(ex.above0) + '”' : ' Examine reports it once it is above ' + srcNum(ex.loVal) + '.';
       if (reader) m += ' The class script also ' + propWordOps(reader.ops) + '.';
     } else if (reader) m = 'The class script ' + propWordOps(reader.ops) + (reader.ops.some(o => /data3/.test(o)) ? ' (Data3 is both bytes read as one value)' : '') + '. What they mean depends on this class.';
-    else m = 'This item’s script does not use Data1 or Data2.';
+    else m = 'Data1 and Data2 are not in this item’s script.';
   }
   m += ' The create-a-prop cheat makes it from ' + w(propWordHex(word)) + ' followed by ' + w(st.d1) + ' for Data1 (in decimal) and ' + w(propWordHex(st.d2, 2)) + ' for Data2 (in hex).';
   st.meaning.innerHTML = m;
 }
 
-// A prop type counts as an item when its class has a Weight member (36),
-// the test the game itself makes. FillIntfCache sets bit 0x100000 of a
-// type's interface-cache long from member 36 alone, and TGameSys::IsTakable
-// returns 1 only for a type with that bit, so TakeCommand prints "You can't
-// take" for every other class. Nothing here is a hand-written list of item
-// names.
+// A prop type counts as an item when there is a Weight member (36) in its
+// class, the same test as in the game. Bit 0x100000 of a type's
+// interface-cache long is set in FillIntfCache from member 36 alone, and
+// TGameSys::IsTakable returns 1 only for a type with that bit, so
+// TakeCommand prints "You can't take" for every other class. Nothing here
+// is a hand-written list of item names.
 // The test once also took a class whose placed copies were carried,
 // contained or had bit 0x01 of the record's flags. That bit is not "can be
 // taken": it is "taking it is not theft" (TakeCommand runs the class's Take,
@@ -1972,11 +1976,10 @@ function isInventoryItem(pt) {
 function itemGroup(pt) {
   const cls = parseItemClass(pt);
   if (cls && ITEM_COMBAT_KEYS.some(k => cls.data.some(f => f.key === k))) return 'Weapons & Armor';
-  // A container is a class that answers IsContainer or is Lockable, and
-  // nothing else. It once also needed a prop list to have put something
-  // inside one, which is a fact about the shipped scenario rather than about
-  // the class: it left the corpse -- which answers IsContainer, opens a
-  // window and contains what the body was carrying -- filed under carried goods.
+  // A container is a class with IsContainer or Lockable, and nothing else. A
+  // test for a prop list with something inside one is about the shipped scenario
+  // rather than about the class. With it the corpse -- an IsContainer class with
+  // a window and the dead body's things in it -- is filed under carried goods.
   if (classHasMember(pt, 0x17) || classHasMember(pt, 0x34)) return 'Containers';
   return 'Carried Goods';
 }
@@ -2005,7 +2008,7 @@ const ITEM_GROUP_ORDER = ['Weapons & Armor', 'Containers', 'Carried Goods'];
 // class script's members (itemGroup), named here from the file's symbol
 // table, and the item test is isInventoryItem's.
 function itemGroupNote(group) {
-  if (group === 'Weapons & Armor') return 'Anything used in a fight: weapons, launchers, ammunition, armor, and shields.';
+  if (group === 'Weapons & Armor') return 'Weapons, launchers, ammunition, armor, and shields.';
   if (group === 'Containers') return 'Anything that contains other things or has a lock.';
   return 'Everything else the hero can carry.';
 }
@@ -2068,8 +2071,8 @@ function renderItemSheet() {
     grid.appendChild(cell);
   }
   // Art no class owns: named, drawn, the base of nothing, worn by nothing
-  // the file places. Reached by an item's aspect, which is how the
-  // create-a-prop cheat makes a flail.
+  // placed in the file. Reached by an item's aspect, which is how a
+  // player makes a flail with the create-a-prop cheat.
   let orphans = [];
   try { orphans = orphanItemArt().filter(o => !q || o.name.toLowerCase().includes(q)); } catch (e) { orphans = []; }
   if (orphans.length) {
@@ -2109,19 +2112,19 @@ function renderItemSheet() {
 
    The zone chips on an item's page say where a class's props are and how
    many, which is all there is to say about a torch. It is not enough for a
-   class whose props differ: a book's aspect is only its colour and its Data1
+   class whose props differ: a book's aspect is only its color and its Data1
    is which book it is, a key's Data1 is the lock it fits, a potion's aspect
    is which potion. The maintainer asked what the red book was against the
    blue one (16 September 2026), and the page could not say where either was.
 
    So when a class's placed props come in more than one aspect and Data1,
-   each pair is a row: its picture, its numbers, and what the class reads the
-   number as where libraryRules has read that (the first line of the passage
-   it opens); then a chip for every prop, opening its square. A prop inside a
-   container is placed at the container's square, followed up the chain, and
-   one carried names who carries it. Eggs and roofs (flags 0x40) are records
-   whose prop-type field is an argument, not a prop, and are left out, as the
-   library leaves them out. */
+   each pair is a row: its picture, its numbers, and the meaning of the
+   number to the class where libraryRules has read that (the first line of
+   the passage it opens); then a chip for every prop, opening its square. A
+   prop inside a container is placed at the container's square, followed up
+   the chain, and beside one carried is its holder's name. Eggs and roofs
+   (flags 0x40) are records whose prop-type field is an argument, not a prop,
+   and are left out, as in the library. */
 DERIVED.ITEM_PLACES = null;
 function itemPlaces(pt) {
   if (!DERIVED.ITEM_PLACES) {
@@ -2152,7 +2155,7 @@ function itemPlaces(pt) {
   return DERIVED.ITEM_PLACES.get(pt) || [];
 }
 
-// What a class reads its Data1 and Data2 as, where it opens a passage by them.
+// The meaning of a class's Data1 and Data2, where it opens a passage by them.
 function itemDataMeaning(pt) {
   const out = {};
   let lib = null;
@@ -2168,9 +2171,8 @@ function itemDataMeaning(pt) {
 function placeChip(p, n) {
   const map = 0x8000 + p.zone;
   const note = n > 1 ? '\u00d7' + n : '';
-  // A carrier the character table has; one key in Land King Hall is held by a
-  // number that is not a character (0xF02F), and shows only that it is
-  // carried.
+  // A carrier in the character table. One key in Land King Hall is held by a
+  // number that is not a character (0xF02F): it is listed only as carried.
   if (p.carriedBy !== undefined) return characterRecord(p.carriedBy) ? characterChip(p.carriedBy)
     : relChip({ resid: map, main: zoneLabel(p.zone), sub: 'carried', note, title: trailForResid(map) });
   const inside = p.host !== null ? 'in ' + withArticle(propDisplayName(p.host) || 'container') : '';
@@ -2236,20 +2238,16 @@ function itemEachOneHTML(pt) {
     (all.length > 40 ? '<div class="inspDim">and ' + (all.length - 40) + ' more kinds</div>' : '') + '</div>';
 }
 
-/* One class's cache word as a block of html: what the program notes about
-   the class at load, each note's source and the routines that test it, and
-   the side tables' values. Null with no application open or no class table
-   (classCacheWord). The item page shows it as a fold, the
-   creatures-and-props page as a block; both since 24 and 25 September 2026.
-   Worded for a reader on 16 October 2026, after the maintainer asked what
-   "In the application 0x0000, no bits ... The switches the program keeps
-   for this kind of thing (FillIntfCache), 0x0000, and what checks each one"
-   meant on the ancient tree: a hex word in the gist and in mid-sentence,
-   and "what checks each one" over nothing. So the gist names what was
-   noted, or states nothing was; the lede gives what the routine looks for,
-   by the keys read off it (exeIntfCache), so a class with nothing noted
-   states it against that list ("none applies", not "has none": a class
-   can have Class Flags with none of the copied bits set); and the word itself closes the block, for
+/* One class's cache word as a block of html: the program's notes about the class at load, each
+   note's source and the routines with a test of it, and the side tables' values. Null with no
+   application open or no class table (classCacheWord). It is a fold on the item page and a block on
+   the creatures-and-props page. Worded for a reader on 16 October 2026, after the maintainer had to
+   look up what "In the application 0x0000, no bits ... The switches the program keeps for this kind
+   of thing (FillIntfCache), 0x0000, and what checks each one" meant on the ancient tree: a hex word
+   in the gist and in mid-sentence, and "what checks each one" over nothing. So the gist is what was
+   noted, or that nothing was. The lede is the list of keys read off the routine (exeIntfCache), and
+   for a class with nothing noted it is stated against that list ("none applies", not "has none":
+   there can be Class Flags with none of the copied bits set). The word itself closes the block, for
    whoever wants the number. */
 function classCacheBlock(pt) {
   let cw = null;
@@ -2262,24 +2260,24 @@ function classCacheBlock(pt) {
   if (!cw) {
     if (!ic || parseClassTable(0x1000 + pt)) return null;
     return { gist: 'nothing noted',
-      html: '<div class="sv-note" style="margin:0 0 6px">When the game starts the program notes a few things about each kind of thing from its class script (' + pefChip('FillIntfCache') + '). This kind has no class script and the program notes nothing about it.</div>' +
+      html: '<div class="sv-note" style="margin:0 0 6px">At the start of the game a few facts about each kind of thing go from its class script into a table (' + pefChip('FillIntfCache') + '). This kind has no class script and no facts in the table.</div>' +
         '<div class="sv-note" style="margin-top:6px">' + mechLink('classflags', 'Mechanics › Class Flags') + '</div>' };
   }
   const cell = 'padding:3px 10px 3px 0;vertical-align:top';
   const from = b => b.kind === 'has' ? 'has ' + svEsc(itemFieldLabel(b.key))
     : b.kind === 'tag' ? svEsc(itemFieldLabel(b.key)) + ' is not a plain number'
     : svEsc(itemFieldLabel(b.key)) + ' bit ' + (b.at ? srcNum(b.at, propWordHex(b.mask.v)) : propWordHex(b.mask.v));
-  const tested = list => list.length ? 'checked by ' + list.map(h => srcNum({ exe: h.at }, h.routine)).join(', ') : 'no routine checks it';
+  const tested = list => list.length ? 'checked by ' + list.map(h => srcNum({ exe: h.at }, h.routine)).join(', ') : 'not in any routine';
   const rows = cw.bits.map(b => '<tr><td style="' + cell + ';color:#fff">' + from(b) + '</td><td style="' + cell + ';color:#dcd8cc;font-size:0.75rem">' + tested(b.testedBy) + '</td><td class="num" style="' + cell + '">' + srcNum(b.bit, propWordHex(b.bit.v)) + '</td></tr>').join('');
-  const side = cw.tables.map(t => '<tr><td style="' + cell + ';color:#fff">' + svEsc(itemFieldLabel(t.key)) + (t.plusOne ? ' plus one' : '') + '</td><td class="num" style="' + cell + '">' + srcNum(t.at, String(t.value)) + '</td><td style="' + cell + ';color:#dcd8cc;font-size:0.75rem">' + (t.readBy.length ? 'read by ' + t.readBy.map(r => srcNum({ exe: r.at }, r.routine)).join(', ') : 'no routine reads it') + '</td></tr>').join('');
-  // What the routine looks for, in the order it tests: every key it tests
-  // for a bit or stores a value of, without repeats.
+  const side = cw.tables.map(t => '<tr><td style="' + cell + ';color:#fff">' + svEsc(itemFieldLabel(t.key)) + (t.plusOne ? ' plus one' : '') + '</td><td class="num" style="' + cell + '">' + srcNum(t.at, String(t.value)) + '</td><td style="' + cell + ';color:#dcd8cc;font-size:0.75rem">' + (t.readBy.length ? 'read by ' + t.readBy.map(r => srcNum({ exe: r.at }, r.routine)).join(', ') : 'not in any routine') + '</td></tr>').join('');
+  // The routine's keys in the order of its tests: every key tested for a
+  // bit or stored as a value, without repeats.
   const looked = ic ? [...new Set(ic.has.map(h => h.key).concat(ic.bits.map(x => x.key), ic.tables.map(t => t.key)))].map(itemFieldLabel) : [];
   const noted = [...new Set(cw.bits.map(b => b.key).concat(cw.tables.map(t => t.key)))].map(itemFieldLabel);
   const none = !cw.bits.length && !cw.tables.length;
-  const lede = 'When the game starts the program notes a few things about each kind of thing so that it does not look them up in the script again (' + pefChip('FillIntfCache') + ')' +
+  const lede = 'At the start of the game a few facts about each kind of thing go into a table so that there is no second look in the script (' + pefChip('FillIntfCache') + ')' +
     (looked.length ? '. It looks for ' + looked.map(svEsc).join(', ') + '.' : '.') +
-    (none ? ' None of them applies to this kind and the program notes nothing about it.' : '');
+    (none ? ' None of them applies to this kind and there is nothing in the table about it.' : '');
   return {
     gist: none ? 'nothing noted' : noted.slice(0, 3).join(', ') + (noted.length > 3 ? ' and ' + (noted.length - 3) + ' more' : ''),
     html: '<div class="sv-note" style="margin:0 0 6px">' + lede + '</div>' +
@@ -2341,12 +2339,12 @@ function showItemDetail(pt) {
     return body;
   };
 
-  // Only the frames the archive still calls by this item's name. Everything
-  // after them is part of whatever comes next on the sheet. The page shows it under that name
-  // below, never as another view of this item.
+  // Only the frames with this item's name in the archive. Everything after them is part of
+  // whatever comes next on the sheet and is listed under that name below, never as another
+  // view of this item.
   const runs = frameRuns(base, info.present);
   const ownFrames = framesSharingName(base, info.present);
-  const frameColors = null;   // no colour words on frames, by request
+  const frameColors = null;   // no color words on frames, by request
   const sheet = document.createElement('div');
   sheet.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px';
   for (const f of ownFrames.slice(0, 16)) {
@@ -2373,7 +2371,7 @@ function showItemDetail(pt) {
   {
     const host = document.createElement('div');
     fold('word', 'Prop record', propWordHex(pt) + ' at aspect 0 with Data1 and Data2', host);
-    try { propWordMount(pt, host); } catch (e) { host.className = 'sv-note'; host.textContent = 'The page could not read the prop record: ' + (e && e.message ? e.message : e); }
+    try { propWordMount(pt, host); } catch (e) { host.className = 'sv-note'; host.textContent = 'Unreadable prop record: ' + (e && e.message ? e.message : e); }
   }
   const strangers = runs.filter(r => r.name !== terrainNameFor(base));
   if (strangers.length) {
@@ -2416,19 +2414,19 @@ function showItemDetail(pt) {
     }
     fold('data', 'Class data', cls.data.length + ' field' + (cls.data.length === 1 ? '' : 's'), '<table style="border-collapse:collapse;width:100%">' + rows + '</table>');
   } else if (cls) {
-    fold('data', 'Class data', 'no data fields', '<div class="sv-note">This class has only behavior and no data fields.</div>');
+    fold('data', 'Class data', 'no data fields', '<div class="sv-note">There is only behavior in this class and no data fields.</div>');
   }
 
-  // The long the application stores for this class at load, computed from
-  // the table above as FillIntfCache computes it (classCacheWord); the
-  // same block the creatures-and-props page shows. Only with the
+  // The long stored in the application for this class at load, computed
+  // from the table above by FillIntfCache's rule (classCacheWord); the
+  // same block as on the creatures-and-props page. Only with the
   // application open: the map of what goes where is read off the routine.
   {
     const cw = classCacheBlock(pt);
     if (cw) fold('cache', 'In the application', cw.gist, cw.html);
   }
 
-  // Behaviour: which methods have code behind them.
+  // Behavior: which methods have code behind them.
   if (cls && cls.code.length) {
     fold('code', 'Responds to', cls.code.map(f => itemFieldLabel(f.key)).join(', '),
       cls.code.map(f => '<button class="sv-chip" onclick="jumpToScriptAt(' + cls.resid + ',' + f.off + ')">' +
@@ -2459,7 +2457,7 @@ function showItemDetail(pt) {
       fold('grants', 'Status it gives', names.join(', '),
         '<div style="color:#fff;font-size:0.8125rem;line-height:1.55">' + grants.map(g =>
           'Its <b>' + svEsc(g.method) + '</b> sets ' + srcNum(g.flag, g.flagName || ('flag ' + g.flag.v)) + ' on the character' +
-          (g.clearedBy ? '. Its ' + svEsc(g.clearedBy) + ' clears it again' : '. Nothing in the class clears it') + '.').join('<br>') + '</div>' +
+          (g.clearedBy ? '. Its ' + svEsc(g.clearedBy) + ' is where it ends' : '. There is nothing in the class to clear it') + '.').join('<br>') + '</div>' +
         '<div class="sv-note">' + mechLink('status', 'Mechanics › Status Effects') + '</div>');
     }
   }
@@ -2484,7 +2482,7 @@ function showItemDetail(pt) {
       fold('blast', 'When it goes off', bl.center.v + ' on its square, ' + (bl.edge ? bl.edge.v : '') + ' beside it',
         '<div style="color:#fff;font-size:0.8125rem;line-height:1.55">It deals ' + srcNum(bl.center) + ' to everything on its square. The four squares beside it take ' +
         srcNum(bl.edge) + ' each and the four corners ' + srcNum(bl.corner) + '. Its damage type is ' +
-        (bl.type ? svEsc(damageTypeName(bl.type.v)) + ' (type ' + srcNum(bl.type) + ')' : 'the one its class sets') + '.</div>' +
+        (bl.type ? svEsc(damageTypeName(bl.type.v)) + ' (type ' + srcNum(bl.type) + ')' : 'its class’s one') + '.</div>' +
         '<div class="sv-note">' + mechLink('damage', 'Mechanics › Damage to Things') + '</div>');
     }
   }
@@ -2562,7 +2560,7 @@ function showItemDetail(pt) {
     body += itemEachOneHTML(pt);
     fold('world', 'In the world', idx.total + ' placed' + (idx.carried + idx.equipped ? ', ' + (idx.carried + idx.equipped) + ' carried' : '') + (idx.contained ? ', ' + idx.contained + ' in containers' : ''), body);
   } else {
-    fold('world', 'In the world', 'none placed', '<div class="sv-note">The original scenario places none of these. Either a script creates it or nothing uses it.</div>');
+    fold('world', 'In the world', 'none placed', '<div class="sv-note">There are none of these in the original scenario. They are either from a script or unused.</div>');
   }
 
   // The key is one prop type with eight different keys, distinguished by
@@ -2578,7 +2576,7 @@ function showItemDetail(pt) {
           '</div>';
       }).join('') +
       '<div class="sv-note">' + lockedNoKey + ' further lock numbers have no matching key. ' +
-      'The lockpick, magic, or a script opens those locks.</div>');
+      'The ways through those locks are the lockpick, magic, or a script.</div>');
   }
   {
     const all = document.createElement('div');
@@ -2596,10 +2594,11 @@ function showItemDetail(pt) {
 
 /* --- The resource fork ------------------------------------------------------
    "Cythera Data" is a Mac file with two forks. The game archive is the data
-   fork, and everything else in this viewer reads that. The resource fork has
-   113 resources of 18 types, and it comes here for free: a .hqx, MacBinary or
-   AppleSingle container has both forks, and binhexSplitForks already
-   decoded the second one before extractDelverArchive threw it away.
+   fork, and everything else in this viewer reads that. There are 113
+   resources of 18 types in the resource fork, and it comes here for free:
+   both forks are in a .hqx, MacBinary or AppleSingle container, and the
+   second one is already decoded in binhexSplitForks before
+   extractDelverArchive.
 
    Most of it is ordinary Mac resources -- PICT, NFNT, clut, STR#, vers --
    which js/mac-rsrc-types.js decodes, and RSRC_KINDS (beside CATEGORY_NAMES)
@@ -2635,9 +2634,9 @@ function showItemDetail(pt) {
    stamp resolves to real artwork here and has a name in F004, which is the
    check that the format is being read correctly.
 
-   The brush layout is an inference and is labelled as one on screen: 16 tiles
+   The brush layout is an inference and is labeled as one on screen: 16 tiles
    with "joining rules" looks like a 4-bit edge mask (which of the four
-   neighbours match), and the first tile of every brush is the F004 entry
+   neighbors match), and the first tile of every brush is the F004 entry
    "Nothing", which would be the isolated case. Nothing here depends on that
    being right -- the tiles are drawn in file order either way.
 --------------------------------------------------------------------------- */
@@ -2653,15 +2652,15 @@ function openCytheraResourceFork(bytes) {
 }
 
 /* The file's face, made usable. Argos A Nouveau is sfnt 7289 in Cythera
-   Data's resource fork (FOND 1046 names it); a browser loads a font from
-   bytes through FontFace, once sfntToTrueType has given it the OS/2 table
-   OTS requires. It is registered under a separate family name, 'ArgosGame',
-   which setFace() puts at the head of the stack when the reader is set to
-   the game's face.
+   Data's resource fork (its name is in FOND 1046); a browser loads a font
+   from bytes through FontFace, once sfntToTrueType has given it an OS/2
+   table for OTS. It is registered under a separate family name,
+   'ArgosGame', which setFace() puts at the head of the stack when the
+   reader is set to the game's face.
 
    Making it and using it are separate, and that is the point: this runs
    whenever a fork is open, so the game's font can be inspected, swapped and
    exported even while the page itself is set in something else. Failure is
-   recorded, not reported, and the page stays in Chicago. */
+   recorded, not reported, and the text stays in Chicago. */
 window.GAME_FONT = null;
 window.GAME_FONT_STATE = '';

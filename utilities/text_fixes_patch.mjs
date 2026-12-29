@@ -18,10 +18,11 @@
 
    What is deliberately NOT here: the community's dialogue typos (a separate
    patch, community_text_patch.mjs), and "Beserk" and "celstial" and
-   the rest of the application's strings (a Magpie patch cannot reach them).
+   the rest of the application's strings (outside the reach of a Magpie
+   patch).
 
-   textFixEdits() is the list itself, for the builders that write the text
-   fixes with something else after them (hall_lines.mjs's casts, the
+   textFixEdits() is the list itself, for the builders of the text fixes
+   with something else after them (hall_lines.mjs's casts, the
    Strine opening). */
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -40,7 +41,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [htmlPath = 'index.html', dataPath, outDir] = process.argv.slice(2).filter(a => a !== '--uk');
   if (!dataPath || !outDir) { console.error('usage: text_fixes_patch.mjs [--uk] index.html <Cythera Data.data> <out dir>'); process.exit(2); }
   const ok = buildFixes({ htmlPath, dataPath, outDir, name: uk ? 'Cythera Text Fixes (UK English)' : 'Cythera Text Fixes',
-    description: 'Misspellings and typos in Cythera’s text, found with Grimoire and reviewed by the maintainer: dialogue, spells, training, books, To Do lines, signs, notes, opening and endings, Where Is answers, tab bytes' + (uk ? '; spelling made British throughout.' : '.'),
+    description: 'Misspellings and typos in Cythera’s text, found with Grimoire and reviewed by the maintainer. They are in dialogue, spells, training, books, To Do lines, signs, notes, opening and endings, Where Is answers, tab bytes' + (uk ? '. The spelling is made British throughout.' : '.'),
     ids: everyFix(htmlPath, uk ? 'uk' : 'us'), stages: ['text', 'spelling'] });
   process.exit(ok ? 0 : 1);
 }

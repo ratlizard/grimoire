@@ -14,10 +14,12 @@
    him, and the Test's notes speak of Omen as their author's creature), are
    villainy without restraint.
 
-   How it fits together: each spoken line is replaced whole, matched as the
-   text fixes leave it, keeping its click marks, line breaks, the fragments
+   How it fits together: each spoken line is replaced whole, matched in its
+   state after the text fixes, with its click marks, its newlines, the
+   fragments
    the script joins mid-sentence and every highlighted @word, since a
-   highlighted word must still begin with a keyword the script answers. The
+   highlighted word must still begin with a keyword that has an answer in
+   the script. The
    names change in the name table (what is drawn over a head), in every
    mention across every script, and in the keyword lists, which gain the new
    name beside the old so that either can be typed: "alar" still works and

@@ -11,5 +11,5 @@ import {buildFixes} from './patch_build.mjs';
 const [htmlPath = 'index.html', dataPath, outDir] = process.argv.slice(2);
 if (!dataPath || !outDir) { console.error('usage: map_fixes_patch.mjs index.html <Cythera Data.data> <out dir>'); process.exit(2); }
 const ok = buildFixes({ htmlPath, dataPath, outDir, name: 'Cythera Map Fixes', stages: ['map'],
-  description: 'Two fixes to Cythera’s maps, built with Grimoire: the first Stronghold’s kitchen door opens onto floor, and the secret passage under the Citadel can be stepped on from the shore.' });
+  description: 'Two fixes to Cythera’s maps, built with Grimoire. The first Stronghold’s kitchen door opens onto floor, and the secret passage under the Citadel can be stepped on from the shore.' });
 process.exit(ok ? 0 : 1);

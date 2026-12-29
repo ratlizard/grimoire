@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-/* Is a function reached at all?
+/* Is there any call of a function at all?
 
    On 14 September 2026 a feature shipped that did not run. `lightCone` was
    written, documented and reported as landed, and `drawLighting` was never
    changed to call it, so the reader sat in the page unreachable while the old
-   gradient kept drawing. Every one of the twenty-four checks passed, and
-   rightly: `verify_viewer` tests whether every name the JS *calls* is declared
+   gradient kept drawing. There was no failure in any of the twenty-four
+   checks, and rightly: `verify_viewer` tests whether every name the JS *calls*
+   is declared
    somewhere, which is the opposite question. Nothing tested whether a
    declaration is ever reached.
 
@@ -30,7 +31,7 @@
    reached by any `x.decodeLite`. The alternative, insisting on a bare
    identifier, cannot see the sandbox calls that are most of utilities/, and
    would report a dozen live functions as dead on every run. A check that cries
-   wolf is turned off, so this errs towards silence, and it still catches the
+   wolf is turned off, so this errs toward silence, and it still catches the
    case it was written for: a name that appears literally nowhere else.
 
    A function's body is cut out before its name is counted, so a recursive
@@ -41,7 +42,7 @@
    ALLOWED below is the list of declarations that are reached by nothing and
    are meant to be, each with a reason. It cannot rot: an entry that becomes
    reached fails the check, the same way delv_dasm_check's pinned divergences
-   do, so the list has to be maintained rather than accumulating.
+   do, so the list needs maintenance and does not pile up.
 
    The negative control runs on every invocation, because a reachability check
    that has quietly stopped finding anything looks exactly like a clean tree. */
@@ -68,7 +69,7 @@ const htmlPath = process.argv[2] || 'index.html';
    animation checkboxes that became one radio setting (`toggleMapAnim`,
    `togglePaletteAnim`), the reworked ditherizer (`unditherPreset`,
    `setUnditherPreset`, `toggleUnditherPreview`) -- while others may be a
-   feature that was never wired, which is the case this check exists for.
+   feature that was never wired, the case behind this check.
    Triage is a handoff item; this list is the baseline that stops a
    twenty-third appearing unnoticed.
 
@@ -111,7 +112,7 @@ function buildCorpus(htmlPath) {
      js/page-mechanics.js adds on the Patches section's button (29 September
      2026). Its table names translateSpanishGlyphs, and nothing else does, so
      without it here the face the translation draws its accents with reads as
-     dead. A file counts when the page's code contains its path. */
+     dead. A file counts when its path is in the page's code. */
   const have = new Set(collected.sources.map(s => s.name));
   const base = dirname(resolve(htmlPath));
   for (const s of collected.sources) {
@@ -136,8 +137,9 @@ function buildCorpus(htmlPath) {
 
      It is not a test and it is not this page: it is a second product that
      VENDORS four of grimoire's files verbatim (`www/delv/`, see the README
-     there) and calls into them. `mergeDelverPatch` has no caller in this page
-     and is not dead -- `www/index.html` applies a Magpie patch with it, which
+     there) and calls into them. There is no caller of `mergeDelverPatch` in
+     this page and it is not dead -- `www/index.html` applies a Magpie patch
+     with it, which
      is how the player loads an add-on. Reported as harness-only, it reads as
      dead code, and deleting it would break the player silently, since nothing
      in this repository would notice.
@@ -178,8 +180,9 @@ function buildCorpus(htmlPath) {
   for (const f of names) {
     if (!f.endsWith('.mjs') || f === 'reach_check.mjs') continue;
     try {
-      // Strings kept here too: a harness reaches into the page's sandbox by
-      // name, `peek('mergeDelverPatch')`, as often as it calls `G.foo()`.
+      // Strings kept here too: a call into the page's sandbox from a
+      // harness is by name, `peek('mergeDelverPatch')`, as often as it is
+      // `G.foo()`.
       pieces.push({ name: 'utilities/' + f, harness: true,
                     code: stripComments(readFileSync(join(dir, f), 'utf8')) });
     } catch { /* unreadable is not this check's business */ }
@@ -238,17 +241,17 @@ function analyze(pieces) {
     }
     if (hits <= 0) unreached.push({ name, where: home.name });
     /* Reached, but only by a test. `xrefReport` is the case that made this its
-       own category: the handoff has recorded for weeks that nothing in the
-       page calls it, and this check did not flag it, because
-       viewer_smoke.mjs mentions it once and that counted as reached. A
+       own category: for weeks there was a line in the handoff that it is
+       called nowhere in the page, with no flag for it here, because of one
+       mention in viewer_smoke.mjs that counted as reached. A
        function whose only caller is a harness is not reached by anything a
        visitor does.
 
        It is reported rather than failed, because the class is not uniformly
        wrong: `nfntSpec` and `writeNFNT` are writers whose caller is their
-       check by design, and that is the arrangement, not a defect. Telling the
-       two apart needs a person, so the check shows which functions are in the
-       class and leaves the judgement. */
+       check by design, and that is the arrangement, not a defect. Only a
+       person can distinguish the two, so in the output are the functions of
+       the class, without a judgment. */
     else if (product <= 0) harnessOnly.push({ name, where: home.name });
   }
   return { declared, unreached, harnessOnly };
@@ -273,7 +276,7 @@ function analyze(pieces) {
   const mustNot = ['__liveControl', '__user'];
   const bad = expected.filter(n => !reported.has(n)).map(n => n + ' was not reported')
     .concat(mustNot.filter(n => reported.has(n)).map(n => n + ' was reported and is reached'))
-    // The harness-only class has to be found, or xrefReport slips through again.
+    // There must be a harness-only class, or xrefReport slips through again.
     .concat(only.has('__user') ? [] : ['__user was not reported as reached only by a harness'])
     .concat(only.has('__liveControl') ? ['__liveControl is reached in the page and was called harness-only'] : []);
   if (bad.length) {

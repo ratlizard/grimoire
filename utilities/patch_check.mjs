@@ -6,8 +6,8 @@
 //
 // WHY. A Magpie patch is the one add-on system Cythera has, and applying one
 // re-serializes the whole 5.6 MB archive. Two things could go wrong quietly.
-// The merge could touch a resource the patch never named -- 1,558 resources go
-// through the writer and only twelve are meant to move -- and the
+// The merge could touch a resource outside the patch -- there are 1,558
+// resources in the writer and only twelve are meant to be different -- and the
 // re-serialization could differ from what the format's reference writer
 // produces, which is the property delv_write_check.mjs checks
 // writeDelverArchive against delvmod. Neither would look like a failure:
@@ -22,9 +22,10 @@
 //     writeDelverArchive(delverArchiveSpec(base))   the base, re-written
 //     mergeDelverPatch(base, patch).bytes           the same, patched
 //
-// Every resource that is not in the patch must come back byte for byte between
-// those two, and every resource it does name must read back as what the patch
-// is valid. That isolates the merge from the writer, and the writer already has
+// Every resource that is not in the patch must be the same byte for byte
+// between those two, and every resource in it must be the same as in the patch
+// when it is read back. That isolates the merge from the writer, and the writer
+// already has
 // a separate oracle in delv_write_check.mjs.
 //
 // THE NEGATIVE CONTROL. A check that cannot fail proves nothing. Merging a
@@ -63,9 +64,10 @@ const ctx = vm.createContext(sandbox);
 new vm.Script(pageSource(htmlPath), {filename: htmlPath}).runInContext(ctx);
 const ev = code => vm.runInContext(code, ctx);
 
-// ---- the page opens the .hqx the way a dropped file is opened --------------
-// BinHex around StuffIt around the patch, and extractDelverArchive walks all
-// three. The listing is asserted as well as the extraction, because it is what
+// ---- the .hqx, opened the way a dropped file is --------------
+// BinHex around StuffIt around the patch, all three gone through in
+// extractDelverArchive. The listing is asserted as well as the extraction,
+// because it is what
 // gives the name of the file inside and a wrong one would still extract
 // something.
 sandbox.__hqx = new Uint8Array(readFileSync(hqx));
@@ -83,7 +85,7 @@ const opened = ev(`(() => {
   return {via: g.via, name: g.forks && g.forks.name, len: g.bytes.length};
 })()`);
 if (opened.name !== 'Pumpkin Patch')
-  fail('the patch opens from its .hqx', 'opened "' + opened.name + '" instead');
+  fail('the patch out of its .hqx', 'opened "' + opened.name + '" instead');
 else ok('the patch opens straight from its .sit.hqx', `${opened.via}, ${opened.len.toLocaleString()} bytes, no unar`);
 
 sandbox.__base = new Uint8Array(readFileSync(dataPath));
@@ -95,7 +97,7 @@ const r = ev(`(() => {
   return {replaced: m.replaced, skipped: m.skipped, disagreed: m.disagreed,
           title: m.title, len: m.bytes.length};
 })()`);
-ok('the patch applies', `${r.replaced.length} resource(s) replaced, ${r.skipped.length} skipped, ${r.disagreed.length} rejected on an encryption mismatch`);
+ok('applying the patch', `${r.replaced.length} resource(s) replaced, ${r.skipped.length} skipped, ${r.disagreed.length} rejected on an encryption mismatch`);
 if (r.replaced.length !== 12) fail('replaced count', `expected 12, got ${r.replaced.length}`);
 if (r.skipped.length !== 1 || r.skipped[0] !== 0xFFFF)
   fail('skipped set', `expected only 0xFFFF, got ${r.skipped.map(i => '0x' + i.toString(16))}`);
@@ -119,13 +121,13 @@ const cmp = ev(`(() => {
   for (const id of moved) { const pv = P.get(id); if (!pv || !same(b.get(id), pv)) wrong.push(id); }
   return {moved, missing, wrong, extra, aCount: a.size, bCount: b.size, plainLen: plain.length};
 })()`);
-if (cmp.missing.length) fail('resources lost', cmp.missing.length + ' resource(s) gone from the merged archive');
-if (cmp.extra.length) fail('resources added', cmp.extra.map(i => '0x' + i.toString(16)).join(' '));
+if (cmp.missing.length) fail('lost resources', cmp.missing.length + ' resource(s) gone from the merged archive');
+if (cmp.extra.length) fail('added resources', cmp.extra.map(i => '0x' + i.toString(16)).join(' '));
 const movedSet = cmp.moved.map(i => i).sort((x, y) => x - y).join(',');
 const expectedSet = r.replaced.slice().sort((x, y) => x - y).join(',');
 if (movedSet !== expectedSet)
-  fail('only the patch moved', `changed ${cmp.moved.map(i => '0x' + i.toString(16)).join(' ')}, patch names ${r.replaced.map(i => '0x' + i.toString(16)).join(' ')}`);
-else ok('only the patch\'s resources changed', `${cmp.moved.length} of ${cmp.aCount}, the other ${cmp.aCount - cmp.moved.length} byte for byte`);
+  fail('only the patch is different', `changed ${cmp.moved.map(i => '0x' + i.toString(16)).join(' ')}, in the patch ${r.replaced.map(i => '0x' + i.toString(16)).join(' ')}`);
+else ok('changes only in the patch\'s resources', `${cmp.moved.length} of ${cmp.aCount}, the other ${cmp.aCount - cmp.moved.length} byte for byte`);
 if (cmp.wrong.length) fail('replacement bytes', cmp.wrong.length + ' changed resource(s) do not equal the patch');
 else ok('each replacement reads back as it is in the patch', cmp.moved.length + ' resource(s)');
 
@@ -141,9 +143,9 @@ const neg = ev(`(() => {
   const readBack = delverArchiveSpec(m2.bytes).resources.find(r => r.resid === 0x8E04).data;
   return {moved: hash(m2.bytes) !== before, carries: readBack[0] === victim.data[0] && readBack[1] === victim.data[1]};
 })()`);
-if (!neg.moved) fail('negative control', 'changing the patch did not change the merged archive');
-else if (!neg.carries) fail('negative control', 'the changed bytes did not reach the merged archive');
-else ok('the check can fail', 'a two-byte change to the patch moves the merged archive and reads back');
+if (!neg.moved) fail('negative control', 'the merged archive is the same after a change to the patch');
+else if (!neg.carries) fail('negative control', 'the changed bytes are not in the merged archive');
+else ok('a failure is possible', 'after a two-byte change to the patch the merged archive is another one, with the change in it');
 
 // ---- rejections ------------------------------------------------------------
 const refusals = ev(`(() => {
@@ -176,8 +178,8 @@ for (const [label, msg] of refusals) {
 
    The 55 changed tiles are the figure worth pinning hardest: nothing in this
    project derived it from the pixels until now. It was counted by hand off
-   the patch's advertising and the notes have carried it unchecked; decoding both
-   sides and comparing them tile by tile reaches the same number. */
+   the patch's advertising and the notes have carried it unchecked; with both
+   sides decoded and compared tile by tile it is the same number. */
 const desc = ev(`(() => {
   const B = delverArchiveSpec(__base), P = delverArchiveSpec(__patch);
   const rep = describeDelverPatch(B, P), d = rep.descriptor;
@@ -238,16 +240,16 @@ check('the description', desc.text,
      'Harvest time, and the leaves change - something strange is happening in Cythera...');
 check('the patch\'s format', desc.format, '2.0');
 check('the game\'s format', desc.baseFormat, '2.0');
-check('Magpie\'s three tests pass', desc.usable, true);
+check('it is usable by Magpie\'s three tests', desc.usable, true);
 if (desc.reasons.length) fail('no reason to reject it', desc.reasons.join('; '));
 // The shipped archive has neither resource, which is what makes "this
 // file lists no patches" the honest thing for the page to state about it.
-check('the shipped archive has no applied patches', desc.installedInBase, 0);
-check('the shipped archive has no descriptor', desc.baseDescriptor, false);
+check('there are no applied patches in the shipped archive', desc.installedInBase, 0);
+check('there is no descriptor in the shipped archive', desc.baseDescriptor, false);
 check('so this patch does not read as installed', desc.isInstalled, false);
 check('resources it would replace', desc.willReplace, 12);
 check('resources it names that are not in the game', desc.willAdd, 0);
-check('resources rejected on an encryption mismatch', desc.disagreed, 0);
+check('rejected resources, for an encryption mismatch', desc.disagreed, 0);
 check('resources already identical', desc.unchanged, 0);
 check('tile sheets it redraws', desc.sheets, 12);
 check('tiles it redraws', desc.tiles, 55);
@@ -286,7 +288,7 @@ const dneg = ev(`(() => {
   };
 })()`);
 for (const [what, actual] of Object.entries(dneg)) {
-  if (!actual) fail('the reading can fail: ' + what, 'a bent descriptor was read as if it were sound');
+  if (!actual) fail('the reading can fail. Found ' + what, 'a bent descriptor was read as if it were sound');
 }
 if (Object.values(dneg).every(Boolean))
   ok('the reading can fail', Object.keys(dneg).length + ' bent descriptors, each noticed');
@@ -296,7 +298,7 @@ if (Object.values(dneg).every(Boolean))
    property that matters is that the two directions compose: take an archive,
    change some resources, diff it against the original, write a patch out of
    the difference, apply that patch to the ORIGINAL, and every resource must
-   come back exactly as the edited archive had it. That is the whole contract,
+   be exactly the same as in the edited archive. That is the whole contract,
    and it fails if the diff misses a resource, if the writer drops one, if the
    descriptor lands somewhere the self-offset does not point at, or if the merge
    rejects one for an encryption mismatch.
@@ -363,7 +365,7 @@ check('and calls nothing else changed', rt.unchanged, rt.aCount - 3);
 check('nothing added', rt.added, 0);
 check('nothing removed', rt.removed, 0);
 check('an archive against itself is identical', rt.identicalFlag, true);
-check('the written patch has the description', rt.descBack, 'Three resources, for the round trip.');
+check('the description is in the written patch', rt.descBack, 'Three resources, for the round trip.');
 check('type 0 reads back as Bug Fix', rt.typeBack, 'Bug Fix');
 check('the descriptor gives the offset it landed at', rt.selfOk, true);
 check('the descriptor is the length Magpie accepts', rt.lenOk, true);
@@ -373,9 +375,9 @@ check('it applies three', rt.applied, 3);
 // The check value is the one field this project cannot produce, and writing
 // zeroes rather than an assumption is a decision. This is what makes it a
 // decision.
-check('a written patch has a check value', rt.checkValueWritten, true);
+check('there is a check value in a written patch', rt.checkValueWritten, true);
 check('and its check value verifies', rt.checkValueValid, true);
-check('every resource comes back as the edited archive had it', rt.everyResourceBack, true);
+check('every resource is the same as in the edited archive', rt.everyResourceBack, true);
 // The MacBinary shape, which is what gives a patch Magpie's icon rather than
 // the game's saved-game one on a real Mac.
 check('the MacBinary wrapper reads back as one', rt.binKind, 'MacBinary');
@@ -398,32 +400,37 @@ const rtneg = ev(`(() => {
   // A diff that reported everything would still round-trip, so the count is
   // held to one rather than to "more than none".
   out.onlyOne = describeDelverDiff(base, edited).changed.length === 1;
-  // A patch must contain only what was requested, not the whole archive.
+  // Only the requested resources may be in a patch, not the whole
+  // archive.
   const w = writeDelverPatch(edited, [0x8E04], {});
   const carried = delverArchiveSpec(w.bytes).resources.filter(x => x.resid !== 0xFFFF);
   out.carriesOnlyRequested = carried.length === 1 && carried[0].resid === 0x8E04;
   // And what it contains must be the EDITED bytes, not the originals.
   const orig = base.resources.find(x => x.resid === 0x8E04).data;
   out.carriesTheNewBytes = carried[0].data[0] === (orig[0] ^ 0xFF);
-  // Rejecting the empty case rather than writing a patch that does nothing.
+  // Rejecting the empty case rather than writing a patch with nothing in
+  // it.
   try { writeDelverPatch(edited, [], {}); out.throwsOnNothing = false; }
   catch (e) { out.throwsOnNothing = true; }
-  // Rejecting an id the archive does not have, rather than writing a hole.
+  // Rejecting an id that is not in the archive, rather than writing a
+  // hole.
   try { writeDelverPatch(edited, [0x0999], {}); out.throwsOnUnknown = false; }
   catch (e) { out.throwsOnUnknown = true; }
   return out;
 })()`);
 for (const [what, actual] of Object.entries(rtneg))
-  if (!actual) fail('the writer can fail: ' + what, 'it did not');
+  if (!actual) fail('the writer can fail. Found ' + what, 'it did not');
 if (Object.values(rtneg).every(Boolean))
   ok('the writer can fail', Object.keys(rtneg).length + ' ways it must fail or narrow, each checked');
 
-/* ---- a resource the game file does not have is added -------------------------
-   Added 26 September 2026 with the gremlin trial: the shipped file has no
-   0x1Fxx script, and a patch that brings one must put it in. The bytes are
+/* ---- adding a resource that is not in the game file -------------------------
+   Added 26 September 2026 with the gremlin trial: there is no 0x1Fxx
+   script in the shipped file, and with a patch for one it must be there.
+   The bytes are
    arbitrary; what is held is that the merge adds the one resource, byte for
-   byte, leaves the descriptor out, changes nothing else, and that describing
-   the patch shows it before it is applied. A patch that only adds is accepted
+   byte, leaves the descriptor out, changes nothing else, and that it is in
+   the description of the patch before that is applied. A patch of nothing but
+   additions is accepted
    rather than rejected as applying nothing. */
 const add = ev(`(() => {
   const edited = delverArchiveSpec(__base);
@@ -443,15 +450,15 @@ const add = ev(`(() => {
            sameBytes: same(back, getResourceBytes(openDelverArchive(w.bytes), 0x1F00)), storedEncrypted: same(back, decryptResource(bytes, 0x1F00)),
            others, count: B.size - A.size };
 })()`);
-check('describing a patch with a new resource shows it would be added', add.willAdd, '1f00');
+check('in the description of a patch a new resource is one to be added', add.willAdd, '1f00');
 check('and that patch is usable', add.usable, true);
 check('the merge adds it', add.added, '1f00');
 check('and replaces nothing', add.replaced, 0);
 check('the descriptor stays out of the game file', add.skipped + (add.hasDescriptor ? ' and 0xffff is in it' : ''), 'ffff');
 // Stored bytes, not plaintext: the spec reader infers encryption, and on
-// arbitrary bytes the inference differs from the flag the patch was written with.
-check('the added resource is stored as the patch stores it', add.sameBytes, true);
-check('stored encrypted by its id, as the game reads it', add.storedEncrypted, true);
+// arbitrary bytes the inference differs from the flag in the patch.
+check('the added resource is stored the same as in the patch', add.sameBytes, true);
+check('stored encrypted by its id, right for the game', add.storedEncrypted, true);
 check('one resource more, the rest byte for byte', add.others + ' changed, ' + add.count + ' more', '0 changed, 1 more');
 
 /* ---- the check value discriminates, and the two steps that were missing ----
@@ -461,7 +468,7 @@ check('one resource more, the rest byte for byte', add.others + ' changed, ' + a
    the answer to stop matching. Without these, a future tidy-up that dropped
    the length fold or the final complement would still pass every assertion
    above, because the one real patch would be the only thing tested and the
-   code that produced its value would be the code under test.
+   source of its value would be the code under test.
 
    The length fold and the complement are asserted by reimplementing the
    digest here, deliberately, rather than by calling the page's function
@@ -501,7 +508,7 @@ const cv = ev(`(() => {
 })()`);
 const EXPECTED = 'c49ba9810778a4b9';
 check('an independent implementation reaches the same value', cv.full, EXPECTED);
-check('and the page matches it', cv.pageValue, EXPECTED);
+check('and it is the same on the page', cv.pageValue, EXPECTED);
 if (cv.noLength === EXPECTED) fail('the length fold matters', 'dropping it changed nothing, so it is not being done');
 else ok('dropping the length fold breaks it', cv.noLength.slice(0, 16));
 if (cv.noComplement === EXPECTED) fail('the final complement matters', 'dropping it changed nothing');
@@ -515,25 +522,24 @@ else ok('one flipped byte of the descriptor changes it', cv.oneByteBent.slice(0,
    invites being wrong, so it is derived here rather than asserted in prose.
  *
  * WHAT IS ASSERTED HERE, AND WHAT IS LEFT OUT. The load-bearing claim is that the
- * byte never reaches any location other than +98 of some record: eight loads,
+ * byte is never in any location other than +98 of some record: eight loads,
  * one store, and the store is a field-by-field record copy that puts it back
  * at the SAME displacement. That is mechanically checkable and it is what
  * turns "nothing branches on it directly" into "nothing can" -- a value that
- * never moves cannot be tested somewhere a displacement scan did not look.
+ * never moves cannot be tested at a place outside a displacement scan.
  *
  * What is NOT asserted here is the classification of those eight into display
- * and behaviour. A first version tried, by counting which compared the value
- * against zero, and was wrong: the display dispatches compare against zero
+ * and behavior. A first version, with a count of the ones with a comparison
+ * against zero, was wrong: the display dispatches compare against zero
  * too, because that is how they separate Bug Fix from Expansion. Six of the
- * eight do it. Telling a dispatch that picks a string index from a branch that
- * changes what the program does needs the code read, not counted, and the
- * reading is in GRIMOIRE-NOTES.md where it can be argued with. A check that
- * dressed that judgement up as a derivation would claim more rigour than the
- * method has.
+ * eight do it. For the difference between a dispatch to a string index and a
+ * branch to other code there has to be a reading, not a count, and the reading
+ * is in GRIMOIRE-NOTES.md, open to argument. With that judgment dressed up as
+ * a derivation there would be a claim of more rigor than there is.
  *
  * It also exercises js/mac-ppc.js over a SECOND PowerPC binary. ppc_check
- * checks the decoder against LLVM over Cythera's code; this is the only thing in the
- * suite that decodes Magpie's, so a decoder regression that happened to spare
+ * checks the decoder against LLVM over Cythera's code; this is the only decode of
+ * Magpie's in the suite, so a decoder regression that happened to spare
  * Cythera would show up here. */
 const field = ev(`(() => {
   const arc = parseStuffItArchive(__sit);
@@ -571,7 +577,7 @@ check('and stored once, by the record copy', field.stores, 1);
    found, and the scan is complete rather than suggestive. */
 check('and never escapes to another offset', field.atOtherOffset, 0);
 
-/* ---- two patches that change the same resources ----
+/* ---- two patches of the same resources ----
    delverPatchOverlaps, which Patch Comparison's Check for Overlaps and Your
    Patch's merge read. Two patches built here from the shipped file, so
    each case has an answer set by its construction:
@@ -582,9 +588,9 @@ check('and never escapes to another offset', field.atOtherOffset, 0);
              and B installed last would undo A
      0x1A28  both have the original: not listed
      0x0F01  in A alone: not listed
-   The negative control is the 0x1A28 case: a resource both patches have
-   unchanged must not be reported, or every patch built on whole scripts
-   would show a page of overlaps that lose nothing. */
+   The negative control is the 0x1A28 case: a resource that is unchanged
+   in both patches must not be reported, or for every patch of whole
+   scripts there would be a page of overlaps with no loss. */
 const ov = ev(`(() => {
   const base = delverArchiveSpec(__base);
   const copy = () => delverArchiveSpec(__base);
@@ -631,5 +637,5 @@ check('and the merged copy is the change', ov.origMerged, true);
 console.log(failures ? `\n${failures} failure(s)`
   : `\n  patch: 12 of 1,558 resources replaced, ${r.len.toLocaleString()} bytes out; ` +
     `${desc.tiles} tiles of ${desc.sheets * 16} redrawn across ${desc.sheets} sheets; ` +
-    `a written patch round-trips ${rt.applied} of ${rt.changed}; check value recovered and verified`);
+    `a written patch round-trips ${rt.applied} of ${rt.changed}. Check value recovered and verified`);
 process.exit(failures ? 1 : 0);

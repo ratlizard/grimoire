@@ -3,10 +3,11 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -14,9 +15,9 @@
 
 /* ---- Data > Cythera (App) > Data Fork ------------------------------------
    The PowerPC executable, read with js/mac-pef.js: the container's sections,
-   the loader's imported libraries and symbols (the host API the game needs,
-   498 of its 563 imports from InterfaceLib), its two exports, and every
-   routine the code section names for itself in its traceback tables --
+   the loader's imported libraries and symbols (the host API of the game, 498
+   of its 563 imports from InterfaceLib), its two exports, and every routine
+   with a name in the code section's traceback tables --
    1,992 in 1.0.4, grouped by class. The sheets that cite a routine
    ("read from the program") show a chip here (pefChip), which opens
    this sheet filtered to the name. Addresses are offsets into the code
@@ -35,21 +36,22 @@ function appPef() {
   return (window.APP_PEF = pef);
 }
 function pefFilter(v) { window.PEF_FILTER = String(v || ''); window.PEF_VIEW = null; renderAppPefSheet(); }
-// A routine cited by name opens on its listing; a name that is not in the
-// program filters the list to it, and the empty list states that.
+// A routine cited by name opens on its listing. For a name that is not in
+// the program, the list is filtered to it and empty, with a line of text
+// for that.
 function openPefRoutine(name) {
   const r = exeRoutineNamed(name);
   if (r) return jumpToExeAt(r.offset);
   window.PEF_FILTER = name; window.PEF_VIEW = null;
   showCategory(pefValue());
 }
-/* The program's routines have two tabs, Data > Cythera (App) > Data Fork
-   (APPPEF) and Components > Functions > Program (ROUTINES), the same sheet
-   under two values, since a value lights one tab (TAB_LEAF_FOR). ROUTINES is
-   the home outside Data the maintainer asked every reading of the program
-   to have (29 November 2026, grimoire/fork-homes-b2vtjc). A routine followed
-   from either stays on the tab it was followed from, and a link from
-   anywhere else opens Data, as it did before ROUTINES. */
+/* There are two tabs for the program's routines, Data > Cythera (App) > Data
+   Fork (APPPEF) and Components > Functions > Program (ROUTINES), the same
+   sheet under two values, since a value lights one tab (TAB_LEAF_FOR).
+   ROUTINES is the home outside Data the maintainer asked every reading of
+   the program to have (29 November 2026, grimoire/fork-homes-b2vtjc). A link
+   to a routine from either stays on the same tab, and a link from anywhere
+   else opens Data. */
 const PEF_VALUES = new Set(['APPPEF', 'ROUTINES']);
 function pefValue() { return window.CUR_SUBN === 'ROUTINES' ? 'ROUTINES' : 'APPPEF'; }
 // A chip to a routine of the executable, wherever a sheet cites one.
@@ -58,19 +60,18 @@ function pefChip(name) {
 }
 
 /* ---- a number read off the program, and where ------------------------------
-   The executable's figures -- the clock's hour, how often a fed character
+   The executable's numbers -- the clock's hour, how often a fed character
    heals, how long a balloon stays up, the costs of the commands -- are read
-   out of its PowerPC code on the spot, the way the Mechanics sheet reads the
-   archive's scripts, and each is printed as a link to the instruction it is
-   in (srcNum with an `exe` address, jumpToExeAt). Until 11 September
-   2026 they were typed in from traces made outside the site
-   (cythera-workbench's doc/game-clock.md and doc/talk-balloons.md), which is
-   a copy of the program nobody could follow back and an edited program would
-   contradict in silence.
+   out of its PowerPC code on the spot, the same way as the archive's scripts
+   for the Mechanics sheet, and each is printed as a link to its instruction
+   (srcNum with an `exe` address, jumpToExeAt). Typed in from traces made
+   outside the site (cythera-workbench's doc/game-clock.md and
+   doc/talk-balloons.md) they would be a copy of the program nobody could
+   follow back, contradicted in silence by an edited program.
 
    The instructions are js/mac-ppc.js's, the sections and relocations
-   js/mac-pef.js's (pefLoad). A routine is found by the name its traceback
-   table gives, its instructions decoded once (exeOpsOf), and a call
+   js/mac-pef.js's (pefLoad). A routine is found by its name in its
+   traceback table, its instructions decoded once (exeOpsOf), and a call
    resolved to what it reaches: another routine, or through a glue stub --
    `lwz 12, d(2)`, `stw 2, 20(1)`, `lwz 0, 0(12)`, `lwz 2, 4(12)`, `mtctr 0`,
    `bctr` -- to the import whose transition vector is in the TOC slot. An
@@ -108,14 +109,13 @@ function exeRoutineNamed(name) {
   memo.set(name, r);
   return r;
 }
-/* A reader's answer, kept with the program it was read from, for a reader
-   called once per prop type. The first was exeMonsterKinds: spriteBlockSize
-   calls unitArmsFrames, which calls unitArmClass for every prop type, which
-   called exeMonsterKinds each time, and the hero's sprite section drew
-   through that for four and a half of the Tools tab's six and a half
-   seconds (the maintainer, 27 September 2026: "Tools tab takes a long time
-   to load now"). A new program is a new appPef object, so what is kept goes
-   with the one it came from. */
+/* A reader's answer, stored with its program, for a reader called once per
+   prop type. The first was exeMonsterKinds: there is a call to
+   unitArmsFrames in spriteBlockSize, one to unitArmClass for every prop
+   type in that, and one to exeMonsterKinds in each of those, which was four
+   and a half of the six and a half seconds to open the Tools tab, all for
+   the hero's sprite section (the maintainer, 27 September 2026). A new
+   program is a new appPef object, so what is stored goes with its program. */
 function exeMemo(key, build) {
   const pef = appPef(); if (!pef) return build();
   const memo = pef.readerMemo || (pef.readerMemo = new Map());
@@ -127,7 +127,7 @@ function exeOpsOf(r) {
   if (!r) return [];
   if (r.ops) return r.ops;
   const img = appImage(); if (!img) return [];
-  // One decode an address for the program: the helpers exeEntryAt makes
+  // One decode an address for the program: the helpers from exeEntryAt
   // overlap each other and the routines.
   const cache = img.opCache || (img.opCache = new Array(img.code.length >> 2));
   const ops = [];
@@ -171,13 +171,13 @@ function exeCalls(op, name) {
   if (r) return r.offset === op.to && (r.name === name || r.name.startsWith(name + '('));
   return exeGlueImport(op.to) === name;
 }
-// Every call of a routine anywhere in the code, by one scan kept with the program.
+// Every call of a routine anywhere in the code, from a single scan per program.
 function exeCallersOf(name) {
   const target = exeRoutineNamed(name); if (!target) return [];
   return exeCallSitesOf(target.offset).map(at => { const r = exeRoutineAt(at); const ops = exeOpsOf(r); return { routine: r, ops, i: ops.findIndex(o => o.at === at) }; }).filter(c => c.routine && c.i >= 0);
 }
 // The addresses of every bl that reaches an offset. By offset, since two
-// overloads share a name and exeRoutineNamed finds the first.
+// overloads share a name and exeRoutineNamed is for the first.
 function exeCallSitesOf(offset) {
   const img = appImage(), pef = appPef(); if (!img) return [];
   if (!pef.callIndex) {
@@ -225,13 +225,13 @@ function exeFindBack(ops, from, span, test) {
 /* Open the application's code at an address: the routine it is in,
    listed, with that instruction ringed. */
 window.PEF_VIEW = null;
-/* `why` is the words of the link that was followed. A figure's link lands
-   on one PowerPC instruction in a listing of hundreds, which the
-   maintainer called a line of random text (6 October 2026): the ring showed
-   where and nothing explained what. So the listing repeats the link's words
-   under the ringed line and describes that instruction in plain
-   words (exePlainLines). The words are the ones the click left
-   in SRC_CLICKED (srcNum); a jump inside a listing leaves none. */
+/* `why` is the words of the clicked link. A number's link lands on one
+   PowerPC instruction in a listing of hundreds, which the maintainer called
+   a line of random text (6 October 2026): the ring showed where and nothing
+   explained what. So the link's words are repeated under the ringed line,
+   with that instruction in plain words (exePlainLines). The words are those
+   left in SRC_CLICKED by the click (srcNum); after a jump inside a listing
+   there are none. */
 function jumpToExeAt(at, why) {
   if (window.CUR_SUBN === 'MECHANICS' || MECH_GROUP_BY_VALUE[window.CUR_SUBN]) mechKeepPlace();
   window.PEF_VIEW = { at, why: why || window.SRC_CLICKED || '' };
@@ -262,8 +262,8 @@ function pefBackToList() { window.PEF_VIEW = null; renderAppPefSheet(); syncDeep
    that sets the flags from its result. An instruction with no sentence
    is shown as code, dimmed. '' entries are those.
 
-   A mask is written as the page writes a flag, in hex; an offset and a
-   count in decimal, as the code view's operands are. */
+   A mask is written like a flag on the page, in hex; an offset and a
+   count in decimal, like the code view's operands. */
 function exePlainLines(r) {
   if (r.plain) return r.plain;
   const hex = v => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(4, '0');
@@ -342,8 +342,8 @@ function exePlainLines(r) {
   });
   return (r.plain = out);
 }
-// The listing's three views: 'pseudo', 'words' and 'code'. A routine opens
-// in pseudo-code, the maintainer's choice.
+// The listing's three views: 'pseudo', 'words' and 'code'. The first view
+// is pseudo-code, the maintainer's choice.
 window.EXE_VIEW = 'pseudo';
 function exeSetView(v) {
   window.EXE_VIEW = v;
@@ -352,13 +352,13 @@ function exeSetView(v) {
 }
 /* A routine as pseudo-code (6 October 2026), the third view of a listing.
 
-   The plain-words view describes what each instruction does and cannot show
-   what it acts on: "check the switch 0x0080 of a value". This one follows the
-   values. Each register has an expression, built up as the instructions run,
-   and a line is written only where something happens that outlasts a register:
-   a store to memory, a call, a jump, a return, or a value put in a register
-   the routine preserves (r13 to r31). So `lbz 0, 6(30)`, `rlwinm. 0, 0, 0, 24,
-   24`, `bf 2, ...` is one line, `if ((byte[r30 + 6] & 0x80) != 0) goto ...`.
+   The plain-words view is what each instruction does, without what it acts on:
+   "check the switch 0x0080 of a value". This one follows the values. Each
+   register has an expression, built up as the instructions run, and a line is
+   written only where something happens that outlasts a register: a store to
+   memory, a call, a jump, a return, or a value put in one of the preserved
+   registers (r13 to r31). So `lbz 0, 6(30)`, `rlwinm. 0, 0, 0, 24, 24`, `bf 2,
+   ...` is one line, `if ((byte[r30 + 6] & 0x80) != 0) goto ...`.
 
    What makes it trustworthy, since a wrong expression reads as well as a right
    one:
@@ -367,52 +367,53 @@ function exeSetView(v) {
    - When an instruction after a block reads a scratch register (r0, r3 to
      r12), the register is written out as `rN = ...` at the block's end.
      Which registers are read later is found by ordinary liveness analysis
-     over the routine's blocks (exeFlow). A call reads one register for each
-     argument of the routine it calls (exeArgCount), and a call into another
-     library as many as most of its call sites set (exeImportArgs). A call
-     through an address is counted as reading all eight, so some lines
-     before one of those are a value nothing reads.
-   - Before a line changes a register, a stack slot or memory, any pending
+     over the routine's blocks (exeFlow). For a call, one register is read
+     for each argument of the called routine (exeArgCount), and for a call
+     into another library as many as are set at most of its call sites
+     (exeImportArgs). A call through an address is counted as reading all
+     eight, so some lines before one of those are a value nothing reads.
+     - Before a change to a register, a stack slot or memory, any pending
      expression that mentions it is written out first, so no expression is
      ever printed after what it reads has changed.
-   - A call is printed with one value for each argument of the routine it
-     calls. A call into another library, or to a routine with `...`, is
-     printed with what its call site sets (exeImportSiteArgs). A call
-     through an address is printed with the argument registers set in its
-     block since the last call, from r3 up, which is right when the
-     arguments are set where the call is made.
+   - A call is printed with one value for each argument of the called
+     routine. A call into another library, or to a routine with `...`, is
+     printed with the registers set at its call site (exeImportSiteArgs).
+     A call through an address is printed with the argument registers set
+     in its block since the last call, from r3 up, which is right when
+     the arguments are set where the call is made.
 
-   What it leaves as the code has it: registers keep their numbers (r3 to
-   r10 are arg1 to arg8 until the routine moves them), a stack slot is
-   localN by its offset, memory is byte[...], half[...] or word[...] by the
-   width read, and a global is the name the program's table of addresses
-   gives its slot. The sign extensions (extsh, extsb) are dropped: they
-   change no value the routine goes on to use as written. The entry and
+   What is left as in the code: registers keep their numbers (r3 to r10 are
+   arg1 to arg8 until they are moved), a stack slot is localN by its
+   offset, memory is byte[...], half[...] or word[...] by the width read,
+   and a global is the name of its slot in the program's table of
+   addresses. The sign extensions (extsh, extsb) are dropped, since they
+   make no difference to any value in later use as written. The entry and
    exit bookkeeping (the link register, stmw, the stack pointer) is left
-   out. An instruction it has no rule for is printed as code, after
+   out. An instruction without a rule here is printed as code, after
    everything pending is written out.
 
-   These lines are flat, a jump a line. The view prints them with the
-   jumps made into blocks (exePseudoBlocks, below). A field of a prop, a
-   character or a monster is printed by its name where the bits read are
-   exactly a field GetField reads (exeRecordFields, below). */
-/* The routine a call goes to, when it is one of this program's routines
-   entered at its start, and the number of its arguments. Null for a call
-   through an address or into another library, whose count nothing here
-   reads. */
+   These lines are flat, a jump a line. In the view they are printed
+   with the jumps made into blocks (exePseudoBlocks, below). A field of
+   a prop, a character or a monster is printed by its name where the
+   bits read are exactly one of GetField's fields (exeRecordFields,
+   below). */
+/* The routine at the end of a call, when it is one of this program's
+   routines entered at its start, and the number of its arguments. Null
+   for a call through an address or into another library, whose count
+   nothing here reads. */
 function exeCalleeArgs(o) {
   const d = o.d;
   if (!d || !d.branch || !d.lk || d.indirect || o.to === null) return null;
   const e = exeOpEntry(o);
   return e ? exeArgCount(e) : exeArgsAt(o.to);
 }
-/* The number of arguments of the code a call reaches at an address. A
-   routine's start has its count. An import's glue has the count its call
-   sites set (exeImportArgs). Any other address is a helper the traceback
-   tables give no routine, laid out after the routine before it. It counts
-   as a routine running from there to the end of that one, since the
-   liveness follows only the code the address reaches and what lies after
-   the helper's return does not count. Null where nothing is known. */
+/* The number of arguments of the code at the address of a call. A
+   routine's start has its count. An import's glue has the count at its
+   call sites (exeImportArgs). Any other address is a helper without a
+   routine in the traceback tables, laid out after the routine before it.
+   It counts as a routine running from there to the end of that one, since
+   the liveness is only for the code after that address, and what lies
+   after the helper's return does not count. Null where nothing is known. */
 function exeArgsAt(to) {
   const e = exeEntryAt(to);
   if (e) return exeArgCount(e);
@@ -423,9 +424,9 @@ function exeArgsAt(to) {
    does not depend on any count, so each block is reduced once to the
    registers its instructions read before writing and write, between its
    calls, and a count is then a few bit operations a block (exeCountOnce).
-   It reads as exeFlow reads with `forCount`: a call through a pointer
-   reads nothing, a return reads nothing, a jump to another routine's start
-   reads that routine's arguments and writes nothing. */
+   It is read as in exeFlow with `forCount`: a call through a pointer reads
+   nothing, a return reads nothing, a jump to another routine's start reads
+   that routine's arguments and writes nothing. */
 function exeCountFlow(x) {
   if (x.countFlow) return x.countFlow;
   const f = exeFlow(x, true, true);
@@ -498,9 +499,9 @@ function exeOpEntry(o) {
   return o.entry;
 }
 /* The routine whose arguments a call to `to` passes: a routine's start, or
-   a helper the traceback tables give no routine, as a routine object kept
-   with the program. Null for an import's glue and for the glue of a call
-   through a pointer (the routine's address in r12), which reaches a
+   a helper without a routine in the traceback tables, as a routine object
+   stored with the program. Null for an import's glue and for the glue of a
+   call through a pointer (the routine's address in r12), which reaches a
    different routine at each call. */
 function exeEntryAt(to) {
   const pef = appPef(), img = appImage();
@@ -514,9 +515,9 @@ function exeEntryAt(to) {
     const g0 = ppcDecode(exeWord(to) || 0), g4 = ppcDecode(exeWord(to + 16) || 0);
     if (!(g0 && g0.mn === 'lwz' && g0.rt === 0 && g0.ra === 12 && g4 && g4.mn === 'bctr')) {
       // To the end of the routine it is in or the next routine's start, and
-      // before the next address a call goes to, which starts another helper:
-      // these are laid out one after another, and a jump from one into the
-      // next is a call that returns for it, not a jump inside the first.
+      // before the next call's address, which starts another helper: these
+      // are laid out one after another, and a jump from one into the next is
+      // a call with that one's return, not a jump inside the first.
       let end = c ? c.offset + c.length : Math.min(img.code.length, to + 0x1000);
       if (!c) for (const r of pef.routines || []) if (r.offset > to) { end = Math.min(end, r.offset); break; }
       exeCallSitesOf(to);
@@ -525,7 +526,7 @@ function exeEntryAt(to) {
       while (lo < hi) { const m = (lo + hi) >> 1; if (starts[m] <= to) lo = m + 1; else hi = m; }
       if (lo < starts.length) end = Math.min(end, starts[lo]);
       e = { offset: to, length: end - to, name: '0x' + to.toString(16).toUpperCase() };
-      // A helper inside a routine reads the routine's decoded instructions.
+      // For a helper inside a routine, the routine's decoded instructions.
       if (c && c.ops) e.ops = c.ops.slice((to - c.offset) >> 2);
     }
   }
@@ -533,14 +534,13 @@ function exeEntryAt(to) {
   return e;
 }
 /* The number of arguments of each routine of another library (the Toolbox,
-   the C library), by its glue. The program has no list of them, so each
-   call site counts the argument registers set from r3 up between the
-   block's start or the last call and this call. A routine's count is the
-   one most of its call sites set (the larger, on a tie). The most a site
-   sets is no good: a register set for later use before a call counts as
-   one of its arguments, and gave TickCount two. A site that passes a value
-   it was handed, unchanged, counts it as unset. Worked out once for the
-   program. */
+   the C library), by its glue. There is no list of them in the program, so
+   at each call site the argument registers set from r3 up between the
+   block's start or the last call and this call are counted. A routine's
+   count is the one at most of its call sites (the larger, on a tie). The
+   largest at any site is no good: a register set for later use before a
+   call counts as one of its arguments, and gave TickCount two. A value
+   handed on unchanged counts as unset. Worked out once for the program. */
 function exeImportArgs() {
   const pef = appPef();
   if (pef.importArgs) return pef.importArgs;
@@ -567,9 +567,9 @@ function exeImportArgs() {
   return (pef.importArgs = out);
 }
 /* Where a `bctr` at ops[i] can go, when it is a switch's jump through a
-   table: `addi rB, 2, D` puts the table's address in rB (the table is in
-   the data, at D from the TOC), `lwzx rX, rB, rI` reads an entry, and
-   `mtctr rX` sets the jump. Each entry is a relocated pointer into the code.
+   table: `addi rB, 2, D` is the table's address in rB (the table is in the
+   data, at D from the TOC), `lwzx rX, rB, rI` is the read of an entry, and
+   `mtctr rX` is the jump. Each entry is a relocated pointer into the code.
    The entries are read while each is an address in this routine; a word
    past the table is data or another table and stops it. Null for any other
    `bctr` (a call through a pointer that returns for its caller).
@@ -581,7 +581,7 @@ function exeImportArgs() {
  * end, both into the same routine: GetField's for a prop's fields at
  * TOC+0xA1A4 runs straight into the one for a character's at TOC+0xA1F0,
  * and read to the first word outside the routine the first gave 41 cases
- * where the code has 19. */
+ * in place of 19. */
 function exeSwitchTargets(r, ops, i) {
   const img = appImage();
   if (!img || !img.toc) return null;
@@ -609,11 +609,11 @@ function exeSwitchTargets(r, ops, i) {
 }
 /* The arguments one call to an import passes, from `setMask`, the registers
    set since the block's start or the last call. The import's count
-   (exeImportArgs) is what most of its call sites set, and some imports take
-   a varying number (CallUniversalProc, which most sites call with five and
-   one helper with three), so a site that sets r3 up passes as many as it
-   sets, up to that count. A site that sets none of them is passing on the
-   values it was handed, and passes the count. Null for no import there. */
+   (exeImportArgs) is the one at most of its call sites, and some imports
+   take a varying number (CallUniversalProc, with five at most sites and
+   three in one helper), so a site with r3 up set passes as many as are set,
+   up to that count. A site with none of them set is passing on the values
+   it was handed, and passes the count. Null for no import there. */
 function exeImportSiteArgs(to, setMask) {
   const k = exeImportArgs().get(to);
   return k === undefined ? null : exeSiteArgs(k, setMask);
@@ -625,10 +625,10 @@ function exeSiteArgs(k, setMask) {
 }
 /* A routine of this program with `...` in its arguments (myprintf,
    MyMoveTo, and the helper at 0xB6A80, which has no name) stores all eight
-   argument registers and counts eight, and a call to it passes what the
-   call site sets, as a call to an import with a varying count does. A
-   routine at eight is read that way whatever its name: one with eight real
-   arguments has all eight set where it is called. */
+   argument registers and counts eight, and a call to it passes the
+   registers set at the call site, as a call to an import with a varying
+   count does. A routine at eight is read that way whatever its name: one
+   with eight real arguments has all eight set where it is called. */
 function exeVarargs(e) { return !!e && /\.\.\.\)$/.test(e.name || ''); }
 /* The registers an instruction other than a branch reads and writes. */
 const EXE_MEM = /^(l|st)(b|h|w|mw)(z|a)?(u)?(x)?$/;
@@ -637,8 +637,8 @@ function exeRegUse(d) {
   // An operation of a register with itself whose result does not depend on
   // it reads nothing: `subfe 6, 6, 6` is -1 or 0 by the XER's CA bit, and
   // `xor`, `andc` and `subf` of a register with itself give 0. Counted as a
-  // read, `subfe 6, 6, 6` at the head of a loop gave the tree's find an
-  // argument too many, and every routine that calls it.
+  // read, `subfe 6, 6, 6` at the head of a loop is an argument too many
+  // for the tree's find, and for all of its callers too.
   const bare = d.mn.replace(/\.$/, '');
   if (/^subf[ce]?$/.test(bare) && d.ra === d.rb) { w.push(d.rd); return { u, w }; }
   if (/^(xor|andc|eqv)$/.test(bare) && d.rs === d.rb) { w.push(d.ra); return { u, w }; }
@@ -654,24 +654,25 @@ function exeRegUse(d) {
   else if (d.rd !== undefined) { if (d.ra !== undefined) u.push(d.ra); if (d.rb !== undefined) u.push(d.rb); w.push(d.rd); }
   return { u, w };
 }
-/* The number of a routine's arguments: the highest of r3 to r10 that it
-   reads before it sets it (the liveness at its entry), minus two. An
-   argument the routine never reads is counted when a later one is read,
-   since a caller sets the registers in order. The return counts as reading
-   nothing here, or a routine that hands back no value would count r3 as an
-   argument, which is the only place this differs from the liveness
-   exePseudo uses. A call inside the routine reads one register for each
-   argument of the routine it calls, counted the same way.
+/* The number of a routine's arguments: the highest of r3 to r10 that is
+   read before it is set (the liveness at its entry), minus two. An unread
+   argument is counted when a later one is read, since a caller sets the
+   registers in order. The return counts as reading nothing here, or a
+   routine without a return value would count r3 as an argument, which is
+   the only difference from the liveness in exePseudo. A call inside the
+   routine is a read of one register for each argument of the called
+   routine, counted the same way.
  *
- * Routines call each other in cycles (the interpreter's VAddrToPtr and
- * DoInterp), so a routine's count is worked out together with the count of
- * every routine a chain of calls from it reaches, and of nothing else,
- * since a count depends on its callees alone: each starts at 0 and all of
- * them are counted again until no count changes. A count only grows as its
- * callees' counts grow, and stops at eight, so the rounds end. A count
- * worked out one routine at a time, with a routine in a cycle counting
- * eight, left 268 routines at eight. The whole program in one solve took
- * nearly four seconds on a desktop, so it is solved by the routines shown.
+ * There are cycles in the calls between routines (the interpreter's
+ * VAddrToPtr and DoInterp), so a routine's count is computed together with
+ * the count of every routine in a chain of calls from it, and of nothing
+ * else, since a count depends on its callees alone: each starts at 0 and
+ * all of them are
+ * counted again until no count changes. A count only grows as its callees'
+ * counts grow, and stops at eight, so the rounds end. A count worked out
+ * one routine at a time, with a routine in a cycle counting eight, left
+ * 268 routines at eight. The whole program in one solve took nearly four
+ * seconds on a desktop, so it is solved by the routines on screen.
  *
  * The traceback tables' fixedparms, which would give the count directly,
  * are 0 in every routine of this program.
@@ -737,13 +738,12 @@ function exeFlow(r, forCount, shapeOnly) {
   // A call whose count is unknown (through an address) reads all eight
   // argument registers, so no value it might be handed is dropped; for the
   // count it reads none, since its arguments are set beside it.
-  /* A call whose count is unknown, through an address (`bctrl`) or the
-     glue that calls through a pointer (`bl` to 0xC50E8), reads what its
-     site sets from r3 up: the registers from r3 on, without a gap, that
-     something writes after the last branch or call before it. That is what
-     the pseudo-code prints as its arguments, and until 11 November 2026 it
-     was taken to read all eight, which kept every register line before such
-     a call whether the call read it or not (`grimoire/listing-hl26zm`). */
+  /* A call whose count is unknown, through an address (`bctrl`) or the glue
+     for a call through a pointer (`bl` to 0xC50E8), reads the registers set
+     at its site: those from r3 on, without a gap, written after the last
+     branch or call before it. They are the arguments printed in the
+     pseudo-code. Counting all eight as read would keep every register line
+     before the call, read or not (`grimoire/listing-hl26zm`). */
   const siteReads = o => {
     let mask = 0;
     for (let j = idx(o.at) - 1; j >= 0; j--) {
@@ -767,7 +767,8 @@ function exeFlow(r, forCount, shapeOnly) {
       w.push(0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
     }
     else if (d.indirect === 'lr' && !forCount) u.push(3);
-    // A jump into another routine's start is a call that returns for it.
+    // A jump into another routine's start is a call with that routine's
+    // return.
     else if (!d.indirect && o.to !== null && !inside(o.to)) {
       const e = exeOpEntry(o);
       const n = callReads(e ? exeArgCount(e) : exeArgsAt(o.to));
@@ -817,17 +818,18 @@ function exeFlow(r, forCount, shapeOnly) {
   return { ops, N, idx, inside, ud, target, B, inOf, MEM, tables };
 }
 /* ---- a record's fields by name ---------------------------------------------
- * The pseudo-code printed a field of a prop as `(byte[toc_m30268 + (r29 <<
- * 4) + 4] >> 2) & 0x1F`. A record's fields are named in no file. The
- * interpreter does read them by number: the scripts' get_field and
- * set_field call GetField(short, short, short), which reads field n of a
+ * Unnamed, a field of a prop is `(byte[toc_m30268 + (r29 << 4) + 4] >> 2)
+ * & 0x1F` in the pseudo-code. There are no names for a record's fields in
+ * any file. The interpreter does read them by number: the scripts'
+ * get_field and set_field call GetField(short, short, short), which reads
+ * field n of a
  * prop, a character or a monster in a switch on n, one case a field, each
  * case loading the field out of the kind's table of records. delvmod names
  * those numbers (DVM_SYM.field: 3 aspect, 21 behavior), so a case's value,
  * read bit for bit, is the field of that name, and the same bits read
  * anywhere else in the program are that field too. Nothing is typed in:
  * the tables, their strides, the offsets and bits come out of GetField's
- * code, and the names from delvmod, the one outside source the listings use.
+ * code, and the names from delvmod, the one outside source of the listings.
  *
  * WHICH VALUES ARE RECORDS. A register's fact (exeRecStep) follows the
  * shape the program indexes a table with: a pointer loaded from the TOC (a
@@ -850,7 +852,8 @@ function exeFlow(r, forCount, shapeOnly) {
  *
  * WHICH KIND. GetField picks the table by the object's type first, a test
  * `type == 72` and so on; the kind of a table is delvmod's name for the
- * lowest type whose test leads to the switch that reads it (DVM_SYM.objtype:
+ * lowest type whose test is on the way to the switch for it
+ * (DVM_SYM.objtype:
  * 0 Prop, 64 Character, 72 Monster). A record is printed `Prop[i].aspect`
  * where the pointer is worked out in view, and `r30->aspect` where the
  * pointer is in a register or an argument. */
@@ -862,10 +865,10 @@ function exeRecBase(f) { if (exeRecTable(f)) return { table: f, stride: 0 }; con
 // An index scaled by a stride, with a byte offset added: `scaled:16:4`.
 function exeScaledOf(f) { if (typeof f !== 'string' || f.slice(0, 7) !== 'scaled:') return null; const p = f.split(':'); return { stride: +p[1], off: +p[2] }; }
 /* One instruction's change to the facts `st`, a fact a register.
-   `strideOf` gives a table's stride where GetField reads it with one, so
-   the table's address plus a constant is a record: `toc_m30268 + 4096` is
+   `strideOf` is a table's stride where GetField reads it with one, so the
+   table's address plus a constant is a record: `toc_m30268 + 4096` is
    Prop 256. A record pointer moved by a whole record is still one, so a
-   pointer a loop steps by 16 through the props is a record pointer
+   pointer stepped by 16 through the props in a loop is a record pointer
    throughout. */
 /* The class of an object fact: `this|C` (a method's object), `obj|T` (an
    argument of a class type) and `objm|T` (a word loaded from a member whose
@@ -963,8 +966,9 @@ function exeRecFacts(r, flow, RF, typeAt) {
       let st;
       if (i === 0) st = start.slice();
       else {
-        // Where a loop starts a pointer at a table and steps it a record at
-        // a time, the table meets a record pointer: both are a record then.
+        // Where a pointer starts at a table and is stepped a record at a
+        // time in a loop, the table meets a record pointer: both are a
+        // record then.
         const norm = f => exeRecTable(f) && strideOf && strideOf(f) ? exeRecFact(f, strideOf(f), 0) : f;
         // A block none of whose ways in has been read yet waits for one.
         // Taken as knowing nothing, it cleared every fact in every loop.
@@ -980,7 +984,8 @@ function exeRecFacts(r, flow, RF, typeAt) {
   return at;
 }
 /* The class whose object a routine is handed in r3, or null: a routine
-   named C::m(...) whose code reads one more argument than its name lists.
+   named C::m(...) with one more argument read in its code than in its
+   name.
    The class is the name up to its last `::` before the arguments, as the
    routine list groups them, so `TToDo::ToDoEntry::ToDoEntry` is in
    `TToDo::ToDoEntry`. A routine whose code never reads r3 has no object
@@ -1027,7 +1032,7 @@ function exeArgList(name) {
   }
   return null;
 }
-/* A value's bits as the record has them: entry p is the bit of the record
+/* A value's bits in the record's order: entry p is the bit of the record
    (counted from its first byte's top bit) at bit p of the value, bit 0 the
    lowest, or -1 for a zero. */
 function exeCellBits(off, size, signed) {
@@ -1159,11 +1164,11 @@ function exeRecordFields() {
 }
 /* A CLASS'S MEMBERS, learned once for the program (grimoire/listing-hl26zm).
 
-   The program has no member names. Its symbols are the routines' mangled
-   names, which give a class, a method and the types of the arguments, and
-   nothing at an offset into an object. So a member is named here only by
-   what those names give, never by a word made up or typed into a table
-   (the maintainer, 29 November 2026):
+   There are no member names in the program. Its symbols are the routines'
+   mangled names, for a class, a method and the types of the arguments,
+   and nothing at an offset into an object. So a member is named here only
+   by those names, never by a word made up or typed into a table (the
+   maintainer, 29 November 2026):
 
    - a getter: a method of five instructions or fewer, with no call, that
      loads one member into r3 and returns, names that member after itself
@@ -1183,17 +1188,17 @@ function exeRecordFields() {
 
    A class's base is the class whose constructor its constructor calls
    with the same object, so a member a base's routines read is looked up
-   there too. A method starts with `this` as the fact in r3 (exeRecFacts),
-   and any routine with `obj|T` in the register of an argument whose
-   mangled type is a pointer to class T, whose members are read the same
-   way (1.404.0: some 30 members more, 286 cells in 138 routines).
+   there too. In a method `this` is the fact in r3 (exeRecFacts), and in
+   any routine `obj|T` is in the register of an argument whose mangled
+   type is a pointer to class T, whose members are read the same way
+   (1.404.0: some 30 members more, 286 cells in 138 routines).
 
    On the program shipped, about 700 members of 120 classes are read or
    written through `this` in a straight walk of each routine (the probe of
    29 November 2026). Names and types reach some 56 of them and the notes
    about 500. The game's classes (TActiveMonster, TGameViewer) have no
-   getter or typed member, and a note cites every one of their members the
-   probe found. */
+   getter or typed member, and there is a note for every one of their
+   members in the probe. */
 function exeMembers() {
   const pef = appPef();
   if (!pef) return null;
@@ -1346,8 +1351,8 @@ function exeClassChain(cls) {
   for (let c = cls; c && out.length < 8 && !out.includes(c); c = M && M.base.get(c)) out.push(c);
   return out;
 }
-// A member as the program names it: the record of its class or the nearest
-// base that has a name or a type at that offset.
+// A member by its name in the program: the record of its class or the
+// nearest base with a name or a type at that offset.
 function exeMemberFor(cls, off) {
   const M = exeMembers();
   if (!M) return null;
@@ -1390,12 +1395,12 @@ function exeMembersHTML(r) {
   const byCls = new Map();
   for (const x of used) { if (!byCls.has(x.cls)) byCls.set(x.cls, []); byCls.get(x.cls).push(x); }
   const order = [...byCls.keys()].sort((a, b) => (a === mineCls ? -1 : b === mineCls ? 1 : a.localeCompare(b)));
-  /* An array of records reads its fields through one index, so its fields
+  /* The fields of an array of records are read through one index, so they
      are members with the same stride less than an element apart (the
      8-byte records at TStatusWindow's +64 are read at +64, +66, +68 and
-     +70). The index gives no way to separate the array's start from a
-     field's offset, so a row gives the other offsets that may be fields of
-     the same records. */
+     +70). There is no way to separate the array's start from a field's
+     offset by the index, so in a row there are also the other offsets that
+     may be fields of the same records. */
   const arraySiblings = x => {
     const s = [...x.strides][0], near = [];
     for (const y of M.by.values()) if (y !== x && y.cls === x.cls && y.strides && y.strides.has(s) && Math.abs(y.off - x.off) < s) near.push(y.off);
@@ -1430,8 +1435,8 @@ function exeMemberLinks(html, refs) {
 /* A member's row, followed from its cell in the pseudo-code. The row has
    an address (`&m=`, syncDeepLink), so the browser's back returns to the
    line the link was on and forward comes back to the row. syncDeepLink
-   runs before the page moves, which is when it records where the view
-   being left sits. */
+   runs first of all, while the place of the view being left can still
+   be recorded. */
 function exeShowMember(key) {
   const row = document.getElementById(exeMemberRowId(key));
   if (!row) return;
@@ -1504,7 +1509,7 @@ function exePseudoLines(r, RF) {
   // is known and the index before its scaling is in view. An index with no
   // scaling reads a table of bytes, one record a byte.
   const strideOf = exeRecStrides(RF);
-  /* A record worked out in view, `recOf` on its expression: the kind, the
+  /* A record known in view, `recOf` on its expression: the kind, the
      index (an expression, or a number for a constant one), how many whole
      records were added to it, and the byte offset into the record. */
   const recRef = (kind, stride, idx, num, k, off) => {
@@ -1542,9 +1547,10 @@ function exePseudoLines(r, RF) {
     return null;
   };
   /* A load or store through a record pointer: its bits, the table's key,
-     and how the record is printed (`rt`), `Prop[i].` where it was worked
-     out in view and `r30->` where a register or an argument has it; with
-     `plain`, the cell printed against the record where no field matches. */
+     and how the record is printed (`rt`), `Prop[i].` where it is known in
+     view and `r30->` where it is in a register or an argument; with
+     `plain`, the cell printed against the record where there is no field
+     for those bits. */
   const recCell = (d, m) => {
     if (!RF) return null;
     const size = { b: 1, h: 2, w: 4 }[m[2]];
@@ -1624,13 +1630,13 @@ function exePseudoLines(r, RF) {
     const fresh = new Set();
     let cond = blk.s > 0 && !target[blk.s] ? carry : null, at = 0, to = null;
     carry = null;
-    // `flow` is what the line does to the order the code runs in, for
+    // `flow` is the line's effect on the order of the code, for
     // exePseudoBlocks: a test that jumps (`cond`, with the test as written
-    // and its opposite), a jump in the routine, a switch, or an end.
-    // `val` is the value a store writes, which exeRecordFields reads.
+    // and its opposite), a jump in the routine, a switch, or an end. `val`
+    // is the value of a store, for exeRecordFields.
     const addLine = (text, link, flow, val) => lines.push({ at, text, to: link === undefined ? null : link, flow: flow || null, val: val || null });
     const name = q => 'r' + q;
-    // A member's word with a type the program gives (exeMembers) is cast
+    // A member's word with a type in the program (exeMembers) is cast
     // where a register is set to it alone.
     const typed = e => e.cast ? '(' + e.cast + ') ' + str(e) : str(e);
     const settle = q => { if (reg[q].k === undefined && reg[q].s === name(q)) return; addLine(name(q) + ' = ' + typed(reg[q])); reg[q] = atom(name(q)); };
@@ -1704,8 +1710,9 @@ function exePseudoLines(r, RF) {
             };
             // r3 is what a routine hands back; named where the routine ever sets it.
             const back = 'return' + (reg[3].k !== undefined || reg[3].s !== 'r3' ? ' ' + str(reg[3]) : B.some(x => x.def >>> 3 & 1) ? ' r3' : '');
-            // A return that tests a condition goes on to the next line when
-            // the test fails, so for the blocks it is a plain statement.
+            // After a return with a condition, the next line runs when the
+            // condition is false, so for the blocks it is a plain
+            // statement.
             if (d.indirect === 'lr' && iffy) addLine((d.bi & 3) === 3 || (d.bo & 0x4) === 0 ? '\u0003' + o.text : 'if (' + testOf().taken + ') ' + back);
             else if (d.indirect === 'lr') addLine(back, undefined, { kind: 'end' });
             else if (d.indirect && tables.has(i)) {
@@ -1724,14 +1731,14 @@ function exePseudoLines(r, RF) {
             else addLine('goto \u0001', o.to, inside(o.to) ? { kind: 'jump' } : { kind: 'end' });
           }
         } else if (mn === 'mtctr' && !(ops[blk.e].d && ops[blk.e].d.indirect === 'ctr')) {
-          // The count a `bdnz` loop goes round, which the loop's test reads.
+          // The count of a `bdnz` loop, which is in the loop's test.
           addLine('ctr = ' + str(reg[d.rd]));
         } else if (mn === 'nop' || mn === 'stmw' || mn === 'lmw' || mn === 'mflr' || mn === 'mtlr' || mn === 'mtctr') {
           if (mn === 'mflr') reg[d.rd] = atom('return address');
         } else if (m && d.ra === 1 && !m[5]) {
           // The stack: a slot is a local, and the frame's bookkeeping is left out.
           if (mn === 'stwu') { /* the frame */ }
-          // Below the stack pointer the routine saves the registers it must hand back, and restores them.
+          // Below the stack pointer are the saved registers, to be handed back at the end.
           else if (d.d < 0) { if (m[1] === 'l') reg[d.rt] = atom(name(d.rt)); }
           else if (m[1] === 'l') { dest = d.rt; res = atom('local' + d.d); }
           else if (reg[d.rt].s !== 'return address') { const v = str(reg[d.rt]); before(mentions('local' + d.d)); stale(mentions('local' + d.d)); addLine('local' + d.d + ' = ' + v, undefined, undefined, reg[d.rt]); }
@@ -1743,10 +1750,10 @@ function exePseudoLines(r, RF) {
           if (rf) cell = Object.assign(cell, { bits: rf.bits, fld: rf.fld }, rf.plain ? { s: rf.plain } : {}, fieldName(rf.fld, rf.bits) || {});
           // A member of the method's object (exeMembers) prints as
           // `word[this + 20]` in any register, with a getter's or a setter's
-          // name where the program has one, and a type it gives as a cast.
-          // An argument typed as one of the classes (`obj|T`) prints as its
-          // register, `word[r30 + 8]`, with a getter's name where the
-          // program has one; either kind is recorded for its link.
+          // name where there is one in the program, and a type from there as
+          // a cast. An argument typed as one of the classes (`obj|T`) prints
+          // as its register, `word[r30 + 8]`, with a getter's name where
+          // there is one; either kind is recorded for its link.
           // A register loaded from a typed member (`objm|T`, exeMembers'
           // second walk) reads the same way.
           const objCls = !rf && !m[5] ? exeObjClass(st[d.ra]) : null, isThis = objCls !== null && st[d.ra].slice(0, 5) === 'this|';
@@ -1756,8 +1763,8 @@ function exePseudoLines(r, RF) {
             if (isThis) cell = { s: WIDTH[m[2]] + '[this' + (d.d > 0 ? ' + ' + d.d : d.d < 0 ? ' - ' + -d.d : '') + ']', p: 0, mem: true };
             noteRef(cell.s, objCls, d.d);
             if (m[1] === 'l' && own.getter && /^(this|r\d+|arg\d+)$/.test(who)) cell.s = who + '->' + own.getter.name + '()';
-            // The type goes on a line that sets a register to the member
-            // alone (`settle`, `set`). Inside a longer expression a cast
+            // The type goes on a line that is only a register set to the
+            // member (`settle`, `set`). Inside a longer expression a cast
             // repeated at every use made lines long enough to break apart.
             else if (m[1] === 'l' && m[2] === 'w' && own.types.size === 1) cell.cast = [...own.types][0];
           } else if (!rf) {
@@ -1776,7 +1783,7 @@ function exePseudoLines(r, RF) {
         else if (bare === 'addi' || bare === 'addic' || bare === 'addis') {
           const imm = bare === 'addis' ? d.imm << 16 : d.imm;
           dest = d.rd; res = add(reg[d.ra], imm);
-          // A scaled index or a record moved by a constant is still one.
+          // A scaled index or a record plus a constant is still one.
           const x = reg[d.ra];
           if (x.unscaled) res = Object.assign({}, res, { unscaled: x.unscaled });
           const ro = x.recOf, stride = !ro && exeRecTable(st[d.ra]) && strideOf ? strideOf(st[d.ra]) : 0;
@@ -1864,11 +1871,11 @@ function exePseudoLines(r, RF) {
    in and one way out and leaves every other jump as a goto.
    utilities/structure_check.mjs compares it with the scripts' jumps. It
    reads a list of statements in order, each a test that jumps, a jump, a
-   switch, an end or a plain statement, with the places each can go to;
-   here each line of exePseudo is one, by the `flow` exePseudo gives it, and
-   a place is the index of the first line written at or after a jump's
-   target address. This view leaves out the labels exePseudo writes at each
-   target and prints a label only where a goto to it is left.
+   switch, an end or a plain statement, with the places each can go to; here
+   each line of exePseudo is one, by its `flow`, and a place is the index of
+   the first line written at or after a jump's target address. The labels at
+   each target in exePseudo are left out of this view, and there is a label
+   only where a goto to it is left.
 
    Every test here jumps when its comparison is true (`if (r3 == 0) goto
    L`), so a block that runs when the jump is not taken prints the opposite
@@ -1879,9 +1886,9 @@ function exePseudoLines(r, RF) {
 
    CodeWarrior compiles a `while` as a jump to the test at the loop's end,
    which jumps back to the loop's first line: `goto T; L: body; T: if (C)
-   goto L`. The recovery reads that as a goto and a `do ... while (C)`,
-   which is the same program, and the view prints it as `while (C)` when
-   nothing else jumps to the test.
+   goto L`. In the recovery that is a goto and a `do ... while (C)`,
+   which is the same program, printed here as `while (C)` when nothing
+   else jumps to the test.
 
    utilities/pseudo_check.mjs compares the result with exePseudo's jumps
    over the whole program: the same edges, every block a region, every
@@ -2512,13 +2519,13 @@ function exeListingHTML(r, ringAt, why) {
       } else if (d.mn === 'addi') toc = '   <span class="refnote">; data ' + hex(img.toc.offset + d.imm) + '</span>';
       t += toc;
     }
-    // In words: the place in the routine, as a jump's link names it, then
+    // In words: the place in the routine, named as in a jump's link, then
     // the sentence, with the jump's link standing in for the place.
     const shownText = plain[i] ? svEsc(plain[i]).replace('\u0001', where) + toc : '<span class="refnote">' + t + '</span>';
     const line = plainOn ? ('+0x' + (o.at - r.offset).toString(16).toUpperCase()).padEnd(7) + ' ' + shownText
       : hex(o.at) + '  ' + o.word.toString(16).toUpperCase().padStart(8, '0') + '  ' + t;
     if (o.at !== ringAt) return line;
-    const note = [why ? 'The link “' + svEsc(why) + '” leads here. The program sets it on the line above.' : '',
+    const note = [why ? 'The link “' + svEsc(why) + '” leads here. It is on the line above.' : '',
                   plainOn ? '' : plain[i]].filter(Boolean).join(' ');
     return '<span id="listingHit" class="listingHit">' + line + '</span>' + (note ? '<span class="listingNote">' + note + '</span>' : '');
   });
@@ -2528,11 +2535,11 @@ function exeListingHTML(r, ringAt, why) {
    (js/delv-routinenotes.js), written in the workbench from the
    instructions, read twice and compared, every claim citing the
    instructions that show it. A text is found by the routine's entry, never
-   its name, which two overloads share. In a text an address in backticks
-   is a link that rings that instruction in the visitor's copy of the program
-   (jumpToExeAt), so a claim is checked against the code it cites in one
-   click; a routine's name in backticks is a link to it; any other name is
-   set as code. *Stars* are a title, and lines starting "- " a list. */
+   name, which two overloads share. In a text an address in backticks is a
+   link to that instruction, ringed, in the visitor's copy of the program
+   (jumpToExeAt), so a claim can be compared with its code in one click; a
+   routine's name in backticks is a link to it; any other name is set as
+   code. *Stars* are a title, and lines starting "- " a list. */
 function routineNoteAt(offset) {
   if (typeof ROUTINE_NOTES === 'undefined') return null;
   if (!routineNoteAt.byEntry) {
@@ -2600,7 +2607,7 @@ function renderAppPefSheet() {
   box.className = 'mechView';
   const ld = pef.loader;
   const code = pef.sections.find(x => x.kind === 0);
-  let h = '<div class="changesHead">The program’s data fork: a PEF container for ' + svEsc(pef.arch === 'pwpc' ? 'PowerPC' : pef.arch) + '</div>';
+  let h = '<div class="changesHead">Data fork: a PEF container for ' + svEsc(pef.arch === 'pwpc' ? 'PowerPC' : pef.arch) + '</div>';
   h += '<p class="mechLede">The program’s PowerPC code' + (pef.routines.length ? ' has ' + pef.routines.length.toLocaleString() + ' routines (named from notes the compiler left in it)' : '') +
     (ld ? '. It uses ' + ld.symbols.length + ' system calls from ' + ld.libraries.length + ' libraries' : '') + '.</p>';
   h += '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><thead><tr><th>no.</th><th>section</th><th class="num">unpacked</th><th class="num">packed</th><th class="num">at</th></tr></thead><tbody>' +
@@ -2626,48 +2633,47 @@ function renderAppPefSheet() {
     return '<details class="mechSec"><summary class="mechHead"><h3>' + (c ? codeWord(c) : 'functions outside a class') + '</h3><span class="mechStats" style="margin:0"><span class="mechStat"><b>' + list.length + '</b></span>' +
       (told ? '<span class="mechStat"><b>' + told + '</b> described</span>' : '') + '</span></summary><div class="mechBody">' + (words ? routineNoteHTML(words.opening) : '') + table(list) + '</div></details>';
   }).join('');
-  h += '<p class="mechLede" style="margin-top:10px">The page decodes each name from the compiler’s shorthand. It leaves a name it cannot decode as written.</p>';
+  h += '<p class="mechLede" style="margin-top:10px">Each name is the plain form of the compiler’s shorthand. A few have no plain form.</p>';
   box.innerHTML = h;
   grid.appendChild(box);
   out.textContent = pef.routines.length.toLocaleString() + ' routines named in the program' + (q ? ' with ' + rs.length + ' matching “' + window.PEF_FILTER.trim() + '”' : ' by class') + '. ' + (ld ? ld.symbols.length + ' imports from ' + ld.libraries.length + ' libraries.' : '');
 }
 
-/* Cythera Preferences, the file the game stores its settings in, on a
-   separate tab under Data beside the other files (the maintainer, 27 September
-   2026; it was a section of the Tools tab). It is the only thing on the page
-   that changes how the GAME behaves rather than how the page reads it: the
-   smooth movement Cythera has always had and gates on a preference, the
-   gate on the cheat keys, which nothing in the game ever sets, and the rest
-   of the record and the file's other keys. The long comment above
-   buildCytheraPreferences in js/page-export.js gives the source of each.
+/* Cythera Preferences, the game's settings file, on a separate tab under Data
+   beside the other files (the maintainer, 27 September 2026). It is the only
+   thing here for changing how the GAME behaves rather than how it is read: the
+   smooth movement Cythera has always had and gates on a preference, the gate
+   on the cheat keys, never set anywhere in the game, and the rest of the
+   record and the file's other keys. The source of each is in the long comment
+   above buildCytheraPreferences in js/page-export.js.
 
    One row per setting, in four groups (the maintainer, 1 October 2026: one
    paragraph above two rows of controls was "messy"). A row's name is the
-   game's label, read with the layout as before, and the line under it is
-   ours, written from the manual's Preferences page and from what the code
-   that reads each bit does (doc/cheats.md, doc/preferences-file.md in the
-   workbench). PREF_HELP keys a line by the option, key or choice it
-   describes; a setting a patched build adds that is not in PREF_HELP
-   still has a row, without the line, in the last group. The tag beside a
-   name shows where the game itself changes it, which is the question the
-   maintainer could not answer from the labels alone. Element ids are what
-   prefsOptionsFromUI and the smokes read, and are unchanged. */
+   game's label, read with the layout, and the line under it is ours,
+   written from the manual's Preferences page and from the code for each
+   bit (doc/cheats.md, doc/preferences-file.md in the workbench).
+   PREF_HELP keys a line by its option, key or choice; a setting from a
+   patched build that is not in PREF_HELP still has a row, without the
+   line, in the last group. The tag beside a name is where a player can
+   change it in the game itself, since for the maintainer that was not
+   clear from the labels alone. Element ids are read in prefsOptionsFromUI
+   and in the smokes. */
 const PREF_HELP = {
-  Volume: ['sound', 'Preferences dialog', 'How loud the sound effects are on a scale from 0 (silent) to 8. At −1 the game leaves the Mac’s volume alone.'],
+  Volume: ['sound', 'Preferences dialog', 'How loud the sound effects are on a scale from 0 (silent) to 8. At −1 it is the Mac’s volume.'],
   Music: ['sound', 'Preferences dialog', 'How loud the music is in eighths of full volume. 8 is full and 0 is silent.'],
   Ambient: ['sound', 'Preferences dialog', 'Background sounds such as animals and ocean waves.'],
-  movement: ['movement', 'Preferences dialog', 'How the game draws a step from one square to the next: in four stages (Smoother), in two (Faster), or as one jump (Fastest). It takes the same game time in all three. The dialog’s Graphics Quality slider sets the same thing.'],
-  frameRate: ['movement', 'Hidden menu', 'The most frames the game draws in a second. These three come from the game’s hidden Preferences menu. The file can hold others (down to no limit at all). A higher limit plays each step’s animation faster. Holding a key still walks at the pace of the Mac’s key repeat.'],
+  movement: ['movement', 'Preferences dialog', 'A step from one square to the next in four stages (Smoother), in two (Faster), or as one jump (Fastest). It takes the same game time in all three. It is the same setting as the dialog’s Graphics Quality slider.'],
+  frameRate: ['movement', 'Hidden menu', 'The most frames in a second. These three are the choices in the game’s hidden Preferences menu. Other numbers are possible in the file (down to no limit at all). At a higher limit each step’s animation is faster. With a key held down the hero still walks at the pace of the Mac’s key repeat.'],
   motionFilters: ['movement', 'Preferences dialog', 'Leaves blowing on the trees and waves rippling across the ocean.'],
   walkAround: ['movement', 'Preferences dialog', 'The hero steps around things in the way rather than stopping at them.'],
   liveDrag: ['windows', 'Preferences dialog', 'The player can drag the game’s windows around the screen.'],
-  manualContainers: ['windows', 'Preferences dialog', 'Opening a container lets the player choose where its window goes. When it is off the game places it.'],
+  manualContainers: ['windows', 'Preferences dialog', 'After opening a container the player chooses the place of its window. With this off the place is automatic.'],
   zoomRects: ['windows', 'Preferences dialog', 'Windows open with a zooming outline.'],
-  Backdrop: ['windows', 'Not in the game', 'The pattern that fills the screen behind every window. Nothing in the game sets it.'],
+  Backdrop: ['windows', 'Not in the game', 'The pattern that fills the screen behind every window. It is nowhere in the game’s menus.'],
   switch256: ['startup', 'Startup prompt', 'The game switches a screen set to more than 256 colors to 256 when it starts. When this is off it runs in the colors the screen already has.'],
-  noPrompt: ['startup', 'Startup prompt', 'The game shows no 256-color prompt when it starts. Off, it shows the prompt on a screen set to more than 256 colors, and the answer replaces the switch above.'],
+  noPrompt: ['startup', 'Startup prompt', 'There is no 256-color prompt at the start of the game. With this off there is a prompt on a screen set to more than 256 colors. The answer replaces the switch above.'],
   cheats: ['startup', 'Not in the game', null],
-  mouseButtons: ['mouse', 'Not in the game', 'For a mouse with more than one button. The second button clicks with Command held, the third with Control, the fourth with Option, and the fifth with Shift. In this game Control-click opens the contextual menu immediately and Option-click does the double-click action. So the middle button opens the menu. The right-click fix in the Patch Generator puts it on the right button. Infinite Mac passes only one button to the Mac. The setting does nothing there.'],
+  mouseButtons: ['mouse', 'Not in the game', 'For a mouse with more than one button. The second button clicks with Command held, the third with Control, the fourth with Option, and the fifth with Shift. In this game Control-click opens the contextual menu immediately and Option-click does the double-click action. So the menu is on the middle button. With the right-click fix in the Patch Generator it is on the right button. In Infinite Mac the Mac has only one button. The setting does nothing there.'],
 };
 /* The License tab, a stub by the maintainer's word (6 October 2026): what
    the file is, where it goes, a link to the thing that makes one, and a
@@ -2675,7 +2681,7 @@ const PREF_HELP = {
    Repository's entry for Decoder Ring, which Andrew Welch, Ambrosia's
    founder, released on 1 October 2023 for free distribution; the workbench's
    doc/infinite-mac-disk.md has that looked up, with the release thread. The
-   page fetches nothing from there and makes no licence itself. */
+   page fetches nothing from there and makes no license itself. */
 const DECODER_RING_URL = 'https://www.macintoshrepository.org/63637-ambrosia-software-decoderring';
 function renderLicenseSheet() {
   stopAllViewActivity();
@@ -2689,7 +2695,7 @@ function renderLicenseSheet() {
   const about = document.createElement('div');
   about.className = 'changesGroup';
   about.innerHTML = '<div class="changesGroupTitle">' + svEsc(LICENSE_FILE_NAME) + '</div>' +
-    '<div class="changesNote" style="margin-left:0">' + svEsc('The game stores its registration in this file in the Preferences folder of the System Folder. Choose one to see the registered name.') + '</div>';
+    '<div class="changesNote" style="margin-left:0">' + svEsc('The game’s registration is in this file in the Preferences folder of the System Folder. Choose one to see the registered name.') + '</div>';
   const inp = document.createElement('input');
   inp.type = 'file'; inp.id = 'licenseFile'; inp.accept = '*/*'; inp.setAttribute('aria-label', 'Registration file');
   about.appendChild(inp);
@@ -2710,9 +2716,9 @@ function renderLicenseSheet() {
     svEsc(' makes a license for any Ambrosia game. Ambrosia’s founder Andrew Welch released it for free distribution.') + '</div>';
   box.appendChild(make);
   grid.appendChild(box);
-  out.textContent = LICENSE_FILE_NAME + ', the file where the game stores its registration.';
+  out.textContent = LICENSE_FILE_NAME + ' is the file with the game’s registration.';
 }
-// What the tab shows for a chosen file. The name is the file's, verbatim.
+// The tab's contents for a chosen file. The name is the file's, verbatim.
 function licenseReportHTML(bytes) {
   const lic = cytheraLicenseRead(bytes);
   if (!lic) return svEsc('This is not a ' + LICENSE_FILE_NAME + ' file. One is ' + LICENSE_FILE_SIZE + ' bytes and this is ' + bytes.length + '.');
@@ -2731,31 +2737,30 @@ function renderPrefsSheet() {
   const layout = cytheraPrefsLayout();
   if (!layout) {
     /* Nothing can be offered here without the application. Every bit position,
-       every key and every choice in this section is read out of its code as
-       the page opens, so they are right for the build in hand --
+       every key and every choice in this section is read out of its code when
+       the visitor opens the page, so they are right for the build in hand --
        so with only the data file open there is no file to write, and the one
-       useful sentence is how to get one. It comes first, and is short: the
-       sentence it replaced put the action last and read as a
-       description of a tool that was not there (the maintainer, 23 September
-       2026). */
+       useful sentence is how to get one. It comes first and short: with the
+       action last it reads as a description of a tool that was not there (the
+       maintainer, 23 September 2026). */
     const d = document.createElement('div');
     d.className = 'changesGroup';
     d.innerHTML = '<div class="changesGroupTitle">' + svEsc('Cythera’s preferences file') + '</div>' +
       '<div class="changesNote" style="margin-left:0"><b>' + svEsc('Open the game itself (Data › Installer or drop the program on the page) and the settings appear here.') + '</b><br>' +
-      svEsc('This writes Cythera’s preferences file with the settings the game stores in the Preferences folder of the System Folder. One of them is the switch that makes its cheat keys work. ' +
-            'The page reads every switch in it from the program’s code. The game has to be open for there to be anything to write.') + '</div>';
+      svEsc('The download is Cythera’s preferences file. It goes in the Preferences folder of the System Folder. One of its settings is the switch for the cheat keys. ' +
+            'Every switch in it comes from the program’s code. Open the game first.') + '</div>';
     box.appendChild(d);
     grid.appendChild(box);
-    out.textContent = PREFS_FILE_NAME + ' is the file where the game stores its settings.';
+    out.textContent = PREFS_FILE_NAME + ' is the file with the game’s settings.';
     return;
   }
   const sheet = document.createElement('div');
   sheet.className = 'prefSheet';
   sheet.innerHTML = '<p class="prefLede">' + svEsc('Choose the settings. Then download the file and put it in the Preferences folder of the System Folder in place of the one there. ' +
-      'Each setting starts as a new copy of the game has it.') + '</p>' +
+      'Each setting starts at its value in a new copy of the game.') + '</p>' +
     '<p class="prefFrom">' + svEsc(layout.from === 'shipped'
       ? 'The settings are the same in all four releases and nothing needs to be open. Open the game to read them from that copy instead.'
-      : 'The page reads the settings from the program open here.') + '</p>';
+      : 'The settings are from the program open here.') + '</p>';
   /* The two presets (cytheraPrefsPreset): each sets every row, the switches
      by their ids and the choosers by their values. Built with createElement,
      since the smokes' DOM stub does not parse innerHTML into elements. */
@@ -2785,7 +2790,7 @@ function renderPrefsSheet() {
     (where ? '<span class="prefWhere">' + svEsc(where) + '</span>' : '') +
     (desc ? '<span class="prefDesc">' + desc + '</span>' : '');
   // A switch: the row is its label. `checked` straight after the id, which
-  // is the order smoke_installer's pattern for the 256-colour answer reads.
+  // is the order smoke_installer's pattern for the 256-color answer reads.
   const sw = (key, id, name, on, descHTML) => {
     const [g, where, desc] = help(key);
     rows.get(g).push([order.indexOf(key), '<label class="prefRow"><span class="prefText">' + text(name, where, descHTML || (desc && svEsc(desc))) + '</span>' +
@@ -2839,11 +2844,11 @@ function renderPrefsSheet() {
     ch(o.key, id, o.key, opts, o.dflt);
   }
   // The startup question's answer and its "don't ask" as two switches, each
-  // labelled with the dialog's text, so every pairing can be written. Both
+  // labeled with the dialog's text, so every pairing can be written. Both
   // start on: the game's recommendation, and no question in the way.
   (layout.startup || []).forEach((x, i) => { if (PREF_STARTUP_IDS[i]) sw(['switch256', 'noPrompt'][i], PREF_STARTUP_IDS[i], x.text, true); });
   sw('cheats', 'prefCheats', 'Allow the cheat keys', true,
-     svEsc('Lets the cheat keys work after typing ' + layout.gate.word + '. Nothing in the game turns this on. A copy as released cannot enter cheat mode.'));
+     svEsc('Lets the cheat keys work after typing ' + layout.gate.word + '. There is no way to turn this on in the game. In a copy as released there is no cheat mode.'));
   // There is no label for it anywhere in the game, so the row's name is one the page supplies.
   if (layout.buttons) sw('mouseButtons', 'prefMouseButtons', 'Extra mouse buttons', false);
   for (const [g, title] of PREF_GROUPS) {
@@ -2883,7 +2888,7 @@ function renderPrefsSheet() {
   sheet.appendChild(save);
   box.appendChild(sheet);
   grid.appendChild(box);
-  out.textContent = PREFS_FILE_NAME + ' is the file where the game stores its settings.';
+  out.textContent = PREFS_FILE_NAME + ' is the file with the game’s settings.';
 }
 
 // Sets every row of the Preferences tab to a preset's options.
@@ -2904,10 +2909,10 @@ function applyPrefsPreset(name) {
 }
 
 /* Data › Patches: a patch read and applied, a sprite or a gremlin made into
-   one, and one file compared with another, the sections of MECH_TOOL_GROUP,
-   which the rules renderer builds because the reading they share lives
-   there. The tab shows Magpie's icon for a patch while a patch rather
-   than Cythera Data is the file open (openFileIsPatch, magpieIcon). */
+   one, and a comparison of two files, the sections of MECH_TOOL_GROUP,
+   which are built by the rules renderer because the reading they share
+   lives there. On the tab there is Magpie's icon for a patch while a patch
+   rather than Cythera Data is open (openFileIsPatch, magpieIcon). */
 function renderPatchesSheet() { renderMechanicsSheet(MECH_TOOL_GROUP.value); }
 
 /* A tool where it lives: its tab, then the element it sits in, which is
@@ -2935,36 +2940,34 @@ function renderToolsSheet() {
   document.getElementById('singleControls').style.display = 'none';
   const box = document.createElement('div');
   box.className = 'changesView';
-  /* One row a tool, its name the link. They were three headed sections,
-     then (3 October 2026) a name over a line describing it, with a rule
-     between each; the maintainer had the lines and the rules go on
-     6 October 2026. The line stays as the button's hover title.
+  /* One row a tool, its name the link. There are no lines describing
+     the tools and no rules between the rows (the maintainer, 6 October
+     2026). The line is the button's hover title.
 
-     Since 11 October 2026 the rows are every tool on the site and not only
-     the three that live nowhere else (the maintainer: "link all the various
+     The rows are every tool on the site and not only the three that live
+     nowhere else (the maintainer, 11 October 2026: "link all the various
      things that could be considered tools"). A tool is what makes or changes
-     a file, or works a figure out from numbers a visitor sets; a row for one
-     that lives on another tab opens that tab at it. A row is the tool's name,
-     a noun ("Graphics Ditherizer", "Save File Generator"), and the
-     section it opens is headed by the same name. That is the maintainer's
-     choice of 11 October 2026, after a pass that made every row a verb
-     phrase and was put back; it sets aside, for a tool's heading, the rule
-     of 1 October that a heading naming an action reads as one. smoke_edits
-     checks the Patch Generator row against that page. The
-     tools stay where they are: each is drawn beside the reading it shares
-     with its tab, which is why Patches and Preferences left this sheet. */
+     a file, or a calculator for numbers a visitor sets. The row for a tool on
+     another tab is a link to it there. A row is the tool's name, a noun
+     ("Graphics Ditherizer", "Save File Generator"), and the section under it
+     is headed by the same name. That is the maintainer's choice of 11 October
+     2026, after a pass that made every row a verb phrase and was put back; it
+     sets aside, for a tool's heading, the rule of 1 October that a heading
+     naming an action reads as one. In smoke_edits the Patch Generator row is
+     checked against that page. The tools stay where they are: each is drawn
+     beside the reading it shares with its tab, which is why Patches and
+     Preferences are not on this sheet. */
   const at = (cat, id) => () => toolGoTo(cat, id);
-  /* Five rows since 19 October 2026, in the maintainer's order: Patch
-     Generator, Save File Generator, Preferences File Generator, Graphics
-     Ditherizer and ColorCycleCanvas. The Font Replacer, the Seldane Script
-     Replacer and the MIDI Importer left for a section of the Patch
-     Generator (Fonts and Music), since what they change goes into the
-     Patch in Progress. The canvas page's row is its name drawn as that page draws it
-     (.ccMark). */
+  /* Five rows since 19 October 2026, in the maintainer's order: Patch Generator,
+     Save File Generator, Preferences File Generator, Graphics Ditherizer and
+     ColorCycleCanvas. The Font Replacer, the Seldane Script Replacer and the MIDI
+     Importer are a section of the Patch Generator (Fonts and Music), since what they
+     change goes into the Patch in Progress. The canvas page's row is its name drawn
+     as on that page (.ccMark). */
   for (const [label, note, go, icon, mark] of [
-    ['Patch Generator', 'One download with bugfixes and the tools that make a patch.', () => showCategory('PATCHES'), BUILD_A_PATCH_ICON],
-    ['Save File Generator', 'A saved game made from the scenario open here with the hero set on the form.', at('SAVEGAME', 'saveMaker')],
-    ['Preferences File Generator', 'The game’s settings file made with the options chosen here.', at('PREFS')],
+    ['Patch Generator', 'One download with bugfixes and the tools for a patch.', () => showCategory('PATCHES'), BUILD_A_PATCH_ICON],
+    ['Save File Generator', 'A saved game from the scenario open here with the hero set on the form.', at('SAVEGAME', 'saveMaker')],
+    ['Preferences File Generator', 'The game’s settings file with the options chosen here.', at('PREFS')],
     ['Graphics Ditherizer', 'Turns any image into checkerboard art in Cythera’s palette. It opens on the Portraits gallery. A result can go straight into a portrait.',
       () => { showCategory('135'); openDitherTool(); }],
     ['ColorCycleCanvas', 'A paint studio for the palette animation Cythera uses for water and fire.', () => window.open('canvas.html', '_blank', 'noopener'), null, true]]) {
@@ -2979,7 +2982,8 @@ function renderToolsSheet() {
       m.textContent = label;
       b.appendChild(m);
     } else b.textContent = label;
-    // A row for a tab that left the tab bar wears that tab's icon.
+    // The row for a tab that is not on the tab bar wears that tab's
+    // icon.
     if (icon) {
       const c = navIconCanvas(icon, 18);
       c.style.display = 'inline-block'; c.style.verticalAlign = 'middle'; c.style.margin = '0 6px 0 0';
@@ -2991,22 +2995,22 @@ function renderToolsSheet() {
     box.appendChild(d);
   }
   grid.insertBefore(box, grid.firstChild);
-  /* What fell back silently. Every optional decode that failed
-     since the page loaded, kept by quiet() in js/mac-bytes.js, so a
-     missing picture or an empty sheet has a reason a visitor can find. At
-     the foot of the sheet and folded, one grey line (the maintainer, 19
+  /* What fell back silently. Every optional decode that failed since the
+     start of the visit, kept by quiet() in js/mac-bytes.js, so there is a
+     reason a visitor can find for a missing picture or an empty sheet. At
+     the foot of the sheet and folded, one gray line (the maintainer, 19
      September 2026: it was the second thing on the page); the count is in
-     the line, so a fault still shows without the list being open. */
+     the line, so a fault is still seen without the list being open. */
   {
     const q = document.createElement('details');
     q.className = 'quietLog';
     const n = QUIET_FAILURES.size;
-    const line = n ? n + (n === 1 ? ' thing' : ' things') + ' have fallen back quietly since the page loaded' : 'Nothing has fallen back quietly since the page loaded';
+    const line = n ? n + (n === 1 ? ' thing' : ' things') + ' missing without an error message so far' : 'Nothing is missing without an error message so far';
     q.innerHTML = '<summary>' + line + '</summary>';
     if (n) {
       const ul = document.createElement('div');
       ul.style.cssText = 'font-family:ui-monospace,Menlo,monospace;font-size:0.75rem;line-height:1.6;color:#f0ede4;white-space:pre-wrap;margin-top:6px';
-      // The file and line, not the origin it was served from.
+      // The file and line, not the origin of the page.
       ul.textContent = [...QUIET_FAILURES].map(([m, v]) => (v.count > 1 ? v.count + '\u00d7 ' : '') + m + (v.where ? '\n    ' + v.where.replace(/https?:\/\/[^/\s]+\//g, '') : '')).join('\n');
       q.appendChild(ul);
     } else q.innerHTML += '<div class="changesNote" style="margin:6px 0 0">Everything the page has tried to read has worked. Anything the page could not read or draw would appear here as one line each with a count of the times it happened.</div>';
@@ -3016,23 +3020,22 @@ function renderToolsSheet() {
 }
 
 /* ---- A tile on a sheet opens alone -------------------------------------------
-   The sheet is drawn at whatever shape the gallery tools chose, so the click
-   is mapped back through that shape to a tile index, and the tile opens in
-   the sprite zoom: the picture at sixteen times, what it was cut from, and
+   The sheet is drawn at whatever shape was chosen in the gallery tools, so
+   the click is mapped back through that shape to a tile index. The tile is
+   in the sprite zoom then: the picture at sixteen times, its source, and
    every class that is drawn by it -- the class whose base it is, and each
    one that reaches it at an aspect -- each a chip to that class's page.
 
-   A tap used to leave the sheet. Until 16 September 2026 it went to the prop
-   type whose block held the tile, so the hatchet, the tile after the spear,
-   opened the spear's page, which does not show it. That was narrowed to a
-   prop type's frames alone, which left the same gesture doing two different
-   things -- a named frame navigated, anything else opened the zoom. Since
-   20 September 2026 it always opens the zoom (the maintainer), and the
-   chips there are the way on. */
-/* An image of one resource opens that resource when tapped: the portrait
-   on a character's page, a frame on a prop's, the sprite an item leaves
-   behind. The maintainer's ask of 18 September 2026: every isolated image
-   links to the graphical resource it was drawn from. A tile's resource is
+   A tap always opens the zoom, and the chips there are the way on (the
+   maintainer, 20 September 2026). With a tap going to the prop type whose
+   block held the tile, a tap on the hatchet, the tile after the spear,
+   opened the spear's page, without a hatchet on it. Going there for a prop
+   type's frames alone left the same gesture doing two different things -- a
+   named frame navigated, anything else opened the zoom. */
+/* A tap on an image of one resource is a link to that resource: the
+   portrait on a character's page, a frame on a prop's, the sprite an item
+   leaves behind. The maintainer's ask of 18 September 2026: every
+   isolated image links to its graphical resource. A tile's resource is
    its sheet, sixteen tiles a sheet. */
 function sheetOfTile(tileId) { return 0x8E00 + (tileId >> 4); }
 function imageOpens(el, resid, what) {
@@ -3060,12 +3063,10 @@ function tileSheetClick(ev, resid) {
   else idx = Math.floor(py / 32) * 4 + Math.floor(px / 32);
   if (!(idx >= 0 && idx < 16)) return;
   const tileId = ((resid - 0x8E00) << 4) | idx;
-  // The tile alone, and nowhere else. A tap used to leave the sheet
-  // for the prop type that wears the tile, where a tile whose prop could
-  // not be named stayed and opened the zoom -- so the same gesture did two
-  // different things depending on the tile. The zoom shows the prop type's name
-  // and links to it (tileFactsHTML), which is the route out for anyone who
-  // wants it (the maintainer, 20 September 2026).
+  // The tile alone, and nowhere else, so that the same gesture never does two
+  // different things depending on the tile. The prop type's name is in the zoom
+  // as a link to it (tileFactsHTML), which is the route out for anyone after it
+  // (the maintainer, 20 September 2026).
   showSpriteZoom(tileId, terrainNameFor(tileId) || '');
 }
 
@@ -3073,21 +3074,21 @@ function tileSheetClick(ev, resid) {
    A container, a sign, a book or an instrument opens a window its class script
    builds with `gui Create`. With six operands that is the prop, the picture,
    and four numbers placing it; with two it is a plain window of a size (the
-   shops, the bed, the inkwell), which shows no picture. The picture n is
-   resource 0x8F00 + n: TPixCacheFromCachedSegFiles::GetData adds 0x8F00 to
-   the number it is given, and nothing else in the application builds that id.
+   shops, the bed, the inkwell), without a picture. The picture n is resource
+   0x8F00 + n: TPixCacheFromCachedSegFiles::GetData adds 0x8F00 to the number
+   it is given, and nowhere else in the application is there such an id.
 
-   Most classes go through a helper that is given the picture as an argument
-   (0xE64, 0xE65, 0xE66 and 0xE67 in the shipped file), so a helper is read for
-   which argument it passes, and the number is taken at each call. A poster and
-   a sheet of paper pass the placed prop's Data2, so the picture is whatever
-   each placed one has there.
+   In most classes it is by way of a helper that is given the picture as an
+   argument (0xE64, 0xE65, 0xE66 and 0xE67 in the shipped file), so a helper is
+   read for which argument it passes, and the number is taken at each call. For
+   a poster and a sheet of paper that is the placed prop's Data2, so the
+   picture is whatever each placed one has there.
 
-   This replaced a table that matched prop names to pictures. The scripts
-   differ from it twice: the bookshelf shows its text on the scroll (0x8F03)
-   rather than the open book, and the lute class opens 0x8F12, the pipes, the
-   same picture as the panpipes. Nothing opens 0x8F15, the lute. That is the
-   scenario as shipped, and it is shown as the script has it. */
+   The scripts differ twice from a table by prop name: the bookshelf's text
+   is on the scroll (0x8F03) rather than the open book, and the lute's window
+   is 0x8F12, the pipes, the same picture as the panpipes. There is no window
+   for 0x8F15, the lute. That is the scenario as shipped, and it is shown
+   here as it is in the script. */
 DERIVED.SCRIPTED_WINDOWS = null;
 function buildScriptedWindows() {
   if (DERIVED.SCRIPTED_WINDOWS) return DERIVED.SCRIPTED_WINDOWS;
@@ -3128,11 +3129,11 @@ function buildScriptedWindows() {
     if (!refExists(0x8100 + z)) continue;
     let list;
     try { list = parseDelverPropList(smartDecrypt(getResourceBytes(ARCHIVE, 0x8100 + z), 0x8100 + z).data); } catch (e) { continue; }
-    // Each class tests the prop before it builds this window -- the poster
-    // needs a Data1 of 0 and a Data2, the paper a Data1 of 255 -- and opens
-    // the helper's picture otherwise. Every placed one in the shipped file
-    // that has a Data2 passes its class's test, so a Data2 is the test
-    // this reads.
+    // There is a test of the prop in each class before this window is built
+    // -- the poster needs a Data1 of 0 and a Data2, the paper a Data1 of
+    // 255 -- and otherwise it is the helper's picture. The test is true for
+    // every placed one with a Data2 in the shipped file, so a Data2 is the
+    // test this reads.
     for (const r of list) if (r.flags !== 0xFF && r.d2 && fromData2.has(0x1000 + r.proptype)) add(0x1000 + r.proptype, r.d2);
   }
   return (DERIVED.SCRIPTED_WINDOWS = { byScript, byPicture });
@@ -3144,11 +3145,11 @@ function containerWindowsFor(pt) {
 }
 
 /* ---- Parts and uses --------------------------------------------------------
-   The joins between the two halves of the tree. An entity page has a
-   "Made of" row: the components it is assembled from, each chip a jump to
-   that resource under Components. A component's page has the reverse --
-   "Worn by", "Spoken by", "Played by", "Referenced by" -- so that from a
-   portrait you reach the person and from a sound you reach the scripts that
+   The joins between the two halves of the tree. On an entity's page there
+   is a "Made of" row: the components it is assembled from, each chip a jump
+   to that resource under Components. On a component's page there is the
+   reverse -- "Worn by", "Spoken by", "Played by", "Referenced by" -- so
+   that from a
    play it. Nothing here is inferred from names: each join is a resource-id
    rule the archive itself follows (character i's dialogue is 0x1800+i, its
    portrait 0x8800+i-1, zone n's entry script 0x1400+n), or a call read out
@@ -3166,13 +3167,12 @@ function partChip(label, resid) {
   return relChip({ resid, main: label, sub: lbl || '', title: trailForResid(resid) });
 }
 
-/* The row of a table that is part of a thing: the record under
-   Components > Records, which steps on down to the bytes. A dossier's and a
-   unit's chip opened the whole table in the Data Fork until 16 October
-   2026, the one way off a Scenario page that skipped Components (the
-   maintainer's rule of 20 September 2026: Scenario, Components, Data;
-   utilities/link_census.mjs found these two). jumpToTableAt falls back to the
-   fork's hex for a table that is not on the Records sheet. */
+/* The row of a table that is part of a thing: the record under Components >
+   Records, which steps on down to the bytes. By the maintainer's rule of 20
+   September 2026 the way down is Scenario, Components, Data, so a chip on a
+   dossier or a unit never goes straight to the whole table in the Data Fork
+   (utilities/link_census.mjs finds any that would). In jumpToTableAt, a table
+   that is not on the Records sheet is in the fork's hex. */
 function recordChip(label, resid, index, stride) {
   const leaf = TAB_LEAF_FOR.get('RECORDS');
   return relChip({ resid, js: 'jumpToTableAt(' + resid + ',' + index * stride + ',' + stride + ')',
@@ -3186,9 +3186,10 @@ function svLink(label, js, note) {
 /* Code in the code face, never Argos (the maintainer, 10 November 2026:
    "Code like this should NEVER be Argos", of a routine's name heading its
    page). A routine's name, a mangled name, an address and an import are
-   code. codeWord sets one in a sentence or a heading, codeLink as a link.
-   The button rule sets Argos on every button, so the face goes on a span
-   inside it. .aiWord is the code face at 0.9 of the text around it. */
+   code. For one in a sentence or a heading it is codeWord, and for a link
+   codeLink. Every button is in Argos by the button rule, so the face goes
+   on a span inside it. .aiWord is the code face at 0.9 of the text around
+   it. */
 function codeWord(s) { return '<span class="aiWord">' + svEsc(s) + '</span>'; }
 function codeLink(label, js) {
   return '<button class="svLink" onclick="' + js + '"><span class="aiWord">' + svEsc(label) + '</span></button>';
@@ -3229,15 +3230,14 @@ function partsStrip(title, chips, note) {
     chips.join('') + (note ? '<span class="partsNote">' + svEsc(note) + '</span>' : '') + '</div>';
 }
 
-// A dossier opened from a component's page lands under Entities > Characters,
-// tabs and deep link included, rather than inside whatever gallery was open.
+// A dossier from a component's page lands under Entities > Characters, tabs
+// and deep link and all, rather than inside whatever gallery was open.
 /* Open a detail view that lives under another category, as one step: the
    category switch is made with the history silent (syncDeepLink), the view
-   is opened, and then the hash is written a single time. Every "Open X in Y" link
-   from the World tab comes through here, which is also what makes them work
-   from there at all: the atlas panel hides the sheet, and a detail drawn
-   into the hidden sheet without the switch was the "Open cloth in Items does
-   nothing" of 10 September 2026. */
+   is opened, and then the hash is written a single time. It is also what makes
+   every "Open X in Y" link on the World tab work at all: the sheet is hidden
+   under the atlas panel, and a detail drawn into the hidden sheet without the
+   switch was the "Open cloth in Items does nothing" of 10 September 2026. */
 window.NAV_SUPPRESS = false;
 function openVia(cat, fn) {
   window.NAV_SUPPRESS = true;
@@ -3249,14 +3249,14 @@ function openCharacter(i) { openVia('CHARACTERS', () => showCharacterDetail(i));
 
 /* One character's day, on the Schedules sheet under Components.
 
-   A dossier used to chip its schedule straight at 0xF00B, the raw table
-   under Data, which is the jump the maintainer asked to stop: a component
-   should be reached through the Components tab that shows it, and the table
-   underneath from there. Schedules became such a tab on 13 September 2026.
+   The way to a component is through its tab under Components, and the table
+   underneath from there. A dossier's schedule chip going straight to
+   0xF00B, the raw table under Data, is the jump the maintainer asked to
+   stop. Schedules are such a tab since 13 September 2026.
 
-   The card's id is what renderSchedulesSheet gives it. The open is
-   deferred a tick because the sheet is built by the category switch and the
-   card does not exist until it has run, the same reason mechLink waits. */
+   The card's id is from renderSchedulesSheet. The open is deferred a tick
+   because the sheet is built by the category switch and there is no card
+   until it has run, the same reason as for the wait in mechLink. */
 function openSchedule(i) {
   openVia('SCHEDULES', () => {
     setTimeout(() => {
@@ -3322,8 +3322,8 @@ function characterParts(i, d) {
   // scripts address characters by number (see the Creates in page-rules.js).
   if (i === 1) for (const [label, r] of HERO_CLASS_TEXT) if (refExists(r)) chips.push(partChip(label, r));
   if (refExists(0xF009)) chips.push(recordChip('Record', 0xF009, i, 32));
-  // Through the Schedules sheet, not at the raw table: a component is
-  // reached by the Components tab that shows it, and the bytes from there.
+  // Through the Schedules sheet, not at the raw table: the way to a
+  // component is its tab under Components, and the bytes from there.
   if (d.schedule.length) chips.push(actionChip('Schedule', 'openSchedule(' + i + ')', d.notScheduled ? 'not scheduled, ' + d.notScheduled : 'their day'));
   return chips;
 }
@@ -3337,14 +3337,13 @@ function mapParts(resid, propResid) {
   if (propResid && refExists(propResid)) chips.push(partChip('Prop list', propResid));
   if (refExists(0x1400 + level)) chips.push(partChip('Entry script', 0x1400 + level));
   if (refExists(0x1500 + level)) chips.push(partChip('Sub-zone script', 0x1500 + level));
-  /* The strip the status window shows for the zone is a component like the
-     rest of them: the entry script's one SetLandscapeImage call, which
-     zoneLandscapeArg picks out. The strip is 0x8400 plus the number with
-     its sign dropped, and a negative number is the same strip with no sky
-     (landscapeSetters, in js/page-data.js). Until 6 October 2026 a negative
-     number was chipped as "the ethereal void" or "one the engine keeps",
-     from the reading the correction of 22 September replaced, so Land King
-     Hall, the caves and the cellars linked to no strip. */
+  /* The strip in the status window for the zone is a component like the
+     rest of them: the entry script's one SetLandscapeImage call, found by
+     zoneLandscapeArg. The strip is 0x8400 plus the number with its sign
+     dropped, and a negative number is the same strip with no sky
+     (landscapeSetters, in js/page-data.js). So Land King Hall, the caves
+     and the cellars, with negative numbers, link to their strips and not to
+     "the ethereal void". */
   try {
     const land = zoneLandscapeArg(level);
     if (land !== null && refExists(0x8400 + Math.abs(land))) chips.push(partChip(land < 0 ? 'Landscape without sky' : 'Landscape', 0x8400 + Math.abs(land)));
@@ -3352,14 +3351,14 @@ function mapParts(resid, propResid) {
   return chips;
 }
 
-/* Who plays a sound, by every route the game has.
+/* Who plays a sound, by every route in the game.
 
-   The application reaches the archive's sounds through four routines, and all
-   four add 0x9100 to a number: TAudio::PlaySound, PlayAmbientSound,
+   There are four routines between the application and the archive's sounds,
+   and all four add 0x9100 to a number: TAudio::PlaySound, PlayAmbientSound,
    BeginSpotSound and CalcAmbient (read 16 September 2026). Their callers are
    where the numbers come from:
-     - the scripts' own calls: PlaySound, PlaySoundSync (slot 0xD4, which
-       delvmod's table calls UnknownD4; the binary's routine there is
+     - the scripts' own calls: PlaySound, PlaySoundSync (slot 0xD4,
+       UnknownD4 in delvmod's table; the binary's routine there is
        cbPlaySoundSync) and PlayAmbientSound;
      - ShootEffect (cbMissileFX), whose eighth operand TGameViewer::DoMissile
        hands to the TSoundTracker that follows a thrown or shot thing;
@@ -3373,22 +3372,22 @@ function mapParts(resid, propResid) {
        a task: AddTask's task n runs helper 0xC00 + n, which the helpers bear
        out (0xC44 sets the talk balloon for task 0x44, 0xC4F uses one thing on
        another for 0x4F, 0xC42 waits for 0x42);
-     - a word of the table of the class the call reads, `class_member 0xKKWW`,
-       or an entry of an array that word points at, by index: a weapon's miss
-       and hit sounds, a bow's shot, a creature's cries;
-     - an entry of a list the script builds in place, which is how 0x3041
-       gives anyone without cries of their own the default ones;
+     - a word of the table of the class in the call, `class_member 0xKKWW`, or
+       an entry of an array that word points at, by index: a weapon's miss and
+       hit sounds, a bow's shot, a creature's cries;
+     - an entry of a list written out in the script itself, which is how
+       0x3041 gives anyone without cries of their own the default ones;
      - the first word of a prop's SoundEffects, played where the prop stands;
      - an egg.
    Each is read from the shape of the instructions, following a local back to
    what was stored in it; no routine's address or class is written in here.
-   The scripts are read through buildScriptTextIndex, whose listings hold only
-   the functions dvmDiscover found: the archive's data blocks decode into
+   The scripts are read through buildScriptTextIndex, whose listings are of
+   dvmDiscover's functions alone: the archive's data blocks decode into
    thousands of false PlaySound calls if bytes are walked as code. Sound n is
    0x9100 + n, music n is 0x9000 + n. */
 const SOUND_CALLS = { 'sys PlaySound': 0, 'sys UnknownD4': 0, 'sys PlayAmbientSound': 0, 'sys ShootEffect': 7 };
 
-// Where a sound value in a listing comes from: {num}, {arg}, {key, word},
+// The source of a sound value in a listing: {num}, {arg}, {key, word},
 // {data}, each with a `slot` when an array is indexed.
 function soundValueSources(ops, v, depth) {
   if (!v || !v.length || depth > 4) return [];
@@ -3493,7 +3492,7 @@ function classSounds(resid) {
 function soundUsageRows(resid, subn) {
   const u = buildSoundUsage();
   const rows = [];
-  // A bare 0x0812 means little; refDescription turns it into "object script".
+  // A bare 0x0812 means little; in refDescription it is "object script".
   const chipsFor = counts => [...(counts || new Map())].sort((a, b) => a[0] - b[0])
     .map(([r, c]) => svChip(r, (refDescription(r) || '') + (c > 1 ? ' ×' + c : '')));
   if (subn === 144) {
@@ -3528,8 +3527,8 @@ function soundUsageRows(resid, subn) {
    the class script never named the character; a zone chipped at its
    landscape and the landscape never named a zone.
 
-   These are the reverse of those chips, and they keep the rule the section
-   comment above sets: each is a numbering the archive follows, never a name.
+   These are the reverse of those chips, under the same rule as in the
+   section comment above: each is a numbering in the archive, never a name.
 
      0x1000 + prop type   the class of that prop type (dvmClassName's Item)
      0x1900 + n           the class of monster record n in 0xF008. The engine
@@ -3541,19 +3540,20 @@ function soundUsageRows(resid, subn) {
                           lands on the ooze.
      0x1A00 | n           skill or spell n, and 0x8A00 | n its icon
      0x1B00 + room        the room a kind-8 egg has in its prop-type field,
-                          which eggKinds already checks resolves
-     0x8400 + n           the landscape a zone's entry script sets with n
-     0xA00 + aspect       the potion the class 0x101F calls it for
+                          checked in eggKinds to resolve
+     0x8400 + n           the landscape for n in a zone's entry script
+     0xA00 + aspect       the potion of the class 0x101F at that aspect
 
-     0x8Fxx               the window a class's script opens with it, read
-                          by buildScriptedWindows
+       0x8Fxx               the window opened with it in a class's
+                          script, read by buildScriptedWindows
 
    The shared helpers and the default methods at 0x30xx are left out on
    purpose: they are part of no one thing, and "Referenced by" is already the
    honest row for them. */
 
-// Where a class leads. Through openVia, so the tabs light and the deep link
-// is written once, as a dossier opened from a component already does.
+// The other end of a class's links. Through openVia, so the tabs light and
+// the deep link is written once, the same as for a dossier from a
+// component.
 function openItem(pt, aspect) {
   openVia('ITEMS', () => { if (aspect === undefined) showItemDetail(pt); else propWordOpen(pt, aspect); });
 }
@@ -3561,8 +3561,9 @@ function openUnit(idx) { openVia('MONSTERS', () => showMonsterDetail(idx)); }
 function openPropType(pt) { openVia('PROPS', () => showPropTypeDetail(pt)); }
 
 // A skill or a spell is a card on its sheet, not a separate page, so this
-// opens the sheet and then the card, deferred a tick for the reason
-// openSchedule gives. A command has no card; the sheet is where it is listed.
+// opens the sheet and then the card, deferred a tick for the reason at
+// openSchedule. There is no card for a command; the sheet is where it is
+// listed.
 function openClassCard(resid) {
   let spell = false;
   try { spell = spellRules().spells.some(s => s.resid === resid); } catch (e) { quiet(e); }
@@ -3686,7 +3687,7 @@ function ownerRows(resid, subn) {
       eggs.length ? '' : 'Zones: 0']);
   }
   if (subn === 131) {
-    // Every script that refers to this strip, the zone's entry script
+    // Every script with a reference to this strip, the zone's entry script
     // included where it is one; a negative number is the strip with no sky
     // (landscapeSetters).
     const chips = [], shownText = new Set();
@@ -3717,7 +3718,7 @@ function renderUsage(resid, subn) {
   const rows = [];
   // A portrait or a conversation goes with a character by its number alone,
   // so the number points at a slot whether or not anyone is in it; an empty
-  // slot is labelled empty rather than offered as a person (characterRecord).
+  // slot is labeled empty rather than offered as a person (characterRecord).
   const chars = loadCharacterTable();
   if (subn === 135) {
     const i = resid - 0x8800 + 1;
@@ -3739,13 +3740,13 @@ function renderUsage(resid, subn) {
   try { ins = buildXrefIndex().inbound[resid] || []; } catch (e) { quiet(e); }
   if (ins.length) {
     const shown = ins.slice(0, 24);
-    // A reference made by code opens that script ringed at the line that makes
-    // it; one held in an array or a table opens the script, since a listing
-    // prints an array as one line with no offset to ring.
+    // For a reference in code the link is to that script, ringed at the line
+    // that makes it; for one in an array or a table it is to the script alone,
+    // since an array is one line of the listing with no offset to ring.
     const refChip = e => svChip(e.from, (refDescription(e.from) || e.via) + (e.count > 1 ? ' ×' + e.count : ''),
       e.via === 'code' && Number.isFinite(e.at) ? 'jumpToScriptAt(' + e.from + ',' + e.at + ')' : undefined);
-    // The note is escaped where it is drawn, so the "more" that opens the
-    // whole list goes in as the strip's last element.
+    // The note is escaped where it is drawn, so the "more" link to the
+    // whole list is the strip's last element.
     rows.push(['Referenced by', shown.map(refChip).concat(ins.length > shown.length
       ? ['<span class="partsNote">and ' + countLink((ins.length - shown.length) + ' more', 'The ' + ins.length + ' references to 0x' + resid.toString(16).toUpperCase(), ins.map(refChip)) + '</span>'] : []), '']);
   }
@@ -3792,19 +3793,19 @@ function renderUsage(resid, subn) {
    empty) -- total immunity, not a reduction. Armor then subtracts
    stochastically. So the lich, with 0x0100 and no fire bit, shrugs off
    bombs AND Fireball (both are pure type 0x08), exactly as in-game
-   testing has confirmed -- while gandreas's published list stays
-   correct that it has no fire immunity. 0x3040 contains no
-   check for death-immunity 0x0020, so that flag must be tested by each
+   testing has confirmed -- while it is still true, as in gandreas's
+   published list, that it has no fire immunity. There is no check for
+   death-immunity 0x0020 in 0x3040, so that flag must be tested by each
    spell -- which is where "Death Strike hurts demons despite Immune to
    Death" lives. */
-/* Since 23 September 2026 a bit is named only where a script shows what it
-   does, and the words say that (the maintainer had the typed names give way
-   to the game's; the files name none of these bits). gandreas's list named
-   0x0001 swim, 0x0002 fly, 0x0010 sleep and 0x0020 death immunity too, but no
-   script tests those four. 0x0100, which the list called resisting
-   non-magical weapons, returns zero damage in 0x3040. The program tests
-   0x0001 and 0x0002 as a creature moves, and those names are read out of
-   it (exeUnitMoveRules); 0x0002 turns out not to be flight. */
+/* A bit is named only where its effect is in a script, and the words are for
+   that effect, not a typed name (the maintainer, 23 September 2026; none of
+   these bits has a name in the files). In gandreas's list 0x0001 is swim,
+   0x0002 fly, 0x0010 sleep and 0x0020 death immunity too, but there is no
+   test of those four in any script. 0x0100, in the list a resistance to
+   non-magical weapons, is zero damage in 0x3040. There is a test of 0x0001
+   and 0x0002 in the program as a creature moves, and those names are read out
+   of it (exeUnitMoveRules); 0x0002 turns out not to be flight. */
 const MONSTER_FLAG_NAMES = [
   [0x0040, 'immune to poison'],          // 0x301F, 0x3041
   [0x0080, 'immune to fire'],            // 0x3040: type 0x08 returns 0; 0x301F
@@ -3817,36 +3818,36 @@ const MONSTER_FLAG_NAMES = [
   [0x8000, 'immune to electricity'],     // 0x3040: type 0x20 returns 0 (Lightning)
 ];
 /* The top half of the word is a separate field, 0x33: GetField serves it
-   by shifting the long at 8 right sixteen (exeMonsterFields reads which
-   field that is). delvmod never named it, so the listings print `get_field
-   0x33`, and the scan below for monster_flags could not see its tests;
-   until 28 September 2026 the page called the half unidentified. Its bits
-   are named here as the low half's are, from what the script that tests
-   each does, and only where that test is found (monsterTopFlagSites). The
-   bits are the field's; in the word they are these shifted up sixteen. */
+   by shifting the long at 8 right sixteen (which field that is comes from
+   exeMonsterFields). There is no name for it in delvmod, so it is
+   `get_field 0x33` in the listings, and the scan below for monster_flags
+   does not find its tests. Its bits are named here like the low half's,
+   from the script with a test of each, and only where that test is found
+   (monsterTopFlagSites). The bits are the field's; in the word they are
+   these shifted up sixteen. */
 const MONSTER_TOP_FLAG_NAMES = [
   [0x0001, 'fights with its body for its reflex'], // 0xE88: the margin starts from body
   [0x0002, 'takes no damage'],                     // 0x3040 returns 0 before anything else
   [0x0004, 'takes no edged damage'],               // 0x3040: type 0x01 returns 0
   [0x0008, 'poisons with its blows'],              // 0xE87 adds 0x100 to the type; 0x3041 sets flag 9 for it
 ];
-/* What the bits left over are called. With the program open every bit
-   anything tests has its name, so what is left is read by nothing: the
-   workbench's tools/unitflags_scan.mjs followed the word bit by bit from
-   every load of it through the program and found no other test (two
-   planted tests found, 1 October 2026), and no script reads fields 0x32 or
-   0x33 but through a mask named here. On the shipped units that is 0x0010,
-   0x0020 and 0x1000. Without the program the move rules and the top half
-   are unnamed, so the rest is only unidentified. */
+/* The names of the bits left over. With the program open every tested bit
+   has its name, so what is left is read by nothing: in the workbench's
+   tools/unitflags_scan.mjs the word was followed bit by bit from every
+   load of it through the program, and there are no other tests (two
+   planted ones were found, 1 October 2026), and fields 0x32 and 0x33 are
+   read in the scripts only through a mask named here. On the shipped units
+   that is 0x0010, 0x0020 and 0x1000. Without the program the move rules
+   and the top half are unnamed, so the rest is only unidentified. */
 function monsterRestWord() { return appImage() ? 'read by nothing' : 'unidentified'; }
 
-/* Where a script tests each flag bit: the `word N` that follows a
+/* Where each flag bit is tested in a script: the `word N` after a
    `get_field monster_flags`, with its offset, so a flag on a monster's page
-   opens the line that reads it. The default ResistDamage (0x3040) first,
-   since most of the names say what it does; then every other script that
-   tests the field, which is where poison (0x301F, 0x3041), bleeding and the
-   parts that fade (0xE8D, the death script) are tested. Until 1 October
-   2026 only 0x3040 was scanned and those three had no link. */
+   is a link to its line. The default ResistDamage (0x3040) first, since
+   most of the names are for its effects; then every other script with a
+   test of the field, which is where poison (0x301F, 0x3041), bleeding and
+   the parts that fade (0xE8D, the death script) are tested. With 0x3040
+   alone those three would have no link. */
 function monsterFlagSites() {
   if (DERIVED.MONSTER_FLAG_SITES) return DERIVED.MONSTER_FLAG_SITES;
   const out = new Map();
@@ -3866,8 +3867,9 @@ function monsterFlagSites() {
   } catch (e) { quiet(e); }
   return (DERIVED.MONSTER_FLAG_SITES = out);
 }
-/* Where a script tests each bit of field 0x33, the top half: a `get_field`
-   of the field the program serves that half with, a number, `bitwise_and`.
+/* Where each bit of field 0x33, the top half, is tested in a script: a
+   `get_field` of the program's field for that half, a number,
+   `bitwise_and`.
    The field's number is the program's (the handler with `srawi 16`), so
    with no application open nothing is found and the bits stay numbers, as
    a figure that is not read drops its sentence. Kept only once found. */
@@ -3901,9 +3903,9 @@ function unitsWithTopFlag(bit) {
   if (!monsterTopFlagSites().has(bit)) return [];
   return parseMonsterStats().filter(m => m && !m.blank && ((m.flags >>> 16) & bit));
 }
-/* What the program does with a unit's flags as the creature moves, read on
-   26 September 2026, when the maintainer's list raised what gandreas's "Can
-   Fly" does (until then nothing here was to say a creature flies).
+/* The use of a unit's flags in the program as the creature moves, read on
+   26 September 2026, when the maintainer's list raised the question of
+   gandreas's "Can Fly".
    TActiveMonster::GetMonstAttrs hands TGameSys::CanMove the word at 8 of
    the unit the monster points to (its field at 4, set from ObjToMonst),
    with 0x80000000 for a party member and 0x80 from its character, and
@@ -3915,24 +3917,26 @@ function unitsWithTopFlag(bit) {
 
    - square, then unit: a unit with the bit may go where the rest are kept
      out.
-     Inside the stretch that runs only for a square that blocks (0x200, the
-     bit tilePassable walks by), 0x0001 and 0x0002 get onto water and pools
-     (0x100) and 0x40000000 onto a mousehole (0x80000000); outside it, lava
-     (0x10000 with 0x800, tested whole) is closed to a unit without 0x0080.
+     Inside the stretch that is only for a square that blocks (0x200, the
+     walking bit in tilePassable), 0x0001 and 0x0002 get onto water and
+     pools (0x100) and 0x40000000 onto a mousehole (0x80000000); outside
+     it, lava (0x10000 with 0x800, tested whole) is closed to a unit
+     without 0x0080.
    - unit, then square, then `li 3, 0`: the unit is kept to the squares with
      the bit (`bf`: 0x20000000, the tentacle and the sea monster, to water,
      pool and shore) or off them (`bt`: 0x10000000, the child, the gator,
      the goat, the unicorn and the titan, off rope and fence).
 
-   A rule that needs two of the unit's bits together (a door, for 0x0C with
-   0x08000000, which no unit has) has a third test where the result
-   would be and is left out. Two single tests read the word through the
-   monster's pointer: TActiveMonster::HandleMove, on a square with
-   0x800, skips the ground's method for a unit with 0x0002 (StepOn, 31,
-   which no class defines, so the default 0x301F: the swamp, lava, a rune's
-   UseOn), and TActiveMonster::CanMove, when its way is shut, runs a door's
-   Use for a unit with 0x0004. So 0x0002, gandreas's "Can Fly", is water and
-   a step that sets nothing off; nothing in the program is flight.
+   In a rule for two of the unit's bits together (a door, for 0x0C with
+   0x08000000, which no unit has) there is a third test where the result
+   would be, and the rule is left out. In two places the word is read
+   through the monster's pointer with a single test:
+   TActiveMonster::HandleMove, on a square with 0x800, skips the ground's
+   method for a unit with 0x0002 (StepOn, 31, which no class defines, so the
+   default 0x301F: the swamp, lava, a rune's UseOn), and
+   TActiveMonster::CanMove, when its way is shut, runs a door's Use for a
+   unit with 0x0004. So 0x0002, gandreas's "Can Fly", is water and a step
+   that sets nothing off; nothing in the program is flight.
 
    The kinds ('onto', 'only', 'off', 'steps', 'doors') are this reading's;
    the bits, both sides of each rule, and the instructions are read. */
@@ -3956,8 +3960,9 @@ function exeUnitMoveRules() {
       const a = ops[i - 2] && ops[i - 2].d, b = ops[i - 1] && ops[i - 1].d;
       return a && b && a.mn === 'lis' && a.rd === r && b.mn === 'addi' && b.rd === r && b.ra === r ? ((a.imm << 16) + b.imm) >>> 0 : null;
     };
-    // A bit test at op i: its register and mask, whether the code goes on
-    // when the bits are set, where it starts and the op after its branch.
+    // A bit test at op i: its register and mask, whether the next line
+    // runs when the bits are set, where it starts and the op after its
+    // branch.
     const testAt = i => {
       const d = ops[i] && ops[i].d; if (!d) return null;
       let reg = null, mask = null, from = i, br = i + 1, whole = false;
@@ -4038,7 +4043,7 @@ function mapTileCensus() {
   return (DERIVED.MAP_TILE_CENSUS = n);
 }
 /* The 0xF004 names of the tiles whose attribute words have all of `bits` set:
-   the ones the maps place, most-placed first, or where the maps place none,
+   the ones placed on the maps, most-placed first, or where there are none,
    the art of the things that have them (the mousehole, rope and fence are
    things), which then take "a". */
 function tileNamesCarrying(bits) {
@@ -4054,9 +4059,9 @@ function tileNamesCarrying(bits) {
   const list = names.length < 2 ? names[0] : names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
   return onMaps ? list : 'a ' + list;
 }
-/* What the program's movement rules call a unit's bits, each with the
-   instruction that tests it: [{ mask, name, site }], or none with no
-   application open. A bit the rule reads that no unit has (0x0008) is
+/* The names of a unit's bits in the program's movement rules, each with
+   the instruction for its test: [{ mask, name, site }], or none with no
+   application open. A bit in the rule that no unit has (0x0008) is
    named on no page, since only the bits a unit has are looked up. */
 function monsterMoveNames() {
   if (DERIVED.MONSTER_MOVE_NAMES !== undefined) return DERIVED.MONSTER_MOVE_NAMES;
@@ -4082,7 +4087,7 @@ function monsterFlagsHTML(f, each) {
   const sites = monsterFlagSites();
   const named = [];
   let rest = f >>> 0;
-  // A bit two rules read (0x0080 is fire and lava) is not counted twice.
+  // A bit in two rules (0x0080 is fire and lava) is not counted twice.
   let describedBits = 0;
   const own = v => { if (!each) return ''; const again = (describedBits & v) >>> 0 === v >>> 0; describedBits = (describedBits | v) >>> 0;
     return ' <span style="color:#dcd8cc">' + (again ? 'also ' : '') + propWordHex(v >>> 0) + '</span>'; };
@@ -4152,7 +4157,7 @@ function renderMonsterSheet() {
     wrap.className = 'cellimgwrap';
     const base = tiles[r.proptype];
     if (base !== undefined) {
-      // Assembled the way the program builds it, facing the reader.
+      // Assembled the same way as in the program, facing the reader.
       // Every unit at the same pixels a square, and the cell grows to hold
       // it: the hydra covers nine squares and the crab one, and they are
       // drawn at one scale so the two can be compared.
@@ -4178,24 +4183,22 @@ function renderMonsterSheet() {
 }
 
 /* ---- byte 4 of a unit's record ------------------------------------------
-   The delvmod wiki's field table calls it "unknown1, probably size" (the
-   page used to say that was gandreas's list, which has no such field and
-   never prints this byte), and "probably size" was wrong: nothing in the
-   application reads it. What does
-   read it is a script, through GetField -- the field whose handler loads
-   byte 4 (exeMonsterFields) -- and exactly one script in the shipped file
-   reads that field. It builds a blow as the byte plus a random amount
-   drawn from the attacker's Body and hands the sum to the damage helper,
-   so the byte is the fixed part of what a blow does.
+   In the delvmod wiki's field table it is "unknown1, probably size", and
+   "probably size" is wrong: it is never read in the application. The one
+   reader is a script, through GetField -- the field whose handler is a load
+   of byte 4 (exeMonsterFields) -- and that field is read in exactly one
+   script in the shipped file. There a blow is the byte plus a random amount
+   drawn from the attacker's Body, handed to the damage helper, so the byte
+   is the fixed part of a blow.
 
    The figures fit that and not size: a bird 1, a child 2, a
    crab 8, a gator 10, and the king 100 beside 255 health and 30 armor.
-   That corroboration is in GRIMOIRE-NOTES.md and not in the sentence the
-   page prints, which states what the script does and stops.
+   That corroboration is in GRIMOIRE-NOTES.md and not in the sentence on
+   the page, which is about the script and nothing else.
 
-   The site is found rather than written down: the field number comes from
-   the executable and the line from the script that names it. Null with no
-   application open, and then the page states only that the byte is byte 4. */
+   The site is found rather than written down: the field number is from the
+   executable and the line from the script with that number in it. Null with
+   no application open, and then the sentence is only that the byte is byte 4. */
 DERIVED.MONSTER_DAMAGE_SITE = undefined;
 function monsterDamageSite() {
   if (DERIVED.MONSTER_DAMAGE_SITE !== undefined) return DERIVED.MONSTER_DAMAGE_SITE;
@@ -4223,7 +4226,8 @@ function monsterByteNote() {
 }
 
 // Every record of prop type `pt` that sits in an egg in a zone's prop
-// list, grouped by zone, the egg's square and the Data1 it hatches with.
+// list, grouped by zone, the egg's square and its Data1 for the
+// hatching.
 function creatureHatchSites(pt) {
   const out = new Map();
   for (let z = 0; z < 256; z++) {
@@ -4272,22 +4276,22 @@ function showMonsterDetail(idx) {
           ' of 0xF008 \u00b7 prop type ' +
           srcNum({ resid: 0xF008, byte: r.index * 16 + 12, stride: 16, what: 'the prop type ObjToMonst searches on' },
                  '0x' + r.proptype.toString(16).toUpperCase()) + '</div>';
-  // Every figure opens the instruction that reads its byte: the handler
-  // GetField jumps to for the field a script requests. `stat` is given the
-  // byte's offset in the record and finds the field whose handler loads it.
+  // Every number opens the instruction for its byte: GetField's handler for
+  // a script's field number. `stat` is given the byte's offset in the
+  // record and finds the field whose handler is a load of it.
   const mf = appImage() ? exeMonsterFields() : null;
   const fieldAt = off => mf ? mf.fields.find(f => f.offset && f.offset.v === off) : null;
   const stride = mf && mf.stride ? mf.stride.v : 16;
-  // The byte it was read from, always; the field that reads it named in
-  // the title where the application is open.
+  // The byte itself, always; the name of its field is in the title
+  // where the application is open.
   const stat = (off, v) => {
     const f = fieldAt(off);
     return srcNum({ resid: 0xF008, byte: r.index * stride + off, stride,
                     what: f ? 'field ' + f.field + ' reads it' : null }, String(v));
   };
-  // Which character stat each of the first three bytes becomes, read off the
-  // constructor that copies them (exeMonsterStatCopy); each name opens the
-  // store. With no application open, the record's long-standing names.
+  // Which character stat each of the first three bytes is in, read off the
+  // constructor with a copy of them (exeMonsterStatCopy); each name opens
+  // the store. With no application open, the record's long-standing names.
   const copy = appImage() ? exeMonsterStatCopy() : null;
   const statNames = ['Body', 'Reflex', 'Mind'].map((dflt, k) => {
     const c = copy && copy[k];
@@ -4301,13 +4305,13 @@ function showMonsterDetail(idx) {
       '<br><span style="font-size:0.6875rem;color:#dcd8cc">' + monsterByteNote() + '</span></div>' +
     '<div><b>Special flags</b>' +
       ' <span style="font-size:0.6875rem;color:#f0ede4">' + monsterFlagsHTML(r.flags, true) + '</span>' +
-      '<br><span style="font-size:0.6875rem;color:#dcd8cc">' + (r.flags ? 'The file stores them added together as one number (' +
+      '<br><span style="font-size:0.6875rem;color:#dcd8cc">' + (r.flags ? 'In the file there is only their sum (' +
         srcNum({ resid: 0xF008, byte: r.index * stride + 8, stride, what: 'the special flags' }, '0x' + r.flags.toString(16).toUpperCase().padStart(8, '0')) + '). ' : '') +
-      'Click a flag to see the line that checks it.</span></div>' +
+      'Click a flag to see its line in the code.</span></div>' +
     '</div>';
   // Where it hatches: every record of this type inside an egg, by zone, the
-  // egg's square and the behaviour the creature hatches with -- HatchEgg
-  // gives it the contained record's Data1 (doc/behaviours.md, in the
+  // egg's square and the behavior the creature hatches with -- HatchEgg
+  // gives it the contained record's Data1 (doc/behaviors.md, in the
   // workbench). The lich shows why: of four, the one in Tavara Fortress
   // hatches standing still and the rest attacking the nearest.
   const sites = creatureHatchSites(r.proptype);
@@ -4321,7 +4325,7 @@ function showMonsterDetail(idx) {
   }
   panel.innerHTML = h;
 
-  // The unit as the program builds it, then every frame it has.
+  // The unit assembled as in the program, then every frame it has.
   const base = tiles[r.proptype];
   if (base !== undefined) {
     const whole = drawUnitSprite(r.proptype, 48);
@@ -4365,8 +4369,8 @@ function showMonsterDetail(idx) {
     panel.appendChild(strip);
   }
 
-  // What it leaves behind. This is the field that makes the table worth
-  // reading: an undead leaves bones, a goat leaves a goat at aspect 2.
+  // What it leaves behind. This is the most telling field of the table:
+  // an undead leaves bones, a goat leaves a goat at aspect 2.
   const cd = document.createElement('div');
   cd.style.cssText = 'font-size:0.8125rem;line-height:1.7;margin-bottom:10px';
   if (r.corpseWord) {
@@ -4456,9 +4460,9 @@ function renderTableInspector(resid) {
         '<button class="navChip' + (x === w ? ' active' : '') + '" onclick="setTableWidth(' + x + ')">' +
         x + ' \u00d7 ' + Math.floor(d.length / x) + (d.length % x ? ' +' + (d.length % x) : '') +
         '</button>').join('') + '</div>';
-  // A byte ringed by jumpToTableAt, the way a script line is by
-  // jumpToScriptAt. The record it is in is brought into view whether or
-  // not it is inside the first four hundred.
+  // The byte of a jumpToTableAt, ringed like a script line after
+  // jumpToScriptAt. Its record is brought into view whether or not it
+  // is inside the first four hundred.
   const hitByte = window.TABLE_AT && window.TABLE_AT.resid === resid ? window.TABLE_AT.byte : null;
   const hitRow = hitByte === null ? -1 : Math.floor(hitByte / w);
   const from = hitRow > 380 ? hitRow - 190 : 0;
@@ -4487,20 +4491,19 @@ function renderTableInspector(resid) {
   host.innerHTML = h;
 }
 
-/* Which listing the script views show: 'structured' or false for the raw one.
-   Structured is what a script opens on, since 23 September 2026 at the
-   maintainer's word; the raw listing is one tap away and is still what
+/* Which listing is in the script views: 'structured', or false for the raw
+   one. Structured is the first one the reader sees, at the maintainer's word
+   (23 September 2026); the raw listing is one tap away and is still what
    everything else in this repository reads (the snapshot, the search, the
    rule matchers), since a listing on screen is a view, not a reading.
 
-   The folded listing had a separate button between the two until the same
-   day, and was taken off the row when the maintainer asked whether it was
-   needed: it is the structured listing without the braces, every function
-   the one renders the other renders too (structure_check), and where a jump
-   cannot be proven a block the structured listing already leaves the goto
-   the folded one would show. dvmFoldRender stays, since the structured
-   listing and the gallery's outlines are built on it, and 'folded' still
-   selects it for a caller that requests it.
+   There is no button for the folded listing between the two, because it is
+   the structured listing without the braces: the same functions are
+   rendered in both (structure_check), and where a jump cannot be proven a
+   block the goto is in the structured one too. The folded listing is still
+   the base of the structured one and of the gallery's outlines, in
+   dvmFoldRender, and 'folded' still selects it for a caller that requests
+   it.
 
    Kept on `window` because the row's buttons are inline handlers, and
    remembered in the browser so a reader who prefers raw does not have to
@@ -4519,18 +4522,18 @@ function setScriptFold(on) {
 
 /* What a script is there for where it is being read. Under Components > Text
    it is there for its words -- a book, a sign, a conversation -- and under
-   Functions, and anywhere else, for its code. Until 22 September 2026 every
-   script whose subindex can hold dialogue opened on its words, which is
-   nearly all of them, so the Functions tab showed a list of strings and hid
-   the code it is named for behind a button. */
+   Functions, and anywhere else, for its code. Nearly every script is in a
+   subindex that can hold dialogue, so with one rule for all of them the
+   Functions tab was a list of strings, with the code behind a button (22
+   September 2026). */
 function scriptPaneFor(value) {
   for (let n = TAB_LEAF_FOR.get(value); n; n = n.parent) if (n.id === 'text') return 'text';
   return 'code';
 }
 
-// The subindexes that hold Delver VM containers, which renderText
-// disassembles and the gallery outlines. At top level since 22 September
-// 2026, when the gallery needed it too; the reasoning is in renderText.
+// The subindexes for Delver VM containers, disassembled in renderText
+// and outlined in the gallery. At top level because both need it; the
+// reasoning is in renderText.
 const SCRIPT_SUBN = new Set([0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,19,20,23,24,25,26,27,29,47]);
 
 // `sameResource` is a re-render of what is already open (a listing chosen),
@@ -4550,9 +4553,9 @@ function renderText(sameResource) {
     document.getElementById('resourceNav').style.display = 'flex';
     document.getElementById('backToSheet').style.display = 'block';
 
-    // The identity of the resource is now the job of the script view's header,
-    // so this line shows only what that panel leaves out: the decision the
-    // decryptor made, and how close it was.
+    // The identity of the resource is in the script view's header, so here
+    // there is only what is not in that panel: the decision the decryptor
+    // made, and how close it was.
     const readNote =
       (wasDecrypted ? 'decrypted' : 'read as stored') +
       (inTables ? "  (from delvmod's tables)"
@@ -4655,7 +4658,7 @@ function renderText(sameResource) {
         if (midiInBtn) midiInBtn.style.display = '';
         if (midiAddBtn) midiAddBtn.style.display = '';
       } catch(e) {
-        head += "(the page could not decode this as a QTMA tune: " + e.message + ")\n\n";
+        head += "(QTMA error: " + e.message + ")\n\n";
       }
       content = head + content;
     }
@@ -4709,7 +4712,7 @@ function renderText(sameResource) {
     }
     const sv = document.getElementById('scriptView');
     const isScript = SCRIPT_SUBN.has(subn);
-    // The script's head shows the decryption note; the centred line above
+    // The script's head shows the decryption note; the centered line above
     // it would repeat it.
     document.getElementById('textLabel').style.display = isScript ? 'none' : '';
     if (isScript) {
@@ -4724,7 +4727,7 @@ function renderText(sameResource) {
     window.LAST_DECODED = { resid, text: content || '(nothing decoded)', raw: rawText, isScript,
                             exits: listingExtra.exits || null, resData };
     // The view the reader last chose where scripts are read for the same
-    // thing (SCRIPT_PANE_FOR), not the one this resource would choose.
+    // thing (SCRIPT_PANE_FOR), not this resource's default.
     if (!sameResource) window.SCRIPT_PANE = window.SCRIPT_PANE_FOR[scriptPaneFor(document.getElementById('categorySelect').value)];
     paintDecodedPane();
     // The F0xx tables are the ones with no field map, so they get the stride
@@ -4749,7 +4752,7 @@ function renderText(sameResource) {
       (wasDecrypted ? " (auto-decrypted)" : " (no decryption applied)");
     currentResid = resid;
     window.CUR_RAW_BYTES = resDataRaw;
-  } catch(err) { out.textContent = "The page could not show this resource: " + err.message; }
+  } catch(err) { out.textContent = "Display error: " + err.message; }
 }
 
 // --- Readable dialogue pane -------------------------------------------
@@ -4781,22 +4784,23 @@ function stitchDialogue(strs) {
 /* ---------------------------------------------------------------------------
    The conversation view
    ---------------------------------------------------------------------------
-   dvmConversation reads the topics straight out of the script's
-   conversation_response chain (see the long note above it in delv-script.js).
-   This renderer turns that structure into what the community spent 2016
+   The topics are read straight out of the script's conversation_response
+   chain in dvmConversation (see the long note above it in delv-script.js).
+   Here that structure becomes the dialogue the community spent 2016
    collecting by hand: keywords, responses, follow-ups, and the inheritance
    chain -- with the difference that the conditions and side effects come from
-   the code, and every line still has its in-place edit link.
+   the code, and there is still an in-place edit link on every line.
 
    The group names below are NOT stored in the archive: subindex 8 resources
    are anonymous functions. They were identified empirically, by matching each
    resource's text against the community's verified per-group dialogue files
    (cytheraguides.com/dialogue, collected in play by BreadWorldMercy453), and
    utilities/dialogue_check.mjs re-verifies character->group chains against
-   that same collection. 0x813 is the pool of tavern rumors the bartenders
-   draw from. 0x803 is House Atussa: a 14-byte stub with no prompts, because
-   the House is defunct -- but Sardis, Ake and Milcom (all tied to Atussa)
-   still call it, which is how it was identified. 0x814 is an empty stub.
+   that same collection. 0x813 is the pool of tavern rumors for the
+   bartenders. 0x803 is House Atussa: a 14-byte stub with no prompts,
+   because the House is defunct -- but Sardis, Ake and Milcom (all tied to
+   Atussa) still call it, which is how it was identified. 0x814 is an empty
+   stub.
 --------------------------------------------------------------------------- */
 // Empty since 23 September 2026: the files name no group, and the community's
 // names for them (above) went with the other typed names at the
@@ -4848,7 +4852,8 @@ function convJumpWord(resid, word) {
       const g = conversationFor(gid);
       const gh = g && convFindEntry(g.entries, word);
       if (gh) {
-        // The character's view includes its groups' topics too.
+        // In the character's view, the topics of the character's groups
+        // too.
         if (document.getElementById('conv-' + gid + '-' + gh.at)) return convScrollTo(gid, gh.at);
         window.PENDING_CONV_WORD = word;
         return jumpToResource(gid);
@@ -4870,7 +4875,7 @@ function convBadgeFor(a) {
     if (a.call === 0xF00) return 'learns the hero’s name';
     if (a.call === 0xE86) return 'training';
     if (a.call === 0x813) return 'a rumor from the pool';
-    if ((a.call >> 8) === 8) return null;              // chain calls render in the header
+    if ((a.call >> 8) === 8) return null;              // chain calls are in the header
     const d = typeof refDescription === 'function' ? refDescription(a.call) : null;
     return 'calls ' + (d || ('0x' + a.call.toString(16).toUpperCase()));
   }
@@ -4893,10 +4898,10 @@ function convBadgeFor(a) {
 function convTextHtml(resid, e, seen) {
   let html = '';
   // Which conditions pick each line: the Read clause at or before the
-  // string's offset, within this prompt (convReadConds). Shown when it
-  // changes from the line before, so a run of lines under one test names it
-  // only at the start, and a line under the tests of the line before plus
-  // more names only the more ("and if Mantinea ...").
+  // string's offset, within this prompt (convReadConds). It is printed when
+  // it is different from the line before, so in a run of lines under one
+  // test it is only at the start, and for a line under the same tests and
+  // more, only the more ("and if Mantinea ...").
   const lines = e.kw && e.kw !== '*' ? (convReadConds(resid).lines.get(e.at) || []) : [];
   let prev = '', prevChain = [], pending = '';
   const words = s => escHtml(s).replace(/@([A-Za-z][A-Za-z'-]*)/g,
@@ -4910,7 +4915,7 @@ function convTextHtml(resid, e, seen) {
     // part in brackets has the test as its hover text.
     if (t.opt) {
       const test = /^load_far_word (0x[0-9A-Fa-f]+)$/.exec(t.optTest || '');
-      const hover = 'The game prints this part when ' + (test ? dvmFarWordName(test[1]) + ' is not zero' : 'the test before it passes');
+      const hover = 'This part is in the game when ' + (test ? dvmFarWordName(test[1]) + ' is not zero' : 'the test before it is true');
       const part = '<span class="convOpt" title="' + svEsc(hover) + '">(' + words(t.str.slice(0, t.opt)) + ')</span>' + words(t.str.slice(t.opt)) + edit(t);
       const last = paras[paras.length - 1];
       if (last && /[A-Za-z]$/.test(last.str)) { last.html += part; last.str = t.str; continue; }
@@ -4927,11 +4932,10 @@ function convTextHtml(resid, e, seen) {
     }
     prev = shownText; prevChain = chain;
     /* A "*" in the game's text is a page break, where the player clicks for
-       the next part, and each part is a paragraph here. Until 12 November
-       2026 a string such as Halos's account of the kidnapping, five parts,
-       was one paragraph with the asterisks in it. A string of page breaks
-       alone (Halos's Mantinea branch opens with one) passes its lead on to
-       the next part. */
+       the next part, and each part is a paragraph here. In one paragraph, a
+       string such as Halos's account of the kidnapping, five parts, would
+       have the asterisks in it. A string of page breaks alone (Halos's
+       Mantinea branch opens with one) passes its lead on to the next part. */
     const parts = String(t.str).split('*').filter(s => s.trim());
     if (!parts.length) { pending = lead || pending; continue; }
     parts.forEach((s, i) => paras.push({ str: s, html: (i ? '' : (lead || pending)) + words(s) + (i === parts.length - 1 ? edit(t) : '') }));
@@ -4942,13 +4946,13 @@ function convTextHtml(resid, e, seen) {
 }
 
 /* What the player means by a prompt (the maintainer, 23 September 2026:
-   the "real" four letters and the "intended" word, both shown together). The
-   code
-   stores only what it matches -- "demo", "eteo", "job" -- and the words
-   those stand for are in the game's text: every @word in every response
-   is a word the player can ask about, spelt in full. So a stored keyword's
-   intended words are the @words the engine's four-letter rule would send to
-   it, most used first; one no response names stays as it is stored. */
+   the "real" four letters and the "intended" word, both shown together). In
+   the code there is only what is compared -- "demo", "eteo", "job" -- and
+   the words those stand for are in the game's text: every @word in every
+   response is a word the player can ask about, spelled in full. So a stored
+   keyword's intended words are the @words with the same four letters by the
+   engine's rule, most used first; one that is in no response stays as it is
+   stored. */
 function convIntendedWords() {
   if (DERIVED.CONV_WORDS) return DERIVED.CONV_WORDS;
   const words = new Map();
@@ -4991,7 +4995,7 @@ function convIntendedWords() {
 function convIntendedFor(stub, where) {
   // Only a stub of exactly four letters is a word cut short; a shorter one
   // ("job", "bye", the "y" and "n" of a question) is the whole word, and a
-  // longer one ("very easy") is spelt out already.
+  // longer one ("very easy") is already in full.
   if (!/^[a-z]{4}$/i.test(stub)) return [];
   const pick = words => {
     const out = [];
@@ -5016,9 +5020,8 @@ function convIntendedFor(stub, where) {
   }
   return pick(convPlainWords());
 }
-// The character names as words, for convIntendedFor. Built on each call, as
-// it was inside convIntendedFor, since the name table is not fixed once a
-// file opens.
+// The character names as words, for convIntendedFor. Built on each call,
+// since the name table is not fixed once the visitor opens a file.
 function convNameWords() {
   const names = new Map();
   for (const nm of nameTable() || []) {
@@ -5071,7 +5074,7 @@ function convPlainWords(resid) {
   DERIVED.CONV_PLAIN.set(key, words);
   return words;
 }
-// A prompt as the player types it, and as the code stores it.
+// A prompt as the player types it, and as it is stored in the code.
 function convPromptHtml(e, resid) {
   if (e.kw === '*') return '<span class="convKw">anything else</span>';
   return String(e.kw).split(',').map(k => {
@@ -5082,14 +5085,14 @@ function convPromptHtml(e, resid) {
   }).join(' ');
 }
 
-/* What a prompt's answer depends on, as the Read view words it: for each
+/* What a prompt's answer depends on, in the words of the Read view: for each
    "when asked about" clause of the conversation's Read (dvmReadRender), the
    conditions of the ifs inside it, down to but not into a nested prompt,
    which is a separate card. Keyed by the prompt's offset, which the Read
-   clause and the conversation entry share. Until 24 September 2026 a card
-   showed only which tests it called ("depends on: GetQV"), and missed a test
-   made through a helper altogether: Aethon's "demo" calls 0xF13 to test
-   whether he is in the party and its card showed nothing. */
+   clause and the conversation entry share. A list of the called tests
+   ("depends on: GetQV") is not enough, since a test through a helper is not
+   in it: Aethon's "demo" calls 0xF13 to test whether he is in the party, and
+   that list would be empty. */
 // "not (x)" of a condition, without a double negative: a test the Read view
 // already wrote as "not (x)" or "not x" is turned back to x when x is one
 // clause (no "and" or "or" at its top).
@@ -5153,10 +5156,10 @@ function convReadConds(resid) {
   DERIVED.CONV_READ_CONDS.set(resid, out);
   return out;
 }
-/* A local in a condition, "if Var00", has no meaning of its own: the
-   script sets it, and what it is set to is the meaning. Naxos's Var00 is
-   "test flag player character, 29". The card writes each local with the
-   values the script gives it in brackets, as the Read view words them. */
+/* A local in a condition, "if Var00", has no meaning by itself: it is set
+   in the script, and its value there is the meaning. Naxos's Var00 is
+   "test flag player character, 29". On the card each local has its values
+   from the script in brackets, in the words of the Read view. */
 function convLocalShown(resid, c) {
   const locals = convReadConds(resid).locals;
   if (!locals || !locals.size) return c;
@@ -5165,12 +5168,12 @@ function convLocalShown(resid, c) {
     return vals && vals.length ? v + ' (set to ' + vals.slice(0, 3).join(' or ') + (vals.length > 3 ? ' and more' : '') + ')' : v;
   });
 }
-/* A condition as the card words it. A test of a flag of the character's
-   that the Read view found set by one of that character's topics reads as
-   that topic asked about before, the word a link to it (the maintainer,
-   17 October 2026: "201 if its bit flags has bit 2 ... There's no way to
-   tell what this means, no link even"). Any other note follows the test;
-   a test with none is written as the Read view writes it.
+/* The words of a condition on the card. When a test is of a flag of the
+   character's, and in the Read view one of that character's topics sets
+   it, the words are that the topic came up before, with a link to it (the
+   maintainer, 17 October 2026: "201 if its bit flags has bit 2 ...
+   There's no way to tell what this means, no link even"). Any other note
+   follows the test; a test with none is as in the Read view.
 
    Since 12 November 2026 the same is true of a flag test inside a longer
    condition. The maintainer wanted Halos's kidnapping card to read
@@ -5198,7 +5201,7 @@ function convCondHtml(resid, c, seen) {
   // SetCharacterFlag (0xF00) answers 0 whatever it did, so "not" of it
   // passes every time; the setting is what it does.
   const setter = /^not set character flag it, (\d+)$/.exec(c);
-  if (setter) return 'sets bit ' + setter[1] + ' of its bit flags (a test that always passes)';
+  if (setter) return 'sets bit ' + setter[1] + ' of its bit flags (a test that is always true)';
   const group = /^(not )?run (0x8[0-9A-F]{2}) it$/.exec(c);
   if (group) return 'if ' + readLinkHex(group[2]) + (group[1] ? ' has no answer' : ' answers');
   // The note's parts, as the Read view joins them with "; ".
@@ -5314,9 +5317,9 @@ function convCondHtml(resid, c, seen) {
       const ws = [first].concat(more.split(' or ').filter(Boolean));
       return ws.length > 2 ? ws.slice(0, -1).join(', ') + ' or ' + ws[ws.length - 1] : ws.join(' or ');
     });
-  // "nearby" is the program's name for the test delvmod calls IsInParty
+  // "nearby" is the program's name for the test IsInParty in delvmod
   // (cbnearby). Its meaning on Ake's card was the maintainer's question of
-  // 12 November 2026, and the hover gives what its handler tests
+  // 12 November 2026, and in the hover are the tests of its handler
   // (GRIMOIRE-NOTES, *What the disputed syscalls do*).
   const html = readLinkHex(svEsc(txt)).replace(new RegExp(L + '([^' + R + '@]+)(?:@(\\d+))?' + R, 'g'), (m, w, to) =>
     '<span class="convLink" onclick="convJumpWord(' + (to || resid) + ',\'' + svEsc(w.toLowerCase().replace(/'/g, '')) + '\')">' + w + '</span>')
@@ -5348,14 +5351,14 @@ function convCardHtml(resid, e, depth) {
   return html + '</div>';
 }
 
-/* A character's conversation, everything in one view: the person as the
-   window shows them -- the portrait, the name, and the line the window
-   opens with -- then every topic they answer, their own first and then each
-   group they fall through to in the order the catch-all calls them (the
-   engine's lookup), each group's topics that nobody earlier answers. A
-   group topic the character or an earlier group already answers is not
-   repeated; the group's heading shows how many. The catch-all's words
-   come last, after the groups, which is when the engine reaches them. */
+/* A character's conversation, everything in one view: the person as in the
+   window -- the portrait, the name, and the window's first line -- then
+   every topic they answer, the character's first and then each group they
+   fall through to in the order of the catch-all's calls (the engine's
+   lookup), each group's topics that nobody earlier answers. A group topic
+   with an answer from the character or an earlier group is not repeated;
+   how many there are is in the group's heading. The catch-all's words come
+   last, after the groups, the same as in the engine's order. */
 function convSpeakerHtml(resid, conv) {
   const ci = resid - 0x1800;
   let face = null;
@@ -5397,8 +5400,8 @@ function convEverythingHtml(resid, conv, ordered) {
    the lines of a function with no conversation_response in it. Thirty
    characters had one to seven such strings (utilities/conv_probe.mjs).
    The string of a conversation_response starts one byte after its opcode
-   while dvmStringObjects gives the string's start, so an offset within a
-   byte of an entry's counts as the same string. */
+   while the offset from dvmStringObjects is the string's start, so an
+   offset within a byte of an entry's counts as the same string. */
 function convOtherLines(data, resid, conv) {
   const held = [];
   const walk = e => { for (const t of e.text) held.push(t.off); e.sub.forEach(walk); };
@@ -5632,7 +5635,7 @@ window.EDITED_RESIDS = new Set();
 function startResourceEdit() {
   if (currentResid == null || !ARCHIVE) return;
   const raw = getResourceBytes(ARCHIVE, currentResid);
-  if (!raw) { setStatus('This resource has no bytes to edit.', true); return; }
+  if (!raw) { setStatus('There are no bytes to edit in this resource.', true); return; }
   window.EDITING_RESID = currentResid;
   const dec = smartDecrypt(raw, currentResid);
   let hex = '';
@@ -5643,7 +5646,7 @@ function startResourceEdit() {
   document.getElementById('editBytesText').value = hex.trimEnd();
   document.getElementById('editBytesNote').textContent =
     'Plaintext bytes of 0x' + currentResid.toString(16).toUpperCase() +
-    (dec.wasDecrypted ? ' (the file stores it encrypted and the rebuild encrypts it again)' : '') +
+    (dec.wasDecrypted ? ' (encrypted in the file and in the rebuilt file)' : '') +
     '. The page ignores spaces and the length may change. Emptying it removes the ' +
     'resource from the file.';
   document.getElementById('editBytesWrap').style.display = '';
@@ -5653,19 +5656,18 @@ function startResourceEdit() {
    New instructions, in the listing's notation, put in at an instruction of
    the raw listing -- the line last ringed, when there is one -- in place of
    the instructions up to "Take out up to", and the resource relinked round
-   them (dvmAssemble, dvmRelink in js/delv-asm.js), which rejects an edit
    whose offsets do not read back. Apply goes through applyResourceEdit, the
-   same rebuild Edit bytes uses, so the change is in the comparison section's
-   export as a Magpie patch like any other. Offsets are the raw listing's,
-   from the start of the resource. */
+   same rebuild as for Edit bytes, so the change is in the comparison
+   section's export as a Magpie patch like any other. Offsets are the raw
+   listing's, from the start of the resource. */
 function codeEditBytes() {
   const resid = currentResid;
   const raw = getResourceBytes(ARCHIVE, resid);
-  if (!raw) throw new Error('this resource has no bytes');
+  if (!raw) throw new Error('empty resource');
   const b = smartDecrypt(raw, resid).data;
   const num = id => { const v = document.getElementById(id).value.trim(); if (!v) return null; const n = formNumber(v, 16); if (!Number.isFinite(n)) throw new Error(v + ' is not an offset'); return n; };
   const at = num('editCodeAt'), to = num('editCodeTo');
-  if (at === null) throw new Error('give the offset where the new code goes');
+  if (at === null) throw new Error('missing offset for the new code');
   // Both ends must be where an instruction starts, in one function.
   const fn = dvmExtents(b, resid).find(([st, en, kind]) => kind === 'function' && at >= st && at < en);
   if (!fn) throw new Error('0x' + at.toString(16).toUpperCase() + ' is not in a function');
@@ -5685,7 +5687,7 @@ function startCodeEdit() {
   document.getElementById('editCodeTo').value = '';
   document.getElementById('editCodePreview').textContent = '';
   document.getElementById('editCodeNote').textContent = 'Instructions for 0x' + currentResid.toString(16).toUpperCase() +
-    ' (one per line as the raw listing prints them). The page inserts them at the offset given. They replace the instructions up to the second offset if there is one. The page adjusts every other offset in the resource around them. A label is a name followed by a colon on its own line. A jump to it reads "then -> name" or "branch name".';
+    ' (one per line in the form of the raw listing). They go in at the first offset. They replace the instructions up to the second offset if there is one. The new offsets for the rest of the resource are automatic. A label is a name and a colon on a separate line. A jump to it reads "then -> name" or "branch name".';
   document.getElementById('editCodeWrap').style.display = '';
 }
 function cancelCodeEdit() { document.getElementById('editCodeWrap').style.display = 'none'; }
@@ -5742,16 +5744,16 @@ function applyResourceEditFromText() {
   if (applyResourceEdit(currentResid, bytes)) cancelResourceEdit();
 }
 
-/* A resource the open file does not have, added: a tune brought in from a
-   MIDI file under a new number (the maintainer, 24 October 2026, after the
-   import could only replace a tune). With `encrypted` set the writer stores
-   it enciphered, as the rest of its subindex is. It joins the edited set,
-   so it is in the Patch in Progress, and a patch can add a resource the game file
-   lacks (mergeDelverPatch). A number already in the file returns false,
-   with the reason on the status line. */
+/* A resource that is not in the open file, added: a tune from a MIDI file under a
+   new number (the maintainer, 24 October 2026, after the import could only
+   replace a tune). With `encrypted` set the writer stores it enciphered, like the
+   rest of its subindex. It joins the edited set, so it is in the Patch in
+   Progress, and with a patch a resource can be added that is missing from the
+   game file (mergeDelverPatch). A number already in the file returns false, with
+   the reason on the status line. */
 function addResource(resid, data, encrypted) {
   const spec = delverArchiveSpec(ARCHIVE.bytes);
-  if (!spec) { setStatus('The page could not read the open file again. The file is as it was.', true); return false; }
+  if (!spec) { setStatus('Error on reading the open file again. Nothing changed.', true); return false; }
   if (spec.resources.some(r => r.resid === resid)) { setStatus('0x' + resid.toString(16).toUpperCase() + ' is already in the file.', true); return false; }
   spec.resources.push({ resid, data, encrypted: !!encrypted });
   const dirty = new Set(window.EDITED_RESIDS);
@@ -5766,15 +5768,15 @@ function addResource(resid, data, encrypted) {
 
 function applyResourceEdit(resid, newData) {
   const spec = delverArchiveSpec(ARCHIVE.bytes);
-  if (!spec) { setStatus('The page could not read the open file again after the change. Nothing changed.', true); return false; }
+  if (!spec) { setStatus('Error on reading the changed file. Nothing changed.', true); return false; }
   const entry = spec.resources.find(r => r.resid === resid);
   if (!entry) { setStatus('0x' + resid.toString(16).toUpperCase() + ' is not in the file.', true); return false; }
   if (newData.length) entry.data = newData;
   else spec.resources.splice(spec.resources.indexOf(entry), 1);
-  // resetDerivedCaches clears EDITED_RESIDS along with everything else keyed
-  // to the open file -- correctly, since parseArchiveBytes is also how a
-  // DIFFERENT archive is loaded. Copy the dirty list across this rebuild by
-  // hand; it is user state, not a derived table.
+  // EDITED_RESIDS is cleared in resetDerivedCaches along with everything
+  // else keyed to the open file -- correctly, since parseArchiveBytes is
+  // also how a DIFFERENT archive is loaded. Copy the dirty list across this
+  // rebuild by hand; it is user state, not a derived table.
   const dirty = new Set(window.EDITED_RESIDS);
   dirty.add(resid);
   const name = window.ARCHIVE_SOURCE_NAME || 'archive';
@@ -5858,7 +5860,7 @@ function applyPropEditForm(propResid, index) {
     storeref: num('storeref', 16, 0xFFFF)
   };
   for (const [k, v] of Object.entries(fields)) {
-    if (v === null) { setStatus('The page cannot use that value for ' + k + '. Nothing changed.', true); return; }
+    if (v === null) { setStatus('Unusable value for ' + k + '. Nothing changed.', true); return; }
   }
   applyPropRecordEdit(propResid, index, fields);
 }
@@ -5872,7 +5874,7 @@ function applyPropRecordEdit(propResid, index, fields) {
   return applyResourceEdit(propResid, writeDelverPropList(records));
 }
 
-/* The names on the exported disk, and the script that uses them.
+/* The names on the exported disk, and the script for them.
    ==========================================================================
 
    These three constants are a contract with the retired mobile shell, which types the disk
@@ -5888,10 +5890,10 @@ function applyPropRecordEdit(propResid, index, fields) {
    Mac OS 7.6 has it: a TEXT file whose creator is `ToyS` opens in Script
    Editor, and Command-R runs it.
 
-   So the whole install is five keystroke groups with no pointer at all, which
-   is what the retired mobile shell's Install button sends. It was worked out against a
-   real Mac OS 7.6 and every line of the script below was compiled by it;
-   three things it taught, so they are not rediscovered:
+   So the whole install is five keystroke groups with no pointer at all, the same as
+   from the Install button of the retired mobile shell. It was worked out against a
+   real Mac OS 7.6 and every line of the script below was compiled by it; three lessons
+   from it, so they are not rediscovered:
 
      - `try ... end try` does not compile in this AppleScript. It needs the
        `on error` clause, and the error is "Expected "on" but found "end"".
@@ -5900,23 +5902,23 @@ function applyPropRecordEdit(propResid, index, fields) {
      - `display dialog` compiles, so the Dialogs scripting addition is there
        and the not-found case can show a message.
 
-   The game is *found*, not named: the folder holding an application called
-   "Cythera" is the one whose data is replaced, so this works whatever the
-   disk is called and whatever version folder the game sits in. */
+   The game is *found*, not named: the data to replace is in whichever
+   folder has an application named "Cythera" in it, so this works whatever
+   the name of the disk and of the game's version folder. */
 const DISK_VOLUME_NAME = 'Cythera Export';
 const DISK_SCRIPT_NAME = 'Install and Play';
 const DISK_ARCHIVE_NAME = 'Cythera Data';
-/* A Delver scenario without its resource fork is not a scenario the game will
-   open, and nothing about the file shows it until Cythera fails to open it.
+/* Without its resource fork a Delver scenario is not one Cythera will open,
+   and there is no sign of it in the file until Cythera fails to open it.
 
    Measured, in the emulator, against the real 1.0.4 Cythera Data: with its
-   1,247,331-byte fork the game starts; with the identical data fork and no
+   1,247,331-byte fork Cythera starts; with the identical data fork and no
    resource fork it dies on launch with
 
        Sorry - there has been a fatal error:Unable to open RT
 
-   -- which names nothing a person could connect back to this page. So the
-   export states it here instead.
+   -- in which there is nothing a person could connect back to this page.
+   So it is stated here at the export instead.
 
    The fork goes missing whenever the archive arrived without one: a bare
    `.data` file dropped or picked, a `?src=` pointing at one, or a remembered

@@ -77,13 +77,13 @@ const out = ev(`(() => {
   return rows;
 })()`);
 
-// Each row's figures, pinned. A release that is re-mirrored or a decoder that
-// changes what counts as the same resource moves one of these.
+// Each row's figures, pinned. After another mirror of a release or a decoder
+// change to what counts as the same resource one of these is different.
 // `unsetKeysOnly` is the part of `changed` that is not a change at all: the
 // resource's bytes differ only in the key halves of its object table's None
-// entries, which the compiler left unset (24 September 2026; the table used
-// to stand in the handoff as an unidentified trailing table, and every
-// count here carried an asterisk for it). `real` is the rest, and is the
+// entries, which the compiler left unset (24 September 2026; in the handoff
+// it was an unidentified trailing table, with an asterisk for it on every
+// count here). `real` is the rest, and is the
 // figure to read as what the release changed.
 const EXPECTED = {
   '1.0.1 to 1.0.2': {changed: 246, added: 1, removed: 0, count: 1557, unsetKeysOnly: 213, real: 33},
@@ -93,8 +93,8 @@ const EXPECTED = {
 for (const row of out) {
   if (row.missing) { fail(row.pair, 'one of the two releases is not in the archive'); continue; }
   const w = EXPECTED[row.pair];
-  const actual = `${row.changed} changed, ${row.added} added, ${row.removed} removed, of ${row.count}; ${row.unsetKeysOnly} differ only in unset table keys, ${row.real} really changed`;
-  const expected = `${w.changed} changed, ${w.added} added, ${w.removed} removed, of ${w.count}; ${w.unsetKeysOnly} differ only in unset table keys, ${w.real} really changed`;
+  const actual = `${row.changed} changed, ${row.added} added, ${row.removed} removed, of ${row.count}. ${row.unsetKeysOnly} differ only in unset table keys, ${row.real} really changed`;
+  const expected = `${w.changed} changed, ${w.added} added, ${w.removed} removed, of ${w.count}. ${w.unsetKeysOnly} differ only in unset table keys, ${w.real} really changed`;
   if (actual !== expected) fail(row.pair, actual + ' against ' + expected);
   else ok(row.pair, actual + (row.where ? '  (' + row.where + ')' : ''));
 }
@@ -105,7 +105,7 @@ const first = out.find(r => r.pair === '1.0.1 to 1.0.2');
 if (first && !first.missing) {
   if (first.addedIds.length !== 1 || first.addedIds[0] !== '0xeb8')
     fail('what 1.0.2 added', 'expected only 0xeb8, got ' + first.addedIds.join(' '));
-  else ok('1.0.2 added one resource', '0xEB8, which the Spells sheet reads a hit from');
+  else ok('1.0.2 added one resource', '0xEB8, the source of a hit on the Spells sheet');
 }
 const last = out.find(r => r.pair === '1.0.3 to 1.0.4');
 if (last && !last.missing) {
@@ -114,8 +114,9 @@ if (last && !last.missing) {
 }
 
 // ---- and the applications ---------------------------------------------------
-/* The data file answers what the scenario changed; this answers what the
-   PROGRAM changed, which for 1.0.4 is the whole of the release, since its
+/* The data file is for the changes to the scenario; this is for the
+   changes to the PROGRAM, which for 1.0.4 is the whole of the release,
+   since its
    data file is identical to 1.0.3's.
  *
  * The routine names come from the traceback tables the compiler emitted, so
@@ -182,9 +183,9 @@ if (firstApp && firstApp.added) ok('1.0.1 to 1.0.2 in the program',
    read against the diffs, and this is what that pass established, pinned so
    it cannot quietly stop being true.
  *
- * WHAT IS ASSERTED IS THE JOIN, not the prose: for each documented claim, the
- * resource or routine that has it must still be one that changed in that
- * release. If a decoder change or a re-mirrored installer moves what changed,
+ * WHAT IS ASSERTED IS THE JOIN, not the prose: for each documented claim, its
+ * resource or routine must still be one of the changed ones in that release.
+ * If a decoder change or a re-mirrored installer moves what changed,
  * the join breaks here rather than in a paragraph nobody re-reads.
  *
  * Three findings are pinned separately because they are the ones that
@@ -331,7 +332,8 @@ const notes = ev(`(() => {
     out.flourTests[v] = {oneBit, twoBits};
   }
 
-  // --- 1.0.3: which routines changed, and which are the compiler's ---
+  // --- 1.0.3: the changed routines, and the ones that are the
+  // compiler's ---
   const r23 = routines('1.0.2', '1.0.3');
   out.r23 = {};
   for (const r of r23.resized) out.r23[r.name] = {compilerOnly: !!r.compilerOnly,
@@ -361,7 +363,7 @@ const notes = ev(`(() => {
     return r ? ((r.data[0] << 8) | r.data[1]) : null; };
   out.size = ['1.0.1','1.0.2','1.0.3','1.0.4'].map(sizeOf);
 
-  // --- which named resources have which claim ---
+  // --- the claims and their named resources ---
   const c12 = changedIds('1.0.1', '1.0.2'), c23 = changedIds('1.0.2', '1.0.3');
   out.carriers = {
     '1.0.2 Halos shop': c12.has(0x183e), '1.0.2 Alaric training': c12.has(0x1802),
@@ -422,7 +424,7 @@ eq('and it grows', notes.defendAiBytes.join(' -> '), '584 -> 712');
    one diff away from being made again. */
 {
   const interp = Object.keys(notes.r23).filter(n => /^TInterp::/.test(n));
-  eq('five TInterp routines changed in 1.0.3', interp.length, 5);
+  eq('five changed TInterp routines in 1.0.3', interp.length, 5);
   const notCompiler = interp.filter(n => !notes.r23[n].compilerOnly);
   if (notCompiler.length) fail('and every one is the compiler', notCompiler.join(', '));
   else ok('and every one is the compiler', 'register copies only, not an interpreter change');
@@ -435,7 +437,7 @@ eq('and it grows', notes.defendAiBytes.join(' -> '), '584 -> 712');
   const claim = (what, cond, detail) => cond ? ok(what, detail) : fail(what, 'not found');
   claim('Preferences then Save: a flag written in the main event loop',
         has('TApp::MEL()', 'stb'), 'TApp::MEL gains li + stb');
-  claim('buying more than one: a count test',
+  claim('buying more than one (a count test)',
         has('PropItem::AllocateFrame()', 'cmpwi') && has('PropItem::AllocateFrame()', 'bf'),
         'PropItem::AllocateFrame gains cmpwi + bf');
   /* The best-evidenced claim in the whole history. A routine was ADDED and
@@ -444,14 +446,14 @@ eq('and it grows', notes.defendAiBytes.join(' -> '), '584 -> 712');
      waiting for you to pick a target, which is what "targets" and "modes"
      are. `notes.clearNeedsCallers` is resolved from the branch displacements,
      so it is who really calls it and not who looks like it might. */
-  claim('clears targets and modes: ClearNeeds added and wired into both paths',
+  claim('clears targets and modes (ClearNeeds added and wired into both paths)',
         notes.clearNeedsCallers.includes('TDelverApp::NewModel()') &&
         notes.clearNeedsCallers.includes('TDelverApp::RestoreModel()'),
         'called from ' + notes.clearNeedsCallers.join(', '));
   claim('the OK-to-take bit: a flag written when a thing is dropped',
         has('TGameSys::DropCommand(short, short, short)', 'stb'), 'DropCommand gains li + stb');
   /* The map is the evidence here, not the routine. TeleportTo does change,
-     but resolving its calls showed the change is the ClearNeeds wiring above
+     but with its calls resolved the change is the ClearNeeds wiring above
      -- an indirect virtual call replaced by a direct one -- so reading it as
      the shimmer fix was this pass over-reaching, and the correction is kept
      rather than quietly dropped. */
@@ -478,12 +480,12 @@ eq('and it grows', notes.defendAiBytes.join(' -> '), '584 -> 712');
 {
   const added = n => notes.r12added.has(n) || notes.r12addedList.includes(n);
   const claim = (what, cond, detail) => cond ? ok(what, detail) : fail(what, 'not found');
-  claim('switching resolution on the fly: a monitor-change path',
+  claim('switching resolution on the fly (a monitor-change path)',
         added('TWindow::GetOwningGD(GDevice**, Rect&)') &&
         !!notes.r12['TApp::DoMonitorChanged(GDevice**, Rect&, Rect&)'] &&
         !!notes.r12['TWindow::HandleMonitorChanged(GDevice**, Rect&, Rect&)'],
         'three GetOwningGD added, DoMonitorChanged and HandleMonitorChanged recompiled');
-  claim('the note taking dialog is moveable: the routine that makes it so',
+  claim('the note taking dialog is moveable (its routine)',
         added('MoveableDialogerRoutine') && added('TApp::MoveableModalDialog(RoutineDescriptor*, short*)'),
         'MoveableDialogerRoutine and TApp::MoveableModalDialog added');
   claim('the journal is updated when a game is restored',
@@ -498,7 +500,7 @@ eq('and it grows', notes.defendAiBytes.join(' -> '), '584 -> 712');
   claim('a doorway to the east or south counts as close',
         (notes.r12['TDroppableWindow::CanSearch(Point)'] || {}).up.indexOf('4 bf') >= 0,
         'TDroppableWindow::CanSearch gains four bit tests');
-  claim('the Defend.ai is more intelligent: the routines that run it',
+  claim('the Defend.ai is more intelligent (its routines)',
         (notes.r12['PerformAI(TActiveMonster*, short)'] || {}).bytes === 276 &&
         (notes.r12['SCombatAIEntry::EvaluateAI(TActiveMonster*, SCombatAIEntry*, short)'] || {}).bytes === 228,
         'PerformAI +276 and EvaluateAI +228');
@@ -506,12 +508,13 @@ eq('and it grows', notes.defendAiBytes.join(' -> '), '584 -> 712');
      handle the multiple buttons." TDelverApp::MyGetEvent gains one byte
      load, one masked bit test and one branch on it, and no other release
      changes the routine. The load is of byte 1 of the preferences record and
-     the bit is bit 2. smoke_installer fails unless 1.0.1's program has no
-     such bit and 1.0.2 to 1.0.4 have it (cytheraPrefsLayout().buttons).
+     the bit is bit 2. smoke_installer fails unless there is no such bit
+     in 1.0.1's program and there is one in 1.0.2 to 1.0.4
+     (cytheraPrefsLayout().buttons).
      Pinned on 6 November 2026; until then the claim was left unpinned as a
      plausible routine with no evidence naming it (the workbench's notes, The
      Extra mouse buttons switch). */
-  claim('multi-button mice: the event routine tests a preferences bit first',
+  claim('multi-button mice (a test of a preferences bit first in the event routine)',
         (notes.r12['TDelverApp::MyGetEvent(short, EventRecord*, unsigned char)'] || {}).up === '1 addi 1 bt 1 lbz 1 rlwinm.',
         'TDelverApp::MyGetEvent gains lbz + rlwinm. + bt');
   /* "Spreading flour on a doorway no longer prevents it from being opened
@@ -533,7 +536,8 @@ eq('and it grows', notes.defendAiBytes.join(' -> '), '584 -> 712');
 }
 
 /* A COMBAT-AI DEBUGGER SHIPS IN THE RETAIL GAME. Added in 1.0.2, never
-   mentioned in any changelog, and still in 1.0.4: eight TAIDebug methods
+   mentioned in any changelog and still there in 1.0.4: eight TAIDebug
+   methods
    including Disassemble, plus the two SCombatAIEntry decompilers. Worth
    pinning because it is the most surprising thing in the whole history and
    because "is it still there in the shipped build" is the part that would be
@@ -563,23 +567,24 @@ eq('DisplayManagerAware is set in 1.0.3 and not before',
  * storage heap in 1.0.x that was fixed in 1.0.2".
  *
  * Three things follow and all three are asserted: the device's item class
- * did not change in 1.0.3; no THeap routine changed in 1.0.3; and every piece
+ * did not change in 1.0.3; no change to a THeap routine in 1.0.3; and every
+ * piece
  * of heap work -- two routines added and three recompiled -- is in 1.0.2. So
- * the line describes 1.0.2's fix and the residual cases it left, rather than a
- * change made in 1.0.3. It is the only entry in the whole history whose change
- * is not in the release that lists it. */
+ * the line is about 1.0.2's fix and the residual cases after it, rather than a
+ * change made in 1.0.3. It is the only entry in the whole history with its
+ * change in another release than its line. */
 eq('the strange device class is untouched in 1.0.3', notes.strangeDeviceChanged, false);
 /* The other Seldane line of 1.0.3, the device's white rim, is in 1.0.3:
    of the 358 pixels of General Graphic 52 that changed, 224 white ones
    became 255 (black), and 348 of all 358 sat on 1.0.2's outline. */
 eq('the device picture loses its white rim in 1.0.3 (changed, white to black, on the outline)', notes.deviceRim, '358 224 348');
-eq('and no heap routine changed in 1.0.3', notes.heap23.length, 0);
+eq('and no change to a heap routine in 1.0.3', notes.heap23.length, 0);
 eq('every heap change is 1.0.2 (recompiled)', notes.heap12.join(', '),
    'THeap::Allocate(long), THeap::Free(HeapHeader*), THeap::Load(TSegFile*)');
 eq('and added there', notes.heap12added.join(', '),
    'THeap::PerformGC(), THeap::SimpleAllocate(long, long&)');
 
-// Each documented claim still landing on the resource that has it.
+// Each documented claim still landing on its resource.
 {
   const missing = Object.entries(notes.carriers).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) fail('every claim still lands on its resource', missing.join('; '));
@@ -612,6 +617,6 @@ else ok('the comparison can fail', 'one flipped byte is seen, and a removed reso
 
 const summary = out.filter(r => !r.missing).map(r => r.pair.replace(/1\.0\./g, '') + ': ' + r.changed).join(', ');
 console.log(failures ? `\n${failures} failure(s)`
-  : `\n  releases: ${summary} resources changed` +
-    (lastApp ? `; 1.0.4 changed the program only, in ${lastApp.added.length + lastApp.resized} routines` : ''));
+  : `\n  releases: ${summary} changed resources` +
+    (lastApp ? `. In 1.0.4 there are changes to the program only, in ${lastApp.added.length + lastApp.resized} routines` : ''));
 process.exit(failures ? 1 : 0);

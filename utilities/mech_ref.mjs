@@ -19,23 +19,24 @@
 // the game without playing it ten thousand times, and it cannot be checked
 // against itself. It can be checked against a simulation of the same rule
 // written from the rule, which is what this is: the arithmetic here is a
-// transcription of what the script does, the arithmetic there is a derivation
-// from it, and they match only if the derivation is right.
+// transcription of the script, the arithmetic there is a derivation from it,
+// and they are the same only if the derivation is right.
 //
 // WHAT IT CANNOT SEE. It is written from the same statement of the rules as
 // the closed form, so a term both readings missed passes: the attack
 // routine's body roll did until 28 September 2026, when blows counted in the
 // fork (cythera-workbench/tools/combat-check/) printed a word neither could
-// produce. Agreement here shows the closed form computes the prose; only the
-// game shows the prose is the game's.
+// produce. From agreement here it is clear that the closed form is the
+// prose; whether the prose is the game's is clear only from the game.
 //
 // WHAT IT DELIBERATELY DOES NOT DO: memoized distributions, convolution, "the
 // sum of two uniforms is a triangle so we can skip the inner loop", early exit
 // when the answer is already decided, or caching of a result across
-// calls. Every one of those would be a small step towards being the thing it is
+// calls. Every one of those would be a small step toward being the thing it is
 // checking, and the day one of them has a bug it will have the SAME bug as the
-// closed form and the check will pass. It also does not model anything the
-// scripts do not state: no criticals, no armour or resistance on the way out,
+// closed form, and there will be no failure. There is also no model here of
+// anything outside the scripts: no criticals, no armor or resistance on the
+// way out,
 // no per-frame timing.
 //
 // It is given an RNG as a parameter and ships a seeded one, so a run is
@@ -46,10 +47,10 @@
 // settled in the executable rather than inferred. `cbrnd` in the PowerPC binary
 // computes a + (rand mod (b - a)) and returns a unchanged when a >= b, so
 // Random(a, b) yields a .. b-1: exactly b - a values, inclusive of a and
-// exclusive of b. The archive corroborates it twice over -- 31 sites use
-// Random(0, len(array)) directly as an index into that array, which is only
-// safe if the top is exclusive, and every script that needs an INCLUSIVE top
-// writes the + 1 itself. Two of the rolls below are exactly that idiom.
+// exclusive of b. The archive corroborates it twice over -- at 31 sites
+// Random(0, len(array)) is directly an index into that array, which is only
+// safe if the top is exclusive, and where the top is INCLUSIVE the + 1 is in
+// the script itself. Two of the rolls below are exactly that idiom.
 //
 // This file therefore has one primitive, randint(rng, a, b), and one shorthand,
 // rnd(rng, n) = randint(rng, 0, n), spelled with the script's operand. A
@@ -70,8 +71,8 @@ import { pathToFileURL } from 'node:url';
 
 // mulberry32: a 32-bit PRNG small enough to read in one sitting and good enough
 // for counting outcomes. Deterministic from its seed, which is the requirement
-// -- a Monte Carlo oracle that cannot be re-run to the same numbers is an
-// oracle you cannot argue with. Not cryptographic and does not need to be.
+// -- with a Monte Carlo oracle that cannot be re-run to the same numbers
+// you cannot argue. Not cryptographic and does not need to be.
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function next() {
@@ -90,7 +91,7 @@ export function randint(rng, a, b) {
   return a + Math.floor(rng() * (b - a));
 }
 
-// Random(0, n), which is the form nearly every call site uses. n is the
+// Random(0, n), the form at nearly every call site. n is the
 // script's operand, so rnd(rng, 30) is "a roll of 0 to 29" and
 // rnd(rng, 1) is always 0 -- a fact rule 4 turns on.
 export function rnd(rng, n) {
@@ -101,7 +102,7 @@ export function rnd(rng, n) {
 // 1. The inn dice game
 // ---------------------------------------------------------------------------
 //
-// Three dice, six faces each, modelled 0..5 -- the faces are never printed, only
+// Three dice, six faces each, modeled 0..5 -- the faces are never printed, only
 // compared and subtracted, so the offset does not matter and 0-based leaves the
 // arithmetic honest. a is the innkeeper's first die, b is your white die, c is
 // the innkeeper's second: yours between theirs is the shape of the game.
@@ -118,7 +119,7 @@ export function rnd(rng, n) {
 // What you actually take home is one less than announced, that one being your
 // stake, and a losing throw costs you one obol. So net = payout - 1 on a paying
 // throw and -1 on a non-paying one, which makes an announced 1 a push. The
-// innkeeper's explanation in the script describes the same game in words.
+// innkeeper's explanation in the script is the same game in words.
 //
 // Gambling, when the player has it, gives the white die a one in six chance of
 // being SET to the innkeeper's first die -- which, since a === b then pays 2,
@@ -216,15 +217,18 @@ export function blowWord(points) {
 //   margin < blockTotal  -> parried
 //   otherwise            -> hit
 //
-// The earlier version of this file had the parry first, which let a blow that
+// In the earlier version of this file the parry was first, which let a blow
+// that
 // would have missed anyway be scored as parried. It cannot be now: the parry
 // share comes entirely out of what would otherwise have been hits, and the miss
 // rate against a shielded defender is exactly the miss rate against a bare one.
-// The block is still ROLLED first, because the script rolls it first and this
-// file retains its draw order, which also makes the RNG consumption per trial the
+// The block is still ROLLED first, because it is rolled first in the script and
+// the draw order here is the same, which also makes the RNG consumption per trial
+// the
 // same whatever the outcome.
 //
-// THE SHIELD ROLL is one of the two places the script writes the + 1 itself:
+// THE SHIELD ROLL is one of the two places with the + 1 in the script
+// itself:
 // every equipped item with a Shield member contributes Random(0, block + 1 +
 // shieldSkill), i.e. 0 to block + shieldSkill inclusive, and the contributions
 // are SUMMED across items. One shield is the case worth having; with none the
@@ -243,8 +247,9 @@ export function blowWord(points) {
 // - 12) / 4 + 1), 0x3042 writing the + 1 itself as the resolver does, so a
 // roll of 0 to (body - 12) / 4 with the top included, the division the
 // script's, which drops the fraction. Below a body of 16 it is always 0.
-// Left out until 27 September 2026, when 496 blows counted in the fork printed
-// "crushed very hard" one time in thirteen for a short sword (15) in the hand
+// Left out until 27 September 2026, when in 496 blows counted in the fork
+// there was "crushed very hard" one time in thirteen for a short sword (15) in
+// the hand
 // of a body of 25, which no roll on 15 alone can print
 // (cythera-workbench/doc/combat-arithmetic.md, section 11). `body` null, the
 // default, is the figure as given, which is how every caller before then
@@ -290,7 +295,7 @@ export function refCombat(params, trials = 200000, rng = mulberry32(2)) {
 
   // Every word is reported, including the ones that never came up, so a caller
   // comparing two implementations has the same key set from both and a zero
-  // reads as "never happened" rather than as "not modelled".
+  // reads as "never happened" rather than as "not modeled".
   for (const key of Object.keys(words)) words[key] /= trials;
 
   return {
@@ -374,30 +379,31 @@ export function refCast({ casting = 0, level = 0 } = {}, trials = 200000, rng = 
 // There is no randomness at all in this one, so it is a straight simulation rather than
 // a sample and `trials` does not appear in the signature. It is here because
 // it is the same kind of thing -- a rule stated as a rate, which the closed
-// form turns into a multiplication and which this file reaches by letting the
+// form turns into a multiplication and which is reached here by letting the
 // clock run. The archaeology pass that corrected four rules above left this
 // one standing as written.
 //
 // THE GRANULARITY, and the argument for it. The game clock counts 1/4096 of an
 // hour and a step is one unit, so the obvious thing is to tick in those units.
 // It is the wrong thing: 4096 is 2^12 and has no factor of 3 or 5, so twenty
-// minutes is 1365 and a third units and six minutes is 409.6, and a simulation
-// in clock units would have to invent a rounding for two of the five periods
-// that the rules do not give. Minutes divide all of them exactly -- 60, 30, 20,
+// minutes is 1365 and a third units and six minutes is 409.6, and in a
+// simulation in clock units there would have to be an invented rounding for two
+// of the five periods, not found in the rules. Minutes divide all of them
+// exactly -- 60, 30, 20,
 // 15, 12 for the healing periods and 6 for regeneration and poison -- so the
-// loop runs a minute at a time and every period boundary lands where the rule
-// puts it. (The engine itself does the comparison in clock units; whatever
-// rounding it uses there is not visible in any figure the scripts state, and
-// this file does not assume it.)
+// loop is a minute at a time and every period boundary lands where the rule
+// puts it. (The engine itself does the comparison in clock units; its
+// rounding there is not visible in any figure in the scripts. It is not
+// assumed here.)
 //
 // The rules, in the order they are applied within a minute:
 //   - Every whole game hour, nutrition falls by 1, floored at 0.
 //   - While nutrition is above 0, health rises by 1 at a period set by the
 //     level: every hour at 1, every half hour at 2-3, every 20 minutes at 4-5,
 //     every quarter hour at 6-7, every 12 minutes from 8 up. At nutrition 0,
-//     nothing. (Magic rises on the same schedule; it is not modelled here
-//     because no figure anyone has measured depends on it, and adding it would
-//     be modelling something the check has nothing to check against.)
+//     nothing. (Magic rises on the same schedule; it is not modeled here
+//     because no figure anyone has measured depends on it, and there would be
+//     nothing to check it against.)
 //   - A regenerating character -- Omen's ring, flag 12 -- gains 1 every six
 //     minutes, hungry or fed.
 //   - A poisoned character loses 1 every six minutes.
@@ -471,13 +477,14 @@ export function refHungerRun(params) {
 // The night passes a quarter of an hour at a time, healing exactly as above;
 // then, when the bed has a quality, the sleeper gets what they healed during
 // the night TIMES quality/2 added on top, capped at fullHealth. A quality of 0
-// -- the ground, or a bed the script gives nothing for -- is the engine's rate
-// alone. Quality 4 is therefore three times the engine's rate, not four.
+// -- the ground, or a bed without anything for it in the script -- is the
+// engine's rate alone. Quality 4 is therefore three times the engine's rate,
+// not four.
 //
 // The quarter-hour phrasing describes how the sleep helper advances the clock,
-// not a coarser rule: the engine's periodic update runs on every step the
-// clock makes, so advancing fifteen minutes in one call still passes through
-// every tick inside it and the result is identical to letting the clock run.
+// not a coarser rule: the engine's periodic update runs on every step of the
+// clock, so with an advance of fifteen minutes in one call every tick inside
+// it is still there and the result is identical to letting the clock run.
 // That is why this simply calls the minute loop. THE ALTERNATIVE READING is
 // that the periodic checks happen only AT the quarter-hour boundaries, which
 // would change levels 4-5 alone (a 20-minute period against a 15-minute step
@@ -606,7 +613,7 @@ function main() {
     console.log(`                ${top}`);
   }
   if (Math.abs(combatMiss[0] - combatMiss[1]) > 0.01) {
-    console.error(`   FAIL a shield changed the miss rate: ${combatMiss[0]} v ${combatMiss[1]}`);
+    console.error(`   FAIL a shield changed the miss rate, ${combatMiss[0]} v ${combatMiss[1]}`);
     failures++;
   }
 
@@ -635,7 +642,7 @@ function main() {
       failures++;
     }
   }
-  console.log('   level 1 never fizzles, at every Casting figure tried: ok');
+  console.log('   level 1 never fizzles, at every Casting figure tried (ok)');
 
   // 5. Hunger. Eight hours at level 6 on a full belly, and the same starving.
   console.log('\n5. hunger and healing, 8 hours at level 6 (full health 100)');
@@ -680,8 +687,9 @@ function main() {
   return failures ? 1 : 0;
 }
 
-// Run only when executed directly, so an importing harness has the functions
-// and none of the output. pathToFileURL rather than a `file://` template: the
+// Run only when executed directly, so that in an importing harness there are
+// the functions and none of the output. pathToFileURL rather than a `file://`
+// template: the
 // template handles a path with a space in it wrongly, and this tree has "Cythera
 // Data" in half its paths.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

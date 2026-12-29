@@ -14,8 +14,9 @@ const [htmlPath = 'index.html', dataPath, outDir] = process.argv.slice(2);
 if (!dataPath || !outDir) { console.error('usage: further_fixes_patch.mjs index.html <Cythera Data.data> <out dir>'); process.exit(2); }
 // A patch's description is a Pascal string, 255 bytes at most, and
 // writeDelverPatch cuts a longer one there without a word: this one ran to
-// 400 and the patch had it stopping at "Glaucus’s". buildFixes stops the
+// 400 and in the patch the end was at "Glaucus’s". In buildFixes there is
+// a stop for the
 // build on a long one instead.
 const ok = buildFixes({ htmlPath, dataPath, outDir, name: 'Cythera Further Fixes', stages: ['further'],
-  description: 'Fixes whose intent the files or the maintainer settled, built with Grimoire: the Books of Wisdom, Timon, Halos, Thoas, Paris, Thuria, the Comana brothers, lines that run on, Demodocus, Glaucus, the Nexus scroll, traps, Magpie walking west, Divide Food.' });
+  description: 'Fixes whose intent the files or the maintainer settled. They are for the Books of Wisdom, Timon, Halos, Thoas, Paris, Thuria, the Comana brothers, run-on lines, Demodocus, Glaucus, the Nexus scroll, traps, Magpie walking west, Divide Food.' });
 process.exit(ok ? 0 : 1);

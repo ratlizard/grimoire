@@ -23,7 +23,7 @@
 // they share whatever that got wrong, and CLAUDE.md's rule is that a decoder
 // ported from a project cannot cross-check it. What it does catch is the class
 // of mistake that is actually likely here -- an offset written one field along,
-// a fork placed at a block it does not own, a catalog that parses but omits a
+// a fork at another fork's block, a catalog that parses but omits a
 // file -- and it catches it without a browser or an emulator.
 //
 // The check neither of these can be is "does a real Mac mount it", and that
@@ -45,13 +45,13 @@ if (!existsSync(pagePath)) { console.error('missing: ' + pagePath); process.exit
 let failures = 0, passed = 0, roundTripped = 0;
 // Every case runs the same twenty-odd assertions, so printing them all buries
 // the one that matters. Failures are printed as they happen; passes are
-// counted and summarised per volume.
+// counted and summarized per volume.
 const fail = (what, detail) => { failures++; console.log('  FAIL ' + what + (detail ? ' — ' + detail : '')); };
 const ok = () => { passed++; };
 const check = (cond, what, detail) => cond ? ok() : fail(what, detail);
 
-// ---- the writer, as the page loads it --------------------------------------
-// Only the two files the writer needs, not the whole page: this has no DOM to
+// ---- the writer, as on the page --------------------------------------
+// Only the writer's two files, not the whole page: this has no DOM to
 // run in and needs none. That the page actually loads them is verify_viewer's
 // job -- its check 4b fails on a name the JS calls and nothing declares, and
 // downloadEditedDiskImage calls writeHfsImage.
@@ -133,7 +133,7 @@ function audit(label, image, expected) {
   // A tree file's logical size is its whole allocation, or fsck_hfs stops at
   // "Invalid extent file PEOF".
   checkWithLabel(catSize === catBlocks * alBlkSize && extSize === extBlocks * alBlkSize,
-      'each B-tree file fills its allocation blocks', `${catSize}, ${extSize} bytes in ${alBlkSize}-byte blocks`);
+      'each B-tree file is as long as its allocation blocks', `${catSize}, ${extSize} bytes in ${alBlkSize}-byte blocks`);
 
   // Every allocated block marked once, and nothing else marked.
   const used = new Set();
@@ -154,7 +154,7 @@ function audit(label, image, expected) {
   const depth = u16(h, 0), root = u32(h, 2), nRecs = u32(h, 6);
   const firstLeaf = u32(h, 10), lastLeaf = u32(h, 14);
   checkWithLabel(nodeSize === NODE, 'catalog node size is 512', String(nodeSize));
-  checkWithLabel(nodeCount === catSize / NODE, 'bthNNodes matches the file length',
+  checkWithLabel(nodeCount === catSize / NODE, 'bthNNodes is the same as the file length',
       `${nodeCount} nodes, ${catSize / NODE} in the file`);
   checkWithLabel(u16(h, 20) === 37, 'catalog key length is 37');
 
@@ -186,7 +186,7 @@ function audit(label, image, expected) {
   }
   checkWithLabel(leafNumbers.length > 0 && leafNumbers[leafNumbers.length - 1] === lastLeaf,
       'the leaf chain ends at bthLNode', leafNumbers.join('->'));
-  checkWithLabel(leafKeys.length === nRecs, 'bthNRecs matches the records found',
+  checkWithLabel(leafKeys.length === nRecs, 'bthNRecs is the same as the count of records',
       `${nRecs} declared, ${leafKeys.length} walked`);
 
   let sorted = true;
@@ -232,7 +232,7 @@ function audit(label, image, expected) {
         break;
       }
       if (child === 0 || child >= nodeCount) {
-        indexOk = false; fail(`${label}: index record points at node ${child}`); break;
+        indexOk = false; fail(`${label}: the target of an index record is node ${child}`); break;
       }
       const target = leafFirstKey.get(child);
       const below = nodeRecords(catalog, child);
@@ -268,7 +268,7 @@ function audit(label, image, expected) {
     }
   }
   if (bitmapOk) ok();
-  checkWithLabel(freeBks === blockCount - used.size, 'drFreeBks matches the bitmap',
+  checkWithLabel(freeBks === blockCount - used.size, 'drFreeBks is the same as in the bitmap',
       `${freeBks} vs ${blockCount - used.size}`);
 
   // What went in must be readable at the extents the catalog gives.
@@ -400,7 +400,7 @@ if (!SYSTEMLESS) {
         {cwd: SYSTEMLESS, stdio: 'ignore'});
     }
   } catch (e) {
-    console.log('  skip round trip — cargo build failed: ' + (e.message || '').split('\n')[0]);
+    console.log('  skip round trip, for a failure in cargo build. The error was ' + (e.message || '').split('\n')[0]);
   }
   if (existsSync(bin)) {
     const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'hfs-'));
@@ -441,5 +441,5 @@ if (!SYSTEMLESS) {
 
 console.log(`  ${built.length + 1} volumes, ${passed} structural checks, ` +
   `${roundTripped} round-tripped through systemless`);
-console.log(failures ? `  => ${failures} FAILED` : '  => all checks passed');
+console.log(failures ? `  => ${failures} FAILED` : '  => clean in every check');
 process.exit(failures ? 1 : 0);

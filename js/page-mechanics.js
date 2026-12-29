@@ -3,33 +3,34 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
    the page after the last of these. File 11 of 14. */
 
 /* ---- the pictures on the Mechanics sheet ---------------------------------
-   The sheet states each rule in prose and then, since 6 September 2026, draws
-   it. The reason is the dice game: "your die outside the two black ones wins
-   the distance to the nearer" is exact, complete, and gives no sense of whether
-   the game is worth playing. The 216 throws drawn as 216 coloured cells
-   answer that at a glance, and every other rule here had the same gap between
-   being stated and being understood -- how often a blow lands, what a shield
-   is worth, why a lock of difficulty 19 is a lock of difficulty 0, how much
-   of a spell's failure is the caster and how much the spell.
+   Each rule on the sheet is stated in prose and then drawn. The reason is the
+   dice game: "your die outside the two black ones wins the distance to the
+   nearer" is exact, complete, and gives no sense of whether the game is worth
+   playing. The 216 throws drawn as 216 colored cells answer that at a glance,
+   and every other rule here had the same gap between being stated and being
+   understood -- how often a blow lands, what a shield is worth, why a lock of
+   difficulty 19 is a lock of difficulty 0, how much of a spell's failure is the
+   caster and how much the spell.
 
    Two rules govern what is drawn. **Nothing is invented**: every number in
    every figure is either read out of the open archive by the functions above,
    or computed from those numbers by js/delv-mechanics.js, which is checked
    against an independent simulation by utilities/mech_check.mjs. And **a
-   figure must say something the table leaves out**; where it would only repeat
-   a column, there is no figure. Weapons get bars because the ordering is the
-   point, shops have a price distribution because the range is the point, and
-   the skill table has none.
+   figure must say something that is not in the table**; where it would only
+   repeat a column, there is no figure. Weapons get bars because the ordering
+   is the point, shops have a price distribution because the range is the
+   point, and the skill table has none.
 
    The chart builders are here rather than in js/ because they emit markup and
    the class names are the page's; the arithmetic they draw is in js/ because
@@ -42,7 +43,7 @@ const MECH_INK = {
   win: '#9ec254', push: '#6e6952', lose: '#c0684f',
   cool: '#6ba8bf', warm: '#c0684f', leaf: '#9ec254', violet: '#b08fd0'
 };
-// Series colours, chosen by eye against the planks: the page's gold
+// Series colors, chosen by eye against the planks: the page's gold
 // first, then three that stay apart from it and from each other on a dark
 // ground. Not the game's CLUT -- that palette is Cythera's artwork and
 // reading a chart is not looking at the game.
@@ -89,7 +90,7 @@ function mechFrac(num, den) {
   return '<span class="mechFrac"><span>' + num + '</span><span>' + den + '</span></span>';
 }
 // Horizontal bars: a label, a track, a figure. `rows` are {label, value,
-// colour, text, html}; the value sets the width and `text` overrides what is
+// color, text, html}; the value sets the width and `text` overrides what is
 // printed at the end of it.
 function mechBars(rows, opts) {
   opts = opts || {};
@@ -114,7 +115,7 @@ function mechColumns(bins, opts) {
 }
 /* A plot: the curves in an SVG stretched to the box, everything with words on
    it in HTML around and over it. `x` and `y` are {min, max, ticks, log};
-   `series` are {points, colour, name, dash}; `marks` are {x, y, label, dot}
+   `series` are {points, color, name, dash}; `marks` are {x, y, label, dot}
    placed over the plot in page coordinates. */
 function mechPlot(spec) {
   const X = spec.x, Y = spec.y;
@@ -129,12 +130,11 @@ function mechPlot(spec) {
     return '<polyline points="' + pts + '" fill="none" stroke="' + (s.color || MECH_INK.gold) + '" stroke-width="' + (s.width || 1.6) + '"' +
       (s.dash ? ' stroke-dasharray="' + s.dash + '"' : '') + ' stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
   }).join('');
-  // A label at the very edge of the plot would be cut off, so a mark can say
-  // which side of its point to sit on, and can be nudged down the page to get
-  // out of the way of the one before it.
-  // The dot is drawn on its point and the label is placed separately. With the
-  // two in one box the dot was over the middle of its label, away from the
-  // curve (28 December 2026).
+  // A label at the very edge of the plot would be cut off, so there is a side
+  // for each mark to sit on. It can also be nudged down the page to get out of
+  // the way of the one before it. The dot is drawn on its point and the label
+  // is placed separately. With the two in one box the dot was over the middle
+  // of its label, away from the curve (28 December 2026).
   const marks = (spec.marks || []).map(m => (m.dot ? '<i class="pDot" style="left:' + sx(m.x).toFixed(2) + '%;top:' + sy(m.y).toFixed(2) + '%;background:' + (m.color || MECH_INK.gold) + '"></i>' : '') +
     (m.label ? '<span class="pMark' + (m.side ? ' ' + m.side : '') + '" style="left:' + sx(m.x).toFixed(2) + '%;top:' + sy(m.y).toFixed(2) + '%' +
     (m.dy ? ';margin-top:' + m.dy + 'px' : '') + '"><b>' + svEsc(m.label) + '</b></span>' : '')).join('');
@@ -181,7 +181,7 @@ function mechNumberLine(spec) {
 
 /* THE DICE GAME, ALL 216 THROWS IN ONE GRID. Six rows for the innkeeper's first
    die, six columns for the second, and inside each cell the six faces your
-   own die could show, left to right. Red is a lost obol, grey a push, green
+   own die could show, left to right. Red is a lost obol, gray a push, green
    a win and the brighter the more. Nothing is sampled and nothing is
    rounded: this is the whole game, and what it shows is that the winning
    cells are the ones where the innkeeper's two dice are close together --
@@ -224,7 +224,7 @@ function mechDiceMatrix(cells) {
    inn's script, and diceGame() has their offsets; this lays them out with
    three edits worked through, each figure computed by mechDiceExact over
    the edited numbers rather than assumed. Edit Bytes on 0x812 accepts the
-   hex; Changes exports the archive that plays it. */
+   hex, and Changes exports the edited archive. */
 function mechDiceBytes(dice) {
   if (!dice || !dice.bytes || !dice.bytes.length) return '';
   const hex4 = n => '0x' + n.toString(16).toUpperCase().padStart(4, '0');
@@ -237,7 +237,7 @@ function mechDiceBytes(dice) {
   if (pay) tries.push('Write <b>00</b> at ' + srcNum(pay.val, hex4(pay.at)) + ' and a match pays nothing. The hero then averages <b>' + mean({ matchPay: 0 }) + '</b> oboloi a game without the skill and <b>' + mean({ matchPay: 0, gambling: true }) + '</b> with it.');
   if (pay) tries.push('Write <b>7F</b> there and a match pays 127. That averages <b>' + mean({ matchPay: 127 }) + '</b> oboloi a game.');
   if (fix && fix.next !== null && gate && gate.next !== null && !dice.skillAlways)
-    tries.push('Write <b>' + hex4(fix.next).slice(2) + '</b> at ' + srcNum(fix.val, hex4(fix.at)) + ' and the Gambling skill moves the hero’s die whatever the roll. Every game played with the skill is then a match. That averages <b>' + mean({ skillAlways: true, gambling: true }) + '</b> oboloi a game. Write <b>' + hex4(gate.next).slice(2) + '</b> at ' + srcNum(gate.val, hex4(gate.at)) + ' as well and every game is a match without the skill.');
+    tries.push('Write <b>' + hex4(fix.next).slice(2) + '</b> at ' + srcNum(fix.val, hex4(fix.at)) + ' and the Gambling skill moves the hero’s die whatever the roll. Every game with the skill is then a match. That averages <b>' + mean({ skillAlways: true, gambling: true }) + '</b> oboloi a game. Write <b>' + hex4(gate.next).slice(2) + '</b> at ' + srcNum(gate.val, hex4(gate.at)) + ' as well and every game is a match without the skill.');
   return '<div class="mechSub">What to edit</div>' +
     '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><thead><tr><th>byte</th><th class="num">at (in 0x812)</th><th class="num">now</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
     (tries.length ? '<ul class="ruleList">' + tries.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '');
@@ -271,8 +271,8 @@ function diceSimPlay(n) {
     const t = DICE_SIM.tally;
     if (!t) DICE_SIM.tally = run;
     else {
-      // Adding a run to what is already there: the curve is re-based so the
-      // line stays one continuous history rather than starting again.
+      // Adding a run to what is already there: the curve is re-based, for
+      // one continuous history rather than a new start.
       const base = t.games;
       t.games += run.games; t.net += run.net; t.wins += run.wins; t.pushes += run.pushes; t.losses += run.losses;
       for (const [k, v] of run.dist) t.dist.set(k, (t.dist.get(k) || 0) + v);
@@ -306,7 +306,7 @@ function diceSimHtml() {
   out += mechFig('Winnings per game',
     mechColumns(bins, { height: 84 }) +
     '<div class="mechKeys"><span><i style="background:' + MECH_INK.dim + '"></i>the columns are the exact chance of each result</span>' +
-    (t ? '<span><i style="background:' + MECH_INK.gold + '"></i>the dashed line marks the ' + t.games.toLocaleString() + ' games played here</span>' : '') + '</div>',
+    (t ? '<span><i style="background:' + MECH_INK.gold + '"></i>the dashed line is for the ' + t.games.toLocaleString() + ' games played here</span>' : '') + '</div>',
     t ? 'After <b>' + t.games.toLocaleString() + '</b> games the total is <b>' + (t.net > 0 ? '+' : '') + t.net.toLocaleString() +
         '</b> oboloi, <b>' + (t.mean >= 0 ? '+' : '') + t.mean.toFixed(3) + '</b> a game against the exact <b>' +
         (exact.mean >= 0 ? '+' : '') + exact.mean.toFixed(3) + '</b>.'
@@ -314,7 +314,7 @@ function diceSimHtml() {
   if (t && t.curve.length > 2) {
     const ys = t.curve.map(p => p[1]);
     const lo = Math.min(-0.6, Math.min.apply(null, ys)), hi = Math.max(0.9, Math.max.apply(null, ys));
-    out += mechFig('Running average of the games played', mechPlot({
+    out += mechFig('Running average of the games', mechPlot({
       height: 110,
       x: { min: 1, max: t.games, ticks: [{ v: 1, label: '1' }, { v: t.games, label: t.games.toLocaleString() }] },
       // The zero tick is dropped when the exact figure sits almost on top of
@@ -354,8 +354,8 @@ function combatBodyUnitsText(bit) {
 // Weapons ordered by what they do, which the table's row order cannot show
 // as quickly, with the armour and the shields beside them on separate
 // scales -- three different quantities, so three groups rather than one.
-// The classes that read their aspect, counted off the listings, for the
-// Mechanics prop record section (aspectReaders).
+// The classes with a read of their aspect, counted off the listings,
+// for the Mechanics prop record section (aspectReaders).
 function mechAspectReaders() {
   const ar = aspectReaders();
   const w = s => '<b>' + s + '</b>';
@@ -364,12 +364,12 @@ function mechAspectReaders() {
   if (!ar.size) return 'no item class script is in this file.';
   let gearRead = [];
   try { gearRead = gearTable().filter(r => (ar.get(r.pt) || {}).reads).map(r => r.pt); } catch (e) { gearRead = []; }
-  return w(countLink(String(reads.length), 'The ' + reads.length + ' item classes that read their aspect', reads.map(nm)) + ' of ' + ar.size) + ' item classes also read it. The rest only change picture and name. ' +
+  return w(countLink(String(reads.length), 'The ' + reads.length + ' item classes with an effect from their aspect', reads.map(nm)) + ' of ' + ar.size) + ' item classes it is in the script too. In the rest it is only for the picture and name. ' +
     (gearRead.length ? 'The weapons and armor that read it are ' + gearRead.map(nm).join(', ') + '.' : 'It is not used for weapons or armor.');
 }
-// One pair from the file that shows the two cases side by side: a weapon
-// at an aspect that is a picture no class owns, and a food at an aspect
-// its class reads a variant for. Empty when the archive lacks either.
+// One pair from the file for the two cases side by side: a weapon at an
+// aspect that is a picture outside every class, and a food at an aspect
+// with a variant in its class. Empty when the archive lacks either.
 function mechAspectContrast() {
   const w = s => '<b>' + s + '</b>';
   let weapon = null, food = null;
@@ -377,7 +377,7 @@ function mechAspectContrast() {
     const gear = new Set(gearTable().filter(r => r.melee).map(r => r.pt)), ar = aspectReaders();
     for (const o of orphanItemArt()) for (const r of o.reach) if (gear.has(r.pt) && !(ar.get(r.pt) || {}).reads && (!weapon || r.aspect < weapon.aspect)) weapon = { pt: r.pt, aspect: r.aspect, word: r.word, name: o.name };
     const g = weapon ? gearTable().find(r => r.pt === weapon.pt) : null;
-    // HTML: each figure links to the record byte it was read from.
+    // HTML: each figure links to its byte in the record.
     if (weapon && g) weapon.numbers = [g.damage !== null ? 'damage ' + srcNum(g.src.damage, g.damage) : '', g.thrown ? 'thrown ' + srcNum(g.src.thrown, g.thrown[0]) + ' up to ' + srcNum(g.src.thrown, g.thrown[1]) + ' squares' : '', g.skill ? svEsc(g.skill) : ''].filter(Boolean).join(', ');
     const fs = foodRules().foods.filter(f => f.variants && f.variants.length > 1 && f.variants[1].name && f.variants[1].name !== f.variants[0].name);
     const f = fs.find(f => f.messagePerVariant) || fs[0];
@@ -387,7 +387,7 @@ function mechAspectContrast() {
   const own = propDisplayName(weapon.pt) || 'weapon';
   return 'So ' + w(propWordHex(weapon.word)) + ' (' + svLink(svEsc(own), 'propWordOpen(' + weapon.pt + ',' + weapon.aspect + ')') + ' at aspect ' + weapon.aspect + ') is a ' + w(svEsc(weapon.name)) + ' in picture and name and a ' + svEsc(own) + ' in every number' + (weapon.numbers ? ' (' + weapon.numbers + ')' : '') +
     '. Meanwhile ' + w(propWordHex(food.word)) + ' (' + svLink(svEsc(food.name), 'propWordOpen(' + food.pt + ',1)') + ' at aspect 1) is a ' + w(svEsc(food.v1.name)) + ' that feeds ' + srcNum(food.v1.src, '+' + food.v1.plus) + (food.v1.message ? ' and says ' + srcNum(food.v1.messageSrc, '“' + food.v1.message + '”') : '') +
-    '. At aspect 0 it feeds ' + srcNum(food.v0.src, '+' + food.v0.plus) + (food.v0.message && food.v0.message !== food.v1.message ? ' and ' + srcNum(food.v0.messageSrc, '“' + food.v0.message + '”') : '') + '. That class reads the aspect and the ' + svEsc(own) + '’s ignores it.';
+    '. At aspect 0 it feeds ' + srcNum(food.v0.src, '+' + food.v0.plus) + (food.v0.message && food.v0.message !== food.v1.message ? ' and ' + srcNum(food.v0.messageSrc, '“' + food.v0.message + '”') : '') + '. The aspect is in the script of that class and not in the ' + svEsc(own) + '’s.';
 }
 function mechGearFigure(gear) {
   const hue = {};
@@ -465,8 +465,8 @@ function mechKarmaFigure(km) {
       '') : '');
 }
 
-/* One row a food, by the name the game gives it. The table was a row per
-   class and aspect, under the class's name: the general foodstuff class is
+/* One row a food, by its name in the game. The table was a row per class
+   and aspect, under the class's name: the general foodstuff class is
    "flatbread", so a steak and a pomegranate sat under "flatbread" with an
    aspect number beside them, and a bar chart under it repeated the
    nutrition column (the maintainer, 3 October 2026, asked for the chart to
@@ -485,14 +485,14 @@ function mechFoodTable(fd) {
   rows.sort((a, b) => (b.plus === null) - (a.plus === null) || b.plus - a.plus || a.name.localeCompare(b.name));
   return mechTable([mechSortHead('food', 0), '#' + mechSortHead('nutrition', 1, 'desc'), 'what the eater says'], rows.map(r =>
     '<tr><td data-sort="' + svEsc(r.name) + '">' + svLink(r.name, r.open) + (seen.get(r.name) > 1 ? ' <span class="inspDim">' + propWordHex(r.word) + '</span>' : '') + '</td>' +
-    (r.plus !== null ? srcCell(r.src, '+' + r.plus).replace('<td class="num">', '<td class="num" data-sort="' + r.plus + '">') : mechNum('an amount the script works out')) +
+    (r.plus !== null ? srcCell(r.src, '+' + r.plus).replace('<td class="num">', '<td class="num" data-sort="' + r.plus + '">') : mechNum('an amount from the script')) +
     '<td>' + (r.message ? srcQuoteText(r.src ? r.src.resid : null, r.message) : '') + '</td></tr>'));
 }
 
-/* A column heading that sorts its table on a click: the first click puts
-   the largest number (or the last name) first unless `dir` sets the direction
-   the table already runs in, and each click after turns it round. A cell
-   sorts by its data-sort, else by its text. Gold, being a thing to click. */
+/* A column heading that sorts its table on a click: the first click puts the
+   largest number (or the last name) first unless `dir` is the table's present
+   direction, and each click after turns it round. A cell sorts by its
+   data-sort, else by its text. Gold, being a thing to click. */
 function mechSortHead(label, col, dir) {
   return '<button class="svLink sortHead"' + (dir ? ' data-dir="' + dir + '"' : '') + ' onclick="mechSortBy(this,' + col + ')">' + svEsc(label) +
     '<span class="sortMark" aria-hidden="true">' + (dir === 'desc' ? ' ▼' : dir === 'asc' ? ' ▲' : '') + '</span></button>';
@@ -566,8 +566,8 @@ function mechLockFigure(lk) {
     name: 'reflex ' + reflex, color: MECH_SERIES[i],
     points: xs.map(d => [d, 100 * mechLockChance(reflex, d, rules)])
   }));
-  // One dot per distinct difficulty rather than one per class: eight of the
-  // classes have 15, and eight labels on one point is a smudge. The names
+  // One dot per distinct difficulty rather than one per class: there are
+  // eight classes at 15, and eight labels on one point is a smudge. The names
   // are joined, the labels alternate down the page so two nearby dots do not
   // collide, and a dot near the right edge hangs its label to the left. A dot
   // near the bottom has its label above it, clear of the numbers of the axis.
@@ -617,8 +617,9 @@ function mechShopFigure(sh) {
 // One line, at the full figure. 0xE86 subtracts the DifficultyLevel global,
 // but the shipped SetGlobal never stores it and GetGlobal answers None for
 // it, so every game gains the full figure at every setting
-// (js/delv-appfixes.js, 'difficulty', has the reading). The sheet describes
-// the game as shipped and leaves the design change to the Patch Generator.
+// (js/delv-appfixes.js, 'difficulty', has the reading). The sheet is a
+// description of the game as shipped; the design change is on the Patch
+// Generator.
 function mechTrainingFigure(tr) {
   if (!tr.points.perLevel || tr.points.atStart === null || tr.points.mastery === null) return '';
   const levels = Array.from({ length: 11 }, (_, i) => i + 1);
@@ -634,13 +635,14 @@ function mechTrainingFigure(tr) {
   }), 'By level 11 a character has earned ' + earned(11) + ' points. That is enough to master ' + (earned(11) / mastery).toFixed(1) + ' skills.');
 }
 
-// The balloon itself, at the size the engine draws it, because the sheet
-// states 128 by 32 and a rounded box with a tail and that is a picture rather
-// than a fact. The geometry is from a trace of TBark in the executable.
+// The balloon itself, at its size in the game, because 128 by 32 and a
+// rounded box with a tail is a picture rather than a fact. The geometry is
+// from a trace of TBark in the executable.
 function mechBalloonFigure(barks, bark) {
   if (!bark || !bark.ticks || !bark.width || !bark.height) return '';
   const W = bark.width.v, H = bark.height.v, secs = bark.ticks.v / 60;
-  // A catalogue entry has `words`, a list; the balloon shows one short line.
+  // A catalog entry has `words`, a list; there is one short line in the
+  // balloon.
   const first = b => (b && b.words && b.words.length) ? b.words[0] : '';
   const line = (barks && barks.length ? first(barks.find(b => first(b) && first(b).length < 16) || barks[0]) : '');
   return mechFig('Talk balloon at twice its size in the game',
@@ -651,7 +653,7 @@ function mechBalloonFigure(barks, bark) {
     '</svg>' +
     mechNumberLine({ min: 0, max: Math.ceil(secs * 1.5), marks: [{ v: 0, label: 'said', above: true }, { v: secs, label: 'gone after ' + bark.ticks.v + ' ticks', below: true }],
       bands: [{ from: 0, to: secs, color: 'rgba(249,248,111,.28)', label: secs + ' seconds' }] }),
-    srcNum(bark.width) + ' by ' + srcNum(bark.height) + ' with a tail. It stays for the tick count plus <b>' + srcNum(bark.ticks) + '</b>. The page reads both out of the program.');
+    srcNum(bark.width) + ' by ' + srcNum(bark.height) + ' with a tail. It stays for the tick count plus <b>' + srcNum(bark.ticks) + '</b>. Both numbers are from the program.');
 }
 
 // The bed table as a chart, with the 2012 measurements laid over it. This is
@@ -664,8 +666,8 @@ function mechSleepFigure(sl, clock) {
   const level = 6;
   const rows = [];
   if (sl.own !== null) rows.push({ name: 'the hero’s bed', quality: sl.own });
-  // The innkeeper by name, the way the table under this does: a
-  // character record has no name field, the name comes from the page's lookup.
+  // The innkeeper by name, the same as in the table under this: there is no
+  // name field in a character record, and the name is looked up on the page.
   for (const inn of sl.inns) if (inn.quality !== null) {
     let character = 'character ' + inn.character;
     try { character = characterName(inn.character) || character; } catch (e) { quiet(e); }
@@ -714,8 +716,8 @@ function mechClockFigure(sp, clk, costs) {
     step ? 'A step is <b>' + srcNum(stepVal, step) + '</b> unit' + (step === 1 ? '' : 's') + '. An hour is ' + Math.round(unit / step).toLocaleString() + ' steps.' : '');
 }
 
-// How much of the archive's code tests each skill: the table has
-// the scripts, this shows which skills the game actually leans on.
+// The amount of code for each skill in the archive: the scripts are in
+// the table, and this is for which skills are important in the game.
 function mechSkillsFigure(sk) {
   const rows = [];
   for (const [id, resids] of sk.by) {
@@ -725,19 +727,20 @@ function mechSkillsFigure(sk) {
   }
   if (rows.length < 2) return '';
   rows.sort((a, b) => b.value - a.value);
-  return mechFig('How many scripts check each skill', mechBars(rows, { color: MECH_INK.cool }),
+  return mechFig('Number of scripts with a check of each skill', mechBars(rows, { color: MECH_INK.cool }),
     'Only the checks that name a skill directly' + (sk.generic ? '. <b>' + sk.generic + '</b> more are in shared scripts that check whichever skill their caller passes' : '') + '.');
 }
 
 /* ---- the community's patches, read against the open file -------------------
    Cythera's one add-on system is Magpie, and a Magpie patch is a Delver
-   Archive holding only the resources it replaces. `mergeDelverPatch` has
-   applied one since the browser player needed it; what was missing here is
+   Archive of only its replacement resources. One can be applied with
+   `mergeDelverPatch`, there since the browser player; what was missing
+   here is
    the part that comes first, which is showing what a patch IS before anyone
-   decides to trust it. So this section reads a patch and shows what it would
-   do to the file that is open: its description and its author, whether this
-   file already has it, and every resource it replaces with the shipped
-   one drawn beside it.
+   has to trust it. So in this section is a reading of a patch and its effect
+   on the open file: its description and its author, whether it is already in
+   this file, and every replacement resource with the shipped one drawn
+   beside it.
 
    VERIFIED HERE MEANS "THIS IS WHAT IT DOES", NOT "WE VOUCH FOR IT". The page
    has no test of whether a patch is safe and does not claim one. What it
@@ -758,8 +761,8 @@ function mechSkillsFigure(sk) {
 
 /* The open archive as a writer spec, which is what the patch readers compare
    against. 12 ms over the shipped file and 1,558 resources, so this is a
-   cache for tidiness rather than for speed; resetDerivedCaches drops it with
-   everything else keyed to the file that is open. */
+   cache for tidiness rather than for speed; it is dropped in
+   resetDerivedCaches with everything else keyed to the file that is open. */
 function patchBaseSpec() {
   if (!DERIVED.PATCH_BASE_SPEC && ARCHIVE)
     DERIVED.PATCH_BASE_SPEC = delverArchiveSpec(ARCHIVE.bytes);
@@ -768,10 +771,10 @@ function patchBaseSpec() {
 
 /* A patch's bytes, however they got here. Split from the file control below
    so the whole path -- unwrap, parse, compare, draw -- can be driven from a
-   harness with a patch built in memory, which is the only way any of this is
+   harness with a patch in memory, which is the only way any of this is
    checkable: the one real patch on this disk comes inside a StuffIt archive
-   the page cannot decompress, so a check that needed the real file would skip
-   on most machines and prove nothing. */
+   that cannot be decompressed here, so with a check of the real file there
+   would be a skip on most machines and no proof. */
 function patchesOpenBytes(bytes, name, baseSpec) {
   const note = document.getElementById('patchNote');
   const setNote = (msg, bad) => { if (note) { note.textContent = msg; note.className = bad ? 'mechSub patchBad' : 'mechSub'; } };
@@ -781,14 +784,14 @@ function patchesOpenBytes(bytes, name, baseSpec) {
   if (!base) { setNote('There is no open game file to compare the patch against.', true); return false; }
   let extracted;
   try { extracted = extractDelverArchive(bytes); }
-  catch (e) { setNote('The page could not open that file: ' + e.message, true); return false; }
+  catch (e) { setNote('Unreadable file: ' + e.message, true); return false; }
   const patch = delverArchiveSpec(extracted.bytes);
   if (!patch) { setNote('That file is not a Delver Archive and so not a Magpie patch.', true); return false; }
   const report = describeDelverPatch(base, patch);
   report.fileName = name || '';
   report.via = extracted.via;
   window.PATCH_REPORT = report;
-  // The archive's bytes, not the wrapper's: mergeDelverPatch needs the
+  // The archive's bytes, not the wrapper's: mergeDelverPatch is for the
   // Delver archive, and what was dropped may have been a .hqx around a .sit.
   window.PATCH_BYTES = extracted.bytes;
   setNote('');
@@ -798,12 +801,12 @@ function patchesOpenBytes(bytes, name, baseSpec) {
 
 /* A patch file chosen in the section. It comes in the way any file here does,
    so it can be a .hqx or a MacBinary wrapper as easily as a bare data fork,
-   and extractDelverArchive already has the order to try them in. */
+   and the order to try them in is in extractDelverArchive. */
 function patchesOpenFile(file) {
   if (!file) return;
   file.arrayBuffer().then(buf => fileFromDiskImage(new Uint8Array(buf))).then(b => { noteMagpieFrom(b); basketAddFile(b, file.name); }).catch(e => {
     const note = document.getElementById('patchNote');
-    if (note) { note.textContent = 'The page could not read that file: ' + e.message; note.className = 'mechSub patchBad'; }
+    if (note) { note.textContent = 'Unreadable file: ' + e.message; note.className = 'mechSub patchBad'; }
   });
 }
 
@@ -815,7 +818,7 @@ function patchesOpenFile(file) {
 function basketAddFile(bytes, name) {
   if (!patchesOpenBytes(bytes, name)) {
     const n = document.getElementById('patchNote');
-    basketStatus(n && n.textContent ? n.textContent : 'The page could not read that file as a patch.', true);
+    basketStatus(n && n.textContent ? n.textContent : 'That file is not a readable patch.', true);
     return false;
   }
   const label = String(name || 'Patch file').replace(/\.(bin|hqx|sit|patch)$/i, '');
@@ -835,11 +838,11 @@ function renderPatchOverlaps() {
   const say = (html, bad) => { const p = document.createElement('p'); p.className = bad ? 'mechSub patchBad' : 'mechSub'; p.innerHTML = html; host.appendChild(p); };
   if (!ARCHIVE || !ARCHIVE.bytes) { say('Open a game file first.', true); return; }
   const layers = basketLayers();
-  if (!layers) { const n = document.getElementById('patchBarNote'); say(svEsc(n && n.textContent || 'The page could not build the Patch in Progress.'), true); return; }
+  if (!layers) { const n = document.getElementById('patchBarNote'); say(svEsc(n && n.textContent || 'There is no Patch in Progress to compare.'), true); return; }
   if (layers.length < 2) { say('The Patch in Progress has ' + (layers.length ? 'one part' : 'nothing in it') + '. Add two or more (such as fixes and a patch file) to compare them.'); return; }
   let overlaps;
   try { overlaps = basketOverlaps(layers, basketBase()); }
-  catch (e) { quiet(e, 'the overlaps of the Patch in Progress'); say('The page could not compare the parts. ' + svEsc(e.message), true); return; }
+  catch (e) { quiet(e, 'the overlaps of the Patch in Progress'); say('There is no comparison of the parts. ' + svEsc(e.message), true); return; }
   if (!overlaps.length) { say('Each part of the Patch in Progress is for something different. As separate files they work in any order.'); return; }
   const list = names => names.map(n => '<b>' + svEsc(n) + '</b>').join(names.length > 2 ? ', ' : ' and ').replace(/, (<b>[^<]*<\/b>)$/, ', and $1');
   const clashes = overlaps.filter(o => o.changers.length > 1 && !o.merged).length;
@@ -917,10 +920,10 @@ function patchesForget() {
 }
 
 /* ---- applying a patch to the open file -------------------------------------
-   The patches section described a patch and would not apply one, deliberately:
-   until the descriptor's check value could be reproduced, a patch read or
-   written here was a thing this page understood and Magpie did not, and
-   offering to merge one invited a file nobody else would take.
+   At first a patch was only described in the patches section and not applied,
+   deliberately: until the descriptor's check value could be reproduced, a
+   patch read or written here was a thing this page understood and Magpie did
+   not, and offering to merge one invited a file nobody else would take.
 
    That held until 15 September 2026, when Magpie under Mac OS 9 installed a
    patch grimoire wrote. The remaining reason not to apply was gone, and
@@ -929,12 +932,13 @@ function patchesForget() {
    Pumpkin Patch redraws foliage and blades across twelve sheets, which is a
    long walk.
 
-   IT IS THE EDIT PATH, NOT A NEW ONE. mergeDelverPatch produces the merged
-   bytes and parseArchiveBytes re-enters with `via: 'edit'`, exactly as editing
-   a resource does, so every derived table drops and every view -- the tile
-   galleries, the map, the atlas -- redraws from the patched archive.
-   PRISTINE_BYTES is left alone by that path, which is what lets the comparison
-   section then show precisely what the patch changed.
+   IT IS THE EDIT PATH, NOT A NEW ONE. The merged bytes are from
+   mergeDelverPatch, and parseArchiveBytes re-enters with `via: 'edit'`,
+   exactly the same as after an edit of a resource, so every derived table is
+   dropped and every view -- the tile galleries, the map, the atlas -- redraws
+   from the patched archive. PRISTINE_BYTES is left alone by that path, so the
+   differences between it and the patched file are precisely the patch's, in
+   the comparison section.
 
    NOTHING IS WRITTEN. The merge is in memory, like every other edit here. */
 function patchesApply() {
@@ -945,7 +949,7 @@ function patchesApply() {
   if (!ARCHIVE) { setNote('Open a game file first.', true); return false; }
   let merged;
   try { merged = mergeDelverPatch(ARCHIVE.bytes, bytes); }
-  catch (e) { setNote('The page could not apply that patch: ' + e.message, true); return false; }
+  catch (e) { setNote('Unusable patch: ' + e.message, true); return false; }
   const dirty = new Set(window.EDITED_RESIDS);
   for (const id of merged.replaced.concat(merged.added)) dirty.add(id);
   parseArchiveBytes(merged.bytes, window.ARCHIVE_SOURCE_NAME || 'archive',
@@ -955,7 +959,7 @@ function patchesApply() {
   const what = (rep.descriptor && rep.descriptor.description) || rep.fileName || 'that patch';
   setStatus(merged.replaced.length + ' resource(s) replaced' +
     (merged.added.length ? ' and ' + merged.added.length + ' added' : '') + ' by ' + what +
-    '. This changes only the copy in this browser. The galleries and maps now show it. ' +
+    '. This is only for the copy in this browser. The galleries and maps are now drawn from it. ' +
     'The Patch in Progress in Tools \u203a Patch Generator downloads the changed file.');
   return true;
 }
@@ -1020,7 +1024,7 @@ function renderPatchReport() {
       (d.checkValueValid ? '<span class="mechSub"> correct and the patch is intact</span>'
                          : '<span class="patchBad"> wrong and Magpie would not install this patch</span>') + '</td></tr>');
     facts.push('<tr><td>type</td><td>' + (d.typeLabel ? '<b>' + svEsc(d.typeLabel) + '</b>' : 'code ' + d.typeCode) +
-      (d.typeOverwritten ? '<span class="mechSub"> Magpie gives this code to a patch that fails its check</span>'
+      (d.typeOverwritten ? '<span class="mechSub"> This is Magpie’s code for a patch after a failed check</span>'
        : d.typeLabel ? '<span class="mechSub"> as Magpie shows it</span>'
        : '<span class="mechSub"> Magpie shows no name for this code</span>') + '</td></tr>');
   }
@@ -1038,11 +1042,11 @@ function renderPatchReport() {
     ? 'This patch is <b>already in this file’s list</b> of applied patches.'
     : rep.installedIds.length
       ? 'This file lists <b>' + rep.installedIds.length + '</b> applied patch' + (rep.installedIds.length === 1 ? '' : 'es') + '. This is not one of them.'
-      : 'This file has no record of applied patches.');
+      : 'There is no record of applied patches in this file.');
   if (rep.usable) verdicts.push('Magpie would accept it for this file.');
-  else for (const r of rep.reasons) verdicts.push('Magpie would reject it: ' + svEsc(r) + '.');
+  else for (const r of rep.reasons) verdicts.push('Magpie error: ' + svEsc(r) + '.');
   if (rep.willAdd.length) verdicts.push('<b>' + rep.willAdd.length + '</b> resource' + (rep.willAdd.length === 1 ? '' : 's') +
-    ' in the patch ' + (rep.willAdd.length === 1 ? 'is' : 'are') + ' not in this file. The patch would add them.');
+    ' in the patch ' + (rep.willAdd.length === 1 ? 'is' : 'are') + ' new to this file.');
   if (rep.disagreed.length) verdicts.push('Magpie would reject <b>' + rep.disagreed.length + '</b> because one of the two stores the resource encrypted and the other plain.');
   if (rep.unchanged.length) verdicts.push('<b>' + rep.unchanged.length + '</b> are already identical to the ones in this file.');
   host.appendChild(el('ul', 'ruleList', verdicts.map(v => '<li>' + v + '</li>').join('')));
@@ -1091,21 +1095,21 @@ function renderPatchReport() {
 }
 
 /* The scripts a patch or a comparison changes, each line by line
-   (dvmScriptDiff in js/delv-fold.js). The sections showed which scripts
-   changed and by how many bytes; the maintainer asked for the exact
-   difference (27 September 2026), and a fix patch is nearly all scripts.
-   One fold a script, its counts on the fold and its lines drawn when it is
-   first opened, since a patch of a hundred and sixty scripts drawn together
-   is a long page on a phone. `pairs` is [{ resid, a, b }], each side's
-   plaintext or null; `memo` is a Map kept on the report, since the Tools
-   tab draws the report again every time it is shown and the diffs of a
+   (dvmScriptDiff in js/delv-fold.js). Which scripts changed and by how many
+   bytes is not enough: the maintainer's request was the exact difference
+   (27 September 2026), and a fix patch is nearly all scripts. One fold a
+   script, its counts on the fold and its lines drawn when it is first
+   opened, since a patch of a hundred and sixty scripts drawn together is a
+   long page on a phone. `pairs` is [{ resid, a, b }], each side's plaintext
+   or null; `memo` is a Map kept on the report, since the report is drawn
+   again on every visit to the Tools tab, and without the Map the diffs of a
    hundred and sixty scripts were worked out again with it. */
 function scriptDiffSection(host, el, pairs, aName, bName, memo) {
   if (!pairs.length) return;
-  host.appendChild(el('div', 'partsTitle', 'The scripts line by line: ' + pairs.length));
+  host.appendChild(el('div', 'partsTitle', 'Scripts by line: ' + pairs.length));
   host.appendChild(el('p', 'mechSub', 'The lines that differ with two lines either side. ' +
     '− is ' + svEsc(aName) + ' and + is ' + svEsc(bName) + '. Underlines mark the words that differ. ' +
-    'Any text in a script follows its code.'));
+    'Any text in a script is after its code.'));
   for (const p of pairs) {
     let d = memo && memo.get(p.resid);
     if (d === undefined) {
@@ -1135,7 +1139,7 @@ function scriptDiffHTML(p, d) {
     (l.parts ? l.parts.map(([t, c]) => c ? '<b>' + svEsc(t) + '</b>' : svEsc(t)).join('') : svEsc(l.text)) + '</span></div>';
   const hunks = hs => hs.map(h => '<div class="sdHunk">' + h.map(line).join('') + '</div>').join('');
   let h = '<div>' + (p.a || p.b ? svChip(p.resid, labelFor(p.resid) || '') : '') + '</div>';
-  if (!d) return h + '<p class="mechSub">The page could not read this script.</p>';
+  if (!d) return h + '<p class="mechSub">This script is unreadable.</p>';
   h += hunks(d.hunks);
   if (d.text.length) h += '<div class="mechSub">Text in its data</div>' + hunks(d.text);
   if (!d.hunks.length && !d.text.length)
@@ -1144,30 +1148,30 @@ function scriptDiffHTML(p, d) {
   return h;
 }
 
-/* ---- a patch of your own: a sprite's body and colours -----------------------
-   The patches section reads a patch; this one makes one, out of a handful of
-   choices rather than out of edits. It is the smallest patch worth having --
-   one resource, a sprite sheet -- and so the plainest demonstration of the
-   whole route: choose, look, apply it to the copy in this browser, or take it
-   away as a file Magpie installs.
+/* ---- a patch from the visitor: a sprite's body and colors
+   ----------------------- The patches section is for reading a patch; this one
+   is for making one, out of a handful of choices rather than out of edits. It
+   is the smallest patch worth having -- one resource, a sprite sheet -- and so
+   the plainest demonstration of the whole route: choose, look, apply it to the
+   copy in this browser, or take it away as a file Magpie installs.
 
-   Three kinds of choice, in the order the section offers them:
+   Three kinds of choice, in their order in the section:
    - for the hero and the heroine, a BODY: another sprite's frames worn on
      their sheet (heroWearFrames; which bodies qualify is heroBodies below);
    - for the hero and the heroine in their own body, the PARTS: hair, skin
      and clothes, from the hand-made table HERO_SPRITES;
-   - for any sprite, COLOUR BY COLOUR: each region the art is painted in
+   - for any sprite, Color BY Color: each region the art is painted in
      (heroShadeDef), replaced as a whole. Each row has a frame with only
-     that region in colour, since a list of palette indices means nothing
+     that region in color, since a list of palette indices means nothing
      until you see which pixels they are.
    The recolouring is all in js/delv-graphics.js, indices to indices; what is
    here is the choosing and the drawing.
 
-   ALWAYS FROM THE FILE AS IT ARRIVED. The part table has this release's
-   indices, so a sheet already recoloured would label nothing and a second
-   recolour would compound the first. So the art is taken from PRISTINE_BYTES
-   when the open file has one, which applying a patch leaves alone, and the
-   choices are re-applied to the shipped art every time.
+   ALWAYS FROM THE FILE AS IT ARRIVED. The indices in the part table are this
+   release's, so for a sheet already recolored there would be no labels, and
+   a second recolor would compound the first. So the art is taken from
+   PRISTINE_BYTES when there is one for the open file, unchanged by any
+   patch, and the choices are re-applied to the shipped art every time.
 
    ONLY THE SPRITE'S FRAMES. Sheets are shared -- the demon's eight frames
    are the first half of 0x8E5D and the golem's the second -- so a recolour
@@ -1191,7 +1195,7 @@ const HERO_SWATCHES = {
 function heroSwatchesFor(key) { return HERO_SWATCHES[key] || HERO_SWATCHES.clothes; }
 function heroHexRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
 
-// The choices survive a redraw of the sheet, and are kept per figure, so
+// The choices survive a redraw of the sheet. They are kept per figure, so
 // going from the hero to the demon and back finds the hero as he was left.
 window.HERO_SPRITE_STATE = window.HERO_SPRITE_STATE || { which: 'hero', choices: {} };
 function heroState(key) {
@@ -1222,7 +1226,7 @@ function heroSheetImage(sheet) {
   return dec && dec.W === 32 && dec.H >= 32 ? Uint8Array.from(dec.image) : null;
 }
 
-/* Every sprite class the file uses for a character or a monster
+/* Every sprite class for a character or a monster in the file
    (cheatSpriteClasses), with where its frames are: the first run 0xF004
    gives its base tile's name, cut off at the end of the sheet. Names repeat
    (two men, three Seldane), so a repeated one has its class number. */
@@ -1277,18 +1281,19 @@ function heroSpriteClasses() {
                 have 0 or 1. The gator and the unicorn have 10 and sixteen
                 frames, because f runs to 7 for them: frames 0 to 7 face up,
                 right, down and left as a person's 0 to 3 do, and 8 to 15 are
-                the diagonals. The hero's sheet has no diagonal frames.
-                The ghost and the fire spirit have 0 and eight frames, four
-                facings of two strides, though heroSpriteClasses counts four
-                (its count ends where the tiles' names change).
+                the diagonals. There are no diagonal frames in the hero's
+                sheet. The ghost and the fire spirit have 0 and eight frames,
+                four facings of two strides, though the count in
+                heroSpriteClasses is four (it ends where the tiles' names
+                change).
      3          f, one frame a facing (the chicken, the gecko, a crab).
      7          8f + 3 + 4(p & 1), a sprite of several tiles (the titan).
      9          2f, unused by any class here.
      others     the frame is left at 0: the bird, the tentacle, the land
                 jellyfish, the polyps, the sylph, and the ooze, whose sixteen
                 frames are shapes rather than facings. Nothing else animates
-                a sprite (tileAnimTable has why), so the game shows these at
-                frame 0 whichever way they face.
+                a sprite (tileAnimTable has why), so these are at frame 0
+                whichever way they face.
    So the hero wears 16 frames with layout 4, 8 with 0, 1 or 10, 4 with 3,
    and 1, frame 0 in every pose, with a layout that leaves the frame at 0.
    The frames are counted from the class's first tile and must lie on its
@@ -1298,14 +1303,14 @@ function heroBodyFrames(k) {
   const n = L === 4 ? 16 : L === 0 || L === 1 || L === 10 ? 8 : L === 3 ? 4 : L === 7 || L === 9 || L === null ? 0 : 1;
   return n && k.start + n <= 16 ? n : 0;
 }
-// heroWearFrames' frames a facing for a body of n frames. A body of one
-// frame has 0, and heroWearFrames shows that frame in every pose.
+// heroWearFrames' frames a facing for a body of n frames. For a body of
+// one frame it is 0, with that frame in every pose.
 function heroBodyPerFacing(n) { return n >= 4 ? n / 4 : 0; }
 
 /* What the hero or the heroine can wear: a class laid out as they are, or
    one with fewer frames a facing, which heroWearFrames spreads over their
-   poses. heroBodyFrames picks the classes and the frames worn. Not a sprite
-   built of several tiles, and not a still one such as the corpse. */
+   poses. The classes and the frames worn are picked in heroBodyFrames. Not
+   a sprite built of several tiles, and not a still one such as the corpse. */
 function heroBodies(pt) {
   return heroSpriteClasses().filter(k => k.pt !== pt && !k.multi && !k.still && heroBodyFrames(k) > 0);
 }
@@ -1313,8 +1318,8 @@ function heroBodies(pt) {
 /* One figure, read: the sheet and frames it is drawn from, the art as it is
    about to be recoloured (the figure's or a worn body), the part map where there
    is one, the shade families, and who else is drawn with those frames. Null
-   when the open file has no such sprite, which is what a saved game gives.
-   `key` is 'hero' or 'heroine', or 'pt' and a class number for any other. */
+   when there is no such sprite in the open file, as in a saved game. `key`
+   is 'hero' or 'heroine', or 'pt' and a class number for any other. */
 function heroFigure(key) {
   const def = HERO_SPRITES.find(d => d.key === key) || null;
   const pt = def ? def.proptype : (/^pt\d+$/.test(key) ? parseInt(key.slice(2), 10) : null);
@@ -1347,7 +1352,7 @@ function heroFigure(key) {
 }
 
 // The figure as chosen: the frames, and how many pixels differ from the
-// shipped ones -- a worn body with no colour changed still differs.
+// shipped ones -- a worn body with no color changed still differs.
 function heroRecoloured(fig) {
   const st = heroState(fig.key);
   let out = Uint8Array.from(fig.image);
@@ -1356,8 +1361,8 @@ function heroRecoloured(fig) {
     for (const k of Object.keys(st.parts)) if (st.parts[k]) choices[k] = heroHexRgb(st.parts[k].hex);
     out = heroRecolour(fig.image, fig.labels, heroRemapTables(fig.image, fig.labels, fig.def, choices));
   }
-  /* Families given the same colour are recoloured as ONE part. Apart, each
-     lands the colour on that family's mean lightness, so a body drawn in two
+  /* Families given the same color are recoloured as ONE part. Apart, each
+     lands the color on that family's mean lightness, so a body drawn in two
      rows of red -- the demon's -- came out as two yellows in blotches.
      Together they share one mean and keep their shading against each other. */
   const byHex = new Map();
@@ -1381,7 +1386,7 @@ function heroRecoloured(fig) {
   return { image: out, moved };
 }
 
-// What the patch will call itself, which is what Magpie lists it by.
+// The patch's name, which is its name in Magpie's list.
 function heroDescription(fig) {
   const st = heroState(fig.key);
   const bits = [];
@@ -1395,7 +1400,7 @@ function heroDescription(fig) {
 /* The patch, written from the open file's spec with the one sheet replaced:
    the figure's frames recoloured, the rest of the sheet as the source has it.
    The open file rather than the source, because the descriptor has to be
-   written for the file it will be applied to. Null when nothing differs. */
+   right for the file under the patch. Null when nothing differs. */
 function heroSpritePatch() {
   const fig = heroFigure(window.HERO_SPRITE_STATE.which);
   const base = patchBaseSpec();
@@ -1426,14 +1431,14 @@ function heroStatus(m, bad) {
 
 /* Apply goes through the patches section rather than beside it: the patch is
    handed to its reader and then to its Apply, which is the edit path every
-   other change here follows. The report does not outlive that -- re-entering
-   the archive drops it with every other derived table -- so "Read it as a
-   patch" is the button for seeing what the patch is. */
+   other change here follows. The report does not outlive that -- it is
+   dropped on re-entering the archive with every other derived table -- so
+   "Read it as a patch" is the button for seeing what the patch is. */
 function heroSpriteApply() {
   let w;
-  try { w = heroSpritePatch(); } catch (e) { heroStatus('The page could not write the patch: ' + e.message, true); return false; }
+  try { w = heroSpritePatch(); } catch (e) { heroStatus('Unusable patch: ' + e.message, true); return false; }
   if (!w) { heroStatus('Choose something to apply first.', true); return false; }
-  if (!patchesOpenBytes(w.bytes, w.name)) { heroStatus('The page could not open the patch.', true); return false; }
+  if (!patchesOpenBytes(w.bytes, w.name)) { heroStatus('The patch is unreadable.', true); return false; }
   const ok = patchesApply();
   if (ok) { renderPatchReport(); heroStatus('Applied to the copy of the file in this browser. The Patch in Progress in Tools › Patch Generator downloads the changed file.'); }
   return ok;
@@ -1441,7 +1446,7 @@ function heroSpriteApply() {
 
 function heroSpriteShowPatch() {
   let w;
-  try { w = heroSpritePatch(); } catch (e) { heroStatus('The page could not write the patch: ' + e.message, true); return false; }
+  try { w = heroSpritePatch(); } catch (e) { heroStatus('Unusable patch: ' + e.message, true); return false; }
   if (!w) { heroStatus('Choose something to read first.', true); return false; }
   const ok = patchesOpenBytes(w.bytes, w.name);
   const host = document.getElementById('patchReport');
@@ -1451,7 +1456,7 @@ function heroSpriteShowPatch() {
 
 function heroSpriteAdd() {
   let w;
-  try { w = heroSpritePatch(); } catch (e) { heroStatus('The page could not write the patch: ' + e.message, true); return null; }
+  try { w = heroSpritePatch(); } catch (e) { heroStatus('Unusable patch: ' + e.message, true); return null; }
   if (!w) { heroStatus('Choose something to add first.', true); return null; }
   basketAdd('sprite-' + window.HERO_SPRITE_STATE.which, w.name, w);
   heroStatus(w.name + ' is in the Patch in Progress.');
@@ -1475,7 +1480,7 @@ function heroSpriteShade(family, name, hex) {
   renderHeroSprite();
 }
 
-/* A different body clears the colour-by-colour choices, because the
+/* A different body clears the color-by-color choices, because the
    families are the old body's: the demon's reds are not the hero's blues. */
 function heroSpriteBody(pt) {
   const st = heroState(window.HERO_SPRITE_STATE.which);
@@ -1491,7 +1496,7 @@ function heroSpriteReset() {
 }
 
 /* The frame a family shows best in, with every pixel outside the family
-   put to a dark grey and the outline kept, so the row shows which pixels the
+   put to a dark gray and the outline kept, so the row shows which pixels the
    family covers. */
 function heroShadeThumb(fig, pi) {
   const size = fig.W * 32;
@@ -1521,7 +1526,7 @@ function renderHeroSprite() {
   const heroes = HERO_SPRITES.map(d => heroFigure(d.key)).filter(Boolean);
   const classes = heroSpriteClasses().filter(k => !HERO_SPRITES.some(d => d.proptype === k.pt));
   if (!heroes.length && !classes.length) {
-    host.appendChild(el('p', 'mechSub', 'This file has no sprite sheet to recolor.'));
+    host.appendChild(el('p', 'mechSub', 'There is no sprite sheet to recolor in this file.'));
     return;
   }
   let fig = heroFigure(st.which);
@@ -1617,7 +1622,7 @@ function renderHeroSprite() {
     }
   }
 
-  // The parts, where the hand-made table applies.
+  // The parts, where there is a hand-made table for them.
   if (fig.def) {
     host.appendChild(el('div', 'partsTitle heroTitle', 'Color by part'));
     const rows = el('div', 'heroParts');
@@ -1627,7 +1632,7 @@ function renderHeroSprite() {
     host.appendChild(rows);
   }
 
-  // Colour by colour, for every figure.
+  // Color by color, for every figure.
   host.appendChild(el('div', 'partsTitle heroTitle', 'Color by color'));
   const shadeRows = el('div', 'heroParts');
   fig.shades.parts.forEach((p, pi) => {
@@ -1656,18 +1661,18 @@ function renderHeroSprite() {
   const facts = [];
   const bodyN = fig.body ? heroBodyFrames(fig.body) : 0;
   if (fig.body) facts.push(bodyN === 16
-    ? 'The ' + svEsc(fig.body.label) + '’s frames have the same layout as the ' + svEsc(fig.name) + '’s. The patch uses them as they are.'
+    ? 'The ' + svEsc(fig.body.label) + '’s frames have the same layout as the ' + svEsc(fig.name) + '’s. They are in the patch as they are.'
     : bodyN === 1
-    ? 'The game draws the ' + svEsc(fig.body.label) + ' in its first frame whichever way it faces. The patch uses that frame for every pose.'
+    ? 'The ' + svEsc(fig.body.label) + ' is in its first frame whichever way it faces. That frame is in the patch for every pose.'
     : 'The ' + svEsc(fig.body.label) + ' has ' + bodyN / 4 + (bodyN === 8 ? ' strides' : ' frame') +
       ' a facing where the ' + svEsc(fig.name) + ' has four poses. So ' +
-      (bodyN === 8 ? 'the patch uses the first walking frame for standing and sitting too.' : 'the patch uses that frame for all four.') +
-      (fig.body.frames > bodyN ? ' The ' + svEsc(fig.name) + ' has no diagonal facings. The patch uses the ' + svEsc(fig.body.label) + '’s four straight facings only.' : ''));
+      (bodyN === 8 ? 'the first walking frame is for standing and sitting too.' : 'that frame is for all four.') +
+      (fig.body.frames > bodyN ? ' The ' + svEsc(fig.name) + ' has no diagonal facings. In the patch are the ' + svEsc(fig.body.label) + '’s four straight facings only.' : ''));
   facts.push(fig.others.length
     ? svEsc(fig.others.map(k => k.label).join(', ')) + ' also ' + (fig.others.length === 1 ? 'draws' : 'draw') + ' from these frames and would change with them.'
     : fig.start || fig.frames < 16
       ? 'Only these ' + fig.frames + ' frames of the sheet change. The rest of it stays the same.'
-      : 'Nothing else in the file draws from this sheet.');
+      : 'There is nothing else drawn from this sheet in the file.');
   if (fig.wearers > 1) facts.push('<b>' + fig.wearers + '</b> characters wear this sprite and all of them change with it.');
   if (fig.unknown) facts.push('<b>' + fig.unknown + '</b> pixels are in colors the original art does not use. They stay unchanged.');
   facts.push(rec.moved ? '<b>' + rec.moved.toLocaleString() + '</b> pixels change.' : 'With nothing chosen the frames stay unchanged.');
@@ -1692,8 +1697,9 @@ function renderHeroSprite() {
   host.appendChild(bar);
 }
 
-/* ---- a gremlin of your own ----
-   A gremlin is a script the game runs at three moments and no others: the
+/* ---- a new gremlin ----
+   A gremlin is a script run at three moments of the game and no others:
+   the
    party walking into a room (TGameSys::HeartBeat), a zone being entered, a
    save loading included (TGameViewer::ChangeZone), and a script sending a
    signal (TGameSys::SendSignal, then TGremlin::OnSignal). There are 256 of
@@ -1703,19 +1709,19 @@ function renderHeroSprite() {
    until the save sheet switches it on.
 
    The maker writes one from a form -- when it acts, on what condition, and
-   what it does -- as a listing in the page's notation. dvmAssemble turns
-   that into the method and dvmWriteClass into a class the engine can look
-   the method up in; it leaves the page as a patch, as the sprite does, and
-   the merge adds a resource the file lacks. The listing can be edited
+   what it does -- as a listing in the page's notation. That becomes the
+   method in dvmAssemble and a class in dvmWriteClass, for the engine to
+   look the method up in; it leaves the page as a patch, the same as the
+   sprite, and the merge adds the new resource. The listing can be edited
    before it is written, for anything the form does not offer.
 
    Every test and action the form writes was run in the fork before it was
    offered (the workbench's save-format.md, "What a gremlin can react to and
    do, tried"): a zone by object and by type, a quest flag set and clear, a
-   signal, a line printed, a flag set, and switching itself off. A method's
+   signal, a printed line, a flag set, and switching itself off. A method's
    first argument is the gremlin itself and the second is the room, the zone
-   or the signal, which is why every test reads Arg01; the first gremlin
-   written by hand read Arg00 and could never have seen a room.
+   or the signal, which is why Arg01 is in every test; with Arg00, as in the
+   first gremlin written by hand, it could never have seen a room.
 
    More than one trigger and more than one action, the maintainer's choice
    of 12 December 2026, for whatever the game supports. The form is a
@@ -1736,7 +1742,7 @@ function gremlinNumbersIn(spec) {
   if (spec) for (const r of spec.resources) if (r.resid >= 0x1F00 && r.resid <= 0x1FFF) out.add(r.resid - 0x1F00);
   return out;
 }
-// The number chosen, or the first the open file does not use.
+// The number chosen, or the first that is not in the open file.
 function gremlinNumber() {
   const st = window.GREMLIN_STATE;
   if (st.num !== null) return st.num;
@@ -1830,9 +1836,9 @@ function gremlinStatus(m, bad) {
 // Apply goes through the patches section, as the sprite's does.
 function gremlinApply() {
   let w;
-  try { w = gremlinPatch(); } catch (e) { gremlinStatus('The page could not write the gremlin: ' + e.message, true); return false; }
+  try { w = gremlinPatch(); } catch (e) { gremlinStatus('Unusable gremlin: ' + e.message, true); return false; }
   if (!w) { gremlinStatus('Open a game file first.', true); return false; }
-  if (!patchesOpenBytes(w.bytes, w.name)) { gremlinStatus('The page could not open the patch.', true); return false; }
+  if (!patchesOpenBytes(w.bytes, w.name)) { gremlinStatus('The patch is unreadable.', true); return false; }
   const ok = patchesApply();
   if (ok) {
     window.GREMLIN_STATE.num = null;
@@ -1844,7 +1850,7 @@ function gremlinApply() {
 }
 function gremlinShowPatch() {
   let w;
-  try { w = gremlinPatch(); } catch (e) { gremlinStatus('The page could not write the gremlin: ' + e.message, true); return false; }
+  try { w = gremlinPatch(); } catch (e) { gremlinStatus('Unusable gremlin: ' + e.message, true); return false; }
   if (!w) { gremlinStatus('Open a game file first.', true); return false; }
   const ok = patchesOpenBytes(w.bytes, w.name);
   const host = document.getElementById('patchReport');
@@ -1853,7 +1859,7 @@ function gremlinShowPatch() {
 }
 function gremlinAdd() {
   let w;
-  try { w = gremlinPatch(); } catch (e) { gremlinStatus('The page could not write the gremlin: ' + e.message, true); return null; }
+  try { w = gremlinPatch(); } catch (e) { gremlinStatus('Unusable gremlin: ' + e.message, true); return null; }
   if (!w) { gremlinStatus('Open a game file first.', true); return null; }
   basketAdd('gremlin-' + w.gremlin, 'Gremlin ' + w.gremlin, w);
   // The next gremlin is given the next free number, as after an Apply.
@@ -1862,7 +1868,8 @@ function gremlinAdd() {
   gremlinStatus('Gremlin ' + w.gremlin + ' is in the Patch in Progress.');
   return w;
 }
-// One field of the form, set from a control; the listing follows the form again.
+// One field of the form, set from a control; the listing is made from the form
+// again.
 function gremlinSet(key, value) {
   const st = window.GREMLIN_STATE;
   st[key] = value;
@@ -2043,23 +2050,22 @@ function gremlinCheck(formError) {
 }
 
 /* ---- the program's fixes ----
-   js/delv-appfixes.js describes what each changes and js/delv-apppatch.js writes
-   them; this is the section that chooses them and hands out the program.
-   The program is the installer's (APP_DATA and APP_RSRC_RAW, both forks) or
-   a copy the visitor chooses, which has to be in a container that has
-   both forks, since the fixes change the data fork and the cfrg in the
+   What each changes is in js/delv-appfixes.js and the writing of them in
+   js/delv-apppatch.js; this is the section where the visitor chooses them and
+   saves the program. The program is the installer's (APP_DATA and APP_RSRC_RAW,
+   both forks) or a copy the visitor chooses, which has to be in a container with
+   both forks, since there are changes in the data fork and the cfrg in the
    resource fork together. */
 // Every fix starts unchosen, the program's, the data's and the resource
 // fork's alike, and the presets choose (fixPreset), at the maintainer's word
-// of 17 October 2026. Until then a played fix started chosen; Tested Fixes
-// is that choice now, design changes and unplayed fixes left out of it as
-// they were (walk-to read right, assembled clean and hung the game the
-// first time it was played).
+// of 17 October 2026. The choice of every played fix is Tested Fixes,
+// without design changes and unplayed fixes (walk-to read right, assembled
+// clean and hung the game the first time it was played).
 window.APPFIX_STATE = { off: new Set(APP_FIXES.map(f => f.id)), src: null, open: new Set() };
 /* The program the fixes are written into, as it arrived: once Apply to
    Site Data has put a fixed program in its place (APP_DATA), the one it
-   replaced is kept in APP_PRISTINE, since the fixes stop on a program that
-   has them already. */
+   replaced is kept in APP_PRISTINE, since the fixes cannot be applied to a
+   program with them already in it. */
 function appFixSource() {
   const st = window.APPFIX_STATE;
   if (st.src) return st.src;
@@ -2095,10 +2101,10 @@ function newGameBadge(f) {
   const list = names.length < 2 ? names[0] : names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
   return 'needs a new game or a first visit to ' + list;
 }
-// A program fix has two halves, the PowerPC program and the 68K one
-// (js/delv-app68k.js), played separately: `played` is the PowerPC half's,
-// APP_FIXES_68K.played has the fixes whose 68K part was shown. A fix seen
-// working on one is marked with which it has not been seen on.
+// There are two halves to a program fix, the PowerPC program and the 68K
+// one (js/delv-app68k.js), played separately: `played` is the PowerPC
+// half's, APP_FIXES_68K.played has the fixes whose 68K part was shown. A
+// fix seen working on one is marked with which it has not been seen on.
 function appFixMark(f) {
   if (typeof APP_FIXES_68K === 'undefined' || !app68kNames(f.id)) return untestedMark(f);
   const on68 = APP_FIXES_68K.played.includes(f.id);
@@ -2132,14 +2138,14 @@ function appFixOpenFile(file) {
   file.arrayBuffer().then(buf => {
     const c = sniffMacContainer(new Uint8Array(buf));
     if (!c || !c.data || !c.data.length || !c.rsrc || !c.rsrc.length) {
-      appFixStatus('That file does not contain both of the program\u2019s forks. Choose a copy in MacBinary or BinHex.', true);
+      appFixStatus('That file is without one of the program\u2019s forks. Choose a copy in MacBinary or BinHex.', true);
       return;
     }
     window.APPFIX_STATE.src = { data: c.data, rsrc: c.rsrc, name: file.name, type: c.type || 'APPL', creator: c.creator || 'Delv' };
     renderDataFixMaker();
     if (document.getElementById('spanishMaker')) renderSpanishMaker();
     appFixStatus('');
-  }).catch(e => appFixStatus('The page could not read that file: ' + e.message, true));
+  }).catch(e => appFixStatus('Unreadable file: ' + e.message, true));
 }
 // The program with the chosen fixes, or null with the reason given.
 function appFixBuild() {
@@ -2150,7 +2156,7 @@ function appFixBuild() {
   try { return Object.assign(applyAppFixes(src, chosen), { src, chosen }); }
   catch (e) { appFixStatus(e.message, true); return null; }
 }
-// The words a fix writes, as the decoder reads them back.
+// A fix's words in the program, read back with the decoder.
 function appFixListing(a) {
   return a.words.map(w => (w.at.toString(16).toUpperCase().padStart(5, '0')) + '  ' +
     (w.was === null ? '        ' : w.was.toString(16).toUpperCase().padStart(8, '0')) + '  ' +
@@ -2178,13 +2184,12 @@ function fixFold(open, key, title, count) {
   d.appendChild(sum);
   return { d, sum, t, n };
 }
-/* What a fix writes, shown on demand: a small "changes" at the end of the
-   fix's line, and the listing under the line once it is clicked. A separate
-   fold took a row under every fix, which in a list of sixty was most
-   of the list (the maintainer, 16 October 2026). It is a span and not a
-   button because the page's button rule is !important on padding and
-   background, and it stops the click so that the label around it does not
-   tick the box. */
+/* A fix's code, there on demand: a small "changes" at the end of the fix's
+   line, and the listing under the line once it is clicked. A separate fold
+   took a row under every fix, which in a list of sixty was most of the list
+   (the maintainer, 16 October 2026). It is a span and not a button because
+   the page's button rule is !important on padding and background, and it
+   stops the click so that the label around it does not tick the box. */
 /* `fill` draws the panel the first time it is opened, since a data fix's
    is worked out by applying the fix (fixDataChanges). */
 function fixChangesLink(row, into, fill) {
@@ -2204,21 +2209,21 @@ function fixChangesLink(row, into, fill) {
   into.appendChild(a);
   row.appendChild(pre);
 }
-/* What a data fix changes, shown as Patch Comparison shows a patch (the
-   maintainer, 17 October 2026: the changes should be "linked and easier to
-   understand", and most fixes had none to show, being worked out against
-   the file rather than listed). The fix is applied alone to the file a
-   patch is built on (basketBase), and each resource it changes is named
-   with a link to it; a script's lines are shown in plain words, what was
-   and what will be (dvmScriptDiff). */
+/* The changes of a data fix, drawn the same as a patch in Patch Comparison
+   (the maintainer, 17 October 2026: the changes should be "linked and
+   easier to understand", and most fixes had none to show, being worked out
+   against the file rather than listed). The fix is applied alone to the
+   file a patch is built on (basketBase), and each resource it changes is
+   named with a link to it; a script's lines are shown in plain words, what
+   was and what will be (dvmScriptDiff). */
 function fixDataChanges(f, host) {
   const el = (tag, cls, text) => { const d = document.createElement(tag); if (cls) d.className = cls; if (text !== undefined) d.textContent = text; return d; };
-  if (!ARCHIVE || !ARCHIVE.bytes) { host.appendChild(el('p', 'mechSub', 'Open the game to see what this fix changes.')); return; }
+  if (!ARCHIVE || !ARCHIVE.bytes) { host.appendChild(el('p', 'mechSub', 'Open the game to see the changes of this fix.')); return; }
   let base, done;
   try {
     base = basketBase();
     done = applyDataFixes(base, [f.id]);
-  } catch (e) { host.appendChild(el('p', 'mechSub patchBad', 'This fix does not apply to the open file. ' + e.message)); return; }
+  } catch (e) { host.appendChild(el('p', 'mechSub patchBad', 'This fix is not for the open file. ' + e.message)); return; }
   const was = delverArchiveSpec(base);
   const before = id => { const r = was && was.resources.find(x => x.resid === id); return r ? r.data : null; };
   const after = id => { const r = done.spec.resources.find(x => x.resid === id); return r ? r.data : null; };
@@ -2229,7 +2234,7 @@ function fixDataChanges(f, host) {
     for (const w of [...new Set(whats)]) ul.appendChild(el('li', '', w));
     host.appendChild(ul);
   }
-  if (!ids.length) { host.appendChild(el('p', 'mechSub', 'Nothing in the open file changes.')); return; }
+  if (!ids.length) { host.appendChild(el('p', 'mechSub', 'There are no changes in the open file.')); return; }
   const scripts = ids.filter(id => SCRIPT_SUBN.has(Math.floor(id / 0x100) - 1));
   const other = ids.filter(id => scripts.indexOf(id) < 0);
   for (const id of scripts) {
@@ -2247,7 +2252,8 @@ function fixDataChanges(f, host) {
    (dvmReadRender) a line each, indented as it indents them; a and b are
    the resources as a spec has them, decrypted already. Two lines
    either side of each change; offsets are left out of the comparison, since
-   a fix that adds an instruction moves every one after it. Text the fix
+   after an added instruction every later one is at another place. Text the
+   fix
    changes in the script's data follows, as Patch Comparison shows it. The
    script's name is a link to it. Patch Comparison's diff is of the
    pseudo-code, which the maintainer found no easier than the bytes. */
@@ -2264,7 +2270,7 @@ function fixReadDiffHTML(id, a, b) {
   const line = l => '<div class="sdLine ' + (l.k === '-' ? 'sdOld' : l.k === '+' ? 'sdNew' : 'sdSame') + '">' +
     '<span class="sdMark">' + (l.k === '-' ? '\u2212' : l.k === '+' ? '+' : '') + '</span><span class="sdText">' +
     (l.parts ? l.parts.map(([t, c]) => c ? '<b>' + svEsc(t) + '</b>' : svEsc(t)).join('') : svEsc(cut(l))) + '</span></div>';
-  // A line around a change is there to place it, and can be a whole
+  // A line around a change is there to place it. It can be a whole
   // speech, so it is cut short; a changed line is shown whole.
   const cut = l => l.k !== '=' ? l.text : (l.text.length > 90 ? l.text.slice(0, 88).replace(/\s+\S*$/, '') + '\u2026' : l.text);
   const hunks = hs => hs.map(h => '<div class="sdHunk">' + h.map(line).join('') + '</div>').join('');
@@ -2277,11 +2283,11 @@ function fixReadDiffHTML(id, a, b) {
   if (!(code && code.hunks.length) && !(text && text.text.length)) h += '<p class="mechSub">The script changes but no line of it reads differently.</p>';
   return h;
 }
-/* What a program fix changes: each place, by the routine it is in, linked
-   to that routine's listing at the place, and the instructions written
-   there with their comments; the bug it mends, as it was reported, first.
-   The 68K program's changes, which are bytes in its code segments, are in
-   a fold under. */
+/* The changes of a program fix: each place, by the routine it is in,
+   linked to that routine's listing at the place, and the instructions
+   written there with their comments; the bug it mends, as it was
+   reported, first. The 68K program's changes, which are bytes in its code
+   segments, are in a fold under. */
 function fixAppChanges(f, a, host) {
   const el = (tag, cls, text) => { const d = document.createElement(tag); if (cls) d.className = cls; if (text !== undefined) d.textContent = text; return d; };
   if (f.bug) host.appendChild(el('p', 'mechSub', 'The bug: ' + f.bug + '.'));
@@ -2318,20 +2324,21 @@ function fixAppChanges(f, a, host) {
    js/delv-es.js is the Spanish, keyed by a hash of each English piece, so
    the English is read from the visitor's own file and none of it is in this
    repository. The table is half a megabyte and most visitors never want it,
-   so it is not among the page's scripts: the first button that needs it
-   adds it as a classic script, which a page opened from a USB stick can
-   still load, and later ones find it there. A harness that has already run
+   so it is not among the page's scripts: it is added as a classic script
+   on the first click that depends on it, which is good from a USB stick
+   too, and for later clicks it is there. A harness that has already run
    the table in the page's scope is taken at its word.
 
    The result is a whole file rather than a patch, since the conversation
    face with its new letters, the message pane's face and the buttons'
-   labels are in the resource fork, which no patch reaches. It is built
-   from the open file and its fork: a piece the file has changed has no
-   entry and stays in English, and the note counts them. A copy without
-   its resource fork is rejected, since the accents would draw as boxes. */
+   labels are in the resource fork, which is out of any patch's reach. It
+   is built from the open file and its fork: a piece the file has changed
+   has no entry and stays in English, and the note counts them. A copy
+   without its resource fork is rejected, since the accents would draw as
+   boxes. */
 // The Spanish table and the Geneva its strikes are made from, each added as
-// a script element (a page opened from a USB stick can load those), the
-// font first since the table's builder reads it.
+// a script element (which load even from a USB stick), the font first since
+// it is needed in the table's builder.
 function spanishScript(src, ready) {
   return new Promise((resolve, reject) => {
     if (ready()) return resolve();
@@ -2347,7 +2354,7 @@ function spanishTable() {
   if (!window.SPANISH_LOADING) window.SPANISH_LOADING = spanishScript('js/mac-geneva.js', () => typeof GENEVA9_TTF !== 'undefined')
     .then(() => spanishScript('js/delv-es.js', () => !!window.DELV_TRANSLATION_ES))
     .then(() => window.DELV_TRANSLATION_ES)
-    .catch(e => { window.SPANISH_LOADING = null; throw new Error('The page could not load the Spanish: ' + e.message); });
+    .catch(e => { window.SPANISH_LOADING = null; throw new Error('Spanish not loaded: ' + e.message); });
   return window.SPANISH_LOADING;
 }
 function spanishStatus(m, bad) {
@@ -2363,7 +2370,7 @@ function spanishBuild(T, articles) {
   catch (e) { spanishStatus(e.message, true); return null; }
 }
 // The data file in Spanish as a file of the disk: the open file's Finder
-// name and type, since the game looks for its data by name.
+// name and type, since the data is found by name in the game.
 function spanishDataFile(r) {
   const f = window.ARCHIVE_FINDER || { name: DISK_ARCHIVE_NAME, type: 'DelS', creator: 'Delv' };
   const name = (f.name || DISK_ARCHIVE_NAME).replace(/\.(hqx|data|bin|dsk)$/i, '') || DISK_ARCHIVE_NAME;
@@ -2382,11 +2389,11 @@ function spanishDownload(asDisk) {
     return r;
   }).catch(e => { spanishStatus(e.message, true); return null; });
 }
-/* The program in Spanish (translateProgram): its menus, dialogs and
-   strings, from the program the fixes section has (the installer's, or one
-   chosen there or here). It is the PowerPC program that changes; on a 68K Mac
-   the strings stay English. `both` writes one disk image with the program
-   and the data file, the way a Mac or Infinite Mac reads them. */
+/* The program in Spanish (translateProgram): its menus, dialogs and strings,
+   from the program in the fixes section (the installer's, or one chosen there
+   or here). Only the PowerPC program is in Spanish; on a 68K Mac the strings
+   stay English. `both` writes one disk image with the program and the data
+   file, the way a Mac or Infinite Mac reads them. */
 function spanishProgramDownload(both) {
   spanishStatus('Writing the program in Spanish.');
   return spanishTable().then(T => {
@@ -2405,8 +2412,8 @@ function spanishProgramDownload(both) {
     return p;
   }).catch(e => { spanishStatus(e.message, true); return null; });
 }
-/* The fixes to Cythera Data's resource fork (DATA_RSRC_FIXES), which no
-   patch reaches: in the one list with the rest, each ticked to start, and
+/* The fixes to Cythera Data's resource fork (DATA_RSRC_FIXES), out of any
+   patch's reach: in the one list with the rest, each ticked to start, and
    written by the fixed game's download alone. They were a section of their
    own, Behind the Scenes, until 16 October 2026. Kept for the session. */
 window.BACKSTAGE_CHOSEN = window.BACKSTAGE_CHOSEN || new Set();
@@ -2415,9 +2422,9 @@ function backstageToggle(id, on) {
   renderDataFixMaker();
 }
 /* Make a Scenario (newScenarioBytes, js/page-data.js): the form, and the
-   file written as the Spanish copy is, or opened here in place of the one
-   it was made from. The choices are kept for the session; a field left
-   empty uses what the open file has. */
+   file written as the Spanish copy is, or opened here in place of its
+   original. The choices are kept for the session; an empty field is the
+   same as in the open file. */
 window.SCENARIO_STATE = window.SCENARIO_STATE || { name: 'New Zone', width: '', height: '', tile: '', x: '', y: '', light: '', opening: false, armyA: '', armyB: '', armyCount: '', art: '', pack: null, packName: '', map: null, mapName: '' };
 function scenarioStatus(m, bad) {
   const note = document.getElementById('scenarioNote');
@@ -2428,7 +2435,7 @@ function scenarioMake() {
   const c = scenarioChoices();
   if (!c) return null;
   try { bytes = newScenarioBytes(c); } catch (e) { scenarioStatus(e.message, true); return null; }
-  if (!bytes) scenarioStatus('The page could not make a scenario with these choices. The hero has to stand inside the zone.', true);
+  if (!bytes) scenarioStatus('These choices do not make a scenario. The hero has to stand inside the zone.', true);
   return bytes;
 }
 function scenarioDownload(asDisk) {
@@ -2440,7 +2447,7 @@ function scenarioDownload(asDisk) {
   scenarioStatus('Wrote ' + bytes.length.toLocaleString() + ' bytes.');
   return bytes;
 }
-// The choices as newScenarioBytes expects them, or null with the reason given.
+// The choices in the form for newScenarioBytes, or null with the reason given.
 function scenarioChoices() {
   const st = window.SCENARIO_STATE;
   if (st.art === 'pack' && !st.pack) { scenarioStatus('Choose the art pack’s zip first.', true); return null; }
@@ -2451,7 +2458,7 @@ function scenarioPatchDownload() {
   if (!c) return null;
   let w = null;
   try { w = scenarioPatch(c); } catch (e) { scenarioStatus(e.message, true); return null; }
-  if (!w) { scenarioStatus('The page could not make a scenario with these choices. The hero has to stand inside the zone.', true); return null; }
+  if (!w) { scenarioStatus('These choices do not make a scenario. The hero has to stand inside the zone.', true); return null; }
   const bin = writeMacBinary({ name: w.name, type: 'DelP', creator: DELV_PATCH_CREATOR, data: w.bytes });
   dlBlob(new Blob([bin], { type: 'application/macbinary' }), w.name + '.bin');
   scenarioStatus(w.bytes.length.toLocaleString() + ' bytes in ' + w.count + ' resources. Choose this file under Patches in the browser player. Then start a new game.');
@@ -2460,7 +2467,7 @@ function scenarioPatchDownload() {
 function scenarioManboroughDownload() {
   let w = null;
   try { w = manboroughExport(window.SCENARIO_STATE); } catch (e) { scenarioStatus(e.message, true); return null; }
-  if (!w) { scenarioStatus('The page could not make a zone with these choices. The hero has to stand inside it.', true); return null; }
+  if (!w) { scenarioStatus('These choices do not make a zone. The hero has to stand inside it.', true); return null; }
   dlBlob(new Blob([w.bytes], { type: 'application/zip' }), w.name + '.zip');
   scenarioStatus(w.bytes.length.toLocaleString() + ' bytes. In Manborough’s editor choose Import Scenario and then choose it under Select Scenario.' + (w.left.length ? ' Left out: ' + w.left.join(' and ') + '.' : ''));
   return w;
@@ -2571,7 +2578,7 @@ function renderScenarioMaker() {
       if (!pack.files.length) { st.pack = null; st.packName = ''; scenarioStatus('That zip has no PNG pictures in it.', true); return; }
       st.pack = pack; st.packName = f.name;
       scenarioStatus(f.name + ': ' + pack.files.length.toLocaleString() + ' pictures.');
-    }).catch(e => { st.pack = null; scenarioStatus('The page could not read that zip: ' + e.message, true); });
+    }).catch(e => { st.pack = null; scenarioStatus('Unreadable zip: ' + e.message, true); });
   };
   const artPick = choice('scenArt', 'art', [['', 'As it is'], ['fine', 'Drawn again with care'], ['bad', 'Drawn again badly'], ['pack', 'From an art pack']]);
   const artChange = artPick.onchange;
@@ -2625,12 +2632,12 @@ function renderSpanishMaker() {
 }
 
 /* ---- the scenario's fixes, as a patch ----
-   js/delv-datafixes.js describes what each changes and js/delv-datapatch.js
-   applies them; this is the section that chooses them and hands out the
-   patch (28 September 2026). What starts chosen is what has been played
-   (DATAFIX_STATE, below). A list's box chooses every fix in it,
-   the text's options are chosen one by one under it and count only with
-   it, and the spelling is one of three.
+   What each changes is in js/delv-datafixes.js and applying them in
+   js/delv-datapatch.js; this is the section where the visitor chooses them
+   and saves the patch (28 September 2026). What starts chosen is what has
+   been played (DATAFIX_STATE, below). A list's box chooses every fix in it,
+   the text's options are chosen one by one under it and count only with it,
+   and the spelling is one of three.
 
    The patch is built from the open file, on a button, since building every
    fix is a few hundred edits and a second or two on a phone; nothing is
@@ -2640,19 +2647,20 @@ function renderSpanishMaker() {
    through the patches section, as the sprite's and the gremlin's do. */
 // Nothing starts chosen (17 October 2026; the program's fixes, above, say
 // why). The presets put the text's choices on their first option, his
-// preference (4 October 2026), so that a patch of other fixes includes them.
-// An option counts without the text's corrections (js/delv-datapatch.js).
+// preference (4 October 2026), so that they are in a patch of other fixes
+// too. An option counts without the text's corrections
+// (js/delv-datapatch.js).
 window.DATAFIX_STATE = { on: new Set(), skip: new Set(), showText: false, textChanges: null, open: new Set() };
 function dataFixStatus(m, bad) {
   const note = document.getElementById('dataFixNote');
   if (note) { note.textContent = m; note.className = bad ? 'mechSub patchBad' : 'mechSub'; }
 }
-/* A data fix with `needsApp` works only with those program fixes
+/* A data fix with `needsApp` is no use without those program fixes
    (regroup-gather needs walk-to and gather-ends, because of the endless
-   loop behind behavior 17 in the shipped program).
-   With `keepData` a missing program fix is chosen, as when the data fix
-   was just ticked; otherwise the data fix is unchosen, as when the program
-   fix was just unticked. */
+   loop behind behavior 17 in the shipped program). With `keepData` a
+   missing program fix is chosen, as when the data fix was just ticked;
+   otherwise the data fix is unchosen, as when the program fix was just
+   unticked. */
 function fixNeedsSettle(keepData) {
   const on = window.DATAFIX_STATE.on, off = window.APPFIX_STATE.off;
   for (const f of DATA_FIXES) if (f.needsApp && on.has(f.id))
@@ -2682,8 +2690,8 @@ function dataFixGroup(group, on) {
   fixNeedsSettle(on);
   renderDataFixMaker();
 }
-// How much of a list is chosen: a fix counts, a choice counts when one of
-// its options is picked, and the text counts half with a change left out.
+// How much of a list is chosen: one for a fix, one for a choice with one
+// of its options picked, and half for the text with a change left out.
 function dataFixGroupState(group) {
   const st = window.DATAFIX_STATE, items = [];
   for (const f of DATA_FIXES) if (f.group === group && !f.parent)
@@ -2763,8 +2771,8 @@ function dataFixClear() {
 // The fixes in effect: an option only with its fix.
 function dataFixChosen() { return DATA_FIXES.filter(f => dataFixesChosen([...window.DATAFIX_STATE.on]).has(f.id)); }
 
-// What the patch calls itself, which is what Magpie lists it by: how many
-// from each list, and the text with its options. 255 characters at most.
+// The patch's name, which is its name in Magpie's list: how many from
+// each list, and the text with its options. 255 characters at most.
 function dataFixDescription(chosen) {
   const n = g => chosen.filter(f => f.group === g && !f.parent).length;
   const bits = [];
@@ -2792,7 +2800,7 @@ function dataFixDescription(chosen) {
     bits.push('the text' + (opts.length ? ' (' + opts.join(', ') + ')' : ''));
   }
   const last = bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] : bits.join('');
-  let d = 'Fixes to Cythera chosen with Grimoire: ' + last + '.';
+  let d = 'Cythera fixes: ' + last + '.';
   if (d.length > 255) d = d.slice(0, 254).replace(/\s+\S*$/, '') + '…';
   return d;
 }
@@ -2819,7 +2827,7 @@ function dataFixBuild(what) {
   catch (e) {
     const base = patchBaseSpec();
     const patched = base && delverInstalledPatchIds(base).length;
-    dataFixStatus('The page could not write the patch. ' + e.message + (patched ? ' This file already has patches applied. One may have made this change.' : ''), true);
+    dataFixStatus('There is no patch. ' + e.message + (patched ? ' There are patches in this file already. This change may be from one of them.' : ''), true);
     return null;
   }
   if (!w) dataFixStatus('With nothing chosen there is nothing to ' + what + '.', true);
@@ -2828,7 +2836,7 @@ function dataFixBuild(what) {
 function dataFixApply() {
   const w = dataFixBuild('apply');
   if (!w) return false;
-  if (!patchesOpenBytes(w.bytes, w.name)) { dataFixStatus('The page could not open the patch.', true); return false; }
+  if (!patchesOpenBytes(w.bytes, w.name)) { dataFixStatus('The patch is unreadable.', true); return false; }
   const ok = patchesApply();
   if (ok) basketApplied(w.resids);
   if (ok) { renderPatchReport(); dataFixStatus('Applied to the copy of the file in this browser. The Patch in Progress in Tools › Patch Generator downloads the changed file.'); }
@@ -2848,8 +2856,8 @@ function dataFixShowPatch() {
    read what that one fix is. Worked out by applying the text to the open
    file with the options chosen (dataFixTextChanges), which is a second or
    so, so only once the list is opened, and again when an option changes
-   while it is open; the rows are kept for the file and the options they
-   were made for. The text's box need not be ticked to read it. */
+   while it is open; the rows are kept with their file and options. The
+   text's box need not be ticked to read it. */
 function dataFixTextIds() {
   return [...window.DATAFIX_STATE.on].filter(id => { const f = DATA_FIXES.find(x => x.id === id); return f && f.parent === 'text'; }).sort();
 }
@@ -2859,7 +2867,7 @@ function dataFixTextRows() {
   if (st.textChanges && st.textChanges.key === key && st.textChanges.arc === ARCHIVE) return st.textChanges;
   let changeResult;
   try { changeResult = { rows: dataFixTextChanges(ARCHIVE.bytes, ids) }; }
-  catch (e) { changeResult = { why: 'The page could not apply the text fixes to this file. ' + e.message }; }
+  catch (e) { changeResult = { why: 'The text fixes are not for this file. ' + e.message }; }
   st.textChanges = Object.assign(changeResult, { key, arc: ARCHIVE });
   return st.textChanges;
 }
@@ -2879,7 +2887,7 @@ function dataFixFillChanges(body) {
     : (DATA_FIXES.find(f => f.id === part) || { title: part }).title;
   const parts = [];
   for (const row of r.rows) if (parts.indexOf(row.part) < 0) parts.push(row.part);
-  body.appendChild(el('p', 'mechSub', r.rows.length + ' changes. The words struck through are the game\u2019s. The words after them are what the fix writes. Each place opens the script at the line that contains it. Untick a change to leave it out of the patch.'));
+  body.appendChild(el('p', 'mechSub', r.rows.length + ' changes. The words struck through are the game\u2019s. The words after them are the fix’s. Each place is a link to the script at its line. Untick a change to leave it out of the patch.'));
   /* The places of a row, each a link to its line: a resource's name for its
      first place and a number for each after it, since a word misspelt twice
      in one speech is two places in one script. A row of more than a dozen
@@ -2963,8 +2971,8 @@ function renderDataFixMaker() {
     return { l, b, words };
   };
   /* Three ways to choose together, and a search (the maintainer,
-     16 October 2026). The chip that matches the choice as it stands is
-     lit; a choice made by hand lights none. */
+     16 October 2026). The chip for the present choice is lit; for a
+     choice made by hand none is. */
   const presets = el('div', 'fixPresets');
   const now = fixPresetNow();
   for (const [key, label] of [['tested', 'Tested Fixes'], ['all', 'Every Fix'], ['none', 'None']]) {
@@ -3047,9 +3055,9 @@ function renderDataFixMaker() {
       h.appendChild(ul);
     });
     for (const f of apps) {
-      /* What the fix writes, the PowerPC words and the 68K changes in one
-         listing behind the line's "changes" (the maintainer,
-         16 October 2026). */
+      /* The fix's code, the PowerPC words and the 68K changes in one
+         listing behind the line's "changes" (the maintainer, 16 October
+         2026). */
       const a = trial && trial.applied.find(x => x.id === f.id);
       row(!appSt.off.has(f.id), function (c) { appFixToggle(f.id, c); }, f, badgeOf(appFixMark(f)), 'Cythera program', function (h) { fixAppChanges(f, a, h); });
     }
@@ -3086,8 +3094,8 @@ function renderDataFixMaker() {
     d.appendChild(sum);
     const body = el('div', 'dataFixChanges');
     d.appendChild(body);
-    // Filled after the list is drawn open, so the page answers the click
-    // before the second or so the text needs.
+    // Filled after the list is drawn open, so the visitor sees an answer
+    // to the click before the second or so of work on the text.
     const fill = () => { body.textContent = 'Reading the text\u2026'; setTimeout(function () { dataFixFillChanges(body); dataFixAllRowsState(all); }, 0); };
     d.ontoggle = function () { st.showText = d.open; if (d.open) fill(); };
     if (d.open) fill();
@@ -3112,11 +3120,10 @@ function renderDataFixMaker() {
   renderPatchBar();
 }
 
-/* The search: a fix shows when its title, note, finder or list contains every
-   word typed, and a list with none to show is hidden and one with some is
-   opened. Done on the drawn list, so
-   typing never redraws it and the field stays in place. The text's
-   choices show only with nothing typed. */
+/* The search: a fix is visible when every word typed is in its title, note,
+   finder or list, and a list with none to show is hidden and one with some is
+   opened. Done on the drawn list, so it is never redrawn by typing and the
+   field is still in place. The text's choices show only with nothing typed. */
 function fixFilter(host) {
   const words = String(window.DATAFIX_STATE.q || '').toLowerCase().split(/\s+/).filter(Boolean);
   let shown = 0;
@@ -3138,8 +3145,8 @@ function fixFilter(host) {
   if (none) none.hidden = !(words.length && !shown);
 }
 
-/* The three presets. Tested is what the page starts with: every fix a run
-   has shown working, and the text's choices on their first option, the
+/* The three presets. Tested is the page's first state: every fix shown
+   working in a run, and the text's choices on their first option, the
    maintainer's preference; Every Fix adds the untested ones. The lists
    marked `off` are in neither: Design Changes, being design calls rather
    than mended slips, and since 21 October 2026 Books and Notes and Factual
@@ -3229,7 +3236,7 @@ function basketEdits() {
   const prog = [...(window.APP_RSRC_EDITS || new Map()).keys()].sort(byName).map(k => k + ' in the program');
   return { resids, fork, prog, count: resids.length + fork.length + prog.length };
 }
-// What the patch calls itself, which is what Magpie lists it by.
+// The patch's name, which is its name in Magpie's list.
 function basketDescription() {
   const bits = [];
   const chosen = dataFixChosen();
@@ -3243,9 +3250,10 @@ function basketDescription() {
 /* What a patch is built on: the site's file as it stands, with the
    resources an earlier Apply to Site Data wrote put back as they arrived.
    As it stands, so that the visitor's own edits are kept and a fix that
-   finds one in its way reports it; with Apply's resources put back, so that
-   applying never stops the same patch building again, which the fixes
-   stop on a file that has them. Resources Apply added are dropped. */
+   finds one in its way reports it; with Apply's old resources back in it,
+   so that the same patch can be built again after applying, since the fixes
+   cannot be applied to a file with them already in it. New resources from
+   Apply are dropped. */
 window.BASKET_APPLIED = window.BASKET_APPLIED || null;
 function basketBase() {
   const applied = window.BASKET_APPLIED;
@@ -3266,7 +3274,7 @@ function basketLayers() {
   const layers = [];
   if (dataFixChosen().length) {
     let w;
-    try { w = dataFixPatch(); } catch (e) { basketStatus('The page could not write the fixes. ' + e.message, true); return null; }
+    try { w = dataFixPatch(); } catch (e) { basketStatus('There is no patch of the fixes. ' + e.message, true); return null; }
     if (w) layers.push({ label: 'the fixes', w });
   }
   for (const p of window.PATCH_BASKET.parts) layers.push(p);
@@ -3298,14 +3306,14 @@ function basketMerged() {
   const baseBytes = basketBase();
   let data = baseBytes;
   const by = new Map(), clash = [];
-  // The edits are in the file built on, so they are counted first, and a
+  // The edits are in the starting file, so they are counted first, and a
   // part that changes the same resource is reported as a clash.
   const edits = basketEdits();
   for (const id of edits.resids) by.set(id, 'the edits on this site');
   for (const l of layers) {
     let m;
     try { m = mergeDelverPatch(data, l.w.bytes); }
-    catch (e) { basketStatus('The page could not add ' + l.label + ': ' + e.message, true); return null; }
+    catch (e) { basketStatus('Not added (' + l.label + '): ' + e.message, true); return null; }
     for (const id of m.replaced.concat(m.added)) {
       if (by.get(id) === 'the edits on this site') clash.push('the edits on this site and ' + l.label);
       if (!by.has(id) || by.get(id) === 'the edits on this site') by.set(id, l.label);
@@ -3366,7 +3374,7 @@ function basketFiles() {
   if (prog !== 'none') entries.push(prog);
   return Object.assign(m, { entries });
 }
-// The Magpie patch of everything a patch can contain.
+// The Magpie patch of everything that can be in a patch.
 function basketPatch() {
   const m = basketMerged();
   if (!m) return null;
@@ -3381,16 +3389,16 @@ function basketPatch() {
   w.name = 'Grimoire Patch';
   return Object.assign(w, { merged: m });
 }
-// What a Magpie patch cannot contain, by name: the resource fork's fixes and
-// fonts, and the program's fixes. The disk has Cythera Data alone beside
-// its install script, so the program's fixes are not on it either.
+// What cannot be in a Magpie patch, by name: the resource fork's fixes and
+// fonts, and the program's fixes. The disk has Cythera Data alone beside its
+// install script, so the program's fixes are not on it either.
 function basketLeftOut(where) {
   if (where === 'disk') return appFixChosen().map(f => f.title).concat(basketEdits().prog);
   if (where !== 'magpie') return [];
   return DATA_RSRC_FIXES.filter(f => window.BACKSTAGE_CHOSEN.has(f.id)).map(f => f.title).concat(basketEdits().fork, appFixChosen().map(f => f.title), basketEdits().prog);
 }
-/* As a Disk Image: Cythera Data as the replacement files have it, on a
-   disk with the Install and Play script that puts it in the game's folder
+/* As a Disk Image: the same Cythera Data as in the replacement files, on a
+   disk with the Install and Play script for putting it in the game's folder
    (buildEditedDiskImage), which is the Patch Generator section's disk image
    of 17 October 2026 carried over, with the fixes and parts in it now. */
 function basketDisk() {
@@ -3444,11 +3452,11 @@ function basketDownload() {
   basketStatus('Install it with Magpie.' + (w.merged.clash.length ? ' ' + w.merged.clash.join(', ') + ' change the same thing. The later one stays.' : ''));
   return basketSaved(w, basketEdits().fork.concat(basketEdits().prog));
 }
-/* Apply to Site Data: everything in the patch, into the files the site has
-   open, in this browser only. Cythera Data receives the patch the way any
-   patch is applied here, over whatever else was edited, and a patch
-   replaces whole resources, so applying twice is harmless. The resource
-   fork's fixes go into the fork the site has, skipping one it has already.
+/* Apply to Site Data: everything in the patch, into the site's open files,
+   in this browser only. Cythera Data receives the patch the way any patch
+   is applied here, over whatever else was edited, and a patch replaces
+   whole resources, so applying twice is harmless. The resource fork's
+   fixes are written into the site's fork, except for one already in it.
    The program is replaced by the program as it arrived with the fixes
    chosen, and its readers start again (appPef), so the program's pages
    show the fixed code. */
@@ -3457,8 +3465,8 @@ function basketApply() {
   if (dataFixChosen().length || window.PATCH_BASKET.parts.length) {
     const w = basketPatch();
     if (!w) return false;
-    if (!patchesOpenBytes(w.bytes, w.name)) { basketStatus('The page could not open the patch.', true); return false; }
-    if (!patchesApply()) { basketStatus('The page could not apply the patch.', true); return false; }
+    if (!patchesOpenBytes(w.bytes, w.name)) { basketStatus('The patch is unreadable.', true); return false; }
+    if (!patchesApply()) { basketStatus('The patch is not for this file.', true); return false; }
     basketApplied(w.merged.resids);
     renderPatchReport();
     rowNote.push('Cythera Data');
@@ -3486,22 +3494,22 @@ function basketApply() {
   basketStatus('Applied to ' + rowNote.join(' and ') + ' on this site. Download them as replacement files at any time.');
   return true;
 }
-// Whether the site's fork has a resource-fork fix already: every string
-// it writes is there.
+// Whether a resource-fork fix is in the site's fork already: every
+// string of the fix is there.
 function rsrcFixApplied(raw, id) {
   const fix = DATA_RSRC_FIXES.find(f => f.id === id);
   if (!fix || !raw || !raw.length) return false;
   try {
     const spec = resourceForkSpec(openResourceFork(raw));
     return fix.rsrc.every(e => { const r = spec.resources.find(x => x.type === e.type && x.id === e.id); const l = r && appStrList(r.data); return !!l && !!l[e.index - 1] && decodeMacRoman(l[e.index - 1]) === e.now; });
-  } catch (e) { quiet(e, 'whether the file has a resource-fork fix'); return false; }
+  } catch (e) { quiet(e, 'whether a resource-fork fix is in the file'); return false; }
 }
-// View Comparison: the patch opened in Patch Comparison, which lists what
-// it changes; nothing is changed. The section is opened, since its report
+// View Comparison: the patch in Patch Comparison, with a list of its
+// changes; nothing is changed. The section is opened, since its report
 // was drawn into a shut fold and the scroll to it went nowhere, so the
 // button seemed to do nothing (found 19 October 2026). It is compared
-// with the file as it arrived, so the visitor's own edits show as changes
-// rather than as what the open file already has.
+// with the file as it arrived, so the visitor's edits are among the
+// changes rather than already in the open file.
 function basketShowPatch() {
   const w = basketPatch();
   if (!w) return false;
@@ -3542,7 +3550,7 @@ function renderPatchBar() {
   if (ed.count) {
     const c = el('span', 'patchBarChip', ed.count + (ed.count === 1 ? ' edit' : ' edits'));
     c.title = 'Edits on the site to ' + (ed.resids.length ? ed.resids.length + ' resource' + (ed.resids.length === 1 ? '' : 's') : '') +
-      (ed.resids.length && ed.fork.length + ed.prog.length ? ', and ' : '') + ed.fork.concat(ed.prog).join(' and ') + '. Reloading the page drops them.';
+      (ed.resids.length && ed.fork.length + ed.prog.length ? ', and ' : '') + ed.fork.concat(ed.prog).join(' and ') + '. They are gone after a reload of the page.';
     items.appendChild(c);
   }
   for (const p of b.parts) chip(p.label, function () { basketRemove(p.key); });
@@ -3570,7 +3578,7 @@ function renderPatchBar() {
   const sel = document.createElement('select');
   sel.id = 'patchWhere';
   sel.setAttribute('aria-label', 'what to do with the Patch in Progress');
-  /* The button has the verb and the menu the rest, "Download" and "as
+  /* The verb is on the button and the rest in the menu, "Download" and "as
      Replacement Files", so that the whole reads as the maintainer named it
      and the menu fits a phone beside the button. */
   for (const [v, label] of [['files', 'as Replacement Files'], ['disk', 'as a Disk Image'], ['magpie', 'as a Magpie Patch'], ['site', 'to Site Data']]) {
@@ -3587,19 +3595,19 @@ function renderPatchBar() {
   row.appendChild(sel);
   host.appendChild(row);
   /* The bar is two lines high (the maintainer saw it fill a third of his
-     phone while it was pinned to the screen): what the download is, what a
-     patch leaves out and the rarer actions are behind More, on the bar's
+     phone while it was pinned to the screen): what the download is, what
+     is not in a patch and the rarer actions are behind More, on the bar's
      first line. */
   // What a Magpie patch or the disk cannot contain, shown whenever it is the
   // choice and any of it is chosen, since it is easy to miss and costs a fix.
   const left = basketLeftOut(b.where);
-  if (left.length) host.appendChild(el('div', 'mechSub patchBad', (b.where === 'disk' ? 'Not on the disk: ' : 'Not in a Magpie patch: ') +
-    (left.length > 3 ? left.length + (b.where === 'disk' ? ' of the chosen fixes change the program. Download as Replacement Files for those.' : ' of the choices change the program or a part of Cythera Data a patch cannot reach.') : left.join(', ') + '.')));
+  if (left.length) host.appendChild(el('div', 'mechSub patchBad', (b.where === 'disk' ? 'Not on disk: ' : 'Not in patch: ') +
+    (left.length > 3 ? left.length + (b.where === 'disk' ? ' of the chosen fixes are in the program. Download as Replacement Files for those.' : ' of the choices are in the program or a part of Cythera Data outside a patch.') : left.join(', ') + '.')));
   const more = el('div', 'patchBarMore');
   more.hidden = !b.more;
   more.appendChild(el('div', 'mechSub', b.where === 'files' ? 'Cythera Data and the program with any fix to it as MacBinary files to put in place of the files in the game’s folder.'
-    : b.where === 'disk' ? 'Cythera Data on a disk to drop on an emulated Mac (such as infinitemac.org) with a script that puts it in the game\u2019s folder and starts the game.'
-    : b.where === 'magpie' ? 'One patch for Magpie to install into Cythera Data.' : 'The Patch in Progress put into the files this site has open (in this browser only). The rest of the site then shows them changed.'));
+    : b.where === 'disk' ? 'Cythera Data on a disk to drop on an emulated Mac (such as infinitemac.org) with a script for putting it in the game\u2019s folder and starting the game.'
+    : b.where === 'magpie' ? 'One patch for Magpie to install into Cythera Data.' : 'The Patch in Progress put into the files this site has open (in this browser only). The rest of the site is then drawn from the changed files.'));
   if (left.length > 3) {
     const ul = el('ul', 'ruleList');
     for (const t of left) ul.appendChild(el('li', '', t));
@@ -3616,9 +3624,9 @@ function renderPatchBar() {
 }
 
 /* ---- two archives against each other, and a patch out of the difference ----
-   The patches section reads a patch someone else made. This is the other two
-   directions: comparing any two archives, and writing a patch out of what
-   differs.
+   The patches section is for a patch someone else made. This is the other
+   two directions: comparing any two archives, and writing a patch out of
+   what differs.
 
    WHAT IT COMPARES, and both are the same engine. *Your edits*, which is the
    file as it arrived (`PRISTINE_BYTES`) against the file as it stands -- the
@@ -3631,29 +3639,29 @@ function renderPatchBar() {
    point of view, so "added" means only the second has it.
 
    ON EXPORTING A PATCH, AND THIS HAS TO BE STATED PLAINLY. What comes out is a
-   real Delver archive shaped like a Magpie patch: grimoire reads it, the
-   patches section describes it, `mergeDelverPatch` applies it, and the
-   browser player loads it as an add-on. Until the check value was recovered
-   out of Magpie's code it would NOT have installed in Magpie under
-   Mac OS 9, because the descriptor's first eight bytes are that value and
-   Magpie marks a descriptor that fails the check unusable. It has the
-   real value now, and Magpie installed a patch written here on 15 September
-   2026; the panel under the button states this. */
+   real Delver archive shaped like a Magpie patch: it can be read here in the
+   patches section, applied with `mergeDelverPatch`, and loaded in the browser
+   player as an add-on. Until the check value was recovered out of Magpie's
+   code it would NOT have installed in Magpie under Mac OS 9, because the
+   descriptor's first eight bytes are that value and Magpie marks a descriptor
+   that fails the check unusable. It has the real value now, and Magpie
+   installed a patch written here on 15 September 2026; this is stated on the
+   panel under the button. */
 window.COMPARE_REPORT = null;
 
 function compareSpecOf(bytes) { return bytes ? delverArchiveSpec(bytes) : null; }
 
-/* The file as it arrived. parseArchiveBytes stores it under PRISTINE_BYTES for
-   exactly this reason -- a patch describes the file the player already has,
-   and one edit rebuilds the whole archive. */
+/* The file as it arrived. It is stored under PRISTINE_BYTES in
+   parseArchiveBytes for exactly this reason -- a patch is for the player's
+   present file, and one edit rebuilds the whole archive. */
 function compareEdits() {
   const note = document.getElementById('compareNote');
   const setNote = (m, bad) => { if (note) { note.textContent = m; note.className = bad ? 'mechSub patchBad' : 'mechSub'; } };
   const pristine = window.PRISTINE_BYTES;
   if (!pristine || !ARCHIVE) { setNote('Open a file first.', true); return false; }
-  if (pristine === ARCHIVE.bytes) { setNote('This file has no edits.', true); return false; }
+  if (pristine === ARCHIVE.bytes) { setNote('There are no edits in this file.', true); return false; }
   const a = compareSpecOf(pristine), b = compareSpecOf(ARCHIVE.bytes);
-  if (!a || !b) { setNote('The page could not read that file as a Delver Archive.', true); return false; }
+  if (!a || !b) { setNote('That file is not a readable Delver Archive.', true); return false; }
   window.COMPARE_REPORT = Object.assign(describeDelverDiff(a, b),
     { aName: 'as it arrived', bName: 'as it stands', bSpec: b, kind: 'edits' });
   setNote('');
@@ -3662,9 +3670,9 @@ function compareEdits() {
 }
 
 /* Another archive, opened the way any file here is opened, so an installer
-   works as well as a bare data fork: extractDelverArchive walks BinHex,
-   StuffIt and Installer VISE to find the Delver archive inside. That is what
-   makes comparing two releases a matter of choosing two files. */
+   works as well as a bare data fork: the Delver archive inside is found
+   through BinHex, StuffIt and Installer VISE (extractDelverArchive). That is
+   what makes comparing two releases a matter of choosing two files. */
 /* `opts.pick` picks one installer in a file holding several, and
    `opts.newer` marks the other file as the later of the two, so the sides
    swap: both are compareWithRelease's, below. */
@@ -3675,7 +3683,7 @@ function compareOpenBytes(bytes, name, opts) {
   if (!ARCHIVE) { setNote('Open a file for the comparison first.', true); return false; }
   let extracted;
   try { extracted = extractDelverArchive(bytes, opts.pick ? { pick: opts.pick } : undefined); }
-  catch (e) { setNote('The page could not open that file: ' + e.message, true); return false; }
+  catch (e) { setNote('Unreadable file: ' + e.message, true); return false; }
   const other = compareSpecOf(extracted.bytes);
   if (!other) { setNote('That file is not a Delver Archive.', true); return false; }
   const openBytes = compareSpecOf(ARCHIVE.bytes);
@@ -3717,15 +3725,15 @@ function compareApplications(bytes, name, opts) {
                                                    : { aName: otherName, bName: openFileName, via: other.via });
 }
 
-/* Another release out of the installer file already open. archive.org's
-   "Cythera installers.sit", which the page opens by default, has all four
-   releases, so a visitor who has chosen nothing already has both sides of
-   every release comparison, and until 7 October 2026 had to find and
-   choose a second file to see one (the maintainer's list of 6 October 2026:
-   "version diff without having to upload new file"). The two are put in
-   release order whichever is open, by the same numeric name order
-   sniffViseInstaller sorts them in, so the report always reads as what the
-   later release changed. Returns what compareOpenBytes does. */
+/* Another release out of the installer file already open. All four releases
+   are in archive.org's "Cythera installers.sit", the default file, so a
+   visitor who has chosen nothing already has both sides of every release
+   comparison, without a second file to find and choose (the maintainer's
+   list of 6 October 2026: "version diff without having to upload new
+   file"). The two are put in release order whichever is open, by the same
+   numeric name order sniffViseInstaller sorts them in, so the report always
+   reads as what the later release changed. Returns the same as
+   compareOpenBytes. */
 function compareReleases() {
   const inst = window.INSTALLER;
   if (inst && inst.raw && inst.installers && inst.installers.length >= 2) return inst.installers.filter(it => it.name !== inst.picked);
@@ -3737,7 +3745,7 @@ function compareReleases() {
    2026, again: "add version diff without having to upload new file"). The
    buttons above stood only when the open file was the installer file with
    all four releases in it; a remembered copy of one release, a data file
-   or a file of the visitor's had none. Then the section offers to fetch
+   or a file of the visitor's had none. Then there is a button to fetch
    that file, archive.org's "Cythera installers" (the first of
    REMOTE_ARCHIVE_URLS, 28 MB), once for the visit, and each release in it
    is then a button. The open file stays open. */
@@ -3773,18 +3781,18 @@ function showFoldOf(id) {
   setTimeout(() => { if (sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
 }
 
-/* A file opened over another, with Compare chosen (openOrCompare): the
-   File Comparison section on the Patch Generator page, opened and scrolled
-   to, with the report drawn. A saved game is also held for the map's Save
-   mark, and the status line names where that mark is, since nothing on the
-   comparison points there. */
+/* A second file over the open one, with Compare chosen (openOrCompare):
+   the File Comparison section on the Patch Generator page, opened and
+   scrolled to, with the report drawn. A saved game is also held for the
+   map's Save mark, and the status line names where that mark is, since
+   nothing on the comparison points there. */
 function compareWithOpenFile(bytes, name) {
   showCategory('PATCHES');
   const ok = compareOpenBytes(bytes, name);
   showFoldOf('compareNote');
   if (!ok) setStatus('There is nothing in ' + name + ' for a comparison. The file that was open is still open.');
   if (ok) setStatus('Compared ' + name + ' with the open file under Tools › Patch Generator › File Comparison.' +
-    (window.SAVE_BESIDE ? ' Its records show on a zone’s map with Save ticked under Mark.' : ''));
+    (window.SAVE_BESIDE ? ' Its records are on a zone’s map with Save ticked under Mark.' : ''));
   return ok;
 }
 function compareForget() { window.COMPARE_REPORT = null; window.COMPARE_APP = null; window.SAVE_BESIDE = null; renderCompareReport(); if (window.MAP_MARKS && window.MAP_MARKS.save) drawMapMarks(); }
@@ -3792,12 +3800,12 @@ function compareForget() { window.COMPARE_REPORT = null; window.COMPARE_APP = nu
 /* An application inside whatever file was chosen, with both its forks.
 
    A Cythera installer has the data file AND the application, so opening one
-   can answer two questions: what the scenario data changed, and what
-   the program changed. This finds the second. Everything it looks in is
-   something the page already opens -- an Installer VISE archive, a StuffIt
-   archive, or a plain MacBinary-ish wrapper -- and it returns null rather
-   than throwing when there is no application, because most files have none
-   and that is not an error. */
+   can answer two questions: what is different in the scenario data, and
+   what is different in the program. This is for the second. Everything it
+   looks in is something the page already opens -- an Installer VISE
+   archive, a StuffIt archive, or a plain MacBinary-ish wrapper -- and it
+   returns null rather than throwing when there is no application, because
+   most files have none and that is not an error. */
 function findApplicationIn(bytes, release) {
   const pick = list => list.find(e => e.type === 'APPL') || null;
   try {
@@ -3834,8 +3842,8 @@ function findApplicationIn(bytes, release) {
 
 /* A whole resource drawn, for the kinds the page can decode as one image.
    Subindex 141 is not here: a tile sheet is 32 by 512 and drawing two of them
-   side by side shows nothing, so those go to the per-tile comparison the
-   patches section already has. */
+   side by side shows nothing, so those go to the per-tile comparison in the
+   patches section. */
 const COMPARE_IMAGE_SUBN = new Set([135, 137, 131, 142]);
 function compareImageCanvas(data, subn, resid) {
   let d;
@@ -3931,7 +3939,7 @@ function compareRecordsHTML(rep) {
       if (!added && !gone && !changed) continue;
       rows.push('<tr><td>' + svChip(c.resid, where) + '</td>' + num(added || '') + num(gone || '') + num(changed || '') + '<td>' + detail.join('<br>') + (added + gone + changed > detail.length ? '<br>and ' + (added + gone + changed - detail.length) + ' more' : '') + '</td></tr>');
     }
-    if (rows.length) parts.push('<div class="partsTitle">Zones</div><p class="mechSub">Each list one record at a time by position: records the other file does not have and records whose square, type, state, or holder differs.</p>' +
+    if (rows.length) parts.push('<div class="partsTitle">Zones</div><p class="mechSub">Each list is one record at a time by position. In it are the records missing from the other file and the ones with a different square, type, state, or holder.</p>' +
       mechTable(['list', '#only in ' + svEsc(rep.bName), '#only in ' + svEsc(rep.aName), '#changed', 'which'], rows));
   }
   return parts.join('');
@@ -3963,7 +3971,7 @@ function renderCompareReport() {
   if (rep.titleChanged) host.appendChild(el('p', 'mechSub', 'The two files name different scenarios. Their resource ids may not mean the same things.'));
   if (rep.formatChanged) host.appendChild(el('p', 'mechSub', 'The two files have different format versions.'));
   if (rep.encryptionChanged.length) host.appendChild(el('p', 'mechSub',
-    rep.encryptionChanged.length + ' resource(s) have encryption in one file and not in the other. Either way the page compares the decrypted contents.'));
+    rep.encryptionChanged.length + ' resource(s) have encryption in one file and not in the other. Either way the comparison is of the decrypted contents.'));
 
   host.appendChild(el('div', 'partsTitle', 'Where the differences are'));
   host.appendChild(el('div', '', mechTable(['what', '#changed', '#added', '#removed'],
@@ -4049,12 +4057,12 @@ function renderCompareReport() {
     rep.scriptDiffs || (rep.scriptDiffs = new Map()));
 
   /* The export. Only offered when the newer side is a file this page can take
-     the resources OUT of, which is the open file -- a patch has to contain the
-     bytes you want someone else to end up with, and for a comparison against
-     a file you opened those live on the other side. */
+     the resources OUT of, which is the open file -- the bytes in a patch have
+     to be the ones someone else is meant to end up with, and for a comparison
+     against a file you opened those live on the other side. */
   host.appendChild(el('div', 'partsTitle', 'Save the differences as a patch'));
   host.appendChild(el('ul', 'ruleList',
-    '<li>The patch contains only what differs. It works in Magpie, on this page, and in the browser player.</li>' +
+    '<li>In the patch there is only what differs. It is for Magpie, for this page, and for the browser player.</li>' +
     '<li>Its contents come from <b>' + svEsc(rep.bName) + '</b>, so applying it makes another file match that one.</li>' +
     /* Established by reading Magpie's imports: of 299 symbols it imports one
        Resource Manager call, GetResource, and none that writes -- no
@@ -4063,12 +4071,12 @@ function renderCompareReport() {
        the flat-file set, FSpOpenDF through FSWrite. So the format cannot contain
        a resource-fork change, and a swapped font is the case that would
        otherwise go missing without a word. */
-    '<li>A patch cannot change the game\u2019s font or anything else in the resource fork.</li>' +
-    '<li>The second button saves it as <b>MacBinary</b>, so a Mac shows it with Magpie\u2019s icon. ' +
+    '<li>A patch is not for the game\u2019s font or anything else in the resource fork.</li>' +
+    '<li>The second button is for <b>MacBinary</b>. On a Mac the icon is then Magpie\u2019s. ' +
     'The plain file is for copying straight into a shared folder.</li>'));
   const form = el('div', 'mechStats');
   const desc = document.createElement('input');
-  desc.type = 'text'; desc.id = 'patchDesc'; desc.placeholder = 'What this patch does';
+  desc.type = 'text'; desc.id = 'patchDesc'; desc.placeholder = 'Purpose of this patch';
   desc.setAttribute('maxlength', '255');
   form.appendChild(desc);
   const btn = document.createElement('button');
@@ -4133,9 +4141,9 @@ function renderCompareApp(host, el) {
       mechNum(x.aLength) + mechNum(x.bLength) + mechNum((x.delta > 0 ? '+' : '') + x.delta) +
       '<td>' + census(x) + '</td></tr>');
     host.appendChild(el('div', '', mechTable(['routine', '', '#in ' + svEsc(app.aName), '#in ' + svEsc(app.bName), '#difference', 'what the compiler emitted'], rows)));
-    if (!rows.length) host.appendChild(el('p', 'mechSub', 'Every routine has the same name and the same length in both.'));
+    if (!rows.length) host.appendChild(el('p', 'mechSub', 'The names and the lengths of the routines are the same in both.'));
   } else {
-    host.appendChild(el('p', 'mechSub', 'Neither program has names for its routines. The page could compare only the resource forks.'));
+    host.appendChild(el('p', 'mechSub', 'Neither program has names for its routines. The comparison is of the resource forks only.'));
   }
   const f = app.fork;
   if (f) {
@@ -4167,13 +4175,13 @@ function compareExportPatch(asMacBinary) {
   const d = document.getElementById('patchDesc');
   try {
     /* TYPE 3, NOT 0, AND THE DIFFERENCE MATTERS. The byte at descriptor +26
-       has Magpie's type, and 0 is Bug Fix -- the one value the binary
-       tests outright, in the branch that raises "Bug fixes are always
-       installed, and can not be removed". Exporting as 0 would have produced
-       patches nobody could uninstall, which was the first thing driving the
-       real export path showed. 3 is what the one real add-on patch has,
-       and is removable. It is used because that is what a working patch has,
-       not because the name of 3 is known here. */
+       has Magpie's type, and 0 is Bug Fix -- the one value the binary tests
+       outright, in the branch for "Bug fixes are always installed, and can
+       not be removed". Exporting as 0 would have produced patches nobody
+       could uninstall, which was the first thing driving the real export
+       path showed. 3 is the type of the one real add-on patch, which can be
+       removed. It is used because that is the type in a working patch, not
+       because the name of 3 is known here. */
     const w = writeDelverPatch(rep.bSpec, rep.changed.map(c => c.resid),
       { description: (d && d.value) || '', typeCode: DELV_PATCH_EXPORT_TYPE });
     /* The file is named for the archive, not for the side of the comparison.
@@ -4186,7 +4194,8 @@ function compareExportPatch(asMacBinary) {
        Finder identity around them, so a Mac that decodes it ends up with a
        file typed DelP with Magpie's creator -- which is what makes it a patch
        rather than a saved game to the Finder, and what puts Magpie's icon on
-       it. A patch has no resource fork, so the wrapper has none. */
+       it. There is no resource fork in a patch, so there is none in the
+       wrapper. */
     if (asMacBinary) {
       const bin = writeMacBinary({ name: name, type: 'DelP', creator: DELV_PATCH_CREATOR, data: w.bytes });
       dlBlob(new Blob([bin], { type: 'application/macbinary' }), name + '.bin');
@@ -4197,7 +4206,7 @@ function compareExportPatch(asMacBinary) {
         ' bytes' + (asMacBinary ? ' in a MacBinary typed DelP/' + DELV_PATCH_CREATOR : '') +
         ', identity ' + w.uuidText +
         (w.checkValueValid ? ', check value ' + w.checkValue + ' and it verifies.' : ', and the check value does not verify.'));
-  } catch (e) { setNote('The page could not write that patch: ' + e.message, true); }
+  } catch (e) { setNote('Unusable patch: ' + e.message, true); }
 }
 
 function renderMechanicsSheet(value) {
@@ -4247,15 +4256,15 @@ function renderMechanicsSheet(value) {
     dice ? 'Played at the inns with three dice (the innkeeper’s two black and the hero’s one white) ' +
              (dice.faces.every(f => f === dice.faces[0]) ? 'each showing one to ' + srcNum(dice.vals.faces[0])
                : 'showing one to ' + srcNum(dice.vals.faces[0]) + ', ' + srcNum(dice.vals.faces[1]) + ', and ' + srcNum(dice.vals.faces[2]) + ' (the innkeeper’s first, the hero’s, and the innkeeper’s second)') + '.'
-         : 'This file has no dice game.',
+         : 'There is no dice game in this file.',
     dice ? [
       'The innkeeper throws one die and the hero throws the white one. <b>A match pays ' + srcNum(dice.vals.matchPay) + ' obol' + (dice.matchPay === 1 ? '' : 'oi') + '.</b>',
       'Otherwise the innkeeper throws the second die. If the white die is <b>outside</b> the two black dice the innkeeper pays the difference to the nearer one. If it is <b>between</b> them or equal to one the hero loses ' +
         (dice.vals.lose ? srcNum(dice.vals.lose) + ' obol' + (dice.vals.lose.v === 1 ? '' : 'oi') : 'the stake') + '.',
       dice.vals.draw ? 'A win of ' + srcNum(dice.vals.draw) + ' is a draw and the two play again.' : '',
       dice.vals.stake ? 'The hero’s stake is ' + srcNum(dice.vals.stake) + ' obol' + (dice.vals.stake.v === 1 ? '' : 'oi') + '. A win pays that much less than the innkeeper announces.' : '',
-      dice.skillAlways ? '<b>Gambling</b> sets the hero’s die to the innkeeper’s first whenever they differed.' + (dice.skillFree ? ' This file has the skill check removed. It happens without the skill.' : '')
-        : dice.vals.skillFaces ? '<b>Gambling</b> gives the hero’s die a one in ' + srcNum(dice.vals.skillFaces) + ' chance of changing to the innkeeper’s first when they differed.' + (dice.skillFree ? ' This file has the skill check removed. It happens without the skill.' : '')
+      dice.skillAlways ? '<b>Gambling</b> sets the hero’s die to the innkeeper’s first whenever they differed.' + (dice.skillFree ? ' The skill check is gone from this file. It happens without the skill.' : '')
+        : dice.vals.skillFaces ? '<b>Gambling</b> gives the hero’s die a one in ' + srcNum(dice.vals.skillFaces) + ' chance of changing to the innkeeper’s first when they differed.' + (dice.skillFree ? ' The skill check is gone from this file. It happens without the skill.' : '')
         : ''
     ].filter(Boolean) : [],
     dice ? '<div class="mechStats">' + stat(dice.wins, 'win') + stat(dice.pushes, 'draw') + stat(dice.losses, 'lose') + '<span class="mechStatNote">of ' + dice.total + ' throws</span>' +
@@ -4279,7 +4288,7 @@ function renderMechanicsSheet(value) {
   const rollTo = v => v ? srcNum(v, v.v - 1) : '';
   add('combat', 'Combat', null, src('the attack', 0x3042) + src('a blow', 0xE88) + src('a missile', 0xE89) + src('the outcome', 0xE87),
     cb ? 'How much damage a blow does and how it lands, misses, or meets a parry.'
-       : 'This file has no combat scripts.',
+       : 'There are no combat scripts in this file.',
     cb ? [
       ar && ar.reach && ar.meleeFirst ? 'The attack picks the weapon first. It swings the first thing wielded whose <b>reach</b> covers the distance' +
         (ar.range && ar.beyondAdjacent ? '. If nothing reaches and the target is not adjacent but is in sight it <b>throws</b> the first thing with thrown damage as a missile' : '') + '.' +
@@ -4305,15 +4314,15 @@ function renderMechanicsSheet(value) {
       cb.dmgAdd ? 'A hit does' + mechEq('damage = ' + srcNum(cb.dmgAdd) + ' + ' + mechRand('maximum − 1') + ' + enchantment') +
         (cb.skillOffLoop ? '' : 'The skill goes on the maximum first. ') + 'The defender’s resistance comes off afterward. The game’s word for a blow can overstate it.' : '',
       ar && ar.lodges && ar.drops ? (wrongCarryFlags().some(w => w.resid === 0x3042)
-        ? 'A bug loses a thrown weapon that <b>hits or meets a parry</b>. The game puts it inside the target without marking it as carried. One that misses lands on the target’s square.'
+        ? 'By a bug the hero loses a thrown weapon after a <b>hit or a parry</b>. It is inside the target without a mark as carried. After a miss it is on the target’s square.'
         : 'A thrown weapon that <b>hits or meets a parry</b> goes into the target’s possessions. The hero finds it once the target dies. One that misses lands on the target’s square. Nothing else brings it back.') + (ar.ammoSpent ? ' A launcher uses up one piece of ammunition per shot.' : '') : '',
-      cb.words.length ? 'The game describes a blow by how much damage it does: ' + cb.words.map(w => '<i>' + svEsc(w.word) + '</i> under ' + srcNum(w.val)).join(', ') + (cb.last ? ', and <i>' + svEsc(cb.last.word) + '</i> above.' : '.') : ''
+      cb.words.length ? 'The word for a blow is by the amount of damage. It is ' + cb.words.map(w => '<i>' + svEsc(w.word) + '</i> under ' + srcNum(w.val)).join(', ') + (cb.last ? ', and <i>' + svEsc(cb.last.word) + '</i> above.' : '.') : ''
     ].filter(Boolean) : [],
     '', '');
 
   // ---- damage to things ----
   // Every class that defines a TakeDamage, read off its script
-  // (damageTakers), and the door and chest helpers they hand the blow to.
+  // (damageTakers), and their door and chest helpers for the blow.
   {
     const dt = damageTakers();
     const rows = dt.rows, door = dt.door, chest = dt.chest;
@@ -4321,8 +4330,8 @@ function renderMechanicsSheet(value) {
     const typed = rows.filter(r => r.types.length);
     const sig = r => r.types.map(t => t.mask.v + t.op + t.k.v).join(',');
     const oneTable = typed.length && typed.every(r => sig(r) === sig(typed[0]));
-    // Which weapons each test catches (damageTypeCarriers): a type with
-    // the bit that no earlier test took.
+    // The weapons of each test (damageTypeCarriers): a type with the
+    // bit that is not in an earlier test.
     const carriers = (steps, i) => damageTypeCarriers(t => !!(t & steps[i].mask.v) && !steps.slice(0, i).some(p => t & p.mask.v));
     const opWord = t => (t.op === 'mul' ? '× ' : '÷ ') + srcNum(t.k);
     const doors = rows.filter(r => r.rule === 'door'), chests = rows.filter(r => r.rule === 'chest');
@@ -4378,9 +4387,10 @@ function renderMechanicsSheet(value) {
     mechGearFigure(gear), '');
 
   // ---- the prop word and the two data bytes ----
-  // The icon is tile 0x208, the flail: the picture no class owns that the
-  // create-a-prop cheat reaches with a mace at aspect 8, which is how the
-  // word came to be looked at. In another archive it is whatever is there.
+  // The icon is tile 0x208, the flail: a picture outside every class,
+  // drawn by the create-a-prop cheat for a mace at aspect 8, which is how
+  // this reading of the word started. In another archive it is whatever is
+  // there.
   const pw = propWordRules();
   const pwName = pt => propDisplayName(pt) || ('prop 0x' + pt.toString(16).toUpperCase());
   const pwBuild = gear.find(r => r.melee) || gear[0] || null;
@@ -4390,13 +4400,13 @@ function renderMechanicsSheet(value) {
     'Everything placed in the world is a prop record. It has a number for what it is and two values (Data1 and Data2) whose meaning depends on the kind of thing.',
     [
       'The number is <b>type + 1,024 × aspect</b>. The create-a-prop cheat prompts for it, then Data1 in decimal, and then Data2 in hex.' +
-        (pwBuild ? ' Any item’s page builds one under Prop record: ' + svLink(pwBuild.name, 'showItemDetail(' + pwBuild.pt + ')') + '.' : ''),
+        (pwBuild ? ' The Prop record section of an item’s page is for making one. See ' + svLink(pwBuild.name, 'showItemDetail(' + pwBuild.pt + ')') + '.' : ''),
       'Aspect <i>n</i> draws the base tile plus <i>n</i>, and the prop <b>has that tile’s name</b>. ' + mechAspectReaders(),
       mechAspectContrast(),
       pw.ench && pw.ench.guarded && pw.ench.added ? '<b>Data1 on a melee weapon is its enchantment</b>, added to the damage of every blow' +
         (pw.ench.magic ? '. <b>Any enchantment makes a blow magical</b>, which hurts monsters that resist ordinary weapons' : '') + '. Arrows and other ammunition ignore it.' : '',
       pwEx && pwEx.hiVal && pwEx.loVal ? 'Examine reports it on ' + pw.examines.map(e => pwName(e.pt)).join(', ') + ': ' + srcQuoteText(0x1000 + pwEx.pt, pwEx.above2) + ' above ' + srcNum(pwEx.hiVal) + ', ' + srcQuoteText(0x1000 + pwEx.pt, pwEx.above0) + ' above ' + srcNum(pwEx.loVal) + '.' : '',
-      pw.zoneReaders.length ? '<b>Data3</b> is both bytes read as one value. ' + countLink(pw.zoneReaders.length + ' passage classes', 'The ' + pw.zoneReaders.length + ' passage classes that pass Data3 to ChangeZone', pw.zoneReaders.map(pt => svLink(pwName(pt), 'showPropTypeDetail(' + pt + ')'))) + ' pass it to ChangeZone as the destination.' : '',
+      pw.zoneReaders.length ? '<b>Data3</b> is both bytes read as one value. ' + countLink(pw.zoneReaders.length + ' passage classes', 'The ' + pw.zoneReaders.length + ' passage classes with Data3 as the destination', pw.zoneReaders.map(pt => svLink(pwName(pt), 'showPropTypeDetail(' + pt + ')'))) + ' have it as the destination for ChangeZone.' : '',
       pw.scripts ? '<b>' + countLink(pw.scripts + ' scripts', 'The ' + pw.scripts + ' scripts that read or write Data1, Data2, or Data3', resChips(pw.scriptIds)) + '</b> read or write the bytes. ' + countLink(String(pw.readers.length), 'The ' + pw.readers.length + ' class scripts that read or write Data1, Data2, or Data3', resChips(pw.readers.map(r => r.resid))) + ' of them are class scripts. What each byte means depends on the class.' : 'The bytes are in no script of this file.'
     ].filter(Boolean),
     (pw.placed.length ? '<div class="mechSub">Placed with an enchantment</div>' +
@@ -4404,7 +4414,7 @@ function renderMechanicsSheet(value) {
         svLink(zoneNameFor(r.resid) || ('0x' + r.resid.toString(16).toUpperCase()), 'showItemOnMap(' + (r.resid - 0x100) + ',' + r.pt + ')') +
         (r.carriedBy !== null && characterRecord(r.carriedBy) ? ', carried by ' + svLink(characterName(r.carriedBy), 'showCharacterDetail(' + r.carriedBy + ')') : '') + '</td>' + num(r.aspect) + num(r.d1) + '</tr>'))
       : '<div class="mechSub">Placed with an enchantment</div><div class="sv-note" style="margin-top:0">The melee weapons in the prop lists are without a Data1.</div>') +
-    '<div class="mechSub">Which class scripts read them</div>' +
+    '<div class="mechSub">Their class scripts</div>' +
     table(['byte', 'read by', 'written by'], ['data1', 'data2', 'data3'].map(k => { const b = pwByByte(k); return b.r.length || b.w.length
       ? '<tr><td>' + k.replace('data', 'Data') + '</td><td>' + b.r.map(x => svLink(pwName(x.pt), 'jumpToResource(' + x.resid + ')')).join(', ') + '</td><td>' + b.w.map(x => svLink(pwName(x.pt), 'jumpToResource(' + x.resid + ')')).join(', ') + '</td></tr>' : ''; })), '');
 
@@ -4437,7 +4447,7 @@ function renderMechanicsSheet(value) {
   // ---- experience and levels ----
   const xp = experienceRules();
   add('experience', 'Experience and Levels', null, src('every award', 0xE8B) + src('a new level', 0xE86),
-    xp.rule ? 'Fighting and the deeds listed below earn experience. Enough of it raises a character’s level and with it their maximum health.' : 'This file has no experience script.',
+    xp.rule ? 'Fighting and the deeds listed below earn experience. Enough of it raises a character’s level and with it their maximum health.' : 'There is no experience script in this file.',
     xp.rule ? [
       'A character gains experience' + (xp.rule.cap ? ' up to <b>' + srcNum(xp.rule.cap, xp.rule.cap.v.toLocaleString('en-US')) + '</b>' : '') + '.' +
         (xp.rule.doubling && xp.rule.base ? ' The level rises by one when experience passes' +
@@ -4454,7 +4464,7 @@ function renderMechanicsSheet(value) {
           ', by ' + srcNum(d.bits, 'two bits of their record') + '. A character ' + srcNum(m.call, 'without Mana') + ' counts it ' + srcNum(m.bits, 'the same way') + '. Most of the people who join have neither skill. This is how they grow. The game stores maximum health in one byte. A total above 255 starts again from 0.';
       })() : '',
       xp.rule.gapAdd ? 'A blow earns its damage in experience up to the victim’s lead in levels plus ' + srcNum(xp.rule.gapAdd) + (xp.rule.pastGap ? ' or ' + srcNum(xp.rule.pastGap) + ' against a lower-level victim' : '') + '.' : '',
-      'The game divides an award to the party among its members.'
+      'The members of the party share an award to the party.'
     ].filter(Boolean) : [],
     (xp.rule ? mechExperienceFigure(xp.rule) : '') +
     (xp.awards.length ? '<div class="mechSub">Fixed awards: ' + xp.awards.length + '</div>' + table(['#points', 'message', 'where'], xp.awards.map(a => '<tr>' + srcCell(a.val, a.amount) + '<td>' + (a.note ? svEsc(a.note) : '<span class="inspDim">no message</span>') + '</td><td>' + svChip(a.resid) + '</td></tr>')) : ''), '');
@@ -4488,7 +4498,7 @@ function renderMechanicsSheet(value) {
         return '<b>' + countLink(zero.length + ' characters', 'The ' + zero.length + ' characters with alignment 0', zero.map(i => chipOf(i) || svLink(characterName(i), 'showCharacterDetail(' + i + ')'))) + ' have alignment 0</b>, every townsperson among them' + (others.length ? ', while ' + others.join(' and ') : '') +
           ', so <b>killing a townsperson ' + (delta0 > 0 ? 'raises karma by ' + srcNum(km.byAlignmentSrc, delta0) : delta0 < 0 ? 'lowers karma by ' + srcNum(km.byAlignmentSrc, -delta0) : 'leaves karma unchanged') + '</b>.';
       })() : '',
-      km.reads.length ? 'The scripts check it <b>' + km.reads.filter((r, i, a) => a.findIndex(x => x.test === r.test) === i).map(r => (r.below ? 'below ' : 'above ') + srcNum(r.val, r.n)).join('</b> and <b>') + '</b>.' : ''
+      km.reads.length ? 'In the scripts there are checks for <b>' + km.reads.filter((r, i, a) => a.findIndex(x => x.test === r.test) === i).map(r => (r.below ? 'below ' : 'above ') + srcNum(r.val, r.n)).join('</b> and <b>') + '</b>.' : ''
     ].filter(Boolean) : [],
     mechKarmaFigure(km) +
     table(['#change', 'occasion', 'where'], km.writes.filter(w => w.set === undefined).map(w => '<tr>' + (w.change !== null && w.change !== undefined ? srcCell(w.val, (w.change > 0 ? '+' : '') + w.change) : num(w.why || '')) + '<td>' + svEsc(w.note || '') + '</td><td>' + svChip(w.resid) + '</td></tr>')
@@ -4497,13 +4507,13 @@ function renderMechanicsSheet(value) {
   // ---- food and potions ----
   const fd = foodRules();
   add('potions', 'Potions', null, src('the potion', 0x101F),
-    fd.potions.length ? 'What each color of potion does.' : 'This file has no potions.',
+    fd.potions.length ? 'What each color of potion does.' : 'There are no potions in this file.',
     [],
     (fd.potions.length ? table(['potion', 'does', 'effect'], fd.potions.map(p => '<tr><td>' + svEsc(p.name) + '</td><td>' + p.effects.map(x => srcNum(x.src, x.text)).join(', ') + (p.message ? ' <span class="inspDim">' + srcQuoteText(p.resid, p.message) + '</span>' : '') + '</td><td>' + svChip(p.resid) + '</td></tr>')) : ''), '');
   add('food', 'Food', null, '',
-    fd.foods.length ? 'Eating fills a character up. Each food fills by a different amount.' : 'This file has no food.',
+    fd.foods.length ? 'Eating fills a character up. Each food fills by a different amount.' : 'There is no food in this file.',
     /* The fall, its period and the ceiling are Hunger's readers, so each
-       figure links to the instruction or line it was read from. */
+       figure links to its instruction or line. */
     fd.foods.length && hungerNotes().ceiling !== null && model ? (function () {
       const hn = hungerNotes(), mins = mechPeriodMinutes(model, model.hungerIndex);
       return ['Nutrition falls by ' + srcNum(clk.fall) + ' every ' + period(model.hungerIndex).replace(/^(<button[^>]*>)(an |a )?/, '$1') +
@@ -4539,9 +4549,9 @@ function renderMechanicsSheet(value) {
       return grants.length ? '<div class="mechSub">Items that give a status</div>' +
         table(['thing', 'status', 'given by', 'taken away by'], grants.map(g => '<tr><td>' + propChip(g.pt, g.name) + '</td><td>' + srcNum(g.flag, g.flagName || ('flag ' + g.flag.v)) + '</td><td>' + svEsc(g.method) + '</td><td>' + (g.clearedBy ? svEsc(g.clearedBy) : '<span class="inspDim">nothing in the class</span>') + '</td></tr>')) : '';
     })() + (function () {
-      // The party bar's background colours (exePartyColors): one row a
-      // state, in the order the program tests them, the first that passes
-      // used.
+      // The party bar's background colors (exePartyColors): one row a
+      // state, in the order of the program's tests, with the color from
+      // the first true one.
       let pc = null;
       try { pc = appImage() ? exePartyColors() : null; } catch (e) { quiet(e, 'reading the party bar\u2019s colors'); }
       if (!pc) return '';
@@ -4573,7 +4583,7 @@ function renderMechanicsSheet(value) {
         const names = hg.ceilingBy.map(r => svLink((r >= 0x1000 && r < 0x1200 ? propDisplayName(r - 0x1000) : labelFor(r)) || ('0x' + r.toString(16).toUpperCase()), 'jumpToResource(' + r + ')'));
         return names.slice(0, -1).join(', ') + (names.length > 1 ? ' and ' : '') + names[names.length - 1] + ' only fill nutrition up to <b>' + srcNum(hg.ceilingVal) + '</b>. Other food adds the amounts listed above with no limit. The game stores nutrition in one byte. A total above 255 starts again from 0 and leaves a character almost starving.';
       })() : ''),
-      model && clk.healthBytes && clk.magicBytes && clk.healStep ? 'While nutrition is above ' + srcNum(clk.fedGate, '0') + ', <b>health and magic each rise by ' + srcNum(clk.healStep) + '</b> at a rate set by level: ' +
+      model && clk.healthBytes && clk.magicBytes && clk.healStep ? 'While nutrition is above ' + srcNum(clk.fedGate, '0') + ', <b>health and magic each rise by ' + srcNum(clk.healStep) + '</b> at a rate set by level, ' +
         Array.from({ length: model.levelCap + 1 }, (_, i) => {
           const lo = i << model.levelShift, hi = ((i + 1) << model.levelShift) - 1;
           return 'every ' + period(i).replace(/^(<button[^>]*>)(an |a )?/, '$1') + (i === model.levelCap ? ' from level ' + lo + ' up' : lo === hi ? ' at level ' + lo : ' at levels ' + lo + ' and ' + hi);
@@ -4588,7 +4598,7 @@ function renderMechanicsSheet(value) {
   // ---- locks ----
   const lk = lockRules();
   add('locks', 'Locks and Lockpicks', null, src('a key or a pick', 0xE43) + src('the lockpick', 0x1109),
-    lk.rule ? 'How a key or a lockpick opens a lock.' : 'This file has no lock script.',
+    lk.rule ? 'How a key or a lockpick opens a lock.' : 'There is no lock script in this file.',
     lk.rule ? [
       lk.rule.keyFits ? 'A key fits when the lock’s number matches the key’s.' : '',
       lk.rule.formula ? (function () {
@@ -4619,7 +4629,7 @@ function renderMechanicsSheet(value) {
   add('shops', 'Shops', null, src('the counter', 0xEA5),
     sh.shops.length ? sh.shops.length + ' shops with their goods and prices.' : 'Shops: 0',
     sh.shops.length ? [
-      sh.price ? 'A vendor charges the listed price × its <b>markup</b> ÷ ' + srcNum(sh.price.div) + ', rounded up. A markup under ' + srcNum(sh.price.under) + ' counts as ' + srcNum(sh.price.start) + ', which doubles the listed price. Each vendor starts a new game at the markup in its character record. The table gives the first price that markup puts on the counter.' : '',
+      sh.price ? 'A vendor charges the listed price × its <b>markup</b> ÷ ' + srcNum(sh.price.div) + ', rounded up. A markup under ' + srcNum(sh.price.under) + ' counts as ' + srcNum(sh.price.start) + ', which doubles the listed price. Each vendor starts a new game at the markup in its character record. In the table is the first price at that markup.' : '',
       sh.haggle ? 'Each haggling line is one of four kinds of excuse. The vendor answers with its term for that kind minus a roll of 0 to ' + srcNum(sh.haggle.roll, sh.haggle.roll.v - 1) + '.' +
         (sh.haggling ? ' <b>Haggling</b> lowers the answer by a further 0 to ' + srcNum(sh.haggling, sh.haggling.v - 1) + '.' : '') +
         ' The answer rises by half of how far the markup has come down. At 0 or below the markup drops by one. It never drops under ' + srcNum(sh.haggle.floor) + ', so the listed price is the lowest a vendor goes. Above ' + srcNum(sh.haggle.offended) + ' the vendor closes the shop and raises the markup by one. A vendor stays at the markup haggling leaves.' : ''
@@ -4652,7 +4662,7 @@ function renderMechanicsSheet(value) {
   // ---- sleep ----
   const sl = sleepRules();
   add('sleep', 'Sleeping', null, src('the bed', 0x100E) + src('the night', 0xE93),
-    sl ? 'How much a night in each bed heals' + (sl.inns.some(x => x.priceVal) ? ' and what a room at each inn costs' : '') + '.' : 'This file has no beds or no sleep script.',
+    sl ? 'How much a night in each bed heals' + (sl.inns.some(x => x.priceVal) ? ' and what a room at each inn costs' : '') + '.' : 'There are no beds or no sleep script in this file.',
     sl ? [
       sl.own !== null ? 'The hero’s bed in Land King Hall has quality <b>' + srcNum(sl.ownVal) + '</b>. An inn’s bed has the quality of the room the hero buys. The hero cannot sleep in it before paying.' : '',
       sl.quarter && sl.hours ? 'The night passes <b>' + srcNum(sl.quarterVal) + ' clock units at a time</b>' + (perHour && sl.quarterVal.v * sl.hoursVal.v === perHour ? ', a ' + (sl.hoursVal.v === 4 ? 'quarter' : '1/' + sl.hoursVal.v) + ' of an hour' : '') + (sl.owner ? ', and if the bed’s owner turns up they throw the hero out (' + srcQuote(sl.owner) + ')' : '') + '.' : '',
@@ -4667,13 +4677,13 @@ function renderMechanicsSheet(value) {
   // ---- the clock ----
   {
     const costs = appImage() ? exeActionCosts() : [];
-    // What a cast spends in time, for the rule below. The spells card moved
-    // to the Spells sheet on 13 September 2026 and took its `sp` with it,
-    // but the clock still states the cost, so it reads the casting rule for
-    // itself; spellRules walks the memoised script-text index.
+    // What a cast spends in time, for the rule below. The spells card and
+    // its `sp` are on the Spells sheet, but the cost is stated for the
+    // clock too, so the casting rule is read again here; spellRules is a
+    // walk of the memoized script-text index.
     const sp = spellRules();
     // A routine's name in two halves, the method and its class; the
-    // arguments only where the class has two of the method.
+    // arguments only where there are two of the method in the class.
     const nameHalves = r => {
       const p = r.name.indexOf('('), base = p >= 0 ? r.name.slice(0, p) : r.name, cut = base.lastIndexOf('::');
       const method = cut >= 0 ? base.slice(cut + 2) : base;
@@ -4683,7 +4693,7 @@ function renderMechanicsSheet(value) {
     const flagWords = (bit) => { const f = clk && clk.statusWord ? exeFlagOfStatusBit(bit, clk.statusWord.v) : null; return f ? ' (flag ' + srcNum(f) + (dvmFlagName(f.v) ? ', ' + svEsc(dvmFlagName(f.v)) : '') + ')' : ''; };
     add('clock', 'The Clock, Poison, and Time', null, '',
       model ? 'The game counts time in units of <b>1/' + srcNum(clk.unitsPerHour) + ' of an hour</b>, and measures every duration in them.'
-        : 'The game has one clock and measures every duration in it. ' + noApp,
+        : 'There is one clock in the game for every duration. ' + noApp,
       model ? [
         'Things happen every ' + clk.table.v.map((u, i) => srcNum(clk.table, u) + ' <span class="inspDim">(' + exeClockWords(u, perHour) + ')</span>').join(', ') + '.',
         clk.poisonBit && clk.regenBit && clk.deathAt && clk.statusWord ? 'Every ' + period(model.poisonIndex).replace(/^(<button[^>]*>)(an |a )?/, '$1') + ' a <b>poisoned</b> character' + flagWords(clk.poisonBit) + ' loses ' + srcNum(clk.poisonStep) + ' health and <b>dies</b> once health is ' + srcNum(clk.deathAt) + ' or less. A character with <b>regeneration</b>' + flagWords(clk.regenBit) + ' gains ' + srcNum(clk.regenStep) + '. One with both receives ' + srcNum(clk.coinToss, 'one or the other at random') + '.' : '',
@@ -4703,7 +4713,7 @@ function renderMechanicsSheet(value) {
     const wearers = flag => { const g = grantsOf(flag).map(x => svLink(x.name, 'showItemDetail(' + x.pt + ')')); return g.length > 1 ? g.slice(0, -1).join(', ') + ' or ' + g[g.length - 1] : g.join(''); };
     add('ground', 'Swamp and Lava', null, src('the ground', 0x301F),
       tn ? 'What swamp and lava do to a character who steps on them.'
-         : 'This file has no ground script.',
+         : 'There is no ground script in this file.',
       tn ? [
         swamp ? 'On <b>' + srcNum(swamp.from, 'swamp') + '</b>, one step in ' + srcNum(swamp.chance ? swamp.chance.is : null, swamp.chance ? (swamp.chance.hi.v - swamp.chance.lo.v) : '') +
           ' brings ' + srcQuoteText(0x301F, swamp.message) + ', ' + (swamp.poisonName ? svEsc(swamp.poisonName) : 'a status') + ' and ' + srcNum(swamp.damage) + ' ' + srcNum(swamp.type, damageTypeName(swamp.type.v) || 'damage') + (damageTypeName(swamp.type.v) ? ' damage' : '') + '.' +
@@ -4745,9 +4755,9 @@ function renderMechanicsSheet(value) {
        share halves at each. The sentence read "within five tiles" until
        13 October 2026, typed. That five is half the map window's eleven
        squares, which the viewer works out from the window's rectangle when
-       it is made and no instruction has, so the sentence reads "in view"
-       and links the loop that walks the window. With no program open it
-       states no figure. */
+       it is made and no instruction has, so the words are "in view" with a
+       link to the loop over the window. With no program open it states no
+       figure. */
     const lb = exeLightBands() || {}, lightView = lb.view || null, lightNear = lb.near || null, lightFar = lb.far || null;
     const body = rows.map(r => '<tr><td>' + svLink(r.name, 'jumpToResource(' + r.resid + ')') + '</td>' + srcCell(at[r.resid] || null, r.lvl) +
       '<td class="num">' + r.night + '</td><td class="num">' + r.noon + '</td></tr>').join('');
@@ -4785,7 +4795,7 @@ function renderMechanicsSheet(value) {
     };
     add('springs', 'Springs and Fountains', null, src('the water', 0x1036),
       wt ? 'What each kind of water does to whoever drinks it.'
-         : 'This file has no fountains.',
+         : 'There are no fountains in this file.',
       wt ? [
         wt.gate && wt.setter ? 'One kind changes during the game. It is brackish and sometimes poisonous until the hero picks up ' +
           svLink(wt.setter.name, wt.setter.pt !== null ? 'showItemDetail(' + wt.setter.pt + ')' : 'jumpToResource(' + wt.setter.resid + ')') + '. After that it is fresh and sometimes reviving.' : '',
@@ -4803,15 +4813,15 @@ function renderMechanicsSheet(value) {
     const testIds = buildScriptTextIndex().filter(e => e.resid >= 0x901 && e.resid < 0x981).map(e => e.resid), actIds = buildScriptTextIndex().filter(e => e.resid >= 0x981 && e.resid < 0xA00).map(e => e.resid);
     const tests = testIds.length, acts = actIds.length;
     add('combatai', 'Combat AI', null, '',
-      'Monsters fight by scripts written in a small set of words: tests about the battle, actions to take, and strategies that choose between them.',
+      'Monsters fight by scripts in a small set of words. There are tests about the battle, actions to take, and strategies for choosing between them.',
       [
-        (tests || acts) ? 'This file adds <b>' + countLink(tests + ' tests', 'The ' + tests + ' combat AI tests this file adds', resChips(testIds)) + '</b> and <b>' + countLink(acts + ' actions', 'The ' + acts + ' combat AI actions this file adds', resChips(actIds)) + '</b>.' : '',
+        (tests || acts) ? 'In this file are <b>' + countLink(tests + ' tests', 'The ' + tests + ' combat AI tests in this file', resChips(testIds)) + '</b> and <b>' + countLink(acts + ' actions', 'The ' + acts + ' combat AI actions in this file', resChips(actIds)) + '</b>.' : '',
         'The scripts and the guide to writing them (the AI Scripting Document) come with the game. Both are under Data › Combat AI when the installer is open.'
       ].filter(Boolean),
       rows.length ? table(['list', 'words'], rows) : '<div class="sv-note">' + (app ? 'None of the lists is in this resource fork.' : 'Open the game from its installer under Settings to read the vocabulary from the program.') + '</div>',
       /* Through Components first: the compiled scripts in subindex 3 and the
-         scenario's tests and actions in 8 are what the engine runs, and the
-         .ai text under Data is what they were compiled from. */
+         scenario's tests and actions in 8 are the ones in use in the engine,
+         and the .ai text under Data is their source. */
       '<span class="partsTitle">In the file</span>' +
         relChip({ js: "showCategory('3')", main: 'Combat scripts', sub: 'compiled', title: trailForResid(0x400) }) +
         relChip({ js: "showCategory('8')", main: 'Tests and actions', sub: 'from the scenario', title: trailForResid(0x900) }) +
@@ -4845,12 +4855,12 @@ function renderMechanicsSheet(value) {
       td.adds.length ? 'Every line of the To Do window with who adds it and who strikes it off. A script can strike a line off before the hero finishes its task or never.'
                      : 'To Do lines: 0',
       td.adds.length ? [
-        '<b>' + countLink(td.adds.length + ' lines added', 'The ' + td.adds.length + ' places a script adds a To Do line', td.adds.map(a => srcNum(a.slot, lineOf(a.slot.v)))) + '</b> and <b>' +
+        '<b>' + countLink(td.adds.length + ' new lines', 'The ' + td.adds.length + ' places with a new To Do line', td.adds.map(a => srcNum(a.slot, lineOf(a.slot.v)))) + '</b> and <b>' +
           countLink(td.dones.length + ' struck off', 'The ' + td.dones.length + ' places a script strikes a To Do line off', td.dones.map(d => srcNum(d.slot, lineOf(d.slot.v)))) + '</b>, over <b>' +
           countLink(slots.size + ' slots', 'The ' + slots.size + ' To Do slots', [...slots.keys()].sort((a, b) => a - b).map(s => { const g = slots.get(s); return srcNum((g.adds[0] || g.dones[0]).slot, lineOf(s)); })) + '</b>.',
         elsewhere.length ? '<b>' + countLink(elsewhere.length + ' of them show a different line', 'The ' + elsewhere.length + ' places where a slot goes on the list with another line’s words', elsewhere.map(a => srcNum(a.line, lineOf(a.line.v) + ' for slot ' + a.slot.v))) + '</b> from the slot’s.' : '',
-        counted.length ? 'Some lines count how many the hero has found so far (' + counted.map(a => srcNum(a.state, nameOf(a.resid))).join(', ') + ').' : '',
-        never.length ? '<b>' + never.length + (never.length === 1 ? ' line is' : ' lines are') + ' never struck off</b> by any script: ' + never.map(s => srcNum(slots.get(s).adds[0].slot, td.lines && td.lines.get(s) ? '“' + td.lines.get(s) + '”' : 'slot ' + s)).join(', ') + '.' : ''
+        counted.length ? 'In some lines there is a count of how many the hero has found so far (' + counted.map(a => srcNum(a.state, nameOf(a.resid))).join(', ') + ').' : '',
+        never.length ? '<b>' + never.length + (never.length === 1 ? ' line is' : ' lines are') + ' never struck off</b> by any script. ' + (never.length === 1 ? 'It is ' : 'They are ') + never.map(s => srcNum(slots.get(s).adds[0].slot, td.lines && td.lines.get(s) ? '“' + td.lines.get(s) + '”' : 'slot ' + s)).join(', ') + '.' : ''
       ].filter(Boolean) : [],
       table(['#slot', 'line', 'added by', 'struck off by'], rows) +
       // The rows as sentences for the search (searchSentences), so "how do
@@ -4883,9 +4893,9 @@ function renderMechanicsSheet(value) {
         cell(s.set, 'set character flag ' + f) + cell(s.clear, 'clear character flag ' + f) + cell(s.test, 'test character flag ' + f) + cell(s.effect, 'give character flag ' + f + ' as a status') + '</tr>';
     });
     add('charflags', 'The Character Flags', null, src('set', 0xF00) + src('clear', 0xF01) + src('test', 0xF02),
-      'The on/off flags on each character (such as poison, sleep, and fear) and the scripts that set, clear, and check each one.',
+      'The on/off flags on each character (such as poison, sleep, and fear) and the scripts for setting, clearing, and checking each one.',
       [
-        '<b>' + countLink(cf.flags.length + ' flags', 'The ' + cf.flags.length + ' character flags the scripts use',
+        '<b>' + countLink(cf.flags.length + ' flags', 'The ' + cf.flags.length + ' character flags in the scripts',
           cf.flags.slice().sort((a, b) => a.flag - b.flag).map(f => { const s0 = f.set[0] || f.clear[0] || f.test[0] || f.effect[0]; const nm = 'flag ' + f.flag + (dvmFlagName(f.flag) ? ', ' + dvmFlagName(f.flag) : ''); return s0 ? srcNum({ resid: s0.resid, at: s0.at }, nm) : svEsc(nm); })) + '</b> appear in the scripts. A named flag no script uses is one the program sets itself.',
         appImage() ? '' : MECH_NO_APP
       ].filter(Boolean),
@@ -4899,11 +4909,12 @@ function renderMechanicsSheet(value) {
     const readers = ic ? exeTocReaders(ic.cacheDisp.v) : [];
     const propLink = w => svLink(propDisplayName(w.pt) || ('prop ' + w.pt), 'showPropTypeDetail(' + w.pt + ')');
     const character = (list, bit) => list.slice(0, 14).map(propLink).join(', ') + (list.length > 14 ? ' and ' + countLink((list.length - 14) + ' more', 'The ' + list.length + ' classes with class flag ' + propWordHex(bit), list.map(propLink)) : '');
-    // The routines that test a cache bit, each linked at the instruction.
+    // The routines with a test of a cache bit, each linked at the
+    // instruction.
     const testedBy = bit => {
       const hits = [];
       for (const r of readers) for (const m of r.masks) if ((m.mask & bit) === bit && !hits.some(h => h.routine === r.routine)) hits.push({ routine: r.routine, at: m.at });
-      return hits.length ? hits.map(h => srcNum({ exe: h.at }, h.routine)).join(', ') : '<span class="mechSub" style="display:inline">no routine checks it</span>';
+      return hits.length ? hits.map(h => srcNum({ exe: h.at }, h.routine)).join(', ') : '<span class="mechSub" style="display:inline">not checked in any routine</span>';
     };
     const keyName = k => (DVM_SYM.method[String(k)] ? prettyLabel(DVM_SYM.method[String(k)]) : 'key ' + k);
     const rows = cb.bits.map(b => {
@@ -4911,44 +4922,37 @@ function renderMechanicsSheet(value) {
       return '<tr><td class="num">' + propWordHex(b.bit) + '</td>' + num(b.character.length) + '<td>' + character(b.character, b.bit) + '</td>' +
         (ic ? '<td>' + (moved ? srcNum(moved.cacheBit, propWordHex(moved.cacheBit.v)) : '<span class="mechSub" style="display:inline">not cached</span>') + '</td><td>' + (moved ? testedBy(moved.cacheBit.v) : '') + '</td>' : '') + '</tr>';
     });
-    /* What each cached entry does in play, read at the tests on 29 November
-       2026 (grimoire/puzzles-kzwaiu; the workbench's doc/functions has each
-       routine). Keyed by the class entry and, for Stacking, the entry's
-       bit, so a row the routine no longer caches has no words.
-       Weight: TGameSys::IsTakable returns the bit, TDroppableWindow::
-       MouseRoutine drags a thing with it or with key 37, TViewer::SetStage
-       ranks it 5 (4 on a tile with flag 0x200) among the things on a square,
-       and both MagicMaps paint it in color 13. Key 55: SetStage ranks it 7,
-       and for a creature (bit 0x04 of the record's first byte)
-       TViewer::InteractProps jumps on the first key-55 value through the
-       14 words at toc +3460. Values 1, 2, 5, 6, 11, 12 and 13 set the low
-       bits of the frame from the view's frame counter at +186 (2 and 12
-       swing 0 to 3 and back, 6 and 13 cycle 0 to 3, 1, 5 and 11 flip one
-       bit), 8 joins the frame to the four neighbors with the same picture,
-       and 0, 3, 4, 7, 9 and 10 do nothing. The shipped values are 2 (bird,
-       land jellyfish, tentacle), 6 (polyp), 8 (ooze), 13 (hydra), and 0, 3,
-       4, 7 or 10 for the rest. Seating reads the key-55 byte table, not
-       this bit. Portal: TGameSys::MoveCommand uses a thing the leader steps
-       onto unless bit 2 of its first Portal value is set, SetStage ranks it
-       8 (with Stacking 0x10) on a tile without flag 0x100000, and the
-       MagicMaps paint it in color 12. Mirror: InteractProps sets the
-       mirror's frame to its second value while a thing stands in the square
-       below, to its third while one stands to the right if the second is 0,
-       and to its first otherwise, and leaves the frame alone when it equals
-       the fourth. Played in the fork on the 68K slice (29 November 2026):
-       a mirror staged at frame 0 in the square above the hero showed frame
-       1 after 20 turns, and one staged at frame 1 with nothing below it,
-       inside the view, showed 0. Stacking 0x40: TGameViewer::ShowMagic and TViewer::Render
-       shift the thing by the quarter-square offset in its byte 6, as they
-       shift a walking character. A click on a square reaches the thing of
-       the highest rank (TViewer::GetBestPropRel). Played in the fork on
-       the 68K slice (29 November 2026) with a one-shot Look at a square
-       holding two staged things, in both list orders: a key (5) over an
-       easel (3) and an easel over a lamp post (1, its tile has flag 0x10)
-       either way, and of two at rank 3 (a distiller and an easel) the
-       record staged second. Key 37 and Stacking
-       0x40 are in no shipped class, so those two tests are always false in the shipped
-       game. */
+    /* What each cached entry does in play, read at the tests on 29 November 2026
+       (grimoire/puzzles-kzwaiu; each routine is in the workbench's doc/functions). Keyed
+       by the class entry and, for Stacking, the entry's bit, so a row the routine no
+       longer caches has no words. Weight: TGameSys::IsTakable returns the bit,
+       TDroppableWindow:: MouseRoutine drags a thing with it or with key 37,
+       TViewer::SetStage ranks it 5 (4 on a tile with flag 0x200) among the things on a
+       square, and both MagicMaps paint it in color 13. Key 55: SetStage ranks it 7, and
+       for a creature (bit 0x04 of the record's first byte) TViewer::InteractProps jumps on
+       the first key-55 value through the 14 words at toc +3460. Values 1, 2, 5, 6, 11, 12
+       and 13 set the low bits of the frame from the view's frame counter at +186 (2 and 12
+       swing 0 to 3 and back, 6 and 13 cycle 0 to 3, 1, 5 and 11 flip one bit), 8 joins the
+       frame to the four neighbors with the same picture, and 0, 3, 4, 7, 9 and 10 do
+       nothing. The shipped values are 2 (bird, land jellyfish, tentacle), 6 (polyp), 8
+       (ooze), 13 (hydra), and 0, 3, 4, 7 or 10 for the rest. Seating reads the key-55 byte
+       table, not this bit. Portal: TGameSys::MoveCommand uses a thing the leader steps
+       onto unless bit 2 of its first Portal value is set, SetStage ranks it 8 (with
+       Stacking 0x10) on a tile without flag 0x100000, and the MagicMaps paint it in color
+       12. Mirror: InteractProps sets the mirror's frame to its second value while a thing
+       stands in the square below, to its third while one stands to the right if the second
+       is 0, and to its first otherwise, and leaves the frame alone when it equals the
+       fourth. Played in the fork on the 68K slice (29 November 2026): a mirror staged at
+       frame 0 in the square above the hero showed frame 1 after 20 turns, and one staged
+       at frame 1 with nothing below it, inside the view, showed 0. Stacking 0x40:
+       TGameViewer::ShowMagic and TViewer::Render shift the thing by the quarter-square
+       offset in its byte 6, as they shift a walking character. A click on a square reaches
+       the thing of the highest rank (TViewer::GetBestPropRel). Played in the fork on the
+       68K slice (29 November 2026) with a one-shot Look at a square holding two staged
+       things, in both list orders: a key (5) over an easel (3) and an easel over a lamp
+       post (1, its tile has flag 0x10) either way, and of two at rank 3 (a distiller and
+       an easel) the record staged second. Key 37 and Stacking 0x40 are in no shipped
+       class, so those two tests are always false in the shipped game. */
     const DOES_HAS = { 36: 'The hero can take it and drag it. A click picks it over scenery. It shows on the magic map.',
       37: 'The hero can drag it. It shows on the magic map. It is in no class of the shipped game.',
       55: 'A click picks it over most things. Some creatures move their picture in a loop while they stand. The ooze joins its picture to the ooze beside it.',
@@ -4960,23 +4964,23 @@ function renderMechanicsSheet(value) {
     const does = text => '<td>' + (text ? svEsc(text) : '') + '</td>';
     const hasRows = ic ? ic.has.map(h => '<tr><td>' + srcNum({ exe: h.keyOp.at }, keyName(h.key)) + '</td><td class="num">' + srcNum(h.cacheBit, propWordHex(h.cacheBit.v)) + '</td>' + does(DOES_HAS[h.key]) + '<td>' + testedBy(h.cacheBit.v) + '</td></tr>') : [];
     const stackRows = ic ? ic.bits.filter(x => x.key !== 39).map(x => '<tr><td>' + keyName(x.key) + (x.tag ? ', not a plain number' : ' bit ' + propWordHex(x.mask.v)) + '</td><td class="num">' + srcNum(x.cacheBit, propWordHex(x.cacheBit.v)) + '</td>' +
-      does(x.tag ? (x.key === 36 ? 'The game reads the weight from the class each time.' : '') : x.key === 40 ? DOES_BIT[x.mask.v] : '') + '<td>' + testedBy(x.cacheBit.v) + '</td></tr>') : [];
+      does(x.tag ? (x.key === 36 ? 'The weight is always the one in the class.' : '') : x.key === 40 ? DOES_BIT[x.mask.v] : '') + '<td>' + testedBy(x.cacheBit.v) + '</td></tr>') : [];
     const seat = ic ? exeSeatRule() : null;
     const tableRows = ic ? ic.tables.map(t => { const rs = exeTocReaders(t.disp.v).filter((x, i, a) => a.findIndex(y => y.routine === x.routine) === i); return '<tr><td>' + srcNum({ exe: t.keyOp.at }, keyName(t.key)) + (t.plusOne ? ' plus one' : '') + '</td><td>' + (t.width === 1 ? 'one byte' : 'two bytes') + ' for each class, ' + srcNum(t.disp, 'at ' + t.disp.v + ' off the TOC') + '</td><td>' + (rs.length ? rs.map(r => srcNum({ exe: r.at }, r.routine)).join(', ') : '') +
-      (t.key === 34 && seat ? '<br><span class="mechSub" style="display:inline">which seats a ' + srcNum(seat.facings, seat.facings.v + '-way') + ' sprite standing on it: a value of 0 uses the seat’s aspect as the direction faced and ' + srcNum(seat.ownAspect, 'column three') + ' as the pose. Values 1 to 4 are frames ' + seat.fixed.map(f => srcNum(f, String(f.v))).join(', ') + ' for north, east, south, and west</span>' : '') +
-      (t.key === 55 && seat ? '<br><span class="mechSub" style="display:inline">its first value is the number of directions the sprite can face. The seating check requires ' + srcNum(seat.facings, String(seat.facings.v)) + '</span>' : '') + '</td></tr>'; }) : [];
+      (t.key === 34 && seat ? '<br><span class="mechSub" style="display:inline">which seats a ' + srcNum(seat.facings, seat.facings.v + '-way') + ' sprite standing on it. For a value of 0 the direction faced is the seat’s aspect and the pose is ' + srcNum(seat.ownAspect, 'column three') + '. Values 1 to 4 are frames ' + seat.fixed.map(f => srcNum(f, String(f.v))).join(', ') + ' for north, east, south, and west</span>' : '') +
+      (t.key === 55 && seat ? '<br><span class="mechSub" style="display:inline">its first value is the number of directions the sprite can face. For the seating check it has to be ' + srcNum(seat.facings, String(seat.facings.v)) + '</span>' : '') + '</td></tr>'; }) : [];
     add('classflags', 'Class Flags', null, '',
-      'On/off switches on a kind of thing (such as a door, a key, or a chair) that only the program reads. ' + countLink(cb.classes + ' classes', 'The ' + cb.classes + ' classes with class flags', cb.carriers.map(pt => svLink(propDisplayName(pt) || ('prop 0x' + pt.toString(16).toUpperCase()), (isInventoryItem(pt) ? 'showItemDetail(' : 'showPropTypeDetail(') + pt + ')'))) + ' have them. An item’s page shows them under Class data.',
+      'On/off switches on a kind of thing (such as a door, a key, or a chair) for the program alone. ' + countLink(cb.classes + ' classes', 'The ' + cb.classes + ' classes with switches', cb.carriers.map(pt => svLink(propDisplayName(pt) || ('prop 0x' + pt.toString(16).toUpperCase()), (isInventoryItem(pt) ? 'showItemDetail(' : 'showPropTypeDetail(') + pt + ')'))) + ' have them. They are under Class data on an item’s page.',
       [
         ic ? (() => {
           const bitRef = m => (ic.bits.find(x => x.key === 39 && x.mask && x.mask.v === m) || { cacheBit: null }).cacheBit;
           const bitText = (m, text) => { const b = bitRef(m); return b ? srcNum(b, propWordHex(m)) + ' ' + text : propWordHex(m) + ' ' + text; };
           /* An example is a link to the class it names (the maintainer,
-             6 October 2026). The word is looked up among the classes that
-             have the bit, by the name the file gives each, so a word the
-             file does not back stays plain text and a patched file links
-             what it has; a word several classes share ("doors") opens the
-             list of them. */
+             6 October 2026). The word is looked up among the classes with
+             the bit, by each one's name in the file, so a word the file
+             does not back stays plain text and a patched file links what
+             it has; a word several classes share ("doors") opens the list
+             of them. */
           const kindLink = pt => (isInventoryItem(pt) ? 'showItemDetail(' : 'showPropTypeDetail(') + pt + ')';
           const eg = (m, word, match) => {
             const row = cb.bits.find(x => x.bit === m);
@@ -4989,7 +4993,7 @@ function renderMechanicsSheet(value) {
           return bitText(0x80, 'lets a character walk onto the square (the ' + eg(0x80, 'doors', 'door') + ', the ' + eg(0x80, 'passthrough') + ', the ' + eg(0x80, 'curtain') + ').') + ' ' +
             /* Read on 1 November 2026. TGameSys::DropCommand and
                SlideItemCommand both end by ORing 0x20, moved in play, into
-               the record's flags unless the class has 0x08; the thing is
+               the record's flags unless 0x08 is in the class; the thing is
                dropped either way. A 0x20 record is replaced by the
                scenario's record or deleted on entering the level again, and
                in Cademia by THood::ResetHood. The hero's amulet dropped in
@@ -5004,27 +5008,23 @@ function renderMechanicsSheet(value) {
                260 at nothing; the lights use one period and the hourglass
                and the bomb a shorter one. TGameSys::SlideItemCommand sets
                a slid chair's aspect from the direction of the slide.
-               TGameSys::DropCommand sends method 25 to a thing dropped
-               when the top of its chain of holders stands more than a
-               square from the current character (dx*dx + dy*dy over 2),
-               and the default method 25 (0x3019) deletes a thing whose
-               class has 0x10. The drop square plays no part, and from the
-               hero's pack the distance is 0, so only a thing dropped from
-               a companion's pack vanishes: played in the fork on 16
-               November 2026 (Patches has the fix, drop-vanish). The game
-               prints no message and leaves no pieces, so the line reads
+               TGameSys::DropCommand sends method 25 to a thing dropped when the top of its
+               chain of holders stands more than a square from the current character (dx*dx
+               + dy*dy over 2), and the default method 25 (0x3019) deletes a thing with 0x10
+               in its class. The drop square plays no part, and from the hero's pack the
+               distance is 0, so only a thing dropped from a companion's pack vanishes:
+               played in the fork on 16 November 2026 (the fix is in Patches, drop-vanish).
+               There is no message and there are no pieces, so the word on the line is
                vanish, not break. 0x100 is not in the copy: DoTicks reads the word from each
-               placed thing's class itself each time the hour's period
-               passes and sends message 257 to one that has it, which the
-               lamp post answers by lighting or going out and the easel by
-               changing its picture. DoTicks shifts each period by a
-               quarter of itself, so the hour's boundary falls at a quarter
-               to each hour. Played in the fork on 27 November 2026: lamp
-               posts set to a picture the script never chooses kept it
-               while the clock passed from 16.98 to 17.07, took the lit
-               picture when it passed a quarter to 18, and took the unlit
-               one at a quarter to 15. Every lamp post of the zone changed,
-               the one 33 squares from the hero among them. */
+               placed thing's class itself each time the hour's period passes and sends
+               message 257 to one that has it, which the lamp post answers by lighting or
+               going out and the easel by changing its picture. DoTicks shifts each period
+               by a quarter of itself, so the hour's boundary falls at a quarter to each
+               hour. Played in the fork on 27 November 2026: lamp posts set to a picture the
+               script never chooses kept it while the clock passed from 16.98 to 17.07, took
+               the lit picture when it passed a quarter to 18, and took the unlit one at a
+               quarter to 15. Every lamp post of the zone changed, the one 33 squares from
+               the hero among them. */
             bitText(0x20, 'is a light that burns down as time passes (the ' + eg(0x20, 'torch') + ', the ' + eg(0x20, 'lamp') + ', the ' + eg(0x20, 'candle') + ').') + ' ' +
             bitText(0x800, 'counts down the same way but faster (the ' + eg(0x800, 'hourglass') + ' and the ' + eg(0x800, 'bomb') + ').') + ' ' +
             bitText(0x40, 'turns a thing to face the way the hero pushes it (the ' + eg(0x40, 'chair') + ').') + ' ' +
@@ -5035,9 +5035,9 @@ function renderMechanicsSheet(value) {
       ].filter(Boolean),
       '<div class="mechSub">The flags</div>' +
       table(ic ? ['#flag', '#classes', 'on', 'cached as', 'read by'] : ['#flag', '#classes', 'on'], rows) +
-      (hasRows.length ? '<div class="mechSub">Class entries the program checks for</div>' + table(['entry', '#cached as', 'in play', 'read by'], hasRows) : '') +
+      (hasRows.length ? '<div class="mechSub">Class entries with a check in the program</div>' + table(['entry', '#cached as', 'in play', 'read by'], hasRows) : '') +
       (stackRows.length ? '<div class="mechSub">Other class data the program caches</div>' + table(['from', '#cached as', 'in play', 'read by'], stackRows) : '') +
-      (tableRows.length ? '<div class="mechSub">Numbers the program stores for each class</div>' + table(['from', 'stored as', 'read by'], tableRows) : ''));
+      (tableRows.length ? '<div class="mechSub">Numbers stored in the program for each class</div>' + table(['from', 'stored as', 'read by'], tableRows) : ''));
   }
 
   // ---- the syscalls, by the program's names ----
@@ -5056,10 +5056,10 @@ function renderMechanicsSheet(value) {
     const differ = st ? st.entries.filter(x => { const dv = DVM_SYM.syscall[String(x.op)]; if (!x.name || !dv) return false; const a = x.name.replace(/^cb/i, '').toLowerCase(), b = dv.toLowerCase(); return !(a === b || a.startsWith(b) || b.startsWith(a)); }) : [];
     const namedCalls = st ? st.entries.filter(x => x.name) : [];
     add('syscalls', 'Built-In Calls', null, '',
-      st ? 'The calls a script makes to the program by their names in the program and the listings.'
+      st ? 'The calls from a script to the program by their names in the program and the listings.'
          : MECH_NO_APP,
       st ? [
-        '<b>' + countLink(namedCalls.length + ' of the 96 slots', 'The ' + namedCalls.length + ' built-in calls that point to a named part of the program', namedCalls.map(x => pefChip(x.name))) + '</b> point to a named part of the program. ' + (differ.length ? '<b>' + countLink(String(differ.length), 'The ' + differ.length + ' built-in calls named differently in the listings', differ.map(x => relChip({ js: 'openPefRoutine(\'' + x.name.replace(/'/g, '\\\'') + '\')', main: x.name, sub: DVM_SYM.syscall[String(x.op)], title: 'Data › Cythera (App) › Data Fork' }))) + '</b> have a different name in the listings.' : 'Every name matches the listings’.'),
+        '<b>' + countLink(namedCalls.length + ' of the 96 slots', 'The ' + namedCalls.length + ' built-in calls with a name in the program', namedCalls.map(x => pefChip(x.name))) + '</b> are a named part of the program. ' + (differ.length ? '<b>' + countLink(String(differ.length), 'The ' + differ.length + ' built-in calls named differently in the listings', differ.map(x => relChip({ js: 'openPefRoutine(\'' + x.name.replace(/'/g, '\\\'') + '\')', main: x.name, sub: DVM_SYM.syscall[String(x.op)], title: 'Data › Cythera (App) › Data Fork' }))) + '</b> have a different name in the listings.' : 'Every name matches the listings’.'),
       ] : [],
       table(['#opcode', 'in the listings', 'the program’s routine', '#calls here'], rows));
   }
@@ -5068,8 +5068,8 @@ function renderMechanicsSheet(value) {
   {
     const eg = eggKinds();
     // The dispatch table, read off DrawRoutine when the application is
-    // open: each kind's handler address and what it calls, beside the words
-    // this page gives the kind.
+    // open: each kind's handler address and what it calls, beside this
+    // page's words for the kind.
     const eh = appImage() ? exeEggHandlers() : null;
     const handlerCell = kind => {
       const h = eh && eh.handlers[kind];
@@ -5119,7 +5119,7 @@ function renderMechanicsSheet(value) {
               : svEsc(propDisplayName(h.proptype) || ('prop ' + h.proptype))) + '</td>' +
             num(h.n) + num(h.zones.size) + '</tr>')) +
           (eg.emptyEggs ? '<div class="mechSub">' + eg.emptyEggs +
-            ' hatching egg' + (eg.emptyEggs === 1 ? '' : 's') + ' in the file hold' + (eg.emptyEggs === 1 ? 's' : '') + ' no record at all. Nothing in the file shows what ' + (eg.emptyEggs === 1 ? 'it' : 'they') + ' would hatch.</div>' : '')
+            ' hatching egg' + (eg.emptyEggs === 1 ? '' : 's') + ' in the file hold' + (eg.emptyEggs === 1 ? 's' : '') + ' no record at all. There is nothing in the file about what ' + (eg.emptyEggs === 1 ? 'it' : 'they') + ' would hatch.</div>' : '')
         : ''),
       '<span class="partsTitle">On the map</span>' + svLink('World', "showCategory('WORLD')"));
   }
@@ -5136,7 +5136,7 @@ function renderMechanicsSheet(value) {
       'Every picture uses one table of 256 colors (' + clut + '). Water, lava, and magic seem to move because the game shifts a few runs of it one step on every tick.',
       [
         'This page cycles <b>' + cycledRanges + '</b>.',
-        pr ? (pr.agrees ? 'The game cycles the same runs.' : '<b>The game cycles different runs</b>: ' +
+        pr ? (pr.agrees ? 'The game cycles the same runs.' : '<b>The game cycles different runs</b>, ' +
              pr.ramps.map(r => propWordHex(r.start) + ' to ' + propWordHex(r.start + r.len - 1)).join(', ') + '.')
            : MECH_NO_APP,
         'On a Power Mac only the map cycles. On a 68K Mac everything on screen in those colors cycles.'
@@ -5145,17 +5145,17 @@ function renderMechanicsSheet(value) {
   }
 
 
-  // ---- the three ways a patch reaches the game ----
+  // ---- the three ways to patch the game ----
   /* Magpie writes a patch into Cythera Data; the program itself also loads
      patch archives named in a list beside it, and the player's User Custom
      Data after them (exePatchFiles, js/page-data.js). Both of the program's
-     routes reach only what is read through its set of open files: the
-     routines that read the Cythera Data file, read 1 October 2026 and shown
+     routes are only for what is read through its set of open files: the
+     routines for reading the Cythera Data file, read 1 October 2026 and shown
      for tiles in the fork (cythera-workbench's doc/engine-patch-list.md). The
-     section stated this until the maintainer had that line cut the same day as
-     confusing; it states only how a save stores its levels. The names and
-     figures are the program's, with their instructions; without the program
-     open the two routes are not described at all. */
+     maintainer had a line about this cut as confusing; what is stated is only
+     how the levels are stored in a save. The names and figures are the
+     program's, with their instructions; without the program open the two
+     routes are not described at all. */
   {
     const pf = exePatchFiles();
     const nm = x => x && x.name ? srcNum(x.id, x.name) : null;
@@ -5166,10 +5166,10 @@ function renderMechanicsSheet(value) {
     if (pf && customName)
       rules.push('<b>' + customName + '.</b> One patch file saved under this name. It replaces any combat AIs imported earlier.');
     add('patchkinds', 'Patch Types', null, '',
-      'A patch can go into the game file or sit beside it in its folder.',
+      'A patch is either in the game file or beside it in its folder.',
       pf ? rules : [rules[0]],
       (pf ? '' : '<ul class="ruleList"><li>' + MECH_NO_APP + '</li></ul>') +
-        '<p class="mechSub">A saved game has a copy of each level it has visited. A patch only changes levels that save has not been to.</p>',
+        '<p class="mechSub">In a saved game there is a copy of each level the hero has visited. A patch is only for the levels the hero has not been to in that save.</p>',
       pf ? '<span class="partsTitle">In the program</span>' + pefChip('TDelverApp::PostInitMac') + pefChip('TDelverApp::OpenScenFile') + pefChip('LoadLevelProps') : '');
   }
 
@@ -5179,7 +5179,7 @@ function renderMechanicsSheet(value) {
     const applied = base ? delverInstalledPatchIds(base) : [];
     const named = applied.map(u => DELV_PATCH_AUTHORS[u]).filter(Boolean);
     add('patches', 'Patch Comparison', null, '',
-      'Magpie patches work by replacing specific resources in the original Cythera Data file. Add a patch file in the Patch in Progress to see its details and what resources it changes here.',
+      'A Magpie patch is a set of replacements for specific resources in the original Cythera Data file. Add a patch file in the Patch in Progress to see its details and its resources here.',
       [],
       // The patches the open file records, shown only when there are some
       // (the maintainer, 1 October 2026, who had the rest of the prose go).
@@ -5291,18 +5291,18 @@ function renderMechanicsSheet(value) {
        downloaded them, and which the maintainer had go as the Patch in Progress's
        View Comparison does the same. */
     add('replacers', 'Fonts and Music', null, '',
-      'Replace the game’s fonts or one of its tunes on the page that shows it. Every change goes into the Patch in Progress.',
+      'Replace the game’s fonts or one of its tunes on its page. Every change is then in the Patch in Progress.',
       [], '<ul class="ruleList">' +
         '<li>' + actionChip('Font Replacer', "toolGoTo('FONTS', 'fontSwap')") + ' A TrueType font in place of the game’s.</li>' +
         '<li>' + actionChip('Seldane Script Replacer', "toolGoTo('FONTS', 'strikeSwap')") + ' A TrueType font redrawn as the Seldane script.</li>' +
         '<li>' + actionChip('MIDI Importer', "toolGoTo('143')") + ' Open a tune under Music, then choose Replace with a MIDI File, or Add a MIDI File as a New Tune to keep it.</li></ul>');
   }
 
-  // ---- the hero's colours, as a patch ----
+  // ---- the hero's colors, as a patch ----
   {
     add('herosprite', 'Sprite Recolorer', null, '',
       'Pick a sprite and change its colors or give the hero and the heroine another character’s body. ' +
-      'This page writes a Magpie patch that replaces just that picture.',
+      'The result is a Magpie patch for just that picture.',
       [
         'The hero and the heroine can wear any person or any monster drawn in four or eight frames. A monster has fewer poses and the patch reuses some of its frames.',
         'The shading of each color stays. Both change where the art uses one shade for two things.'
@@ -5319,7 +5319,7 @@ function renderMechanicsSheet(value) {
   // ---- a gremlin of your own ----
   {
     add('gremlins', 'Gremlin Maker', null, '',
-      'A gremlin is a script the game runs at a chosen moment. Pick when it runs and what it does. This page writes a Magpie patch that adds it.',
+      'A gremlin is a script for a chosen moment in the game. Pick the moment and the action. The result is a Magpie patch with the gremlin in it.',
       [], '');
     const sec = sections[sections.length - 1].el;
     const host = document.createElement('div');
@@ -5333,11 +5333,11 @@ function renderMechanicsSheet(value) {
   // ---- the scenario in Spanish ----
   {
     add('spanish', 'Cythera in Spanish', null, '',
-      'Cythera\u2019s text in Spanish: everything the characters say, the books, the signs, the names of things, the To Do list, the spells, the skills, and the credits. ' +
-      'This page writes a Spanish copy of the open file to put in place of Cythera Data in the game\u2019s folder.',
+      'Cythera\u2019s text in Spanish. It is everything from the characters, the books, the signs, the names of things, the To Do list, the spells, the skills, and the credits. ' +
+      'The result is a Spanish copy of the open file to put in place of Cythera Data in the game\u2019s folder.',
       [
-        'It is a whole file rather than a patch because the accented letters need changes a patch cannot make.',
-        'It works on versions 1.0.3 and 1.0.4. Any text changed in the file stays in English.',
+        'It is a whole file rather than a patch because of the accented letters. They are outside a patch.',
+        'It is for versions 1.0.3 and 1.0.4. Any edited text is still in English.',
         'Characters answer keywords in Spanish or in English.',
         'The program translates too (its menus, dialogs, and messages) from the installer or from the program itself. With both in Spanish the names of things include their article (such as \u201cuna espada\u201d and \u201cel rey\u201d).',
         'On a 68K Mac the program\u2019s menus and dialogs are in Spanish. Its messages stay in English.'
@@ -5354,16 +5354,16 @@ function renderMechanicsSheet(value) {
   // ---- a scenario of your own ----
   {
     add('newscenario', 'Scenario Maker', null, '',
-      'Start a new scenario. This page writes a copy of Cythera Data with the world emptied. It has one zone of one tile with the hero in it. Every rule, thing, creature, picture, and sound stays.',
+      'Start a new scenario. The result is a copy of Cythera Data with an empty world. There is one zone of one tile with the hero in it. All the rules, things, creatures, pictures, and sounds are still there.',
       [
         'Put the file in place of Cythera Data in the game\u2019s folder and start a new game.',
         'Download it as a patch and choose that file under Patches in the browser player to play it there. A patch cannot remove anything. The rest of the world stays in the file out of reach.',
         'Every other zone is gone with every character, schedule, and conversation.',
-        'The download for Manborough\u2019s editor includes the ground and the hero\u2019s square. A map that came from his editor goes back with everything it had. The download leaves out a battle and the art.',
+        'The download for Manborough\u2019s editor is the ground and the hero\u2019s square. A map from that editor goes back with everything in it. A battle and the art are not in the download.',
         'A map from Manborough\u2019s editor brings its ground, the things and people placed on it, and where the hero starts. It does not bring over the contents of a thing or the state of a door\u2019s lock or a lamp.',
         'A battle puts two kinds of creature that the game counts as enemies beside the hero and leaves them to fight.',
         'The pictures changed are the ones in Cythera Data. The program\u2019s windows and title screen stay as they are.',
-        'An art pack is a zip of 32 by 32 PNG pictures in named folders. The page matches them to the game\u2019s things by name. It suits the Dungeon Crawl Stone Soup tiles (free to use).',
+        'An art pack is a zip of 32 by 32 PNG pictures in named folders. Each picture is for the thing in the game\u2019s data with the same name. One example is the Dungeon Crawl Stone Soup tiles (free to use).',
         'The remaining scripts still name the places and people that are gone.'
       ], '');
     const sec = sections[sections.length - 1].el;
@@ -5379,14 +5379,14 @@ function renderMechanicsSheet(value) {
   {
     const edits = (window.EDITED_RESIDS && window.EDITED_RESIDS.size) || 0;
     add('compare', 'File Comparison', null, '',
-      'See what differs between two game files: two releases of the game, a modded copy against a clean one, or this file ' +
+      'See what differs between two game files. They can be two releases of the game, a modded copy and a clean one, or this file ' +
       'against how it was before any edits. Save the differences as a patch.',
       [
-        'The page treats the file opened here as the older one and the file already open as the newer.',
+        'The file chosen here is the older one and the file already open is the newer.',
         'All four installers open here. The data in <b>1.0.3</b> and <b>1.0.4</b> is the same. Everything Ambrosia changed after 1.0.1 is between those two.'
       ],
       '<ul class="ruleList"><li>' +
-        (edits ? '<b>' + edits + '</b> resource' + (edits === 1 ? '' : 's') + ' in this file changed on this site.'
+        (edits ? '<b>' + edits + '</b> resource' + (edits === 1 ? '' : 's') + ' edited in this file on this site.'
                : 'Nothing in this file has changed on this site and the comparison is empty.') +
       '</li></ul>');
     const sec2 = sections[sections.length - 1].el;
@@ -5449,7 +5449,7 @@ function renderMechanicsSheet(value) {
     let braziersHtml = '', buttonsHtml = '', riddlesHtml = '', bellsHtml = '', musicLocksHtml = '', signalsHtml = '';
     if (bz) braziersHtml += '<ul class="ruleList">' +
       '<li>Light them in order. A wrong one sends ' + srcNum(bz.state, 'the count') + ' back to the start.</li>' +
-      (bz.last ? '<li>Lighting the last (number ' + srcNum(bz.last) + ') prints this line and makes the screen flicker:</li>' : '') +
+      (bz.last ? '<li>Lighting the last (number ' + srcNum(bz.last) + ') draws this line and a flicker of the screen.</li>' : '') +
       (bz.say ? '<li>' + srcQuoteText(0x113F, bz.say.replace(/\s+/g, ' ').trim()) + '</li>' : '') + '</ul>';
     // Which sides of a panel are lit. The aspect's low four bits are the
     // four sides, and the order is the file's: 8 right, 4 bottom, 2 left,
@@ -5470,9 +5470,9 @@ function renderMechanicsSheet(value) {
         '<td>' + sq(b.b.rec) + ' through table ' + b.b.table + '</td></tr>');
       buttonsHtml += '<div class="partsTitle">The buttons and the two panels each one drives</div>' +
         table(['#no.', 'square', 'first panel', 'second panel'], rows);
-      if (bu.arrays) buttonsHtml += '<div class="partsTitle">The tables that turn a panel’s aspect into the next</div>' +
+      if (bu.arrays) buttonsHtml += '<div class="partsTitle">The tables from a panel’s aspect to the next</div>' +
         table(['#table', 'aspects 0 to 15 turn into'], bu.arrays.map((a, i) =>
-          '<tr>' + num(i) + '<td class="mechSub">' + a.join(', ') + (i === 0 && a.every((v, j) => v === j) ? '  (unchanged: this button moves nothing)' : '') + '</td></tr>'));
+          '<tr>' + num(i) + '<td class="mechSub">' + a.join(', ') + (i === 0 && a.every((v, j) => v === j) ? '  (unchanged by this button)' : '') + '</td></tr>'));
     }
     const ri = pz.riddles;
     if (ri && ri.buttons.length) {
@@ -5510,7 +5510,7 @@ function renderMechanicsSheet(value) {
     signalsHtml += '<div class="partsTitle">What a signal reaches</div>' +
       (sig ? '<ul class="ruleList">' +
         '<li>A signal ' + srcNum(sig.method, 'goes') + ' to the zone and the room. Then it goes to ' + srcNum(sig.slots, 'every character') + ' in the zone and to the gremlins.</li>' +
-        '<li>One <b>below ' + srcNum(sig.under) + '</b> also goes to each thing that listens for signals <b>whose Data1 is its number</b>' + (sig.mask ? ' (' + srcNum(sig.mask, 'not') + ' eggs, roofs, or things inside others)' : '') + '. That is how a button opens one door and not another.</li>' +
+        '<li>One <b>below ' + srcNum(sig.under) + '</b> also goes to each thing that listens for signals <b>whose Data1 is its number</b>' + (sig.mask ? ' (' + srcNum(sig.mask, 'not') + ' eggs, roofs, or things inside others)' : '') + '. That is how there is one door for a button and not another.</li>' +
         '</ul>'
         : '');
     /* One section per puzzle, the maintainer's ask of 14 September 2026.
@@ -5524,19 +5524,19 @@ function renderMechanicsSheet(value) {
 
        None of this is guesswork about what a puzzle needs: the sequences,
        the tables and the tunes are in the scripts, and the wiring is in the
-       records placed on the map. What a signal opens is not in the archive,
-       which is why the tunes name the signal and stop there. */
+       records on the map. What a signal opens is not in the archive, which
+       is why the tunes name the signal and stop there. */
     if (bz) add('braziers', 'The Braziers', null, src('the braziers', 0x113F),
       'A row of braziers to light in the right order.',
       [], braziersHtml);
     if (bu) add('buttons', 'The Buttons and the Pattern Rooms', null, src('the buttons', 0x1104),
-      (bu.rooms && bu.rooms.length ? countWord(bu.rooms.length) + ' rooms' : 'Rooms') + '. Each has a pair of lit panels and a door that opens when the panels match.',
-      (bu && bu.arrays) ? ['Each button turns two panels through one of <b>' + bu.arrays.length + ' fixed tables</b>.'] : [],
+      (bu.rooms && bu.rooms.length ? countWord(bu.rooms.length) + ' rooms' : 'Rooms') + '. Each has a pair of lit panels and a door. It opens when the panels are the same.',
+      (bu && bu.arrays) ? ['For each button there are two panels and one of <b>' + bu.arrays.length + ' fixed tables</b>.'] : [],
       buttonsHtml);
     if (ri && ri.buttons.length) add('riddles', 'The Riddles', null, src('the riddles', 0x1110),
       countWord(ri.buttons.length) + ' riddles. Typing a word answers each.',
       [], riddlesHtml);
-    /* The sections run in the order a player meets the puzzles, by the
+    /* The sections are in the order a player meets the puzzles, by the
        Hintbook's walkthrough (the maintainer, 3 October 2026): the buttons
        and then the riddles in Maayti, for the third part of the Crolna; the
        music locks, the panpipes' in House Comana after the fourth part (the
@@ -5584,7 +5584,7 @@ function renderMechanicsSheet(value) {
     const mz = (function () { try { return teleportMazes(); } catch (e) { quiet(e); return []; } })();
     if (mz.length) add('mazes', 'The Teleporting Mazes', null, '',
       'Squares that move the hero to another square of the same zone.',
-      ['Each is an invisible trigger that sends the hero to a square of the zone. The map shows both ends.'],
+      ['Each is an invisible trigger that sends the hero to a square of the zone. Both ends are on the map.'],
       mz.map(m => '<div class="partsTitle">' + (m.titles.length ? m.titles.map(t => srcNum(t, t.v)).join(' or ') : svEsc(zoneDisplayName(m.zone) || ('zone ' + m.zone))) + ', ' + m.jumps.length + ' squares</div>' +
         table(['step on', 'and land on'], m.jumps.map(j => '<tr><td>' + at(m.zone, j.x, j.y, j.x + ', ' + j.y) + '</td><td>' + at(m.zone, j.to.x, j.to.y, j.to.x + ', ' + j.to.y) + '</td></tr>'))).join(''), '');
     if (tu && tu.bells) add('bells', 'The Bells', null, src('the bells', 0x10C1),
@@ -5607,15 +5607,15 @@ function renderMechanicsSheet(value) {
         [
           'The dots are in rows of three, two, and three. They ' + srcNum({ v: 0, resid: 0x1175, at: td.startAt }, 'start') + ' with ' + lit(td.start).join(', ') + ' lit.' +
             (td.placed.length ? ' The ' + svEsc(nm) + ' is ' + td.placed.map(pl => pl.onMap ? 'in ' + svLink(zoneDisplayName(pl.zone) || ('zone ' + pl.zone), 'atlasOpenSquare(' + (0x8000 + pl.zone) + ',' + pl.x + ',' + pl.y + ')', pl.x + ', ' + pl.y) : 'inside something in ' + svEsc(zoneDisplayName(pl.zone) || ('zone ' + pl.zone))).join(', ') + '.' : ''),
-          'A button drops a marble onto dot 0, 1, or 2. The marble flips the dot it lands on and rolls on. From a dot that is now lit it goes ' + at(td.lit.at, moves(td.lit)) + ', from a dot that is now dark ' + at(td.dark.at, moves(td.dark)) + ', and off the board from ' + off.join(', ') + '. The dots keep their state between uses.',
+          'For each button there is a marble onto dot 0, 1, or 2. The marble flips the dot it lands on and rolls on. From a dot that is now lit it goes ' + at(td.lit.at, moves(td.lit)) + ', from a dot that is now dark ' + at(td.dark.at, moves(td.dark)) + ', and off the board from ' + off.join(', ') + '. The dots keep their state between uses.',
           ...td.patterns.map(p => (lit(p.v).length ? 'Dots ' + lit(p.v).join(', ') + ' lit' : 'Every dot dark').replace(/^Dots 0, 1, 2, 3, 4, 5, 6, 7 lit$/, 'Every dot lit') +
-            ' sends signal ' + srcNum(p.sigAt) + (p.doors.length ? '. It opens the ' + p.doors.map(door).join(' and the ') : '. Nothing in the file answers it') +
+            ' sends signal ' + srcNum(p.sigAt) + (p.doors.length ? '. It opens the ' + p.doors.map(door).join(' and the ') : '. There is nothing for it in the file') +
             (p.presses ? '. From the start: ' + presses(p.presses) + '.' : '. It is out of reach from the start.'))
         ], '');
     }
     add('signals', 'What a Signal Reaches', null, '',
       sig ? 'What receives the signal of a button, a bell, or an instrument.'
-          : 'The program sets the order a signal travels in. ' + MECH_NO_APP,
+          : 'The order of a signal’s travel is in the program. ' + MECH_NO_APP,
       [], signalsHtml);
   }
 
@@ -5693,20 +5693,20 @@ function renderMechanicsSheet(value) {
       if (window.MECH_OPEN && window.MECH_OPEN.has(sn.el.id)) sn.el.open = true;
       box.appendChild(sn.el);
     }
-    // A tab opened on its first section rather than on a column of closed
-    // headings, unless the visitor has opened sections of their own.
+    // The first section of a tab is open rather than a column of closed
+    // headings, unless the visitor has opened sections already.
     if (only && firstShown && mine[0] && !(window.MECH_OPEN && window.MECH_OPEN.size)) mine[0].el.open = true;
     firstShown = false;
   }
   /* A section no group names still has to be reachable rather than vanish.
      On the whole sheet it went under Other at the end; with a tab each there
      is no neutral tab to put it on, so it goes to the last one, Hackery,
-     which is where unplaced machinery goes anyway. The smoke requires
-     this to be empty, so it is a net rather than a habit. */
+     which is where unplaced machinery goes anyway. In the smoke this
+     has to be empty, so it is a net rather than a habit. */
   const lastGroup = MECH_GROUPS[MECH_GROUPS.length - 1];
   const orphans = sections.filter(s => !MECH_GROUPS.some(g => g.ids.indexOf(s.id) >= 0) && MECH_TOOL_GROUP.ids.indexOf(s.id) < 0);
-  // What the smoke reads to fail on an unplaced section, rather than having
-  // to infer it from the markup of whichever tab happened to catch it.
+  // For the smoke, which fails on an unplaced section, rather than
+  // inferring one from the markup of whichever tab happened to catch it.
   window.MECH_UNPLACED = orphans.map(s => s.id);
   const rest = (!only || only === lastGroup) ? orphans.filter(s => !seen.has(s.id)) : [];
   if (rest.length) {
@@ -5735,12 +5735,12 @@ function renderMechanicsSheet(value) {
   all.innerHTML = svLink('Open all', 'mechOpenAll(true)') + svLink('Close all', 'mechOpenAll(false)');
   box.insertBefore(all, box.firstChild);
   grid.appendChild(box);
-  /* What this tab shows, not what was built. Every section is built whichever
+  /* What is on this tab, not what was built. Every section is built whichever
      tab is open -- the reading is the cost, not the placing -- so
      sections.length would have every tab claiming all twenty-five while it
      displayed four. */
   out.textContent = only === MECH_TOOL_GROUP ? MECH_TOOL_GROUP.note :
-    (seen.size + rest.length) + ' rules read from this file’s scripts' +
+    (seen.size + rest.length) + ' rules from this file’s scripts' +
     (only ? ' under ' + only.title : '') + '. Each one shows its script.';
   /* The patches section's report, drawn after the
      sections are in the document. A patch already open is drawn again rather
@@ -5754,12 +5754,12 @@ function renderMechanicsSheet(value) {
       if (!file) return;
       file.arrayBuffer().then(buf => fileFromDiskImage(new Uint8Array(buf))).then(b => compareOpenBytes(b, file.name)).catch(e => {
         const note = document.getElementById('compareNote');
-        if (note) { note.textContent = 'The page could not read that file: ' + e.message; note.className = 'mechSub patchBad'; }
+        if (note) { note.textContent = 'Unreadable file: ' + e.message; note.className = 'mechSub patchBad'; }
       });
     };
     renderCompareReport();
   }
-  // The hero's colours draw into their host once it is in the document.
+  // The hero's colors draw into their host once it is in the document.
   if (document.getElementById('heroSprite')) renderHeroSprite();
   if (document.getElementById('gremlinMaker')) renderGremlinMaker();
   if (document.getElementById('dataFixMaker')) renderDataFixMaker();
@@ -5768,9 +5768,10 @@ function renderMechanicsSheet(value) {
   if (document.getElementById('scenarioMaker')) renderScenarioMaker();
 }
 // The cards open when a number on the sheet was followed into its script,
-// so that back from the script finds them open again and setMode's scroll
-// memory lands on the same place; a card that was shut would put the page
-// somewhere else. Kept for the session, and only a followed number sets it.
+// so that on the way back from the script they are open again and setMode's
+// scroll memory lands on the same place; a card that was shut would put the
+// page somewhere else. Kept for the session, and only a followed number
+// sets it.
 window.MECH_OPEN = new Set();
 /* Only the sections on the tab that is showing can be judged, so this merges
    rather than replaces. Replacing was right while the sheet was one page of

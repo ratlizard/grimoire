@@ -7,16 +7,16 @@
  *   node utilities/fuzz_check.mjs ... --case data:17        (one case, in this process, for a debugger)
  *
  * The site's purpose is opening files, including community add-ons nobody
- * here made, and every oracle in the suite runs over well-formed ones. This
+ * here made, and in the suite every oracle is for well-formed ones. This
  * one corrupts them. Each real input -- the data fork, the resource fork,
  * the BinHex, the MacBinary installer, the StuffIt bundle, the zip add-on --
  * is damaged a fixed number of ways from a fixed seed (bytes flipped, a
  * length field maxed, a range zeroed, the file cut short) and handed to the
- * page's entry point for it: extractDelverArchive, the route a dropped
- * file follows, then the decoders behind it. A decoder may return or throw;
+ * page's entry point for it: extractDelverArchive, the route of a dropped
+ * file, then the decoders behind it. A decoder may return or throw;
  * what it may not do is fail to stop, or take the process down. A hang on a
- * phone is the failure that would follow, and it is the one the other
- * checks cannot see, since a harness that hangs reports nothing.
+ * phone is the failure that would follow, and it is invisible to the
+ * other checks, since after a hang there is no report.
  *
  * So each case runs in a worker thread under a deadline. A case that
  * overruns is a hang: the worker is killed, the case named with its seed so
@@ -172,14 +172,14 @@ if (!isMainThread) {
     const v = results.get(c.id) || {crashed: 'no verdict'};
     if (c.kind === 'control-hang') { controlHangSeen = !!v.hang; continue; }
     if (c.kind === 'control-throw') { controlThrowSeen = !!v.threw; continue; }
-    if (v.hang) { hangs++; fail(`${c.kind} seed ${c.seed} did not stop in ${DEADLINE_MS / 1000} s; reproduce with --case ${c.kind}:${c.seed}`); }
-    else if (v.crashed) { crashes++; fail(`${c.kind} seed ${c.seed} (${v.how || '?'}) took the worker down: ${v.crashed}; reproduce with --case ${c.kind}:${c.seed}`); }
+    if (v.hang) { hangs++; fail(`${c.kind} seed ${c.seed} did not stop in ${DEADLINE_MS / 1000} s (--case ${c.kind}:${c.seed})`); }
+    else if (v.crashed) { crashes++; fail(`${c.kind} seed ${c.seed} (${v.how || '?'}) took the worker down with ${v.crashed} (--case ${c.kind}:${c.seed})`); }
     else if (v.threw) threw++; else returned++;
   }
-  if (!controlHangSeen) fail('the negative control, a case that loops on purpose, was not reported as a hang; the deadline does not work');
+  if (!controlHangSeen) fail('the negative control, a case that loops on purpose, was not reported as a hang. The deadline does not work');
   if (!controlThrowSeen) fail('the negative control that throws on purpose was not seen to throw');
   const n = cases.length - 2;
-  console.log(`  ${n} cases over ${kinds.length} inputs (${kinds.join(', ')}): ${returned} returned, ${threw} threw, ${hangs} hung, ${crashes} crashed; the control hang was ${controlHangSeen ? 'caught' : 'MISSED'}`);
-  console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\nfuzz: ${n} corrupted inputs, every decoder stopped; ${threw} rejected, ${returned} returned`);
+  console.log(`  ${n} cases over ${kinds.length} inputs (${kinds.join(', ')}), ${returned} returned, ${threw} threw, ${hangs} hung, ${crashes} crashed. The control hang was ${controlHangSeen ? 'caught' : 'MISSED'}`);
+  console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\nfuzz: ${n} corrupted inputs, no decoder without an end, ${threw} rejected, ${returned} returned`);
   process.exit(failures ? 1 : 0);
 }

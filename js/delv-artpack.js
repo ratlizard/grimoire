@@ -13,8 +13,9 @@
    Four pieces, bytes in and bytes out, no DOM:
 
    pngDecode(bytes)
-     A PNG to RGBA, without a canvas, so that the Node harnesses read what
-     a browser would: colour types 0, 2, 3, 4 and 6 at 1 to 16 bits, tRNS,
+     A PNG to RGBA, without a canvas, so that it is the same in the Node
+     harnesses as in a browser: color types 0, 2, 3, 4 and 6 at 1 to 16
+     bits, tRNS,
      the five filters and Adam7 interlace. The inflater is
      mac-vise.js's inflateRaw, past the two bytes of zlib header, as
      mac-zip.js uses it; no second DEFLATE decoder.
@@ -27,7 +28,7 @@
      The file for one of the game's names. The game's words are looked for
      among a file's words, a file's name counting three times its
      folders; ART_PACK_WORDS has, for a Cythera word, the pack's words it
-     may also be read as, and it is the one judgement in here, made by
+     may also be read as, and it is the one judgment in here, made by
      looking at what the plain match chose (the same standing as
      HERO_SPRITES in delv-graphics.js). A name nothing answers is given a file
      from its kind's drawer by a hash of the name, so the same thing is
@@ -37,7 +38,7 @@
 
    artPackIndexed(pack, file, opts)
      The file as 1,024 palette indices: see-through where the PNG is under
-     half opaque, else the nearest of Cythera's colours, index 0 and the
+     half opaque, else the nearest of Cythera's colors, index 0 and the
      cycling ranges left out so that nothing redrawn flickers or vanishes.
 
    LOAD ORDER: after mac-vise.js, mac-zip.js and delv-graphics.js
@@ -59,7 +60,7 @@ function pngDecode(bytes) {
     p += 12 + len;
   }
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
-  if (!W || !H || !channels || W > 4096 || H > 4096) throw new Error('a PNG of a kind this page does not read');
+  if (!W || !H || !channels || W > 4096 || H > 4096) throw new Error('a PNG of an unreadable kind');
   let n = 0; for (const c of idat) n += c.length;
   const z = new Uint8Array(n); n = 0; for (const c of idat) { z.set(c, n); n += c.length; }
   const bpp = Math.max(1, (channels * depth) >> 3), rowBytes = w => Math.ceil(w * channels * depth / 8);
@@ -121,7 +122,7 @@ function artPackImage(pack, file) {
 
 /* For each Cythera word, the pack's words that may stand in for it. Left of
    the colon is the game's word as 0xF004 or a prop's name has it; right is
-   what the Dungeon Crawl tiles call the nearest thing they have. A word
+   the name of the nearest thing in the Dungeon Crawl tiles. A word
    with no line is looked for as itself, and as itself without a final s. */
 const ART_PACK_WORDS = {
   hero: ['human'], heroine: ['human'], king: ['knight'], fool: ['halfling'], noblewoman: ['elf'], nobleman: ['elf'],
@@ -189,7 +190,7 @@ function artPackChoose(pack, kind, name, n) {
   return { file: hit.files[i], matched: hit.matched };
 }
 /* The file as indices. opts.solid fills what is see-through with the
-   picture's commonest colour (ground has no gaps); opts.flip mirrors it;
+   picture's commonest color (ground has no gaps); opts.flip mirrors it;
    opts.drop moves it down a pixel, for the second frame of a step. */
 function artPackIndexed(pack, file, opts) {
   const rgba = artPackImage(pack, file);

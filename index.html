@@ -10,14 +10,14 @@
    Every font-size in this sheet is in rem, so the two rules below are the
    only places a text size is decided. Raising the root raises the whole
    page together -- captions, chips, tab labels, table cells, the hover cards
-   -- in the proportions the sheet already had.
+   -- in the same proportions.
 
    It was px before, and the cost of that was visible on a desktop screen:
-   the @media (min-width:900px) block at the foot of this sheet had to name
-   a selector for each thing to be drawn larger, it named about forty of them,
-   and the other two hundred stayed at the size they were drawn for a phone
-   held close. Adding a rule and forgetting its desktop counterpart was the
-   ordinary case rather than the mistake.
+     With a selector in the @media (min-width:900px) block at the foot of this
+   sheet for each thing to be drawn larger, there were about forty of them,
+   and the other two hundred things stayed at the size they were drawn for a
+   phone held close. Adding a rule and forgetting its desktop counterpart was
+   the ordinary case rather than the mistake.
 
    A percentage rather than a px, so a reader who has set a larger default
    in their browser keeps it: 109% is 17.5px against the usual 16, and the
@@ -47,9 +47,9 @@
   .cell.charCell { height:202px; justify-content:flex-start; overflow:visible; }
   .cell.charCell .cellimgwrap { flex:0 0 104px; height:104px; overflow:visible; }
   .cell.charCell .portraitBox { position:relative; width:76px; height:76px; margin:14px auto; }
-  /* Scoped to the portrait itself. This rule used to match ANY canvas inside
-     the box, which included the walker -- so the sprite was being blown up to
-     76px and pinned over the portrait instead of walking around it. */
+  /* Scoped to the portrait itself. Matching ANY canvas inside the box
+     includes the walker, and blows the sprite up to 76px, pinned over the
+     portrait instead of walking around it. */
   .cell.charCell .portraitBox > canvas.portrait { width:76px !important; height:76px !important; display:block; }
   .cell.charCell .portraitBox > canvas.walker { width:26px !important; height:26px !important; }
   .cell.charCell .lbl { margin-top:6px; display:-webkit-box; -webkit-line-clamp:2;
@@ -91,24 +91,24 @@
 #mapStage .mapArrowBtn { position:absolute; }
 #mapViewport:active { cursor:grabbing; }
 
-/* Which typeface the page uses, and at what point it changes. Until September 2026 the page
-   shipped Argos A Nouveau, the game's font, in res/ and drew in it from the first
-   paint, so a visitor who had opened no file at all was already reading the
-   game's typeface off this repository. The maintainer's call, 12 September:
+/* Which typeface the page is in, and at what point it changes. The game's font, Argos A
+   Nouveau, is not in res/, or a visitor who had opened no file at all would already be
+   reading the game's typeface off this repository. The maintainer's call, 12 September
+   2026:
    don't. A page with no game in it should not be set in the game's face, and
    a game-derived font should not be served from here to do it.
 
    So the face before a file is Chicago Kare, Duane King's MIT reproduction of
-   Susan Kare's 1984 Chicago -- the typeface the Mac this game ran on was set
-   in, which is the right thing for a tool about it to wear while empty. Once
-   an archive is open the sfnt in it is available as a choice and, unless the
-   reader has chosen otherwise, becomes the face; installGameFont still makes
-   the TrueType whatever the page is drawing in, so the file's font can be
-   inspected and exported without being imposed.
+   Susan Kare's 1984 Chicago -- the typeface of the Macs of the game's day,
+   which is the right thing for a tool about it to wear while empty. Once an
+   archive is open the sfnt in it is available as a choice and, unless the
+   reader has chosen otherwise, becomes the face. The TrueType is still made
+   in installGameFont whatever the page is drawing in, so the file's font can
+   be inspected and exported without being imposed.
 
    Every stack below names var(--face), and setFace() is the one place that
    writes it. Chicago Kare covers ASCII and most of Mac Roman but not a
-   handful of marks this page uses, so the stack falls through -- first to
+   handful of marks on this page, so the stack falls through -- first to
    Carthage Sans and then to a system sans.
 
    THE SECOND FACE IS THE GAME'S DIVISION. The data file's twelve `TxSt`
@@ -123,34 +123,33 @@
 
    Carthage sits between them because two of the three marks that were
    falling all the way through are in it, and they are the frequent ones: the
-   crumb's angle quote, which this page sets 34 times, and the middot, 18.
-   The en dash is in neither and still reaches the system sans, along with a
-   dozen arrows and boxes used once or twice each. Carthage Sans is Brian
-   Connors's reimagining of Espy Sans, which is the face the program's
-   styles name for Text and for all three Lang0 sizes, so the mark a reader
-   sees in place of Chicago's is from the same machine rather than from
-   Helvetica. 5.2 KB of woff2; its licence is in NOTICE. */
+   crumb's angle quote, 34 times on this page, and the middot, 18. The en
+   dash is in neither and still reaches the system sans, along with a dozen
+   arrows and boxes used once or twice each. Carthage Sans is Brian Connors's
+   reimagining of Espy Sans, which is the face named in the program's styles
+   for Text and for all three Lang0 sizes, so the mark a reader sees in place
+   of Chicago's is from the same machine rather than from Helvetica. 5.2 KB
+   of woff2; its license is in NOTICE. */
 @font-face { font-family: 'ChicagoKare'; src: url('res/ChicagoKare-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Carthage'; src: url('res/CarthageSans-Regular.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Geneva9'; src: url('res/Geneva9-1-Regular.woff2') format('woff2'); font-display: swap; }
 /* The canvas page's wordmark, for its row on Tools: Pixelify Sans SemiBold,
    as on canvas.html (from Google Fonts), cut down to the eleven letters
    of "ColorCycleCanvas" (1.1 KB) so that this page still fetches nothing
-   but the installer. Its licence is in NOTICE. */
+   but the installer. Its license is in NOTICE. */
 @font-face { font-family: 'PixelifyMark'; src: url('res/PixelifySans-SemiBold-ColorCycleCanvas.woff2') format('woff2'); font-weight: 600; font-display: swap; }
 :root { --gold: rgb(249,248,111); --panel: rgba(20,18,14,.86); --edge: #9b8850;
   --face: 'ChicagoKare', 'Carthage', -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --face-text: 'Geneva9', 'Carthage', -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif; }
 html, body { min-height:100%; }
 /* The game's rule, restated 8 September 2026: text you read is white,
-   text you can click is --gold, and the quiet labels are a neutral grey so
+   text you can click is --gold, and the quiet labels are a neutral gray so
    nothing that is not a link looks like one. Nothing is set in capitals:
    Argos in capitals is hard to read. */
-/* font-synthesis:none because Argos ships one weight: where the page sets
-   bold the browser was thickening the regular outlines itself, and on
-   a glyph drawn from overlapping contours (the capital R) the thickening
-   shows as an outlined letter. Bold text now renders regular in Argos;
-   the code faces keep their real bold. */
+/* font-synthesis:none because there is one weight of Argos: for bold the
+   browser thickens the regular outlines itself, and on a glyph drawn from
+   overlapping contours (the capital R) the result is an outlined letter.
+   Bold text is regular in Argos, and the code faces keep their real bold. */
 body { color:#fff; font-family:var(--face-text); font-synthesis:none;
   /* The top inset clears the two fixed controls -- the data file on the left,
      Search on the right -- and nothing more. It was 16px plus a row for the
@@ -174,16 +173,14 @@ body { color:#fff; font-family:var(--face-text); font-synthesis:none;
 /* One dialogue frame, the outermost. There were two stacked -- this one at
    inset 7px and #frameFill's border-image at inset 24px -- which read as a
    double border and darkened everything between them. #frameFill is gone. */
-/* The game's dialogue box is 552x336, a 4px band top and bottom, 8px each
-   side, and every pixel between them a one-pixel checkerboard of
-   rgb(31,0,183) and nothing (the game's colour is clut 256 entry 1, 0,0,168,
-   and the frame is tile 0x19D; see .tabSheet). A capture of it was once stretched over the
-   whole viewport, which made the entire page one blue box and left the sheets
-   inside it nothing to sit on. Now only its border frames the viewport, at
-   half strength, and the boxes are the folder sheets below (.tabSheet), which
-   are built from the same file and the same checkerboard -- so what is on
-   screen is the game's layering: brown planks, and a dithered blue box drawn
-   over them. */
+/* The game's dialogue box is 552x336, a 4px band top and bottom, 8px each side, and every
+   pixel between them a one-pixel checkerboard of rgb(31,0,183) and nothing (the game's
+   color is clut 256 entry 1, 0,0,168, and the frame is tile 0x19D; see .tabSheet). A
+   capture of it stretched over the whole viewport makes the entire page one blue box and
+   leaves the sheets inside it nothing to sit on. So only its border frames the viewport,
+   at half strength, and the boxes are the folder sheets below (.tabSheet), which are from
+   the same file and the same checkerboard -- so what is on screen is the game's layering:
+   brown planks, and a dithered blue box drawn over them. */
 /* The viewport is without a frame since 9 September 2026: the dialogue border
    that edged the screen at half strength was the maintainer's to keep and
    he asked for it gone. The folder sheets (.tabSheet) still wear it. */
@@ -205,7 +202,7 @@ h2, #soundLabel { color:#fff !important; font-family:var(--face); }
 /* Stone plaques with angled ends, matching the in-game menu buttons. */
 /* Flat interaction language, by request: anything you can click is YELLOW
  * text, everything you only read is white-ish; no carved-stone plaques, no
- * clip paths, no bevels. Interactive = coloured, not decorated. The old
+ * clip paths, no bevels. Interactive = colored, not decorated. The old
  * hexagonal stone buttons live in git history if the look is ever missed. */
 button { color:var(--gold); font-family:var(--face); letter-spacing:.04em;
   position:relative; border:0; border-radius:4px; padding:10px 14px; min-height:44px;
@@ -220,8 +217,8 @@ button.secondary, .modebtns button.inactive {
     linear-gradient(160deg,#797365 0%,#575147 30%,#413d36 60%,#5f594e 100%);
   color:#e2d6ab; }
 select, input[type=file] { color:var(--gold); background:rgba(25,22,17,.94); border:1px solid var(--edge); font-family:var(--face); }
-/* The browser's "Choose File" button was the one control on the site
-   drawn in the platform's grey; it wears the section chip's shape. */
+/* The browser's "Choose File" button was the one control on the site in
+   the platform's gray; it wears the section chip's shape. */
 input[type=file]::file-selector-button { font-family:var(--face); color:var(--gold); background:#1d1a15;
   border:1px solid var(--edge); border-radius:13px; padding:4px 12px; margin-right:10px; cursor:pointer; }
 input[type=file]::file-selector-button:hover { border-color:var(--gold); }
@@ -250,8 +247,8 @@ select option { background:#181410; color:var(--gold); padding:8px; }
 .hiddenWhite { display:none !important; }
 
 /* v22 presentation corrections */
-/* An !important override here was loading a stock photo from a Cloudinary URL
-   and painting it over the whole page -- that is where the purple came from.
+/* The purple was a stock photo from a Cloudinary URL, painted over the whole
+   page by an !important override here.
    It also defeated the rule further up that uses the game's 0x8F00 texture,
    which is the intended background and is already extracted into the repo.
    Override deleted so the real one applies; the tint below just darkens it
@@ -260,11 +257,11 @@ select option { background:#181410; color:var(--gold); padding:8px; }
 select, option { line-height:1.4 !important; min-height:42px; padding-top:8px !important; padding-bottom:8px !important; }
 select { font-family:var(--face); }
 /* ---- Flat controls -----------------------------------------------------
-   The stone plaques are gone by request: anything clickable is YELLOW text,
-   anything you only read is white-ish, and nothing is carved, bevelled or
-   riveted. The old look (fractal-noise stone, bolt studs, engraved text)
-   lives in git history if it is ever missed. !important stays because the
-   base button rule earlier in the sheet also uses it. */
+   There are no stone plaques, by request: anything clickable is YELLOW
+   text, anything you only read is white-ish, and nothing is carved, beveled
+   or riveted. The old look (fractal-noise stone, bolt studs, engraved text)
+   lives in git history if it is ever missed. !important stays because it is
+   on the base button rule earlier in the sheet too. */
 button { line-height:1.35 !important; min-height:44px;
   padding:8px 14px !important;
   color:var(--gold) !important;
@@ -305,8 +302,8 @@ button::before, button::after { display:none !important; }
    16 October 2026). hidden stays first as the fallback. */
 html, body { max-width:100%; overflow-x:hidden; overflow-x:clip; }
 body { padding:0 !important; }
-/* The top inset was 44px, and 40px on a phone, from when the two controls
-   at the top were fixed to the viewport and the page had to clear them.
+/* The top inset is small. At 44px, and 40px on a phone, it was for two
+   controls at the top fixed to the viewport.
    They scroll with the page since 9 September 2026, so the inset is the
    ordinary margin above a heading. */
 #appShell { max-width:900px; margin:0 auto; padding:10px 34px calc(112px + env(safe-area-inset-bottom)); }
@@ -348,10 +345,10 @@ select { text-overflow:ellipsis; }
    subwindow"). A box with more to show still scrolls first and then
    hands the drag on to the page. */
 pre { max-height:52vh !important; overflow:auto; }
-/* The caption under the gallery, with what is open. It is a <pre> because the
-   harnesses read its text, but it is a caption, not a console: the text
-   face at caption size, grey, and no box. It sat in a black monospace slab
-   at 18px, which read as a debugger's readout at the foot of every view. */
+/* The caption under the gallery, with what is open. It is a <pre> because its
+   text is read in the harnesses, but it is a caption, not a console: the text
+   face at caption size, gray, and no box. In a black monospace slab at 18px
+   it reads as a debugger's readout at the foot of every view. */
 #output { background:none !important; border:0 !important; padding:8px 2px 0; margin:6px 0 0; max-height:none !important;
   font-family:var(--face-text); font-size:0.75rem; line-height:1.45; color:#f0ede4; text-align:center; white-space:pre-wrap; }
 #textContent { max-height:56vh !important; }
@@ -444,7 +441,7 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
 #canvasViewport:not(.cropped) { overflow:hidden; touch-action:pan-y; }
 #canvasViewport canvas { margin:auto; image-rendering:pixelated; flex:0 0 auto; }
 #canvasViewport.cropped { outline:2px solid var(--gold); outline-offset:-2px; }
-/* Transparent pixels were picking up a grey slab from the panel behind them.
+/* Transparent pixels were picking up a gray slab from the panel behind them.
    Nothing between the canvas and the page background. */
 #canvas, #canvasViewport canvas, .cell canvas, .cellimgwrap canvas { background:transparent !important; }
 .cellimgwrap { background:transparent !important; }
@@ -476,11 +473,10 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
   margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cellChars.binary { font:9px/1.3 ui-monospace,Menlo,Consolas,monospace; color:var(--gold); opacity:.72;
   -webkit-mask-image:none; mask-image:none; }
-/* One colour for every name. Until September 2026 there were three -- gold for a name read
-   out of the archive, a duller ochre plus a dagger for one this tool supplies,
-   grey italic for none at all -- which meant the gallery was colour-coded on a
-   distinction most readers never needed. Provenance is a setting (off by
-   default) plus, where a supplied name is showing, the tag below. */
+/* One color for every name. With three -- gold for a name read out of the archive, a
+   duller ochre plus a dagger for one this tool supplies, gray italic for none at all --
+   the gallery is color-coded on a distinction most readers never need. Provenance is a
+   setting (off by default) plus, where a supplied name is showing, the tag below. */
 .cell .lbl, .cell .lbl.placeholder { color:var(--gold) !important; font-style:normal; font-weight:600; }
 .cell .lbl.nolabel, .cell .lbl.placeholder { font-weight:400; opacity:.62; }
 /* Replaces the dagger. A footnote mark with no footnote showed a reader that
@@ -498,7 +494,7 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
    is the lip of a folder, the folders sit one inside the next, and the
    sheet that everything is drawn on -- the game's dialogue box -- is in the
    innermost. The look is At Ease's folder (see the block below): outlined
-   card with a hard shadow, the selected tab taller so it juts above its neighbours, and a tab
+   card with a hard shadow, the selected tab taller so it juts above its neighbors, and a tab
    whose join is not traced yet (Audio, the PEF, the Combat AI files) faded
    rather than removed, so the shape of the whole is visible before the whole
    is done.
@@ -524,22 +520,22 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
 #brand .brandColon { display:none; }
 #brand .brandSub { display:block; font-size:0.8125rem; font-weight:400; color:#f0ede4; margin-top:2px; }
 /* The row scrolls sideways, so it clips: a tab cannot paint below the row's
-   own edge, and an open tab hanging a pixel over the folder was clipped to
+   edge, and an open tab hanging a pixel over the folder was clipped to
    nothing, which on a fractional device-pixel ratio left the folder's top
    line showing under the open tab (the maintainer's phone, 10 September
    2026). So the folder is pulled 2px up under the row instead, the row
-   stacked above it: the open tab reaches the row's foot and covers the
-   line, the others stop 2px short and the line runs under them. */
+   stacked above it: the open tab is as tall as the row and covers the line,
+   the others stop 2px short and the line runs under them. */
 .ftabRow { display:flex; align-items:flex-end; padding:0 0 0 10px; overflow-x:auto; overflow-y:hidden;
   position:relative; z-index:2; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
 .ftabRow::-webkit-scrollbar { display:none; }
-/* Plain card, one colour at every level (the maintainer, 10 September 2026:
+/* Plain card, one color at every level (the maintainer, 10 September 2026:
    no texture; the At Ease outline and grain of v1.44.0 lasted an hour). A
    tab is a rounded top on the same card: unselected in a darker card that
-   lifts a pixel and lightens under the pointer, the open tab the folder's
-   own colour hanging a pixel over it so the two are one piece. Nesting
-   shows by each folder's soft shadow and faint edge. The base button
-   rule sets most of this !important, so these are too. */
+   lifts a pixel and lightens under the pointer, the open tab in the
+   folder's color hanging a pixel over it so the two are one piece. Nesting
+   shows by each folder's soft shadow and faint edge. Most of this is
+   !important in the base button rule, so it is here too. */
 :root { --card:#e2cf99; --cardDark:#b9a266; --cardHover:#d2bd7e; }
 .ftab { flex:0 0 auto; display:flex !important; align-items:center; gap:6px; cursor:pointer;
   margin:0 0 2px -4px; white-space:nowrap; width:auto; position:relative; z-index:1;
@@ -575,20 +571,18 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
 .folder { padding:4px; border:1px solid rgba(0,0,0,.28); border-radius:5px; box-shadow:0 2px 7px rgba(0,0,0,.5);
   background:var(--card); margin-top:-2px; }
 .folder.f2, .folder.f3 { background:var(--card); }
-/* The sheet: the dialogue box itself, and since 10 September 2026 both of
-   its parts come out of the open file (installDialogueBox, which has the
-   trace). The frame is game tile 0x19D cut into 4px bands top and bottom
-   and 8px bands at the sides, which is what the executable's FrameBox does
-   with the same tile for every bordered window; before a file is open there
-   is no frame, only a plain line. The
-   interior is the game's box: the scene beneath, then QuickDraw's 50%
-   gray pattern painted over it in OR mode in the fore colour of entry 1 of
-   the game's colour table (clut 256: 0x0000 0x0000 0xA800, the old
-   sixteen-colour blue). A 2px CSS checkerboard of that blue beat against
-   some screens as moiré, so the page paints the colour the checker averages
-   to, blue at half strength, which is what the dither was for on a screen
-   of the period. The thin dark scrim on top is the one concession to
-   reading yellow text on it. */
+/* The sheet: the dialogue box itself, both of its parts out of the open
+   file (the trace is at installDialogueBox). The frame is game tile 0x19D
+   cut into 4px bands top and bottom and 8px bands at the sides, the same as
+   in the executable's FrameBox for every bordered window; before a file is
+   open there is no frame, only a plain line. The interior is the game's
+   box: the scene beneath, then QuickDraw's 50% gray pattern painted over it
+   in OR mode in the fore color of entry 1 of the game's color table (clut
+   256: 0x0000 0x0000 0xA800, the old sixteen-color blue). A 2px CSS
+   checkerboard of that blue beat against some screens as moiré, so it is
+   painted here as the average of the checker, blue at half strength, which
+   is what the dither was for on a screen of the period. The thin dark scrim
+   on top is the one concession to reading yellow text on it. */
 /* The frame and the blue both come out of the open file now
    (installDialogueBox). A capture of this same frame, upside down, was
    shipped in res/ until the page stopped using it (13 September 2026) and
@@ -621,8 +615,8 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
   { padding:0; background:none; box-shadow:none; border:0; border-radius:0; }
 /* Pinned opposite the data-file button and sized to match it, rather than
    taking a separate row above the tabs. The row was most of the empty space
-   at the top of the page, and the two are the same kind of thing: the page's
-   own controls, out of the way of the thing you came to look at. */
+   at the top of the page, and the two are the same kind of thing: controls
+   of the site as a whole, away from the thing the visitor is reading. */
 #editNotice { text-align:center; color:#fff; font-size:0.8125rem; margin:0 0 10px; padding:6px 10px;
   background:rgba(20,18,14,.95); border:1px solid var(--edge); border-radius:8px; overflow-wrap:anywhere;
   /* In view when the form is a long way down the page. */
@@ -643,21 +637,21 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
    September 2026), at their size; the open one is filled. */
 #navSub .navChip { background:#1d1a15; border:1px solid var(--edge); color:var(--gold); border-radius:14px; padding:4px 12px; }
 #navSub .navChip.active { background:#1d1a15; color:var(--gold); border:2px solid var(--gold); font-weight:600; }
-/* A group head with a note under it: the title white and a size up, the
-   note grey on a separate line. The two were one grey line once the capitals
-   went (v1.30.0), and read as one sentence. */
+/* A group head with a note under it: the title white and a size up, the note
+   gray on a separate line. As one gray line without capitals the two read as
+   one sentence. */
 .propHead .groupTitle { display:block; color:#fff; font-size:0.9375rem; font-weight:600; }
 .propHead .groupNote { display:block; color:#dcd8cc; font-size:0.75rem; font-weight:400; margin-top:1px; }
 /* What is in the open section. It was #dcd8cc at 0.75rem, which on the
    purple of the sheet could not be read (the maintainer, 23 September 2026):
    text worth printing is text to read, so it is white at reading size. */
 #navSubNote { text-align:center; color:#fff; font-size:0.875rem; margin:0 auto 10px; max-width:64ch; line-height:1.45; }
-/* The flat-button rule further down sets background, border, padding and
-   height with !important, and it was winning over the two rules above and
-   over every link built as a <button> inside the gallery: the open section
-   chip drew no fill, so "Tile Sheets" and "Sprites, by prop type" were two
-   gold headings with nothing to say which was showing; and a figure in a
-   sentence (srcNum) sat in a 34px box with 10px either side, which read as
+/* In the flat-button rule further down background, border, padding and
+   height are !important, and that was winning over the two rules above and
+   over every link built as a <button> inside the gallery: there was no
+   fill on the open section chip, so "Tile Sheets" and "Sprites, by prop
+   type" were two gold headings with nothing to say which was showing; and
+   a number in a sentence (srcNum) sat in a 34px box with 10px either side,
    a gap in the prose. Same weight, higher specificity. */
 #navSub .navChip, #sheetGrid .navChip { background:#1d1a15 !important; border:1px solid var(--edge) !important;
   border-radius:14px !important; padding:4px 12px !important; min-height:0 !important; font-size:0.75rem !important;
@@ -668,9 +662,9 @@ h2, #sourceStatus, #output, #textLabel, #soundLabel { overflow-wrap:anywhere; }
 #navSub .navChip .navHex { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.85em;
   font-weight:400; opacity:.7; margin-left:6px; }
 #sheetGrid .svLink { padding:0 !important; min-height:0 !important; font-size:inherit !important; line-height:inherit !important; }
-/* A detail view's "All characters" is the second of the two backs (see
-   "Two kinds of back" in js/page-archive.js): the same pill as the trail's,
-   at the left, rather than a gold heading centred over the page. */
+/* A detail view's "All characters" is the second of the two backs (see "Two
+   kinds of back" in js/page-archive.js): the same pill as the trail's, at
+   the left, rather than a gold heading centered over the page. */
 #sheetGrid[style*="block"] > button.secondary:first-child { width:auto !important; margin:0 0 8px !important; min-height:0 !important;
   padding:4px 12px !important; border-radius:14px !important; background:#1d1a15 !important; border:1px solid var(--edge) !important;
   font-size:0.7812rem !important; font-weight:400 !important; letter-spacing:0; font-family:var(--face); display:inline-block; }
@@ -742,11 +736,11 @@ span.navChip { color:#fff; }
 /* The searched words in a line. Argos has no bold, so they are underlined. */
 .sr-text b, .sr-lines b { font-weight:inherit; text-decoration:underline; text-underline-offset:2px; }
 .sr-where { font-size:0.75rem; color:#dcd8cc; }
-/* While the search reads every page it draws each one here, out of sight,
-   with a still copy of the page shown in its place (siteSearchRun in
-   js/page-search.js). */
+/* During a search through every page each one is drawn here, out of
+   sight, with a still copy of the page on screen in its place
+   (siteSearchRun in js/page-search.js). */
 #tabShell.siteHidden { display:none !important; }
-/* The place a search opened a page at, outlined for a moment. */
+/* The place on a page a search result is for, outlined for a moment. */
 .searchFound { outline:2px solid #f0ede4; outline-offset:2px; background:rgba(240,237,228,0.18); }
 /* Sentences for the search alone (searchSentences): hidden here, and read
    all the same by siteTextOf, which skips only an inline display:none. */
@@ -822,8 +816,8 @@ pre.pane { background:#090806; color:#fff; padding:12px; overflow:auto; max-heig
 #listingSwitch { border-top:1px solid var(--edge); border-radius:6px 6px 0 0; flex-wrap:wrap; gap:6px; }
 #listingSwitch button.dsw { padding:3px 11px !important; min-height:30px; white-space:nowrap; }
 #listingSwitch + .dlgWrap { border-top:0; border-radius:0 0 8px 8px; }
-/* Code is not rewrapped: a wrapped line of a listing starts at the left
-   edge and reads as a separate statement. It scrolls sideways instead. */
+/* Code is not rewrapped: the rest of a wrapped line would be at the left
+   edge and read as a separate statement. It scrolls sideways instead. */
 #textContent.scriptCode { white-space:pre; overflow-x:auto; }
 /* The Read view: each function's code as sentences, nested as the blocks are. */
 #textContent.scriptRead { white-space:normal; font-family:var(--face); }
@@ -839,13 +833,11 @@ span.refnote { color:#f0ede4; font-style:italic; }
 b.refname { color:#fff; font-weight:600; }
 span.refdead { color:#e07a5f; }
 span.refself { color:#dcd8cc; }
-/* Loading a custom archive is a rare, expert action, so it reads as a quiet
-   text link -- until the default archive fails to load, at which point, as the
-   only way forward, it becomes a full button (see .urgent). */
-/* Loading a custom archive is a rare, expert action. It sits in the bottom
-   corner at low opacity and out of the document flow, so it costs nothing at
-   the top of the page -- until the default archive fails to load, when it is
-   the only way forward and .secondary promotes it back to a real button. */
+/* Loading a custom archive is a rare, expert action, so it is a quiet text
+   link in the bottom corner at low opacity and out of the document flow, and
+   costs nothing at the top of the page. After a failure to load the default
+   archive it is the only way forward, and .secondary promotes it to a real
+   button (see .urgent). */
 button.linky { position:fixed; bottom:6px; right:8px; z-index:40;
   background:rgba(12,11,9,.72); border:0; box-shadow:none; clip-path:none;
   padding:3px 7px; border-radius:4px; min-height:0; width:auto; font-size:0.625rem;
@@ -883,13 +875,13 @@ details.sv[open] > summary::before { content:'\25BE '; }
 .sv-block { margin-bottom:14px; }
 .sv-block h4 { margin:0 0 7px; font-size:0.75rem; letter-spacing:0; color:#f0ede4; font-weight:600; }
 .sv-chips { display:flex; flex-wrap:wrap; gap:3px 14px; }
-/* A chip was a pill: a box, a border, a monospace face. Since 9 September
-   2026 it is a link -- gold text, no box, the face of the text around it,
-   a grey note after it -- because the maintainer found the pills clunky
-   and large, and a page of them was more box than word. The `button`
-   rules further up set the plaque background, the angled clip-path and a
-   pair of bolt studs with !important, which is why every one of these is
-   !important too. .svLink is the same look for a link built inline. */
+/* A chip is a link -- gold text, no box, the face of the text around it,
+   a gray note after it. As a pill, with a box, a border and a monospace
+   face, it was clunky and large to the maintainer (9 September 2026), and
+   a page of them was more box than word. In the `button` rules further up
+   the plaque background, the angled clip-path and a pair of bolt studs
+   are !important, which is why every one of these is !important too.
+   .svLink is the same look for a link built inline. */
 .sv-chip { background:none !important; background-image:none !important; border:0 !important; border-radius:0 !important;
            color:var(--gold) !important; padding:0 !important; font-size:0.8125rem !important; font-family:inherit;
            cursor:pointer; min-height:0 !important; width:auto; margin:0 12px 2px 0; display:inline; line-height:1.5 !important;
@@ -904,10 +896,10 @@ details.sv[open] > summary::before { content:'\25BE '; }
            border-left:3px solid var(--gold); padding:9px 11px; border-radius:0 4px 4px 0; }
 .sv-note { font-size:0.75rem; color:#f0ede4; margin-top:5px; }
 /* A link in running text or a table cell: gold, no box, no icon, the size
-   of the text around it, with a quiet note after it. A chip has an
-   icon and a hex and a pill, which is right for a strip of six under
-   "Made of" and wrong for seventy names in a table cell or one name in a
-   sentence; the maintainer called those clunky on 9 September 2026. */
+   of the text around it, with a quiet note after it. An icon and a hex
+   and a pill, as on a chip, are right for a strip of six under "Made of"
+   and wrong for seventy names in a table cell or one name in a sentence,
+   which the maintainer found clunky (9 September 2026). */
 .svLink { background:none !important; background-image:none !important; border:0 !important; border-radius:0 !important; padding:0 !important;
   margin:0; min-height:0 !important; width:auto; display:inline; font:inherit; font-size:inherit !important; color:var(--gold) !important;
   letter-spacing:0; font-weight:400 !important; clip-path:none !important; box-shadow:none !important; text-shadow:none !important;
@@ -922,7 +914,8 @@ details.sv[open] > summary::before { content:'\25BE '; }
 .listingHit { background:rgba(249,248,111,.16); box-shadow:0 0 0 1px rgba(249,248,111,.55); border-radius:2px; }
 .listingNote { display:block; white-space:normal; color:#fff; margin:4px 0 6px; padding:4px 8px; border-left:2px solid rgba(249,248,111,.55); max-width:70ch; }
 /* An item page's sections fold, shut by default, with a line of what is
-   inside in each summary, so the shut page still reads. */
+   inside in each summary, so there is still something to read with all
+   of them shut. */
 details.itemFold { margin:8px 0 0; padding:7px 10px 6px; }
 details.itemFold[open] { padding-bottom:10px; }
 details.itemFold > summary.mechHead { margin:0; gap:8px; }
@@ -934,7 +927,7 @@ details.itemFold > summary:hover .foldTitle { color:var(--gold); }
 /* The prop word on an item's page (v1.33.0): the sixteen bits, the readout,
    the aspect rail and the two data bytes. The aspect cells are outlined and
    the class cells filled so the two fields read as two; a set bit is white,
-   a clear one grey; the chosen slot is gold because it is the one thing
+   a clear one gray; the chosen slot is gold because it is the one thing
    here that was clicked. --pwb is a bit cell's width and the one number to
    change if the strip does not fit. */
 .pwBits { --pwb:22px; display:flex; gap:2px; overflow-x:auto; padding-bottom:2px; }
@@ -973,9 +966,9 @@ details.itemFold > summary:hover .foldTitle { color:var(--gold); }
 pre.sv-code { background:#090806; color:#fff; padding:11px; overflow:auto; max-height:360px;
               white-space:pre; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
               font-size:0.75rem; line-height:1.5; border:1px solid var(--edge); border-radius:4px; margin:0; }
-/* The map legend's swatches, in the colour of the chip they sit in. */
+/* The map legend's swatches, in the color of the chip they sit in. */
 .legendSwatch { display:inline-block; vertical-align:-1px; margin-right:5px; }
-/* The party bar's state colours, one palette index each (Status Effects). */
+/* The party bar's state colors, one palette index each (Status Effects). */
 .stateSwatch { display:inline-block; width:12px; height:12px; vertical-align:-1px; border:1px solid #dcd8cc; }
 .legendSwatch.box { width:9px; height:9px; box-sizing:border-box; border:1.5px solid currentColor; }
 .legendSwatch.line { width:14px; height:0; border-top:2px solid currentColor; vertical-align:3px; }
@@ -1050,8 +1043,8 @@ pre.sv-code { background:#090806; color:#fff; padding:11px; overflow:auto; max-h
   font:12px/1.45 ui-monospace,Menlo,Consolas,monospace; color:#d8d0b4; background:rgba(0,0,0,.35);
   border:1px solid var(--edge); border-radius:6px; padding:10px 12px; margin:6px 0; max-height:70vh; overflow:auto; }
 .changesHead { color:#fff; font-size:0.9375rem; font-weight:600; margin:2px 0 8px; }
-/* The combat AI's words are identifiers a rule file is written in, so the
-   Rules tab sets them in the code face, not the game's. */
+/* The combat AI's words are identifiers for a rule file, so on the Rules
+   tab they are in the code face, not the game's. */
 .vocabTable td { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.75rem; letter-spacing:0; }
 /* A script word in a sentence of that tab, in the same face: Argos has no
    #, and Debug(#) printed a blank where it stood (the maintainer, 3 October
@@ -1174,12 +1167,12 @@ body.dropping::after { content:'Drop the Cythera installer (.sit or .bin) or a C
   font-family:var(--face); font-size:1.375rem;
   display:flex; align-items:center; justify-content:center; }
 
-/* The Tools sheet's log of what fell back: a folded grey line at the foot. */
+/* The Tools sheet's log of what fell back: a folded gray line at the foot. */
 .hexNum { font-size:.82em; letter-spacing:0; }
 #mapLabel button.hexNum { padding:0 !important; margin:0 !important; min-height:0 !important; display:inline !important; width:auto !important; font-size:.82em !important; }
 .toolRow { margin:4px 0; }
 .toolRow button { display:block; text-align:left; }
-/* The canvas page's row is drawn as that page draws its name (.mark in
+/* The canvas page's row is its name drawn as on that page (.mark in
    canvas.html, its dark theme): the pixel face in a blue gradient that runs
    on hover. The maintainer's ask of 19 October 2026, which sets aside for
    this one row the rule that what is clicked is gold. The gradient is on a
@@ -1211,22 +1204,22 @@ button.linkbtn:hover { opacity:1; }
 button.linkbtn:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
 
 
-/* What a click on the map found. */
+/* The results of a click on the map. */
 #mapInspect { max-width:720px; margin:8px auto 0; padding:10px 14px; text-align:left;
   background:rgba(20,18,14,.92); border:1px solid var(--edge); border-radius:8px; font-size:0.8125rem; }
 
 /* On a wide screen the square's details stand BESIDE the map rather than
    under it (the maintainer, 13 September 2026): reading what is on a square
-   meant scrolling away from the square itself, and the panel had the width
-   to spare all along.
+   would otherwise mean scrolling away from the square itself, and there is
+   width to spare in the panel.
 
-   Done entirely in the stylesheet, and that is deliberate. #mapStage has
-   an inline max-width and #mapViewport an inline height, and a check watches
-   `display`, `height` and `padding` on mapPreview, mapStage, mapViewport,
-   mapInspect and markLegend across a visit to the World tab -- it exists to
-   catch the atlas leaving this panel disturbed. Writing these positions from
-   script would trip it for a reason that has nothing to do with the bug it
-   guards. A rule cannot.
+   Done entirely in the stylesheet, and that is deliberate. There is an
+   inline max-width on #mapStage and an inline height on #mapViewport, and a
+   check watches `display`, `height` and `padding` on mapPreview, mapStage,
+   mapViewport, mapInspect and markLegend across a visit to the World tab --
+   it exists to catch the atlas leaving this panel disturbed. Writing these
+   positions from script would trip it for a reason that has nothing to do
+   with the bug it guards. A rule cannot.
 
    Below 900px it stays one column, which is the phone's layout untouched:
    62vh of map with a pane beside it would leave neither readable. */
@@ -1259,13 +1252,14 @@ button.linkbtn:focus-visible { outline:2px solid var(--gold); outline-offset:2px
   #mapPreview.hasInspect > #mapStage { grid-area:stage; max-width:none !important; }
   /* The same inline 720px cap and auto margins are on the zoom row as on
      the stage. Freeing the stage without freeing this left the map wide and
-     its slider pinned narrow and centred beneath it. */
+     its slider pinned narrow and centered beneath it. */
   #mapPreview.hasInspect > .zoomrow { grid-area:zoom; max-width:none !important; margin-left:0 !important; margin-right:0 !important; }
   #mapPreview.hasInspect > #markLegend { grid-area:legend; }
   #mapPreview.hasInspect > #mapSaveRow { grid-area:save; }
   #mapPreview.hasInspect > #charControls { grid-area:chars; }
-  /* The pane itself: a separate scroll, so a square with a dozen records does
-     not stretch the row and push the map's controls down the page. */
+  /* The pane itself: a separate scroll, so the row is not stretched by a
+     square with a dozen records and the map's controls are not pushed down
+     the page. */
   #mapPreview.hasInspect > #mapInspect { grid-area:stage; justify-self:end; align-self:start; z-index:8;
     margin:52px 30px 0 0; width:min(360px, calc(100% - 60px)); max-width:none; box-sizing:border-box;
     max-height:calc(62vh - 40px); overflow-y:auto; }
@@ -1365,7 +1359,7 @@ details:not([open]) > summary .mechFrom { display:none; }
    shut until opened; the lines wrap rather than scroll, since a line of
    dialogue is a paragraph and a phone is 390 px. The minus or the plus is
    in the mark column; the words that differ are bold and underlined, since
-   the colours are white and the two greys and nothing else. */
+   the colors are white and the two grays and nothing else. */
 .sdScript { margin:2px 0; }
 .sdScript > summary { cursor:pointer; color:var(--gold); font-size:0.8125rem; padding:3px 0; }
 .sdCount { color:#dcd8cc; margin-left:8px; font-variant-numeric:tabular-nums; }
@@ -1378,13 +1372,13 @@ details:not([open]) > summary .mechFrom { display:none; }
 .sdOld { color:#f0ede4; }
 .sdNew { color:#fff; }
 .sdLine b { text-decoration:underline; }
-/* The sprite section. The page's button rule is !important on background,
-   border, padding and box-shadow, so a swatch coloured on the button itself
-   drew nothing at all (the maintainer's screenshot, 18 September 2026): the
-   colour is on an inner square the rule does not reach, the button's
-   padding and height are taken back with the one selector that outranks
-   `#sheetGrid button`, and the chosen ring is an outline, which the rule
-   leaves alone. */
+/* The sprite section. In the page's button rule background, border, padding
+   and box-shadow are !important, so there is no color at all in a swatch
+   colored on the button itself (the maintainer's screenshot, 18 September
+   2026): the color is on an inner square out of the rule's reach, the
+   button's padding and height are taken back with the one selector that
+   outranks `#sheetGrid button`, and the chosen ring is an outline, which
+   the rule leaves alone. */
 .heroPicks { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 8px; }
 #sheetGrid button.heroPick { display:flex; align-items:center; gap:6px; width:auto; margin:0; padding:4px 10px 4px 4px !important; }
 #sheetGrid button.heroPick.on { outline:2px solid var(--gold); outline-offset:-2px; }
@@ -1412,7 +1406,7 @@ details:not([open]) > summary .mechFrom { display:none; }
 /* The Bugfix Patch Generator's folds. A fix line is 0.8125rem, not
    .mechSub's 0.6875rem: at eleven pixels Argos was hard to read on a line
    a visitor has to read to choose it (the maintainer, 16 October 2026).
-   .fixFile is the file a fix changes, quiet by size. */
+   .fixFile is the file to be changed by a fix, quiet by size. */
 .fixText { display:flex; flex-direction:column; gap:2px; }
 /* A fix's description at 0.9375rem: at 0.8125rem it was too small on a
    phone (the maintainer, 17 October 2026). */
@@ -1530,10 +1524,10 @@ details:not([open]) > summary .mechFrom { display:none; }
      line beside a column of chips. It has room for a few words at least, and the
      table scrolls sideways past the screen when that is wider. */
   .mechTable td.mechSub { min-width:10em; }
-  /* The divider's left padding has to come down with the rest. The base
-     rule sets 10px to clear the border, and a media query adds no
-     specificity, so without this a phone cell had 10px on the left against
-     6px on the right and every column sat visibly off-centre. */
+  /* The divider's left padding has to come down with the rest. It is 10px
+     in the base rule to clear the border, and there is no more specificity
+     in a media query, so without this a phone cell had 10px on the left
+     against 6px on the right and every column sat visibly off-center. */
   .mechTable th + th, .mechTable td + td,
   .vocabTable th + th, .vocabTable td + td { padding-left:6px; }
   .mechTable th.num, .mechTable td.num { padding-right:6px; }
@@ -1557,7 +1551,7 @@ details:not([open]) > summary .mechFrom { display:none; }
   table.asCards td:first-child { display:block; padding:0 0 5px; margin:0 0 3px; border-bottom:1px solid rgba(155,136,80,.22); font-weight:600; }
   table.asCards td:first-child::before, table.asCards td.cardWide::before { content:none; }
   table.asCards td.cardWide { display:block; }
-  /* A title that is a figure is labelled with what it counts: "byte 0", not "0". */
+  /* A title that is a number has a label for what it counts: "byte 0", not "0". */
   table.asCards td.num:first-child::before { content:attr(data-label) " "; }
   table.asCards td:empty, table.asCards td.cardEmpty { display:none; }
   table.asCards td .relChip, table.asCards td .relText, table.asCards td .relMain,
@@ -1672,7 +1666,7 @@ details:not([open]) > summary .mechFrom { display:none; }
 .gateRow button { width:auto; margin:0; padding:10px 16px; }
 /* The World tab sits on the same card as every other tab since 10 September
    2026 (it was black to the folder's edges); the viewport itself is black,
-   which the sea colour and the fall into a hole paint over. */
+   which the sea color and the fall into a hole paint over. */
 /* Full screen: the real thing where the browser allows it, and the panel
    pinned over the page where it does not (see atlasToggleFull). */
 #atlasPanel:fullscreen, #atlasPanel:-webkit-full-screen, body.atlasFull #atlasPanel {
@@ -1695,7 +1689,7 @@ body.atlasFull { overflow:hidden; }
 #atlasPanel:fullscreen #atlasInspect, #atlasPanel:-webkit-full-screen #atlasInspect, body.atlasFull #atlasPanel #atlasInspect,
 #atlasPanel:fullscreen #atlasBar, #atlasPanel:-webkit-full-screen #atlasBar, body.atlasFull #atlasPanel #atlasBar { display:none !important; }
 #atlasPanel:fullscreen, #atlasPanel:-webkit-full-screen, body.atlasFull #atlasPanel { padding:0; }
-/* !important over the inline height atlasSizeViewport sets out of full screen. */
+/* !important over the inline height from atlasSizeViewport out of full screen. */
 #atlasPanel:fullscreen #atlasViewport, #atlasPanel:-webkit-full-screen #atlasViewport, body.atlasFull #atlasPanel #atlasViewport { height:100% !important; min-height:100%; }
 #atlasFullOverlay { position:absolute; top:10px; left:10px; z-index:61; align-items:center; gap:8px;
   padding:6px 8px 6px 12px; background:rgba(8,7,5,.74); border:1px solid rgba(155,136,80,.5); border-radius:9px;
@@ -1742,8 +1736,8 @@ body.atlasFull { overflow:hidden; }
 @media (prefers-reduced-motion: reduce) { #atlasZoomHint.shown .zhArrow { animation:none; } }
 /* The hint that a circle is a way in (atlasEnterHintShow): the pinch
    hint's bare text at the bottom of the map, after a white ring with a
-   tap's ripple spreading from it. .inGap is the hint centred in the sea
-   below the island, its top set by atlasEnterHintAtFit. */
+   centered tap's ripple spreading from it. .inGap is the hint centered
+   in the sea below the island, its top set by atlasEnterHintAtFit. */
 #atlasEnterHint { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:6;
   display:flex; align-items:center; gap:10px; color:#fff; font-size:1.0625rem; white-space:nowrap;
   text-shadow:0 0 3px #000, 0 0 6px #000, 0 1px 2px #000; pointer-events:none;
@@ -1756,8 +1750,8 @@ body.atlasFull { overflow:hidden; }
 #atlasEnterHint.shown .ehRing::after { animation:atlasHintRipple 1.4s ease-out infinite; }
 @keyframes atlasHintRipple { 0% { transform:scale(1); opacity:.9; } 100% { transform:scale(2.4); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { #atlasEnterHint.shown .ehRing::after { animation:none; } }
-/* The row under the map sat straight on the planks and its two buttons ran
-   off the right of a phone: it wraps now, and has the bar's dark ground. */
+/* The row under the map wraps, and has the bar's dark ground. Straight on
+   the planks, its two buttons were off the right of a phone. */
 #atlasZoomRow, #atlasTimeRow { flex-wrap:wrap; row-gap:6px; margin:6px 0 0; padding:6px 10px;
   background:rgba(20,18,14,.92); border:1px solid var(--edge); border-radius:8px; color:#fff; }
 #atlasZoomRow input[type=range], #atlasTimeRow input[type=range] { flex:1 1 120px; min-width:90px; }
@@ -1775,7 +1769,7 @@ body.atlasFull { overflow:hidden; }
 #atlasBar .wbNote { color:#f0ede4; font-size:0.75rem; }
 /* Over the map, placed by atlasPlaceInspect: a column at the right on a
    wide screen, the lower part of the map on a narrow one. Hidden until a
-   square is picked; the text in it then is what the smoke reads. */
+   square is picked; the smoke is a check of the text in it then. */
 #atlasPanel { position:relative; }
 #atlasInspect { position:absolute; right:8px; z-index:8; width:min(360px, calc(100% - 16px)); overflow:auto;
   padding:10px 14px; text-align:left; box-sizing:border-box;
@@ -1820,7 +1814,7 @@ body.atlasFull { overflow:hidden; }
 #mapHover .hvName { color:#fff; font-weight:600; display:block; }
 #mapHover .hvWhat { color:#f0ede4; font-size:0.6875rem; display:block; }
 
-/* An opened container, the way the game shows one: the zoomrect graphic for
+/* An opened container, the same as in the game: the zoomrect graphic for
    that kind of container with what is inside laid out on it. */
 .zoomRect { position:relative; margin:8px 0 4px; border-radius:6px;
   background-repeat:no-repeat; background-size:100% 100%; background-position:center;
@@ -1862,7 +1856,7 @@ body.atlasFull { overflow:hidden; }
 /* ---- Map controls ------------------------------------------------------
    Fourteen loose checkboxes in one wrapping row read as a wall of words, and
    which of them changed the picture and which changed the overlay was not
-   visible at all. Three labelled groups -- what is drawn, what is marked on
+   visible at all. Three labeled groups -- what is drawn, what is marked on
    top, and time -- with the notes on a separate line underneath. */
 #charControls { margin-top:12px; display:flex; flex-direction:column; gap:6px;
   align-items:stretch; max-width:720px; margin-left:auto; margin-right:auto; }
@@ -1989,7 +1983,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
 .forkTable tr.saveEditRow td { padding:0; border-bottom:none; }
 /* A record's form: a group a heading, a byte a row, the row's label and
    input first, where it lives beside them, and what it is under them in
-   the quiet grey. On a phone the where-line wraps under the input. */
+   the quiet gray. On a phone the where-line wraps under the input. */
 /* The form sits in a row of the records table, which is wider than a
    phone and scrolls sideways; pinned to its left edge, and given the width
    that shows when it opens (toggleCharEdit), it reads without scrolling. */
@@ -2194,7 +2188,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
   .dlgEdit { font-size:0.8125rem; }
   #resourceNav button { font-size:0.9375rem !important; }
   /* The muted browns that read on a phone held close are too faint at
-     arm's length: every secondary line comes up a shade. */
+     arm's length: all secondary text is a shade lighter here. */
   .tabSheet #labelLegend, .tabSheet #filterNote, .tabSheet .propHead, .tabSheet #exportNote,
   .tabSheet .sv-why, .tabSheet .crumbNote,
   .installerVersions .amNote, .installerOpen .amNote { color:#e4dbb8; }
@@ -2226,7 +2220,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
   <span id="loadBarLabel"></span>
   <span class="loadTrack"><span id="loadBarFill"></span></span>
 </div>
-<!-- A file opened over another (openOrCompare, js/page-archive.js). -->
+<!-- A second file over an open one (openOrCompare, js/page-archive.js). -->
 <div id="openChoice" style="display:none" role="dialog" aria-modal="true" aria-labelledby="openChoiceText">
   <div class="gateCard">
     <p id="openChoiceText"></p>
@@ -2258,18 +2252,18 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
     On a 68K Mac the portraits and other pictures in those colors cycle too.</span></div>
   <div id="labelPrecWrap">Data Label Precedence
     <ol id="labelPrecList"></ol>
-    <span class="amNote">When a thing has names from more than one source the page uses the first source in this list.
+    <span class="amNote">For a thing with names from more than one source it is the first source in this list.
     Use the arrows to reorder the sources and clear a box to leave that source out. The game’s files are the 0xF004 tile names,
     the zone-entry text, the editor’s zone names, the resource symbols, and the program’s resource names. The maintainer’s
     descriptions are short notes on the data file’s tables. The community’s names are the soundtrack’s titles for the tunes and
     Cythera Guides’ names for the program’s unnamed sounds. delvmod’s wiki has names for the sounds that people wrote down by ear.</span></div>
-  <div id="faceWrap">The font this page uses
+  <div id="faceWrap">The font of this page
     <label><input type="radio" name="faceChoice" value="game" onchange="setFaceChoice(this.value)"> the game’s from the open file</label>
     <label><input type="radio" name="faceChoice" value="chicago" onchange="setFaceChoice(this.value)"> Chicago</label>
     <label><input type="radio" name="faceChoice" value="system" onchange="setFaceChoice(this.value)"> this device’s</label>
-    <span class="amNote">Cythera uses the font Argos A Nouveau from the game’s resource fork. The page reads it from
-    whatever file is open and uses it unless the choice above is Chicago or this device’s font. With no file open the
-    page uses Chicago (Susan Kare’s 1984 font for the Macintosh as recreated by Duane King). The page does not include a copy
+    <span class="amNote">The font of Cythera is Argos A Nouveau from the game’s resource fork. Here it comes from
+    whatever file is open unless the choice above is Chicago or this device’s font. With no file open the
+    font is Chicago (Susan Kare’s 1984 font for the Macintosh as recreated by Duane King). There is no copy on this page
     of the game’s font.</span></div>
   <div id="unditherWrap">Undither
     <label><input type="radio" name="unditherScope" value="off" onchange="setUnditherScope(this.value)"> off</label>
@@ -2280,29 +2274,29 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
 </div>
 <div id="creditsCaret" aria-hidden="true"></div>
 <div id="creditsMenu" role="dialog" aria-label="Credits">
-  <p class="creditsIntro">Grimoire is maintained by <strong>EgadZoundsGadzooks</strong> and rests on decades of work by the Cythera community.</p>
+  <p class="creditsIntro">The maintainer of Grimoire is <strong>EgadZoundsGadzooks</strong>. It rests on decades of work by the Cythera community.</p>
   <p class="creditsNames">In particular <strong>453</strong>, <strong>Wizard</strong>, <strong>Pallas Athene</strong>, <strong>Selax</strong>, <strong>Tycho Maudd</strong>, <strong>Slayer</strong>, and <a href="http://www.cytheraguides.com/" target="_blank" rel="noopener"><strong>Cythera Guides</strong></a>.</p>
-  <p class="creditsNames"><strong>Bryce Schroeder</strong>, with <strong>sfiera</strong> and <strong>Chaim Halbert</strong>: critical for their work on delvmod and its wiki. The Fetch and fishing fixes in the Patch Generator come from Bryce’s published source for his unofficial bugfix patch.</p>
+  <p class="creditsNames"><strong>Bryce Schroeder</strong> with <strong>sfiera</strong> and <strong>Chaim Halbert</strong> did critical work on delvmod and its wiki. The Fetch and fishing fixes in the Patch Generator come from Bryce’s published source for his unofficial bugfix patch.</p>
   <h4>The game</h4>
   <ul>
-    <li><strong>Glenn Andreas</strong>: engine, scenario, artwork</li>
+    <li><strong>Glenn Andreas</strong>: engine, scenario, and artwork</li>
     <li><strong>Marcus Conge</strong>: artwork</li>
     <li><strong>Randy Pringle</strong>: music</li>
     <li><strong>Andrew Welch</strong>: sounds</li>
     <li><strong>Ambrosia Software</strong>: publisher</li>
   </ul>
   <h4>Code</h4>
-  <p class="creditsNames">The readers for HFS volumes, Installer VISE and StuffIt were written from <strong>Ben Letchford</strong>’s systemless and stuffit-rs, which include tables from <strong>Dag Ågren</strong>’s The Unarchiver and from <strong>ScummVM</strong>.</p>
+  <p class="creditsNames">The readers for HFS volumes, Installer VISE, and StuffIt come from <strong>Ben Letchford</strong>’s systemless and stuffit-rs. They include tables from <strong>Dag Ågren</strong>’s The Unarchiver and from <strong>ScummVM</strong>.</p>
   <h4>Typefaces</h4>
   <ul>
-    <li><strong>Susan Kare</strong>: Chicago and Geneva, 1984</li>
+    <li><strong>Susan Kare</strong>: Chicago and Geneva (1984)</li>
     <li><strong>Duane King</strong>: Chicago Kare</li>
     <li><strong>Kelsey Higham</strong>: Geneva 9.1</li>
     <li><strong>Brian Connors</strong>: Carthage Sans</li>
     <li><strong>Sam Wang</strong>: Argos A Nouveau</li>
   </ul>
-  <p>Everyone named here is credited for work Grimoire draws on. None of them was involved in making it or has endorsed it. Its mistakes are the maintainer's.</p>
-  <p>Grimoire was written with the assistance of Claude, Gemini and Perplexity.</p>
+  <p>Grimoire draws on the work of everyone named here. None of them took part in making it or has endorsed it. Its mistakes are the maintainer's.</p>
+  <p>The maintainer had the assistance of Claude, Gemini, and Perplexity.</p>
   <p>The source is on GitHub at <a href="https://github.com/ratlizard/grimoire" target="_blank" rel="noopener">github.com/ratlizard/grimoire</a>.</p>
   <p class="amNote">Cythera™ is copyright ©1993–9 Ambrosia Software, Inc. (R.I.P.) This is an unofficial fan-made tool.</p>
 </div>
@@ -2318,7 +2312,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
      the sheet everything below is drawn on is in the innermost folder. The
      rows are filled by syncTabsTo() from TAB_TREE; the hidden <select> further
      down stays the one source of truth for which category is open, and the
-     tabs only point at it. -->
+     tabs are only links to it. -->
 <div id="tabShell" data-depth="0">
   <div id="tabRow1" class="ftabRow" role="tablist"></div>
   <div id="tabFolder1" class="folder f1">
@@ -2344,7 +2338,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
         <option value="RSRC">Editor Stamps &amp; Brushes</option>
         <option value="MACRSRC">Resource Fork (all types)</option>
         <option value="MONSTERS">Monster Stats (0xF008)</option>
-        <option value="RECORDS">Records (the tables that make up the scenario)</option>
+        <option value="RECORDS">Records (the tables of the scenario)</option>
         <option value="135">Portraits (64x64)</option>
         <option value="137">Skill & Spell Icons (32×16)</option>
         <option value="24">Monster Class Scripts (0x19xx)</option>
@@ -2479,7 +2473,7 @@ label.prefRow:hover .prefSwitch { border-color:var(--gold); }
     <label>At <input id="editCodeAt" type="text" spellcheck="false" autocomplete="off" placeholder="0x0000"></label>
     <label>Take out up to <input id="editCodeTo" type="text" spellcheck="false" autocomplete="off" placeholder="nothing"></label>
   </div>
-  <textarea id="editCodeText" spellcheck="false" autocomplete="off" placeholder="one instruction per line as the listing prints them"></textarea>
+  <textarea id="editCodeText" spellcheck="false" autocomplete="off" placeholder="one instruction per line in the form of the listing"></textarea>
   <div>
     <button onclick="previewCodeEdit()">Preview</button>
     <button onclick="applyCodeEdit()">Apply and rebuild the file</button>
@@ -2647,7 +2641,7 @@ wiki and not from the file. Turn these names on or off in Settings.</div>
   <span id="galleryArrange">
     <label id="gallerySortWrap">Sort
       <select id="gallerySortSel" onchange="setGallerySort(this.value)">
-        <option value="archive">as the file has them</option>
+        <option value="archive">in the file’s form</option>
         <option value="name">by name</option>
         <option value="id">by id</option>
         <option value="size">by size (largest first)</option>
@@ -2732,10 +2726,10 @@ wiki and not from the file. Turn these names on or off in Settings.</div>
   </div>
 </div>
 
-<!-- The generic classic-Mac formats. Classic scripts, in dependency
-     order, deliberately NOT type="module": a module is fetched with CORS and
-     a page opened from file:// has an opaque origin, so modules would not load
-     when this file is double-clicked instead of served. -->
+<!-- The generic classic-Mac formats. Classic scripts, in dependency order,
+     deliberately NOT type="module": a module is fetched with CORS and the
+     origin of a file:// page is opaque, so modules would not load when this
+     file is double-clicked instead of served. -->
 <script src="js/mac-bytes.js"></script>
 <script src="js/mac-containers.js"></script>
 <script src="js/mac-resfork.js"></script>
@@ -2787,11 +2781,11 @@ wiki and not from the file. Turn these names on or off in Settings.</div>
      js/delv-es.js, is loaded only when a visitor opens the translation. -->
 <script src="js/delv-translate.js"></script>
 <!-- The start screen's buttons: their carved words lifted off and new ones
-     cut in, pixels to pixels; the page draws the words (js/page-fork.js). -->
+     cut in, pixels to pixels; the words are drawn in js/page-fork.js. -->
 <script src="js/delv-plaques.js"></script>
 <!-- What the program's routines do, in plain words, by class: written in the
-     workbench from the instructions, each claim citing them. The program's
-     sheet shows a routine's text above its listing. Data alone. -->
+     workbench from the instructions, each claim citing them. On the
+     program's sheet a routine's text is above its listing. Data alone. -->
 <script src="js/delv-routinenotes.js"></script>
 <!-- The sheet scaffolding: how a section of a rules sheet is built, and how
      the Mechanics sheet is arranged. Last, because it is the only one of
@@ -2819,22 +2813,22 @@ wiki and not from the file. Turn these names on or off in Settings.</div>
 <script src="js/page-galleries.js"></script>
 <script src="js/page-search.js"></script>
 <!-- The version and the brand line stay in the page: version_check.mjs reads
-     the constant here, and the brand line runs at load and needs the files
-     above. -->
+     the constant here, and the brand line is written at load and needs the
+     files above. -->
 <script>
-/* The version. Started at 1.0.0 on 5 September 2026, when the site had
-   been public for two days and the maintainer asked for one; the number is
+/* The version. Started at 1.0.0 on 5 September 2026, two days after the
+   site was made public, when the maintainer asked for one; the number is
    bumped by hand in the commit that changes what a visitor sees -- the
    middle number for a feature, the last for a fix -- and shown at the top
    of the page. Nothing else reads it. */
-const GRIMOIRE_VERSION = '1.429.4';
+const GRIMOIRE_VERSION = '1.429.5';
 /* The name at the top, and the tab's icon. The grimoire's tile (prop
    76, the book) stands before the name and is the page's icon once a file
-   is open to draw it from (the maintainer, 9 September and 2 October 2026);
-   nothing of the game's is committed for it, so before a file opens the
-   browser shows its default. Drawn at boot and again by parseArchiveBytes
-   once a file has opened. With the empty data: icon above, the browser does not
-   request a favicon.ico that is not on the server. */
+   is open to draw it from (the maintainer, 9 September and 2 October 2026).
+   Nothing of the game's is committed for it, so with no file open the browser
+   shows its default. Drawn at boot and again by parseArchiveBytes once a file
+   is open. With the empty data: icon above, the browser does not request a
+   favicon.ico that is not on the server. */
 /* The map's toggles as a sheet, from the Layers button on the map. Left
    open across zones; closed by the button, and by leaving the map, since
    stopAllViewActivity hides #mapPreview and a fixed child of a hidden box
@@ -2867,8 +2861,7 @@ function drawBrand() {
    the tab's icon it was a small book in a wide margin (the maintainer,
    3 October 2026). Cut to the square around its drawn pixels, centered, and
    scaled by a whole number to at least 64 pixels so the browser shrinks a
-   sharp picture rather than blurring a small one up. Null when the tile drew
-   nothing. */
+   sharp picture rather than blurring a small one up. Null for a blank tile. */
 function brandTileTrimmed(src) {
   if (!src || !src.width) return null;
   const w = src.width, h = src.height;
@@ -2886,7 +2879,7 @@ function brandTileTrimmed(src) {
   c.width = c.height = side * k;
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
-  // Centred on the square: the shorter side's slack split either way.
+  // Centered on the square: the shorter side's slack split either way.
   const ox = x0 - Math.floor((side - (x1 - x0 + 1)) / 2), oy = y0 - Math.floor((side - (y1 - y0 + 1)) / 2);
   g.drawImage(src, ox, oy, side, side, 0, 0, c.width, c.height);
   return c;

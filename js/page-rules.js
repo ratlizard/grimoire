@@ -1,12 +1,13 @@
-/* The rules, read out of the scripts and the executable: what the Mechanics, Skills, Spells and Barks sheets state.
+/* The rules, read out of the scripts and the executable: the source of the Mechanics, Skills, Spells and Barks sheets.
 
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -19,17 +20,17 @@
    Each section is built from the open archive on the spot, so a modded file
    shows its words and its rules, or a note that it has none.
 
-   TALK BALLOONS. A character record has a field at 0x26, delvmod's
-   `talk_balloon`; a script assigns a string to it and the engine draws the
-   words over the character's head, in a 128x32 rounded balloon with a tail
-   (TBark in the executable). The catalogue below is every `set_field
-   talk_balloon` in every script, with the string that follows it, plus
-   every call of the two tavern helpers 0xC84 and 0xC85, which take a list
-   of shouts and a list of replies and pick one of each. A list is a `data`
-   block the disassembler does not open, so its words are the printable runs
-   of its bytes -- which is what they are, length-prefixed. Who says it is
-   the character whose dialogue script it is in; a line in a shared or an
-   object script is anyone's. */
+   TALK BALLOONS. There is a field at 0x26 in a character record, delvmod's
+   `talk_balloon`; a string assigned to it in a script is drawn over the
+   character's head, in a 128x32 rounded balloon with a tail (TBark in the
+   executable). The catalog below is every `set_field talk_balloon` in every
+   script, with the string that follows it, plus every call of the two
+   tavern helpers 0xC84 and 0xC85, which take a list of shouts and a list of
+   replies and pick one of each. A list is a `data` block the disassembler
+   does not open, so its words are the printable runs of its bytes -- which
+   is what they are, length-prefixed. Who says it is the character whose
+   dialogue script it is in; a line in a shared or an object script is
+   anyone's. */
 function buildBarkCatalog() {
   if (DERIVED.BARKS) return DERIVED.BARKS;
   const out = [];
@@ -135,10 +136,10 @@ function buildBarkCatalog() {
    then `byte 0x02`), and the two `then ->` targets that gate the skill's
    fix-up -- the first on having Gambling at all, the second on the roll
    matching. A target rewritten to the next instruction turns a test into
-   a fall-through, which is how "always" is spelt in bytecode. An `at` is
+   a fall-through, which is how "always" is written in bytecode. An `at` is
    an offset into the resource's plaintext, which is what Edit Bytes shows.
-   The figures come from mechDiceExact over the numbers read, so an edited
-   archive's sheet shows what that archive pays. */
+   The figures come from mechDiceExact over the numbers read, so for an
+   edited archive the payout on the sheet is that archive's. */
 function diceGame() {
   const R = 0x812;
   const e = dvmScriptEntry(R);
@@ -150,7 +151,7 @@ function diceGame() {
   const hex4 = n => '0x' + n.toString(16).toUpperCase().padStart(4, '0');
   // Every Random(0, n) in the script, with the op that has the n. A
   // byte's operand is the byte after its opcode, which is what Edit Bytes
-  // writes at; the link goes to the instruction.
+  // writes at; the link is to the instruction.
   const rolls = dvmSeqAll(ops, [/^sys Random$/, /^byte (?:0x00|0)$/, DVM_NUM]).map(g => ({ i: ops.indexOf(g[0]), val: dvmVal(R, g[2]) }));
   // The Gambling question is GetSkill of skill 0xCF.
   const g = ops.findIndex((o, i) => o.text === 'sys GetSkill' && ops[i + 2] && /^short (?:0x00CF|207)$/i.test(ops[i + 2].text));
@@ -193,17 +194,17 @@ function diceGame() {
     }
   }
   // What a match pays: the number set into local 6 after the line that
-  // announces it. It is left out when it is not found; the game is
-  // not modelled from an assumption.
+  // announces it. It is left out when it is not found; the game is not
+  // modeled from an assumption.
   const mi = ops.findIndex(o => /You've got a match/.test(o.text));
   const pay = mi < 0 ? null : dvmSeqFirst(ops.slice(mi, mi + 6), [/^set_local 0x06$/, DVM_NUM]);
   if (!pay) return null;
   const matchPay = dvmVal(R, pay[1]);
   bytes.push(byte('what a match pays', matchPay));
-  /* The three ones the rules state: the obol a loss costs (0xD05's
-     argument), the win that is only a draw (`Var06 > n` before the payout)
-     and the stake taken off a win's payout (`Var06 - n`). Each is read so
-     its sentence links to it; one not found leaves its sentence out. */
+  /* The three ones in the rules: the obol a loss costs (0xD05's argument),
+     the win that is only a draw (`Var06 > n` before the payout) and the
+     stake taken off a win's payout (`Var06 - n`). Each is read so its
+     sentence links to it; one not found leaves its sentence out. */
   const seqVal = pat => { const g = dvmSeqFirst(ops, pat); return g ? dvmVal(R, g.find(o => DVM_NUM.test(o.text))) : null; };
   const lose = seqVal([/^call_resource (?:\S+ \()?0xD05\)?$/, DVM_NUM, /^end$/]);
   const draw = seqVal([/^if_not$/, /^local Var06$/, DVM_NUM, /^gt$/]);
@@ -230,16 +231,16 @@ function diceOpts() { try { return (diceGame() || {}).opts || {}; } catch (e) { 
 
    The 0x1A00 block has the spells (0x1A00-0x1A30) and, from 0x1AC0, the
    skills (Attack to Thievery) and the Do menu's commands (Estimate Time to
-   Pass). A gallery of those resources was a row of script icons under
-   subindex headings, which the maintainer found no way to read a skill from.
-   Each card here gathers what the file has about the one thing: its
-   description (the script's text, with the game's inline "aptitude /
-   training" alternative shown as one), the lines a teacher says lesson by
-   lesson, who teaches it, which scripts test whether you have it, the weapons
-   swung with it, and the rule on the Mechanics sheet it is part of.
-   Spells the same way: level, cost, what it does to health, the status it
-   applies. Nothing here is typed in; it is all read on the spot.
---------------------------------------------------------------------------- */
+   Pass). In a gallery of those resources, a row of script icons under
+   subindex headings, the maintainer found no way to read about a skill. Each
+   card here gathers what the file has about the one thing: its description
+   (the script's text, with the game's inline "aptitude / training"
+   alternative shown as one), the lines a teacher says lesson by lesson, who
+   teaches it, which scripts are a test for having it, the weapons swung with
+   it, and its rule on the Mechanics sheet. Spells the same way: level, cost,
+   what it does to health, the status it applies. Nothing here is typed in; it
+   is all read on the spot.
+   --------------------------------------------------------------------------- */
 function dvmCleanText(t) {
   // The game's inline codes: 0x10 opens an alternative, 0x02+letter marks
   // each branch; the rest is style bytes. "[aptitude / training]" shows
@@ -253,7 +254,7 @@ function dvmCleanText(t) {
   x = x.replace(/\\+$/, '').replace(/\s*A$/, '').trim();
   return x;
 }
-// The description a skill or spell script returns: the strings of the
+// The description from a skill or spell script: the strings of the
 // function whose first string starts "This skill" / "This spell", or the
 // one data string that does.
 function dvmDescriptionOf(resid) {
@@ -302,7 +303,7 @@ function dvmLessonLines(resid) {
 }
 const SKILL_KINDS = [[0x1AC0, 0x1AC3, 'attribute'], [0x1AC4, 0x1AC9, 'weapon'], [0x1ACA, 0x1AEF, 'special'], [0x1AF0, 0x1AFF, 'command']];
 function skillKind(resid) { const k = SKILL_KINDS.find(k => resid >= k[0] && resid <= k[1]); return k ? k[2] : 'skill'; }
-// Which Mechanics section a skill is part of, by what its rule is read from.
+// The Mechanics section of a skill, by the source of its rule.
 const SKILL_RULES = { Attack: 'combat', Defense: 'combat', Sword: 'combat', Axe: 'combat', Mace: 'combat', Barehand: 'combat', Missile: 'combat', Shield: 'combat',
   Mana: 'experience', Casting: 'spells', Gambling: 'dice', Haggling: 'shops', 'Lock Picking': 'locks' };
 function skillCatalog() {
@@ -326,19 +327,19 @@ function skillCatalog() {
    Every one of these named MECHANICS until 14 September 2026, when the sheet
    became seven tabs. The id is still the target -- mechGo resolves
    `mech-<id>` -- so the only thing that had to change is which category is
-   opened first, and mechGroupOf answers that off MECH_GROUPS rather than from
-   a second table that could drift from it. */
+   opened first, and in mechGroupOf that is read off MECH_GROUPS rather than a
+   second table that could drift from it. */
 function mechLink(id, label) {
   const g = mechGroupOf(id);
   const v = g ? g.value : MECH_GROUPS[0].value;
   return '<button class="navChip" onclick="showCategory(\'' + v + '\'); setTimeout(function(){ mechGo(\'' + id + '\'); }, 60)">' + svEsc(label) + '</button>';
 }
 /* The picture a skill or a spell wears in the game. Subindex 137 is one
-   32x16 icon per class in subindex 25: icon n is for class 0x1A00|n,
-   the same join skillNameForIcon makes the other way. Drawn once into a
-   data URL per resource, like the relation chips' tile icons, and dropped
-   with the other archive-keyed caches. A class with no icon is given the
-   tab's tile, so a card never goes without a picture. */
+   32x16 icon per class in subindex 25: icon n is for class 0x1A00|n, the
+   same join as in skillNameForIcon, the other way. Drawn once into a data
+   URL per resource, like the relation chips' tile icons, and dropped with
+   the other archive-keyed caches. A class with no icon is given the tab's
+   tile, so a card never goes without a picture. */
 const _skillIconURLs = derivedMap('_skillIconURLs');
 function skillIconURL(resid) {
   const icon = 0x8A00 | (resid & 0xFF);
@@ -401,8 +402,8 @@ function renderSkillsSheet() {
     const h = document.createElement('div'); h.className = 'propHead'; h.innerHTML = '<span class="groupTitle">' + svEsc(title) + '</span><span class="groupNote">' + svEsc(note) + '</span>';
     box.appendChild(h);
     if (kind === 'command') {
-      // A command has no lessons, no teacher and no description: a fold
-      // would open on nothing, so they are one line of names.
+      // There are no lessons, no teacher and no description for a
+      // command: a fold would be empty, so they are one line of names.
       count += list.length;
       const d = document.createElement('div'); d.className = 'mechLede';
       d.innerHTML = list.map(x => partChip(x.name, x.resid)).join(', ');
@@ -436,7 +437,7 @@ function renderSkillsSheet() {
         if (chips.length) { const p = document.createElement('div'); p.innerHTML = linksFold(partsStrip('Made of', chips)); sec.appendChild(p); }
       }
       if (x.lessons.length) {
-        const sub = document.createElement('div'); sub.className = 'mechSub'; sub.textContent = kind === 'command' ? 'What it says' : 'What a teacher says in each lesson';
+        const sub = document.createElement('div'); sub.className = 'mechSub'; sub.textContent = kind === 'command' ? 'The message' : 'The teacher’s words in each lesson';
         sec.appendChild(sub);
         const ol = document.createElement('ol'); ol.className = 'ruleList lessonList';
         ol.innerHTML = x.lessons.map(l => '<li>' + svEsc(l) + '</li>').join('');
@@ -454,26 +455,26 @@ function renderSkillsSheet() {
 }
 /* SCHEDULES. The table 0xF00B, one list per character: an hour, a byte the
    engine copies into the character's `behavior` field, a script id, a zone
-   and a square. The dossier shows one character's day; this sheet shows
+   and a square. One character's day is in the dossier; this sheet is for
    everybody's, a folding card each, and every square opens the zone there.
-   The behaviour byte is shown as it is stored: the scripts test it against
-   small numbers (0xEA3 tests for 4, 6 and 7), and most entries are 128 or
+   The behavior byte is shown as it is stored: in the scripts it is compared
+   with small numbers (4, 6 and 7 in 0xEA3), and most entries are 128 or
    more. 0x80 is not a flag on a small number: TActiveMonster::DoMove
    switches on the whole byte through a table of 171 cases, and 128 to 170
-   have separate handlers, distinct from 0 to 42 (read 1 October 2026);
-   the Look helper names some of them (144 working, 145 sleeping). The
-   script field is nearly always 0; the few that are not name a resource. */
+   have separate handlers, distinct from 0 to 42 (read 1 October 2026); the
+   Look helper names some of them (144 working, 145 sleeping). The script
+   field is nearly always 0; the few that are not name a resource. */
 /* ---- who ScheduleTime schedules, read off the routine ----------------------
    Each hour ScheduleTime walks the 256 character records, 32 bytes each,
-   and runs ScheduleOne for a character unless one of four tests rules it
-   out: bit 0x40 of byte 8 is set (JoinParty sets it; the InParty helper
-   tests it), bit 1 of the halfword at byte 6 is clear (what a script's
-   test of status_flags for being alive reads), byte 22 -- the behaviour --
-   is 112, or TActiveMonster::GetCharacter finds an active monster for the
+   and runs ScheduleOne for a character except in four cases: bit 0x40 of
+   byte 8 is set (JoinParty sets it; the InParty helper tests it), bit 1
+   of the halfword at byte 6 is clear (what a script's test of
+   status_flags for being alive reads), byte 22 -- the behavior -- is 112,
+   or TActiveMonster::GetCharacter finds an active monster for the
    character whose word at 28 is not zero. Read here as the loads through
    the table register at a displacement from the record and the test that
    follows each, and the load after the call; nothing is typed but the
-   shapes. 112 is the behaviour the Wait command and a companion's "wait"
+   shapes. 112 is the behavior the Wait command and a companion's "wait"
    answer set and "Follow" lifts (behaviorSetSites), which is why a
    companion told to wait stays where they stood: the hour does not move
    them. The active monster's word at 28 is its current target, a pointer
@@ -521,17 +522,17 @@ function exeScheduleRules() {
   }
   return out.partyBit && out.aliveBit && out.waiting && out.monsterWord ? out : null;
 }
-/* WHAT EACH BEHAVIOUR DOES, off the program (2 October 2026; the whole
-   reading is the workbench's doc/behaviours.md). TActiveMonster::DoMove
-   switches on a character's behaviour, byte 22 of its record (or the kind
+/* WHAT EACH Behavior DOES, off the program (2 October 2026; the whole
+   reading is the workbench's doc/behaviors.md). TActiveMonster::DoMove
+   switches on a character's behavior, byte 22 of its record (or the kind
    of the task at the front of its queue), through a jump table beside the
    TOC whose bound is the larger of the routine's two tables (the other,
-   bounded at 10, is the task kinds 160 to 170). Each case's handler runs to
-   the next handler's address; what it does is read off what it calls, by
-   the routines' own names, and the wait it stores into the record's byte
-   18 (`li`, then `stb` at 18). The words for each routine are this
-   reading's, as the movement rules' kinds are; the routines, the waits and
-   the instructions are the program's. A value past the table, or a case
+   bounded at 10, is the task kinds 160 to 170). Each case's handler is the
+   code up to the next handler's address; what it does is read off what it
+   calls, by the routines' own names, and the wait it stores into the
+   record's byte 18 (`li`, then `stb` at 18). The words for each routine are
+   this reading's, as the movement rules' kinds are; the routines, the waits
+   and the instructions are the program's. A value past the table, or a case
    that lands on the default, does nothing by itself, except 176 to 255,
    which the default hands to PerformAI as a combat program. Null with no
    application open. */
@@ -585,8 +586,8 @@ function exeBehaviors() {
   } catch (e) { quiet(e, 'the behaviors from DoMove'); }
   return (DERIVED.BEHAVIORS = out);
 }
-// What behaviour v does, in this page's words for the routines its
-// handler calls; null where the program is not open.
+// What behavior v does, in this page's words for the routines in its
+// handler; null where the program is not open.
 function behaviorDoes(v) {
   const b = exeBehaviors();
   if (!b) return null;
@@ -617,9 +618,9 @@ function behaviorDoes(v) {
   else does = 'nothing of its own';
   return { does, at: c.at, wait: c.wait };
 }
-// A behaviour's words as a sheet shows them: the game's word for it
-// (dvmBehaviorWords) or else what the handler does; the other, and the
-// wait, in the title. Empty when neither is known.
+// A behavior's words on a sheet: the game's word for it
+// (dvmBehaviorWords) or else the work of the handler; the other, and
+// the wait, in the title. Empty when neither is known.
 function behaviorWordHTML(v) {
   let word = null;
   try { word = ARCHIVE && refExists(0x3007) ? dvmBehaviorWords(ARCHIVE).get(v) : null; } catch (e) { quiet(e); }
@@ -633,10 +634,10 @@ function behaviorHTML(v) {
   const d = behaviorDoes(v), w = behaviorWordHTML(v);
   return (d && d.at ? srcNum({ v, exe: d.at.exe }, String(v)) : svEsc(String(v))) + (w ? ' ' + w : '');
 }
-// Every script site that sets a character's behaviour to `value`: a
-// set_field of the behaviour key followed, within its operands, by that
+// Every place in a script where a character's behavior is set to `value`: a
+// set_field of the behavior key followed, within its operands, by that
 // number. One site a script, the first. Every value's sites are found in one
-// walk of the scripts, which the Behaviors view needs for all 256 together.
+// walk of the scripts, for all 256 together in the Behaviors view.
 function behaviorSetSites(value) {
   if (!DERIVED.BEHAVIOR_SET) {
     const map = new Map();
@@ -659,15 +660,14 @@ function behaviorSetSites(value) {
   return DERIVED.BEHAVIOR_SET.get(value) || [];
 }
 /* THE BEHAVIORS VIEW (the maintainer, 9 December 2026: "Expose the
-   behaviors on grimoire"). One row for each behavior the program has a
-   handler for or the file uses: the game's word for it (dvmBehaviorWords),
-   what the handler does and its wait (behaviorDoes, off
-   TActiveMonster::DoMove), and what in the file starts a character on it:
-   the character records (byte 22), the schedules' posts, the creatures an
-   egg hatches (creatureHatchSites) and the scripts that set it
-   (behaviorSetSites). The values with neither a handler nor a use close
-   the table as ranges. The workbench's note on the behaviors is the
-   reading behind it. */
+   behaviors on grimoire"). One row for each behavior with a handler in the
+   program or a use in the file: the game's word for it (dvmBehaviorWords),
+   the work of its handler and its wait (behaviorDoes, off
+   TActiveMonster::DoMove), and where in the file a character is started on
+   it: the character records (byte 22), the schedules' posts, the creatures
+   of an egg (creatureHatchSites) and the scripts (behaviorSetSites). The
+   values with neither a handler nor a use close the table as ranges. The
+   workbench's note on the behaviors is the reading behind it. */
 function behaviorUses() {
   if (DERIVED.BEHAVIOR_USES) return DERIVED.BEHAVIOR_USES;
   const uses = new Map();
@@ -701,9 +701,9 @@ function renderBehaviorsSheet() {
   const uses = behaviorUses();
   const lede = document.createElement('p');
   lede.className = 'mechLede';
-  lede.innerHTML = 'Byte 22 of a character’s record is its behavior. The game runs the behavior on each turn of a character with no task waiting in its queue. ' +
+  lede.innerHTML = 'Byte 22 of a character’s record is its behavior. It is what a character does on each turn without a task in the queue. ' +
     (b ? 'Click a value to see its handler in ' + pefChip('TActiveMonster::DoMove') + '. Values 160 to 170 are also the kinds of a queued task. Values 176 to 255 run the combat program of that number.'
-       : 'Open the program to see what each one does. The values below are the ones the file uses.');
+       : 'Open the program to see what each one does. The values below are the ones in the file.');
   box.appendChild(lede);
   const unitName = pt => { try { return propTypeNameShown(pt) || ('type ' + pt); } catch (e) { return 'type ' + pt; } };
   const usedBy = (v) => {
@@ -775,7 +775,7 @@ function renderSchedulesSheet() {
   const box = document.createElement('div');
   box.className = 'mechView';
   // Who is scheduled at all, read off ScheduleTime (exeScheduleRules); with
-  // no application open, the sheet shows only where the rule comes from,
+  // no application open, there is only the source of the rule on the sheet,
   // not the rule itself.
   {
     const character = appImage() ? exeScheduleRules() : null;
@@ -792,10 +792,10 @@ function renderSchedulesSheet() {
   }
   const ampm = h => h === 0 ? '12am' : h < 12 ? h + 'am' : h === 12 ? '12pm' : (h - 12) + 'pm';
   /* A quest flag or value in a condition links to the scripts that set and
-     test it: the files do not say what one means, and those scripts are
-     the only answer the page has (the maintainer, 16 October 2026, unable
-     to follow Alaric's "if quest flag 0 is clear"). The same sites the
-     loose ends table lists (looseEnds), one link per script, at the line. */
+     test it: the files do not say what one means, and those scripts are the
+     only answer there is (the maintainer, 16 October 2026, unable to follow
+     Alaric's "if quest flag 0 is clear"). The same sites the loose ends
+     table lists (looseEnds), one link per script, at the line. */
   let le = null;
   try { le = looseEnds(); } catch (e) { quiet(e, 'which scripts set and test the quest flags'); }
   const questLink = (kind, n) => {
@@ -808,7 +808,7 @@ function renderSchedulesSheet() {
       return [...byRes.values()].map(s => srcNum(s, verb + ' ' + (labelFor(s.resid) || propWordHex(s.resid))));
     };
     const sets = perScript(m[0], 'set in'), tests = perScript(m[1], 'tested in');
-    const title = 'Quest ' + kind + ' ' + n + ': ' + (sets.length ? sets.length + (sets.length === 1 ? ' script sets it' : ' scripts set it') : 'no script sets it') +
+    const title = 'Quest ' + kind + ' ' + n + ': ' + (sets.length ? sets.length + (sets.length === 1 ? ' setting script' : ' setting scripts') : 'never set in a script') +
       ', ' + (tests.length ? tests.length + (tests.length === 1 ? ' tests it' : ' test it') : 'none tests it') + ' besides the schedules';
     return countLink(label, title, sets.concat(tests));
   };
@@ -818,7 +818,7 @@ function renderSchedulesSheet() {
   };
   const people = [];
   for (let i = 0; i < scheds.length; i++) {
-    // A post with a behaviour, or a segment that is part of the program:
+    // A post with a behavior, or a segment that is part of the program:
     // a condition, a stop, or a place off every map (level 255).
     const real = scheds[i].filter(e => e.mode !== 0 || e.cond !== 0);
     if (!real.length) continue;
@@ -837,7 +837,7 @@ function renderSchedulesSheet() {
       '<span class="mechFrom">' + characterChip(p.i, true) + '</span>';
     sec.appendChild(head);
     // A day with no conditions reads by the clock; a program is listed in
-    // the file's order, which is the order the game tests it in.
+    // the file's order, which is also the order of its tests in the game.
     const programmed = p.real.some(e => e.cond);
     const list = programmed ? p.real : p.real.slice().sort((a, b) => a.hour - b.hour);
     // Posts at one hour compete, and the LAST whose test passes is used:
@@ -860,7 +860,7 @@ function renderSchedulesSheet() {
     const rows = list.map((e, k) => {
       const c = scheduleCondition(e);
       if (c && c.stop) return '<tr><td></td><td colspan="3" class="inspDim">' + svEsc(c.text) + '</td></tr>';
-      if (scheduleIsHead(e)) return '<tr><td></td><td colspan="3">' + (c ? conditionHTML(c) : 'always') + ', the posts below up to the matching stop apply, and otherwise the game skips them</td></tr>';
+      if (scheduleIsHead(e)) return '<tr><td></td><td colspan="3">' + (c ? conditionHTML(c) : 'always') + ' for the posts below up to the matching stop. They are out of use otherwise</td></tr>';
       const where = e.level === 255 ? '<span class="inspDim">off every map</span>'
         : svLink(zoneDisplayName(e.level) || ('zone ' + e.level), 'atlasOpenSquare(' + (0x8000 + e.level) + ',' + e.x + ',' + e.y + ')', e.x + ', ' + e.y);
       return '<tr><td class="num">' + ampm(e.hour) + '</td><td>' + where + '</td><td>' + (c ? (programmed && sameHour(k, -1) ? 'instead, ' : '') + conditionHTML(c) : programmed && sameHour(k, 1) ? 'otherwise' : '') + '</td>' +
@@ -876,7 +876,7 @@ function renderSchedulesSheet() {
   all.innerHTML = svLink('Open all', 'mechOpenAll(true)') + svLink('Close all', 'mechOpenAll(false)');
   box.insertBefore(all, box.firstChild);
   grid.appendChild(box);
-  out.textContent = people.length + ' characters with a day in 0xF00B and ' + entries + ' posts' + (q ? ' matching “' + q + '”' : '') + '. A post applies from its hour until the next one. When an hour has more than one post the game uses the last one whose condition is true. When no condition is true it uses the one marked otherwise. The square opens the zone at that point.';
+  out.textContent = people.length + ' characters with a day in 0xF00B and ' + entries + ' posts' + (q ? ' matching “' + q + '”' : '') + '. A post applies from its hour until the next one. For an hour with more than one post it is the last one with a true condition. When no condition is true it is the one marked otherwise. The square opens the zone at that point.';
 }
 /* A SCHEDULE IS A PROGRAM (read 24 September 2026). ScheduleOne walks a
    character's segments in the file's order and EvalCondition tests each
@@ -899,7 +899,7 @@ function scheduleCondition(e) {
   const k = e.cond, a = e.arg;
   if (!k) return null;
   if (k === 1) return { stop: true, text: 'if a post above applies then none below do' };
-  if (k === 2 || k === 3) return { text: 'if quest flag ' + a + (k === 2 ? ' is set' : ' is clear') };
+  if (k === 2 || k === 3) return { text: 'if quest flag ' + a + (k === 2 ? ' is on' : ' is off') };
   if (k >= 0x20 && k < 0x40) {
     const n = k & 7, top = n ? (1 << (n + 1)) - 1 : 0;
     return { text: 'if a random number from 0 to ' + top + ' ' + SCHED_COMPARE[(k >> 3) & 3] + ' ' + a };
@@ -933,11 +933,11 @@ function renderSpellsSheet() {
   const box = document.createElement('div');
   box.className = 'mechView';
   const intro = document.createElement('p'); intro.className = 'mechLede';
-  // The count is a link to what it counts: a spell is a script that calls
-  // CastSpell (spellRules), so the number opens the search for those calls,
-  // which lists exactly the same scripts (the maintainer, 2 October 2026: a
-  // count is linked to data; CastSpell's page listed one script, not the
-  // forty-nine).
+  // The count is a link to what it counts: a spell is a script with a
+  // CastSpell call in it (spellRules), so the number opens the search for
+  // those calls, which lists exactly the same scripts (the maintainer, 2
+  // October 2026: a count is linked to data; CastSpell's page listed one
+  // script, not the forty-nine).
   intro.innerHTML = svLink(spells.length + ' spells', "searchFor('&quot;call_resource CastSpell&quot;')") + ' by level below ' + cardLink('spells', 'the rules for casting') + '.';
   box.appendChild(intro);
   // How a cast works, above the spells it works on. This was a section of the
@@ -954,13 +954,13 @@ function renderSpellsSheet() {
     if (x.description) { const p = document.createElement('p'); p.className = 'mechLede'; p.innerHTML = svEsc(x.description); sec.appendChild(p); }
     const rows = [];
     if (x.fx) {
-      for (const d of x.fx.damage) rows.push(['Damage', '<b>' + srcNum({ resid: x.resid, at: d.at }, amountWords(d.amount) || 'an amount the script works out') + '</b> ' + (d.type !== null ? damageTypeName(d.type) : '') + ' to ' + d.character]);
+      for (const d of x.fx.damage) rows.push(['Damage', '<b>' + srcNum({ resid: x.resid, at: d.at }, amountWords(d.amount) || 'an amount from the script') + '</b> ' + (d.type !== null ? damageTypeName(d.type) : '') + ' to ' + d.character]);
       for (const h of x.fx.heals) rows.push(['Heals', '<b>' + srcNum({ resid: x.resid, at: h.at }, h.text) + '</b>']);
     }
     if (x.status.length) rows.push(['Applies', x.status.join(', ') + ' <span class="inspDim">(clock units' + (unitsNote || '') + ')</span>']);
     if (x.target) rows.push(['Cast on', targetWordWords(x.target.word).map(svEsc).join(', ') + ' ' + srcNum(x.target.val, propWordHex(x.target.word)) +
       ((x.target.word & 0x8000) ? ' <span class="inspDim">(a neighbor)</span>' : '')]);
-    if (!rows.length) rows.push(['Does', '<span class="inspDim">something other than health: the light, a lock, a rune, the map, or a look</span>']);
+    if (!rows.length) rows.push(['Does', '<span class="inspDim">something other than health (the light, a lock, a rune, the map, or a look)</span>']);
     const d = document.createElement('div'); d.className = 'mechBody';
     d.innerHTML = '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><tbody>' + rows.map(r => '<tr><td class="skillKey">' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '</tbody></table></div>';
     sec.appendChild(d);
@@ -1007,18 +1007,18 @@ function renderBarksSheet() {
   grid.appendChild(scroll);
   const distinct = new Set(barks.flatMap(b => b.words.concat(b.then || []))).size;
   out.textContent = barks.length
-    ? barks.length + ' places in the scripts put a line over a character’s head (' + distinct + ' distinct lines' +
+    ? barks.length + ' places in the scripts with a line for over a character’s head (' + distinct + ' distinct lines' +
       (q ? ' and ' + shown.length + ' shown' : '') + '). How the balloon works is in the card above.'
     : 'Talk balloons: 0';
 }
 
-/* WEAPONS AND ARMOUR. Every item class script has a keyed table
-   (parseItemClass, ITEM_FIELD_INFO), and the combat keys 0x2A-0x2F are
-   the weapon, ammunition, armour and shield parameters. Armour's one
-   number is points of protection, which the wiki establishes; the others
-   are not published anywhere, so the table shows them as stored and states
-   the one thing the data itself shows: the first melee number orders the
-   weapons as their damage would. */
+/* WEAPONS AND ARMOR. There is a keyed table in every item class script
+   (parseItemClass, ITEM_FIELD_INFO), and the combat keys 0x2A-0x2F are the
+   weapon, ammunition, armor and shield parameters. Armor's one number is
+   points of protection, established on the wiki; the others are not
+   published anywhere, so in the table they are as stored, with the one
+   thing the data itself shows: the first melee number orders the weapons
+   as their damage would. */
 function gearTable() {
   const rows = [];
   for (let pt = 1; pt < 512; pt++) {
@@ -1046,11 +1046,11 @@ function gearTable() {
   return rows;
 }
 
-/* WHAT EACH SKILL IS CONSULTED FOR. A script calls `GetSkill(who, skill)`;
-   where the skill is a constant the question is about that skill -- the
-   dice game tests Gambling -- and where it is an argument the script
-   is a helper that checks whichever skill it is handed. Skill n's
-   script is 0x1A00 + n, which is where its name comes from. */
+/* THE USES OF EACH SKILL. The call is `GetSkill(who, skill)`; where the
+   skill is a constant the question is about that skill -- Gambling in the
+   dice game -- and where it is an argument the script is a helper that
+   checks whichever skill it is handed. Skill n's script is 0x1A00 + n, the
+   source of its name. */
 function skillConsultations() {
   const by = new Map(); let generic = 0;
   const genericIn = new Set();   // the scripts those checks are in, for the count's list
@@ -1058,8 +1058,8 @@ function skillConsultations() {
     const lines = e.text.split('\n');
     for (let i = 0; i < lines.length; i++) {
       if (!/sys GetSkill\b/.test(lines[i])) continue;
-      // Either spelling: the listing renders a plain number in decimal now,
-      // and used to render it in hex. Matching one alone would quietly stop
+      // Either spelling: a plain number is in decimal in the listing, and
+      // in an older one in hex. Matching one alone would quietly stop
       // finding skills the day the other is used.
       const m = /short (?:0x([0-9A-F]{4})|(\d+))\b/i.exec((lines[i + 1] || '') + ' ' + (lines[i + 2] || ''));
       if (!m) { generic++; genericIn.add(e.resid); continue; }
@@ -1071,17 +1071,17 @@ function skillConsultations() {
   return { by, generic, genericIn };
 }
 
-/* KARMA. A global the scripts add to and subtract from, read here as
-   every write: a literal step, a call of the two helpers 0xF11 (down) and
-   0xF12 (up), the assignment at creation, and one table of steps by the
-   victim's alignment when something is killed (0xE8D: a data block of
-   28-bit words, read as signed). The reads are the thresholds. */
+/* KARMA. A global with additions and subtractions in the scripts, read
+   here as every write: a literal step, a call of the two helpers 0xF11
+   (down) and 0xF12 (up), the assignment at creation, and one table of
+   steps by the victim's alignment when something is killed (0xE8D: a data
+   block of 28-bit words, read as signed). The reads are the thresholds. */
 function karmaRules() {
   const writes = [], reads = [];
   const val = t => { const m = /(byte|short|word) (0x[0-9A-F]+|\d+)/i.exec(t || ''); return m ? parseInt(m[2]) : null; };
   for (const e of buildScriptTextIndex()) {
     const lines = e.text.split('\n');
-    // The occasion: the nearest line the script prints, looking back first
+    // The occasion: the nearest text in the script, looking back first
     // (the deed usually comes before its price) and then ahead.
     const near = i => {
       const grab = j => awardNoteOf(lines[j]);   // whole, as the experience awards read it
@@ -1096,11 +1096,11 @@ function karmaRules() {
         if (/global Karma/.test(a) && /\b(add|sub)\b/.test(c)) {
           const n = val(b);
           if (n !== null) writes.push({ resid: e.resid, change: (/sub/.test(c) ? -n : n), val: dvmValAtLine(e, i + 2), note: near(i + 4) });
-          else if (/local|index/.test(b) || /index/.test(c)) writes.push({ resid: e.resid, change: null, note: near(i + 4), why: 'by an amount the script works out' });
+          else if (/local|index/.test(b) || /index/.test(c)) writes.push({ resid: e.resid, change: null, note: near(i + 4), why: 'by an amount from the script' });
         } else if (val(a) !== null && !/global Karma/.test(a)) writes.push({ resid: e.resid, set: val(a), val: dvmValAtLine(e, i + 1), note: near(i + 2) });
       } else if (/call_resource 0xF1[12]\b/.test(l)) {
         const n = val(lines[i + 1]); const down = /0xF11/.test(l);
-        writes.push({ resid: e.resid, change: n === null ? null : (down ? -n : n), val: n === null ? null : dvmValAtLine(e, i + 1), note: near(i + 2), why: n === null ? (down ? 'down by an amount the script works out' : 'up by an amount the script works out') : '' });
+        writes.push({ resid: e.resid, change: n === null ? null : (down ? -n : n), val: n === null ? null : dvmValAtLine(e, i + 1), note: near(i + 2), why: n === null ? (down ? 'down by an amount from the script' : 'up by an amount from the script') : '' });
       } else if (/global Karma/.test(l) && !/set_global/.test(l) && /(lt|gt|le|ge|eq)\b/.test(lines[i + 2] || '')) {
         const n = val(lines[i + 1]);
         if (n !== null) reads.push({ resid: e.resid, test: (/lt|le/.test(lines[i + 2]) ? 'below ' : 'above ') + n, below: /lt|le/.test(lines[i + 2]), n, val: dvmValAtLine(e, i + 1), note: near(i + 3) });
@@ -1121,9 +1121,9 @@ function karmaRules() {
       }
     }
   } catch (e) { byAlignment = null; }
-  // The kill table applies only when the current character is the hero
+  // The kill table is only for when the current character is the hero
   // (`if CurrentCharacter == Hero`), so a companion's kill leaves karma
-  // alone; the card had every kill until 23 November 2026.
+  // alone (23 November 2026).
   const ko = dvmScriptEntry(0xE8D) ? dvmOpsOf(dvmScriptEntry(0xE8D)) : [];
   const hk = dvmSeqFirst(ko, [/^global CurrentCharacter\b/, /^word Character\.Hero$/, /^eq$/]);
   const heroOnly = hk ? { resid: 0xE8D, at: hk[0].at } : null;
@@ -1161,14 +1161,14 @@ function awardNoteOf(line) {
   t = t.split('*')[0].trim();
   return /\s/.test(t) ? t : '';
 }
-/* HOW A NEW HERO IS MADE, read off the script that makes one. The program's
+/* HOW A NEW HERO IS MADE, read off the creation script. The program's
    CreatePlayer runs the dialog, copies the portrait and then calls the
    first function of the hero's class, 0x1801, with the dialog's answers;
    every starting figure is in that function, so the Saved Game sheet's
-   maker reads them here and types none. Each is the first number after
-   the instruction that sets its field, with where it was read. The two
-   sprites are the two branches on the function's second argument, in the
-   order the script has them. Null when the file has no such script. */
+   maker reads them here and types none. Each is the first number after the
+   instruction that sets its field, with where it was read. The two sprites
+   are the two branches on the function's second argument, in the script's
+   order. Null when there is no such script in the file. */
 function heroCreationRules() {
   const e = dvmScriptEntry(0x1801);
   if (!e) return null;
@@ -1209,8 +1209,8 @@ function experienceRules() {
        0xE95 (0xE96 for Mana), off two bits of the record's dispatch_thing,
        field 32: nothing, half the level, the level or twice it. Most of the
        people who join have no skill and grow by this; measured against a
-       player's spreadsheet of every recruit's health and magic by level,
-       it fits every value except the ones the records start with (the workbench,
+       player's spreadsheet of every recruit's health and magic by level, it fits
+       every value except the first ones in the records (the workbench,
        tools/party-check). Each case is read so the sentence links to it. */
     const standIn = (rid, of) => {
       const ops = dvmScriptEntry(rid) ? dvmOpsOf(dvmScriptEntry(rid)) : [];
@@ -1255,9 +1255,10 @@ function experienceRules() {
       // is printed on another way through ("Nothing happens." above 0x10E7's).
       // So does a conversation answer, whose text is printed for the other
       // answer ("Perhaps some other time." above 0x1805's bread lesson):
-      // the scan goes on from the question that was put. A string in lower
-      // case carries on the one before it, which the game printed just
-      // before (Demodocus's "great hero", then "ine that I've heard...").
+      // the scan continues from the question that was put. A string in
+      // lower case carries on the one before it, which the game printed
+      // just before (Demodocus's "great hero", then "ine that I've
+      // heard...").
       const ends = l => /^\s*[0-9A-F]{4}\s+(branch|return)\b/.test(l || '');
       const lo = Math.max(0, i - 20);
       let note = '';
@@ -1276,9 +1277,9 @@ function experienceRules() {
 /* FOOD AND POTIONS. A potion's aspect picks its effect: the potion class
    (0x101F) calls 0xA00 + aspect, and its text has the eight names, so the
    names line up with the eight effect scripts, each read for what it sets,
-   clears or applies. A food's Use method adds to nutrition: a constant,
-   or for the general foodstuff class a value per variant from a data
-   block, the variant being named by its tile. */
+   clears or applies. In a food's Use method there is an addition to
+   nutrition: a constant, or for the general foodstuff class a value per
+   variant from a data block, the variant being named by its tile. */
 // `entry` is a script's index entry. Each thing done has the offset of
 // the instruction that does it, so the table can link it (`effects`);
 // `does` is the same words as plain strings.
@@ -1411,14 +1412,13 @@ function statusRules() {
 }
 
 /* ---- a number read off a script, and where it was read -------------------
-   The Mechanics sheet states rules with numbers in them, and until
-   11 September 2026 most of those numbers were typed into the sentence
-   behind a pattern that checked the script still had them: "capped at
-   65,535" was printed because /word 65535/ matched. A number the code has
-   a copy of is one an edited archive silently contradicts and one a
-   reader has no way to check, so the numbers are read now, each with the
-   offset of the instruction it is in, and the sheet prints each as a
-   link that opens the script ringed at that line (srcNum, jumpToScriptAt).
+   There are numbers in the rules on the Mechanics sheet. Typed into the
+   sentence behind a pattern for the same number in the script, "capped at
+   65,535" for a match of /word 65535/, a number is a copy that can
+   silently differ from an edited archive, and a reader has no way to check
+   it. So the numbers are read (11 September 2026), each with the offset of
+   its instruction, and each on the sheet is a link to the script, ringed
+   at that line (srcNum, jumpToScriptAt).
 
    The listing is dvmRender's, as buildScriptTextIndex caches it. A line's
    offset there counts from the start of its object -- dvmDisassemble is
@@ -1498,12 +1498,12 @@ function dvmVal(resid, op) {
   const v = dvmNum(op);
   return v === null ? null : { v, resid, at: op.at };
 }
-// A string the script prints, found by a pattern of its words, with the
+// A string printed in the script, found by a pattern of its words, with the
 // offset of its instruction: what a sheet quotes, so that a quote links to
 // its line the way a figure does and shows what is in the file, not what was
-// typed beside a test for it (the bed's "Hey! Out of my bed!", until
-// 3 October 2026). The text as the file has it, page breaks and all, without
-// the closing newline; null when no string matches.
+// typed beside a test for it (the bed's "Hey! Out of my bed!", 3 October
+// 2026). The text exactly, page breaks and all, without the closing newline;
+// null when no string matches.
 function dvmStringVal(resid, re) {
   const e = dvmScriptEntry(resid);
   if (!e) return null;
@@ -1555,11 +1555,11 @@ function dvmSeqIn(resid, pat) { return dvmSeqFirst(dvmOpsOf(dvmScriptEntry(resid
    what is printed when that is not the operand itself -- "29" for a
    `Random(0, 30)`, "65,535" for `word 65535`. A value that was not read
    prints as plain text, so a sentence never shows a link to nowhere. */
-/* The words of the figure last clicked, for the listing a link into the
-   program opens to repeat under its ringed line (jumpToExeAt). Taken as
-   the click goes down the page, before the link's handler runs, so
-   the link's handler still has one argument, which the smoke's patterns pin;
-   any other click clears it, so a jump inside a listing has none. */
+/* The words of the figure last clicked, for the listing behind a link into
+   the program, where they are repeated under its ringed line (jumpToExeAt).
+   Taken as the click goes down the page, before the link's handler, so there
+   is still one argument to the link's handler, which the smoke's patterns
+   pin; any other click clears it, so a jump inside a listing has none. */
 window.SRC_CLICKED = '';
 if (typeof document !== 'undefined' && document.addEventListener)
   document.addEventListener('click', e => {
@@ -1568,19 +1568,20 @@ if (typeof document !== 'undefined' && document.addEventListener)
   }, true);
 function srcNum(val, text) {
   const shown = text === undefined || text === null ? (val ? String(val.v) : '') : String(text);
-  // A figure read out of the application's code opens its routine instead.
+  // For a figure read out of the application's code it is the routine
+  // instead.
   if (val && typeof val.exe === 'number') {
     const r = exeRoutineAt(val.exe);
     return '<button class="svLink srcNum" onclick="jumpToExeAt(' + val.exe + ')" title="' + svEsc((r ? r.name + ', ' : '') + 'code 0x' + val.exe.toString(16).toUpperCase().padStart(6, '0')) + '">' + svEsc(shown) + '</button>';
   }
-  /* A figure read out of a record opens the bytes it was read from: the
+  /* For a figure read out of a record the link is to its bytes: the
      resource in the Data Fork, its table inspector set to the record's
-     stride, with that byte ringed. This is the link that always works.
-     The executable's is better where it exists -- it shows what the program
+     stride, with a ring on that byte. This link is good in every case. The
+     executable's is better where it exists -- it shows what the program
      does with the byte, not only where the byte is -- but the application
      is open only when the visit came through the installer, and most do
-     not, so every figure linked to a routine and to nothing else read as
-     a page with no links at all (the maintainer, 20 September 2026). */
+     not, so every figure linked to a routine and to nothing else read as a
+     page with no links at all (the maintainer, 20 September 2026). */
   if (val && typeof val.resid === 'number' && typeof val.byte === 'number') {
     const t = propWordHex(val.resid) + ' byte ' + val.byte + (val.what ? ', ' + val.what : '');
     return '<button class="svLink srcNum" onclick="jumpToTableAt(' + val.resid + ',' + val.byte + ',' + (val.stride || 16) + ')" title="' + svEsc(t) + '">' + svEsc(shown) + '</button>';
@@ -1597,18 +1598,18 @@ function srcCell(val, text) {
 /* Open a script with one line ringed and in view. The resource view is
    jumpToResource's; a conversation opens on its dialogue, so the listing
    is brought out from behind the toggle. The ring is painted by
-   paintDecodedPane from LISTING_AT, which jumpToResource clears, so it
+   paintDecodedPane from LISTING_AT, cleared in jumpToResource, so it
    lasts for this one jump and for no later visit of the same script. The
-   scroll waits a beat because setMode puts a detail view at the top of
-   the page on a separate timeout. */
+   scroll waits a beat because in setMode a detail view is put at the top
+   of the page on a separate timeout. */
 /* Open a resource's bytes with one of them ringed, at the stride of its
    record. The ring is painted by
    renderTableInspector from TABLE_AT, the way a script line's is painted
    from LISTING_AT. */
 window.TABLE_AT = null;
-/* A figure lands on its record under Components > Records where the
-   table is one this page reads, and in the Data Fork's hex for any other
-   table. The record page has the step down to the same bytes
+/* A figure lands on its record under Components > Records where there are
+   records for the table, and in the Data Fork's hex for any other table.
+   On the record page is the step down to the same bytes
    (jumpToForkBytes), so the chain reads Scenario, Components, Data rather
    than Scenario, Data. */
 function jumpToTableAt(resid, byte, stride) {
@@ -1641,7 +1642,8 @@ function jumpToScriptAt(resid, at) {
   if (window.CUR_SUBN === 'MECHANICS' || MECH_GROUP_BY_VALUE[window.CUR_SUBN] || window.CUR_SUBN === MECH_TOOL_GROUP.value) mechKeepPlace();
   if (!jumpToResource(resid)) return false;
   window.LISTING_AT = { resid, at };
-  // A script under Text opens on its words; a jump to a line needs the code.
+  // A script under Text opens on its words; for a jump to a line it has to
+  // be the code.
   window.SCRIPT_PANE = 'code';
   paintDecodedPane();
   setTimeout(() => {
@@ -1654,12 +1656,12 @@ function jumpToScriptAt(resid, at) {
 // before it, within the object it is in.
 //
 // The raw listing's gutter counts from the object's start, two spaces in,
-// under an `obj_NNNN` or `function obj_NNNN` header. The folded and
-// structured listings print the resource's offset four spaces in, and
-// name a function where the dispatch table names it, so their header gives
-// nothing about the base; there the line is simply the one whose offset is
-// the greatest at or before `at`. Until 22 September 2026 only the first was
-// read, so a figure's link opened a folded listing with nothing ringed.
+// under an `obj_NNNN` or `function obj_NNNN` header. In the folded and
+// structured listings the resource's offset is four spaces in, and the name
+// of a function is the one in the dispatch table, so there is nothing about
+// the base in their header; there the line is simply the one whose offset is
+// the greatest at or before `at`. With only the first read, there is no ring
+// in a folded listing after a click on a figure's link (22 September 2026).
 function listingLineFor(text, at) {
   const lines = String(text).split('\n');
   let base = -1, best = -1;
@@ -1708,13 +1710,13 @@ function dvmCallArgs(ops, i) {
   }
   return out;
 }
-/* A call's operands as values. dvmCallArgs gives the ops one level inside a
-   call, but the listing is postfix, so one operand can take several ops:
-   `word 0x021D[0]`, `arg Arg00`, `get_field data1`, `add` is the text table
-   plus the prop's Data1, a single value. Grouped by what each op pops off
-   the stack, value k is the k-th thing the call receives, which is what a
-   reader means by "the second argument". A nested call is one value: its
-   own operands sit a level deeper, and its `end` closes it. */
+/* A call's operands as values. From dvmCallArgs come the ops one level
+   inside a call, but the listing is postfix, so one operand can take
+   several ops: `word 0x021D[0]`, `arg Arg00`, `get_field data1`, `add` is
+   the text table plus the prop's Data1, a single value. Grouped by what
+   each op pops off the stack, value k is the k-th argument of the call,
+   which is what a reader means by "the second argument". A nested call is
+   one value: its operands sit a level deeper, and its `end` closes it. */
 const DVM_BINARY_OPS = new Set(['add', 'sub', 'mul', 'div', 'mod', 'lt', 'le', 'gt', 'ge', 'ne', 'eq',
   'bitwise_and', 'bitwise_or', 'bitwise_xor', 'left_shift', 'right_shift', 'and', 'or', 'index']);
 const DVM_UNARY_OPS = new Set(['neg', 'bitwise_not', 'not', 'len', 'has_member', 'class_member', 'get_field', 'cast', 'is_type']);
@@ -1734,7 +1736,7 @@ function dvmValueArg(v) {
   const m = v && v.length === 1 && /^arg Arg([0-9A-F]{2})$/.exec(v[0].text);
   return m ? parseInt(m[1], 16) : null;
 }
-// A quoted string an op pushes, as the game has it.
+// A quoted string an op pushes, exactly.
 function dvmOpString(op) {
   const m = op && /^string(?:\(implicit\))? ("(?:[^"\\]|\\.)*")/.exec(op.text);
   if (!m) return null;
@@ -1784,9 +1786,8 @@ function bashRule(resid) {
   const setsOffG = dvmSeqFirst(ops, [/^get_field flags/, /^byte (?:0x02|2)$/, /^bitwise_and$/]);
   const setsOff = setsOffG && ops.some(o => /^method UseOn/.test(o.text)) ? dvmVal(resid, setsOffG[1]) : null;
   // The line each outcome prints: the first string with words in it after
-  // the test that leads to it, and the one after that for the blow that
-  // does nothing. Chosen by where it sits, so an edited line is quoted as
-  // edited.
+  // its test, and the one after that for the blow that does nothing.
+  // Chosen by where it sits, so an edited line is quoted as edited.
   const lineAfter = (g, skip) => {
     if (!g) return null;
     let n = skip || 0;
@@ -1966,8 +1967,8 @@ function dvmCallSites(target) {
    reflex plus a roll of 0 to 19 is at least 20 plus another roll of 0 to
    19 plus 5 for every 20 of the lock's difficulty, and breaks otherwise;
    the lockpick item cannot be used at all without the Lock Picking
-   skill (0x1109). The difficulty is the placed lock's data1; the
-   classes have a lock parameter too, shown as stored. */
+   skill (0x1109). The difficulty is the placed lock's data1; there is a
+   lock parameter in the classes too, shown as stored. */
 function lockRules() {
   const idx = buildScriptTextIndex();
   const pick = idx.find(e => e.resid === 0xE43);
@@ -2005,15 +2006,15 @@ function lockRules() {
    the answer is under -5), and at 10 it drops no further, so the listed
    price is the lowest a counter goes. Above 5 the vendor is offended and
    closes the shop, and the figure goes up by one. The helper returns the
-   figure and the vendor's script stores it back.
+   figure, stored back in the vendor's script.
 
-   Until 23 November 2026 this sheet had "bargains down from the listed
-   price by the four amounts under terms". Milcom charged 77 for the Sword
-   listed at 45, on Mac OS 8.5 and in the fork alike: his figure in the
-   shipped file is 17, and (45 * 17 + 9) / 10 is 77. Every vendor in a new
-   game starts at a figure from 10 to 18 in the shipped file, so the first
-   price is computed per vendor here, from the character record, and none
-   is typed in. */
+   The rule is not "bargains down from the listed price by the four
+   amounts under terms" (23 November 2026). Milcom charged 77 for the
+   Sword listed at 45, on Mac OS 8.5 and in the fork alike: his figure in
+   the shipped file is 17, and (45 * 17 + 9) / 10 is 77. Every vendor's
+   first figure in a new game is from 10 to 18 in the shipped file, so the
+   first price is computed per vendor here, from the character record, and
+   none is typed in. */
 function shopRules() {
   const shops = [];
   for (const site of dvmCallSites(0xEA5)) {
@@ -2081,9 +2082,9 @@ function trainingRules() {
       for (const e of b) if (Array.isArray(e) && e.length === 2 && typeof e[1] === 'number' && e[1] >= 0xC0 && e[1] <= 0xD6) t.skills.set(e[1], mastery || t.skills.get(e[1]) || false);
     }
   }
-  // The points, each off the line that sets it: gained with a level (0xE86, n
-  // minus the difficulty level), given at creation (the hero's script), taken
-  // by a lesson and the aspect that is mastery (0xEAF).
+  // The points, each off its line: gained with a level (0xE86, n minus the
+  // difficulty level), given at creation (the hero's script), taken by a
+  // lesson and the aspect that is mastery (0xEAF).
   const at = (resid, pat, k) => { const g = dvmSeqIn(resid, pat); return g ? dvmVal(resid, g[k]) : null; };
   const perLevel = at(0xE86, [/^get_field training/, DVM_NUM, /^global DifficultyLevel/, /^sub$/], 1);
   const atStartVal = at(0x1801, [/^set_field training/, /^arg Arg00$/, /^end$/, DVM_NUM], 3);
@@ -2148,15 +2149,16 @@ function combatRules() {
      `0xEAC(attacker, <thing>.MeleeWeapon[3])` to the margin and to the damage
      figure, and the thing is meant to be the weapon, Arg02. In the shipped
      0xE87 it is something else: both terms read the local the shield loop above them
-     assigns from EquipmentIterator. Traced through the interpreter on
-     17 September 2026 rather than assumed: every exit from that loop follows
+     assigns from EquipmentIterator. Traced through the interpreter on 17
+     September 2026 rather than assumed: every exit from that loop is after
      an iterator call that ran off the end and returned None (cbWorn), the
-     class_member opcode answers None for anything that is not a prop, and
-     cbGetSkill passes None's low half, -1, to FindSkill, which matches no
-     skill, so 0xEAC returns 0. So Sword, Axe and Mace add nothing to an
-     armed blow; Barehand is added in 0xE88 and Missile in 0xE89, and
-     both work. That is what 453 measured on the board (topic 2044). Read as
-     a shape, so a resolver that reads Arg02 finds nothing here. */
+     answer of the class_member opcode is None for anything that is not a
+     prop, and None's low half, -1, goes through cbGetSkill to FindSkill,
+     which matches no skill, so 0xEAC returns 0. So Sword, Axe and Mace add
+     nothing to an armed blow; Barehand is added in 0xE88 and Missile in
+     0xE89, and both work. That is what 453 measured on the board (topic
+     2044). Read as a shape, so a resolver that reads Arg02 finds nothing
+     here. */
   const iterSet = dvmSeqAll(ro, [/^set_local 0x[0-9A-F]+$/i, /^sys EquipmentIterator$/]).map(g => parseInt(g[0].text.split(' ')[1], 16));
   const skillOffLoop = dvmSeqAll(ro, [/^call_resource 0xEAC$/, /^arg Arg00$/, /^local Var[0-9A-F]+$/i, /^class_member 0x2A03$/])
     .filter(g => iterSet.includes(parseInt(g[2].text.slice('local Var'.length), 16)))
@@ -2192,9 +2194,9 @@ function combatRules() {
    the target's square (flags 1) when it missed. A launcher is the same
    branch with its ammunition spent one a shot. Read 9 September 2026 after
    the maintainer's mystic spear flew at a target that had stepped away.
-   Every number here is read off the listing rather than typed, so an edited
-   archive states its rule, and a pattern that stops matching drops the
-   sentence instead of misstating it. */
+   Every number here is read off the listing rather than typed, so for an
+   edited archive the rule is that archive's, and with no match for a
+   pattern the sentence is dropped instead of misstated. */
 function attackRules() {
   const idx = buildScriptTextIndex();
   const atk = idx.find(e => e.resid === 0x3042), dist = idx.find(e => e.resid === 0xE8C), scale = idx.find(e => e.resid === 0xE90);
@@ -2231,11 +2233,11 @@ function attackRules() {
     reachAt: testAt('2A'), rangeAt: testAt('2B'), launcherAt: testAt('2E') };
 }
 
-/* WHAT A SPELL OR A USE CAN BE AIMED AT. A script that needs a target signals
-   it by what it returns: it prints its question ("Cast 'Healing' on whom?",
-   "Use lock pick on what?") and returns a word, which the application stores
-   until the next click and tests bit by bit before it accepts the square or
-   the thing under the pointer. So the word is read off each script here,
+/* THE TARGETS OF A SPELL OR A USE. In a script with a target the signal is
+   the return value: it prints its question ("Cast 'Healing' on whom?", "Use
+   lock pick on what?") and returns a word, which is stored in the application
+   until the next click and tested bit by bit before the square or the thing
+   under the pointer is accepted. So the word is read off each script here,
    with the line it is on, and the bits are named below.
 
    The names come from the application's tests, read there rather than
@@ -2253,8 +2255,8 @@ function attackRules() {
    when the maintainer asked what it was and the test was read.
 
    Why it is worth a section: it is the difference between a spell you can
-   cast across the room and one that needs a neighbour, which no other part
-   of the file states. */
+   cast across the room and one that needs a neighbor, which is nowhere
+   else in the file. */
 const TARGET_BIT_NAMES = [
   [0x8000, 'within reach'],
   [0x4000, 'in a straight line'],
@@ -2296,15 +2298,16 @@ function targetRules() {
   out.sort((a, b) => (b.word & 0x8000) - (a.word & 0x8000) || a.word - b.word || a.name.localeCompare(b.name));
   return out;
 }
-// The target word one script returns, for the page of that item or spell.
+// The target word from one script, for the page of that item or spell.
 function targetOf(resid) {
   try { return targetRules().find(t => t.resid === resid) || null; } catch (e) { return null; }
 }
-/* The walk that would close the distance. With a target out of reach the
-   click handler calls TGameSys::WalkToLocation, and in the shipped program
-   that routine is two instructions: it answers false and does nothing, so
-   the click is rejected instead. Read rather than stated: a build where it
-   was implemented would have a body and this returns null. */
+/* The walk that would close the distance. For a target out of reach there
+   is a call of TGameSys::WalkToLocation in the click handler, and in the
+   shipped program that routine is two instructions: it answers false and
+   does nothing, so the click is rejected instead. Read rather than stated:
+   a build where it was implemented would have a body and this returns
+   null. */
 function exeWalkStub() {
   const ops = exeOpsNamed('TGameSys::WalkToLocation');
   if (!ops.length || ops.length > 4) return null;
@@ -2431,12 +2434,12 @@ function springRules() {
         placed.get(r.d1).push({ zone: 0x8000 + z, x: r.x, y: r.y });
       }
     }
-  } catch (err) { /* an archive with no prop lists has nothing about where */ }
+  } catch (err) { /* there is nothing about where without prop lists */ }
   return { kinds, gate: gate ? { state: val(gate[1]), below: val(gate[3]) } : null, setter, placed };
 }
 
-/* A CURE THAT MIGHT NOT WORK. A script that clears a status behind a roll
-   is a cure with a chance, and the unguent is the one the game has: it
+/* A CURE THAT MIGHT NOT WORK. A status cleared behind a roll in a script
+   is a cure with a chance, and the one in the game is the unguent: it
    heals a little and, if the character is poisoned, removes the poison
    one time in five. Read as the roll it is, because the chance is what a
    player wants to know and it is nowhere in the interface. */
@@ -2456,11 +2459,11 @@ function chanceCures() {
   return out;
 }
 
-/* WHAT WEARING IT DOES. A few classes set a character flag in their Wear
-   method and clear it again when the thing comes off: that is the whole of
-   what protective clothing is in this game, and it is not in any field the
-   item page shows. Read per class and per method, so it can be shown
-   on the item's page and in one table. */
+/* THE EFFECT OF WEARING IT. In a few classes a character flag is set in
+   the Wear method and cleared again when the thing comes off: that is the
+   whole of what protective clothing is in this game, and it is not in any
+   field on the item page. Read per class and per method, so it can be
+   shown on the item's page and in one table. */
 function grantRules() {
   const rows = [];
   for (let pt = 1; pt < 512; pt++) {
@@ -2475,8 +2478,9 @@ function grantRules() {
       if (!sets.length) continue;
       for (const op of sets) {
         const name = dvmFlagNameOfOp(op);
-        // The method that removes it again, where the class has one: the
-        // same flag cleared in another of its methods. Without this the page
+        // The method for removing it again, where there is one in the class:
+        // the same flag cleared in another of its methods. Without this the
+        // page
         // would have to say "while worn" on faith.
         let clearedBy = null;
         for (const other of cls.code) {
@@ -2497,8 +2501,8 @@ function grantRules() {
    than a target: when its fuse runs out it walks the three by three around
    itself and hands each square a figure, the biggest on the bomb's square. The
    three figures and the damage type are read off the script; which figure
-   goes with which ring is read off the guards, so the page describes a
-   changed script as it is rather than as this one was. */
+   goes with which ring is read off the guards, so for a changed script
+   the words are about that script rather than this one. */
 function blastRules() {
   const e = dvmScriptEntry(0x1142);
   if (!e) return null;
@@ -2523,13 +2527,13 @@ function blastRules() {
    script is the number in the saved game. Its second operand is a reference
    into a text array, written `0x021A[0] + n`, and n is the line.
 
-   Slot and line are usually the same number. Six sites pass a different line,
-   so one slot reads differently depending on who told you, and one site
+   Slot and line are usually the same number. At six sites it is a different
+   line, so one slot reads differently depending on who told you, and one site
    composes the line from a quest value, which is how the ten lines counting
-   the Books of Wisdom are reached though no script refers to them. The text
-   array is joined by an index field in each entry, which is not its position
-   in the array beyond entry 37. Nothing here is a "quest": these calls touch
-   neither the quest values nor the quest flags. */
+   the Books of Wisdom are reached though they are in no script by number. The
+   text array is joined by an index field in each entry, which is not its
+   position in the array beyond entry 37. Nothing here is a "quest": these
+   calls touch neither the quest values nor the quest flags. */
 function todoRules() {
   const adds = [], dones = [];
   let textResid = null;
@@ -2620,15 +2624,15 @@ const EGG_KIND_NAMES = [
    contradicts; it matters for the four such eggs whose chance is not
    already 100, the unicorn's, a polyp's and two of wolflizards.
 
-   Bit 0x04 is read on one branch alone. For each record it hatches, the
-   routine calls TInterp::HasProperty for the class's property 55: a class
-   that has it is a creature, made through CreateMonster, taken off the
-   record's count (Data2) and turned to a facing its property 55 picks from
-   a jump table; a class without it is a thing, placed as a plain prop, and
-   there bit 0x04 skips taking it off the count, so the egg makes as many
-   again on its next visit. 63 of the 67 eggs with contents have it:
-   the herbs, seedpods, beans, obsidian, sulfur, webs and eggs. It was read
-   on 12 September 2026 as keeping the creature's facing, which is the other
+   Bit 0x04 is read on one branch alone. For each record it hatches there is
+   a call of TInterp::HasProperty for the class's property 55: a class with
+   it is a creature, made through CreateMonster, taken off the record's
+   count (Data2) and turned to a facing its property 55 picks from a jump
+   table; a class without it is a thing, placed as a plain prop, and there
+   bit 0x04 skips taking it off the count, so the egg makes as many again on
+   its next visit. 63 of the 67 eggs with contents have it: the herbs,
+   seedpods, beans, obsidian, sulfur, webs and eggs. It was read on 12
+   September 2026 as keeping the creature's facing, which is the other
    branch. Bit 0x08 is set on a few eggs and is read nowhere in the hatching
    path, so nothing is claimed for it.
 
@@ -2640,7 +2644,7 @@ const EGG_KIND_NAMES = [
    the nearest emitter of each sound and pans it with CalcStereo. */
 /* What an egg does, in words, and where `linked` is set as chips to the
    things it names: the creatures it hatches, the sound it plays, the room
-   or the place it leads to.
+   or the place behind it.
 
    The flag is not decoration. Both hover cards are `pointer-events:none`,
    so a link drawn in one could never be clicked; the inspector's card is
@@ -2673,7 +2677,7 @@ function exeHatchHours() {
 }
 /* How near an egg must be to be tried, off TViewer::SetStage: an armed
    egg that is not kind 10 joins the viewer's list only if it lies within a
-   window of so many squares each side of the stage's centre, which
+   window of so many squares each side of the stage's center, which
    TGameViewer::DrawRoutine passes as the party's square. Tested as a
    `cmplwi` against 10 for the kind and then an `addi` of minus the reach.
    The same window re-arms a tried egg that has left it. Null with no
@@ -2693,8 +2697,8 @@ function exeEggReach() {
   } catch (e) { quiet(e); }
   return (DERIVED.EGG_REACH = out);
 }
-// The first title a zone or sub-zone Enter script sets, or null (read off the
-// script, as teleportMazes reads the zones').
+// The first title set in a zone or sub-zone Enter script, or null (read off
+// the script, the same as the zones' in teleportMazes).
 function subZoneTitle(resid) {
   try {
     const e = dvmScriptEntry(resid);
@@ -2721,22 +2725,22 @@ function eggDetail(g, allProps, linked) {
        22 September 2026, asking what the trigger is and what night is).
        TGameViewer::DrawRoutine calls TViewer::SetStage on each draw, which
        collects the eggs within 15 squares of the party's square on both axes
-       (exeEggReach reads the 15), and hatches a listed egg only where
+       (the 15 is read in exeEggReach), and hatches a listed egg only where
        TGameViewer::InZone finds its square in the area MakeZone made:
-       SeedFill over a bitmap of the map's wall tiles (MakeBitMap sets a
-       square whose tile has both 0x200 and 0x004 of its attribute
-       word), grown one square all round. MakeZone is called with the
-       party's square when the party comes into the zone (GoToLocation),
-       when a game begins or is loaded (BeginPlay) and when a magic map is
-       drawn (MagicMap, from a script's screen effect or the cheat key), and
-       at no other time; but every tile in the bitmap also has 0x200,
-       which blocks a step (TGameSys::CanMove), so a party on foot cannot
-       leave the area it was filled in, and in play it is the ground the
-       party can reach on foot with every door counted open. A door placed
-       as a thing is not in the bitmap: Odemia's walls have such doors in
-       all their gaps, and from its barracks the area is the whole map. The
-       card read "in the same walled area" until 26 September 2026, which
-       read as a room. "Hatch" is the program's word, HatchEgg.
+       SeedFill over a bitmap of the map's wall tiles (a square is set in
+       MakeBitMap for a tile with both 0x200 and 0x004 in its attribute
+       word), grown one square all round. MakeZone is called with the party's
+       square when the party comes into the zone (GoToLocation), when a game
+       begins or is loaded (BeginPlay) and when a magic map is drawn
+       (MagicMap, from a script's screen effect or the cheat key), and at no
+       other time; but every tile in the bitmap also has 0x200, which blocks
+       a step (TGameSys::CanMove), so a party on foot cannot leave the area
+       it was filled in, and in play it is the ground the party can reach on
+       foot with every door counted open. A door placed as a thing is not in
+       the bitmap: Odemia's walls have such doors in all their gaps, and from
+       its barracks the area is the whole map. The card read "in the same
+       walled area" until 26 September 2026, which read as a room. "Hatch" is
+       the program's word, HatchEgg.
 
        It is tried only while its first byte is exactly 0x42. Out of its
        hours HatchEgg returns and the egg waits, tried again on the next
@@ -2763,11 +2767,11 @@ function eggDetail(g, allProps, linked) {
     if (g.d1 & 0x10) when.push(hrs ? 'only between ' + hour(hrs.dawn) + ' and ' + hour(hrs.dusk) : 'by day');
     if (g.d1 & 0x20) when.push(hrs ? 'only between ' + hour(hrs.dusk) + ' and ' + hour(hrs.dawn) : 'by night');
     /* Bit 0x08 is set on some eggs (Odemia's chickens have 0x18, its goat
-       0x0A) and the program never reads it: TActiveMonster::HatchEgg, the
-       one routine that hatches, tests Data1 for 0x20, 0x10, 0x04 and 0x01
-       only, and DrawRoutine hands the egg to it untested (read 1 October
-       2026). So it is shown nowhere; until then the zone page called it a
-       condition not worked out. */
+       0x0A) and it is never read in the program:
+       TActiveMonster::HatchEgg, the one routine that hatches, tests Data1
+       for 0x20, 0x10, 0x04 and 0x01 only, and DrawRoutine hands the egg
+       to it untested (read 1 October 2026). So it is shown nowhere, not
+       even as a condition not worked out. */
     // Bit 0x01 makes the chance certain once it has hatched, which adds
     // nothing where the chance is certain already.
     if ((g.d1 & 0x01) && g.d2 < 99) when.push('on every visit once it has hatched');
@@ -2777,9 +2781,9 @@ function eggDetail(g, allProps, linked) {
       when.push('without running out');
     // Each creature by name, and in the inspector each one opens its
     // page, with the record's count beside it when it is other than one: that
-    // many hatch together. An egg holding no records reads "something" because the
-    // file gives it nothing to hatch, which is worth seeing rather than
-    // hiding.
+    // many hatch together. For an egg holding no records the word is "something"
+    // because there is nothing for it to hatch in the file, which is worth seeing
+    // rather than hiding.
     const names = held.map(h => one(propDisplayName(h.proptype) || ('prop ' + h.proptype),
                                     'showItemDetail(' + h.proptype + ')') +
                                 (h.d2 !== 1 ? svEsc(' ×' + h.d2) : ''));
@@ -2809,7 +2813,7 @@ function eggDetail(g, allProps, linked) {
        script alone. Of the two shipped kind-6 eggs, both in the Tomb (zone
        25), only signal 101 is the zone script's, and the thing at (9,29)
        with 33 in Data1 answers signal 33. The things here with the signal
-       in Data1 are named, since they are what the file can show. */
+       in Data1 are named, since they are the ones in the file. */
     const s = g.proptype;
     const hear = (allProps || []).filter(p => p !== g && p.flags !== 0x42 && p.flags !== 0x44 && !(p.flags & 0x18) && p.d1 === s);
     const things = hear.map(p => one(propDisplayName(p.proptype) || ('prop ' + p.proptype), 'showItemDetail(' + p.proptype + ')') + svEsc(' at ' + p.x + ', ' + p.y));
@@ -2822,10 +2826,10 @@ function eggDetail(g, allProps, linked) {
     /* Kind 7 (the handler DrawRoutine dispatches to for it, read
        26 October 2026): the argument counts the records after the egg in the
        list, and Data1 and Data2 go to EvalCondition. While the condition is
-       true each of those records has its 0x80 cleared and joins the
-       neighborhood; while it is false each has 0x80 set. An argument of 0 ends
-       the handler before the walk, so that egg does nothing. The condition is
-       read as a schedule's is (scheduleCondition). */
+       true the 0x80 of each of those records is cleared and it joins the
+       neighborhood; while it is false 0x80 is set in each. An argument of 0
+       ends the handler before the walk, so that egg does nothing. The
+       condition is read as a schedule's is (scheduleCondition). */
     const n = g.proptype;
     if (!n) return 'does nothing because its argument is 0 records';
     const c = scheduleCondition({ cond: g.d1, arg: g.d2 });
@@ -2851,10 +2855,10 @@ function eggDetail(g, allProps, linked) {
   return svEsc(k ? k.what : 'kind ' + g.aspect) + (k && k.arg ? ', ' + svEsc(k.arg + ' ' + g.proptype) : '');
 }
 /* WHERE A ROOM IS. A kind-8 egg is a room, and the room is not the egg's
-   square: it is a rectangle around it, which the application computes in
-   IsInArea__FssP8PropItem and CharEntry::GetRoom with the same arithmetic
-   inlined. d1 and d2 are the size, and the rectangle is inclusive and
-   centred on the egg, biased one square left and up when the size is even:
+   square: it is a rectangle around it, computed in IsInArea__FssP8PropItem
+   and in CharEntry::GetRoom with the same arithmetic inlined. d1 and d2 are
+   the size, and the rectangle is inclusive and centered on the egg, biased
+   one square left and up when the size is even:
 
      left = ex - floor((d1 + 1) / 2)   right  = left + d1
      top  = ey - floor((d2 + 1) / 2)   bottom = top + d2
@@ -2885,13 +2889,13 @@ function eggKinds() {
   /* What the kind-0 eggs hatch, counted while the lists are open.
      A hatching egg has no list of its creatures: they are records in the same
      zone list that point at the egg as their container (flags & 0x08,
-     container = holder - 0x100), which is the join containerContents makes for
-     one egg in the inspector. The kinds walk already has every list in its
-     hands and threw the records away, so the tally rides it rather than
-     reading the archive a second time. Counted by prop type, with the zones
-     each is found in, and separately the eggs that hold nothing at all --
-     which the file does leave, and which is worth seeing rather than rounding
-     away. */
+     container = holder - 0x100), which is the same join as in
+     containerContents for one egg in the inspector. The kinds walk already has
+     every list in its hands and threw the records away, so the tally rides it
+     rather than reading the archive a second time. Counted by prop type, with
+     the zones each is found in, and separately the eggs that hold nothing at
+     all -- there are some in the file, which is worth seeing rather than
+     rounding away. */
   const hatch = new Map();
   let emptyEggs = 0;
   try {
@@ -2922,7 +2926,8 @@ function eggKinds() {
   if (!kinds.size) return null;
   // The rooms are checkable: a kind-8 egg's argument is a room number, and
   // a room number has a script at 0x1B00 + it. Anything else would mean the
-  // kind has been read wrongly, so the sheet shows how many resolve.
+  // kind has been read wrongly, so the count of the ones that resolve is on
+  // the sheet.
   const rooms = kinds.get(8);
   const scripted = rooms ? [...rooms.args].filter(a => refExists(0x1B00 + a)).map(a => 0x1B00 + a) : [];
   const named = scripted.length;
@@ -2935,19 +2940,21 @@ function eggKinds() {
 /* THE LIBRARY. Cythera's writing is in the archive: the histories and
    bestiaries on its bookshelves, the three prophecies, the scrolls and
    letters, the signs over its doors, the words on its gravestones and
-   inside its rings. Each lives in a text array of the 0x02xx range, and a
-   prop shows one passage of one array: the class calls the document helper
-   (0xE64 or 0xE65) with the array and the prop's Data1 added to it, so
-   a bookshelf's Data1 is which book is on it. The pairs are read off the
-   classes rather than listed here, so an archive wired differently shows it.
+   inside its rings. Each lives in a text array of the 0x02xx range, and
+   there is one passage of one array for a prop: the call in the class is of
+   the document helper (0xE64 or 0xE65) with the array and the prop's Data1
+   added to it, so a bookshelf's Data1 is which book is on it. The pairs are
+   read off the classes rather than listed here, so an archive wired
+   differently shows it.
 
-   Two questions fall out of that and the file answers both. A passage no
-   placed prop and no script points at is written and never shown; a Data1
-   with no passage behind it is a prop pointing at nothing. The first list
-   was wrong twice while it had only placed props in it: three Sapphire
-   volumes are handed over by Itanos, Prusa and Unhayt rather than placed,
-   and the Wine Contract is handed over by Apis, so all four read as
-   unreachable until `sys Create` was counted as a second source. */
+   Two questions fall out of that, both with an answer in the file. A
+   passage without a pointer to it in any placed prop or script is written
+   and never shown; a Data1 with no passage behind it is a prop pointing
+   at nothing. The first list was wrong twice while it had only placed
+   props in it: three Sapphire volumes are handed over by Itanos, Prusa
+   and Unhayt rather than placed, and the Wine Contract is handed over by
+   Apis, so all four read as unreachable until `sys Create` was counted as
+   a second source. */
 /* sys Create's recipient is not always a register. Thirteen of the file's
    twenty-seven flat Creates address it as a plain number, character 1 being
    the hero, so a pattern that requires `global`/`arg`/`local` cannot see any
@@ -2955,7 +2962,7 @@ function eggKinds() {
    cannot drift apart about what a Create looks like. */
 const CREATE_RECIPIENT = /^(?:global|arg|local) |^(?:byte|short|word) /;
 function libraryRules() {
-  // Memoised: Loose ends and the Writings sheet both read this, and it is a
+  // Memoized: Loose ends and the Writings sheet both read this, and it is a
   // walk over every item class, every prop list and every script. A gallery
   // redraws far more often than the Mechanics sheet ever did.
   if (DERIVED.LIBRARY_RULES) return DERIVED.LIBRARY_RULES;
@@ -2989,7 +2996,7 @@ function libraryRules() {
     };
     for (const g of dvmSeqAll(ops, [/^call_resource 0xE6[45]$/, /^arg Arg\d+$/, /\[\d+\]\s*$/, /^arg Arg\d+$/, /^get_field data[12]\b/, /^add$/])) wire(g, 2, 4);
     for (const g of dvmSeqAll(ops, [/^print$/, /\[\d+\]\s*$/, /^arg Arg\d+$/, /^get_field data[12]\b/, /^add$/])) wire(g, 1, 3);
-    // A number the class tests its Data against is a sentinel choosing a
+    // A number compared with its Data in the class is a sentinel choosing a
     // path, not a passage: paper's 255 means "a picture, not a scroll". Left
     // in, it would be reported as a thing pointing at a passage that is not
     // there, which is the opposite of what it is.
@@ -3025,7 +3032,7 @@ function libraryRules() {
         }
       }
     }
-  } catch (e) { /* an archive with no prop lists has nothing about where */ }
+  } catch (e) { /* there is nothing about where without prop lists */ }
   // The second source: a prop a script hands over rather than places. Create
   // is given the packed type, whose low ten bits are the prop type, and then
   // the value that lands in Data1.
@@ -3070,11 +3077,10 @@ function looseEnds() {
   const cfTests = new Map(), cfSets = new Set(), cfWild = new Set(), cfHelperSelf = new Map(), cfHelperTask = new Map(), cfCalls = [];
   const put = (m, k, v) => { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(v); };
   // Every finding records WHERE it was found, the same way `tst` below
-  // already does: the resource and the offset of the instruction. Keeping
-  // only the resource is what left half the Loose ends table unable to link
-  // to anything, so the sheet had to render those rows as plain labels while
-  // the rest were links. Deduped on resource and offset together, since one
-  // script can touch the same value in several places.
+  // already does: the resource and the offset of the instruction. With only
+  // the resource, half the rows of the Loose ends table would be plain
+  // labels while the rest were links. Deduped on resource and offset
+  // together, since one script can touch the same value in several places.
   const putSite = (m, k, resid, at) => {
     if (!m.has(k)) m.set(k, new Map());
     m.get(k).set(resid + ':' + at, { resid, at });
@@ -3108,10 +3114,10 @@ function looseEnds() {
        164 tests the flag in the task's first argument (and clears it when
        the second is 0), 165 sets it or clears it by the second. Alaric, a
        ruins guard, Charax and the Regroup action queue these on flags 253 to
-       255, so a reader that saw only the syscalls would call 254 and 255 read
-       and never written. Only 165 is counted as a write: 164 clears, which
-       is not what "set" means. Nothing else in the application writes the
-       flag array but the save and the load, which was checked against every
+       255, so for a reader of only the syscalls 254 and 255 would be read and
+       never written. Only 165 is counted as a write: 164 clears, which is not
+       what "set" means. There is no other write of the flag array in the
+       application but the save and the load, which was checked against every
        load of its TOC slot rather than assumed. */
     for (const g of dvmSeqAll(ops, [/^sys AddTask$/, null, /^(?:byte|short|word) (?:165|0xA5)$/i, VAL])) putSite(flagAsg, dvmNum(g[3]), e.resid, g[3].at);
     for (const g of dvmSeqAll(ops, [/^sys AddTask$/, null, /^(?:byte|short|word) (?:164|0xA4)$/i, VAL])) putSite(flagRead, dvmNum(g[3]), e.resid, g[3].at);
@@ -3134,9 +3140,9 @@ function looseEnds() {
       const t = dvmNum(ops[j]);
       if (t !== null) putSite(queued, t, e.resid, ops[j].at);
     }
-    /* A task script that converts its item and then does not use the
-       conversion. A queued task reaches its script through DefaultMethods
-       0x3021, `call_index 0x0C00 + type`, with the item as a plain number:
+    /* A task script with a conversion of its item that is then not used. A
+       queued task reaches its script through DefaultMethods 0x3021,
+       `call_index 0x0C00 + type`, with the item as a plain number:
        TActiveMonster::QueueActivity stores the task's first argument in a
        short, and DoMove hands it on with the tag cleared. So 0xC4E, 0xC4F
        and 0xC50 each `cast Prop` the item into a local, and then send Use,
@@ -3147,12 +3153,12 @@ function looseEnds() {
        (0xC86 queues 0x4E) stop at the point of use. Traced 17 September
        2026. Kept to the task range because elsewhere the same shape is
        harmless -- a spell's target already is a prop, so a redundant cast
-       beside it changes nothing -- and a reader over every script reported
-       Awaken and two default methods for exactly that reason. */
+       beside it changes nothing -- and over every script there were false
+       finds, Awaken and two default methods, for exactly that reason. */
     /* Character flags: bit_flags, byte 8 of a character record, which
        SetCharacterFlag (0xF00) sets, 0xF01 clears and 0xF02 tests. Collected
-       here and joined after the loop, because a flag is set three ways and a
-       reader that saw only the first would publish tests that do pass:
+       here and joined after the loop, because a flag is set three ways and
+       with only the first there would be true tests in the list:
        directly, with the character named by the call; by a helper that sets
        the flag on its first argument, as 0xC84 and 0xC85 do for the
        characters that call them; and by queued task 167, which
@@ -3248,9 +3254,9 @@ function looseEnds() {
   }
   /* The schedules read state too: a segment's condition (scheduleCondition)
      tests a quest flag, a character's flag or a quest value. Quest value 9
-     was listed as written and never read until 3 October 2026, when the
-     Bridge's zone script turned out to set it for Meleager's and
-     Demodocus's schedules to read, which choose between them at (11,9). */
+     is not written and never read (3 October 2026): it is set in the
+     Bridge's zone script for Meleager's and Demodocus's schedules, which
+     choose between them at (11,9). */
   try {
     loadSchedules().forEach(list => list.forEach(s => {
       const k = s.cond;
@@ -3266,13 +3272,13 @@ function looseEnds() {
      value k there is counted against every record of that class in every
      prop list and in the monsters' inventory list, plus any Data1 a script
      writes after turning something into that class (the strange staff makes
-     kesh of Data1 3 that way). A value some other script also sets, or no
-     script reads, is not reported. It finds one: Eudoxus's coffer contains
-     five kesh vials of Data1 0, the vial sets quest value 13 only at Data1 2,
-     and Sacas's "I found some on the band leader himself" waits on 13.
-     The wider question -- any Data1 case no placed thing has -- was measured and
-     is mostly runtime state (lit lamps, full pitchers, a charged distiller),
-     which is why the reader checks only quest values. */
+     kesh of Data1 3 that way). A value that is set in some other script too, or
+     read in none, is not reported. It finds one: Eudoxus's coffer contains five
+     kesh vials of Data1 0, the vial sets quest value 13 only at Data1 2, and
+     Sacas's "I found some on the band leader himself" waits on 13. The wider
+     question -- any Data1 case no placed thing has -- was measured and is mostly
+     runtime state (lit lamps, full pitchers, a charged distiller), which is why
+     the reader checks only quest values. */
   const dataCaseNoThing = [];
   try {
     const have = new Map(), created = new Set();
@@ -3332,12 +3338,12 @@ function looseEnds() {
       spacedKeywords.push({ resid: e.resid, at: o.at, list: m[1], spaced: m[1].split(',').filter(k => /^ /.test(k)).map(k => k.trim()) });
     }
   }
-  /* A quest value tested as true or false where the script means the quest
-     flag of the same number. Reported only when the value's truth is fixed:
+  /* A quest value tested as true or false in place of the quest flag of the
+     same number. Reported only when the value's truth is fixed:
      every assignment to it anywhere is a nonzero number, and some script
      gives it a default when it is 0, so once that has run the test always
-     passes. Eteocles tests quest value 4 -- where Demodocus is, which the
-     World script starts at 7 -- in his kesh topic, while all five of his
+     passes. Eteocles tests quest value 4 -- where Demodocus is, 7 at
+     first in the World script -- in his kesh topic, while all five of his
      other tests use quest flag 4, Guild membership; so "Youse is awful
      nosy." is never said. Philinus and Ascalon test quest value 3 bare
      beside flag 3 as well, and theirs is the murder thread, which starts at
@@ -3435,8 +3441,8 @@ function looseEnds() {
   }
   /* A character asking whether they themselves are alive. Status bit 0 is
      alive (the LandKing Amulet's revive tests it and prints "They aren't
-     dead!", and 0xF07 sets it), and a character's script runs only
-     while that character talks, so the test always passes. Hadrian's
+     dead!", and 0xF07 sets it), and a character's script is only for
+     while that character talks, so the test is always true. Hadrian's
      "How's my son doing?" loads Character.Hadrian where Hector is meant,
      so "I regret to tell you that Hector has died in my service" is never
      said. Read directly or through the one local the character is put in. */
@@ -3473,15 +3479,15 @@ function looseEnds() {
 
 /* SPRITE FRAMES THAT REPEAT ANOTHER POSE. A character's sheet is sixteen
    tiles, four facings (north, east, south, west) by four poses (left foot,
-   standing, right foot, sitting), which is how the map draws a walker and a
-   sitter. Within a sheet two frames are a few hundred pixels apart; one
-   that is within a couple of pixels of another pose is a copy. Found on
-   17 September 2026 when the maintainer noticed Magpie sitting as he walks
-   left: the fool's west standing frame is the west sitting frame with one
-   pixel changed, and the walk cycle passes through the standing frame
-   between steps. The fire spirit's south standing and right-foot frames are
-   identical as well, which in a creature that does not stride may be meant;
-   the row reports the pixels and no more. */
+   standing, right foot, sitting), which is how a walker and a sitter are
+   drawn on the map. Within a sheet two frames are a few hundred pixels
+   apart; one that is within a couple of pixels of another pose is a copy.
+   Found on 17 September 2026 when the maintainer noticed Magpie sitting as
+   he walks left: the fool's west standing frame is the west sitting frame
+   with one pixel changed, and the walk cycle passes through the standing
+   frame between steps. The fire spirit's south standing and right-foot
+   frames are identical as well, which in a creature that does not stride
+   may be meant; the row reports the pixels and no more. */
 function spriteRepeats() {
   if (DERIVED.SPRITE_REPEATS) return DERIVED.SPRITE_REPEATS;
   const out = [];
@@ -3512,10 +3518,10 @@ function spriteRepeats() {
 /* FOUR MORE KINDS OF LOOSE END, 17 September 2026, each off an entry of the
    bug list and each read rather than listed.
 
-   goesDarkStillLit: an item class that prints that its light has gone and
-   moves to an aspect whose tile still has a light level. A thing's light is its
-   tile's attribute (buildLightSources), so the torch, the lamp and the candle
-   all go to tiles of level 0 when they burn out; the staff prints "stops
+   goesDarkStillLit: an item class with a line about its light going out and a
+   move to an aspect with a light level still on its tile. A thing's light is
+   its tile's attribute (buildLightSources), so the torch, the lamp and the
+   candle all go to tiles of level 0 when they burn out; the staff prints "stops
    glowing, turning gray" and goes to aspect 3, whose tile is level 1 like the
    lit ones. The three that go dark properly are the reader's control. */
 function goesDarkStillLit() {
@@ -3540,14 +3546,14 @@ function goesDarkStillLit() {
   return out;
 }
 
-/* scheduleCollisions: two characters the schedule table puts on one square,
-   at the same hours, in the same mode. A character's list is cut into
-   segments where the hour runs backwards -- Demodocus's whereabouts and
-   Darius's jail stay are further segments, chosen by the game's state -- and
-   only entries within one segment are compared with each other, so two
-   segments that may never be live together are not set against each other.
-   Darius and Sardis share the Green Goat's (22,16) at noon and from five to
-   ten, which is the board's "same chair" and Bryce Schroeder's fix. */
+/* scheduleCollisions: two characters on one square by the schedule table, at
+   the same hours, in the same mode. A character's list is cut into segments
+   where the hour runs backwards -- Demodocus's whereabouts and Darius's jail
+   stay are further segments, chosen by the game's state -- and only entries
+   within one segment are compared with each other, so two segments that may
+   never be live together are not set against each other. Darius and Sardis
+   share the Green Goat's (22,16) at noon and from five to ten, which is the
+   board's "same chair" and Bryce Schroeder's fix. */
 function scheduleCollisions() {
   const spans = [];
   let s = [];
@@ -3592,11 +3598,11 @@ function nameNeverKept() {
   return out;
 }
 
-/* askedOfNobody: answers an item class writes for a character, in its
+/* askedOfNobody: answers in an item class for a character, in its
    AskedAbout member, when that character's script never hands a question to
    the AskAbout helper (0xEB6) -- the NPC "Ask About" action sends GetMessage
-   to the character, and only a character whose script answers it through
-   that helper ever gives an item's answer. Aethon has fifteen written for him
+   to the character, and only a character with that helper in their script
+   ever gives an item's answer. Aethon has fifteen written for him
    and no such call, which is the board's "Aethon does not respond to Ask
    About" and Bryce Schroeder's fix. */
 function askedOfNobody() {
@@ -3638,7 +3644,7 @@ function askedOfNobody() {
 
    A yes-or-no answer runs on by design as a rule ("y" falls through to the
    "n" test, and in the bartenders' dice game, 0x0812, "y" runs on into the
-   game itself), and is listed only when the chain, walked with that
+   game itself). It is listed only when the chain, walked with that
    reply, comes to a second answer to that same reply: Ennomus (0x1811) says
    "You know - where da Tyrants used to live." and then "Built by the
    Tyrants, it was.", Antenor (0x1824) "I understand - no many can afford
@@ -3725,8 +3731,8 @@ function answersThatRunOn() {
    path: through branches, past tests (their fall-through), and along an
    answer chain with the reply that led to the line, stopping at anything
    that prompts, returns, prints or calls out, and at a test of a local,
-   which the scripts use to steer their paths. Where the chain comes to
-   a second answer for the same reply, the row is answersThatRunOn's. Also
+   which is for steering a path in the scripts. Where the chain comes to a
+   second answer for the same reply, the row is answersThatRunOn's. Also
    listed: two quoted lines back to back inside one string, which is how the
    bartenders' "we don't give credit here" is followed immediately by "Do you
    need instructions?" for a hero with no oboloi. */
@@ -3776,7 +3782,8 @@ function linesReplacedAtOnce() {
 }
 
 /* selfToldByGroup: a character with no answer of their own for their own
-   name, so the question falls to a dialogue group their script calls, and
+   name, so the question falls to a dialogue group called from their
+   script, and
    the group answers about them as about anyone else. Halos asked "Halos" in
    jail says "Hard to say if he did it or not" (the Cademia group, 0x080E);
    Eioneus, Charax, Milcom, Philinus, Propontis and Helen are the rest of the
@@ -3784,7 +3791,8 @@ function linesReplacedAtOnce() {
    is our leader.") is one nobody listed. A keyword kept with a space in
    front of it counts as the character's own, because that is
    spacedKeywords' row; Demodocus on "music" and Alaric on "king" are not a
-   name and are not looked for. Only a one-word name is tried, which leaves
+   name, so there is no search for them. Only a one-word name is tried,
+   which leaves
    out the guards, whose names are a town and a job. */
 function selfToldByGroup() {
   const RESP = /^conversation_response "([^"]*)" -> /;
@@ -3815,13 +3823,13 @@ function selfToldByGroup() {
   return out;
 }
 
-/* containedUnseen: a script that looks only at things lying loose -- its
-   test is that a thing's flags have no bit above the low two, so nothing
-   carried (0x10) or inside a prop (0x08) -- for prop types every one of
-   which the world places inside something. Detect Traps (0x1A04) looks for
-   the poison trap, the blast trap and two more; the five poison traps are in
-   crates and the two blast traps in chests, so it never finds either, which
-   is the board's "does not detect traps on containers". */
+/* containedUnseen: a script only for things lying loose -- its test is that
+   a thing's flags have no bit above the low two, so nothing carried (0x10)
+   or inside a prop (0x08) -- for prop types every one of which the world
+   places inside something. Detect Traps (0x1A04) looks for the poison trap,
+   the blast trap and two more; the five poison traps are in crates and the
+   two blast traps in chests, so it never finds either, which is the board's
+   "does not detect traps on containers". */
 function containedUnseen() {
   const places = new Map();
   for (let z = 0; z < 0x100; z++) {
@@ -3880,13 +3888,13 @@ function refusalOnEveryCheck() {
    draws highlighted and lets the player click to ask, that no answer list
    reachable by a character who says the line will match. A character's
    reachable answers are their own script's and those of every dialogue group
-   (0x0800 to 0x08FF) it calls, and the groups those call; a list matches a
-   typed word when the word begins with one of its keywords. The general
-   group's (0x0801) "Pnyx is a city on the eastern coast of Cythera, home of
-   the @Magisterium" is said by 66 characters who cannot answer it; Alaric's
-   "@join you on your quest" and Demodocus's "Would you like to @hear it?"
-   are the two the board half-remembered. Returned one entry per line and
-   word, with the characters who say it and cannot answer. */
+   (0x0800 to 0x08FF) it calls, and the groups those call; a typed word is a
+   match for a list when it begins with one of the list's keywords. The
+   general group's (0x0801) "Pnyx is a city on the eastern coast of Cythera,
+   home of the @Magisterium" is said by 66 characters who cannot answer it;
+   Alaric's "@join you on your quest" and Demodocus's "Would you like to
+   @hear it?" are the two the board half-remembered. Returned one entry per
+   line and word, with the characters who say it and cannot answer. */
 function highlightsUnanswered() {
   const RESP = /^conversation_response "([^"]*)" -> /;
   const opsOf = resid => { const e = dvmScriptEntry(resid); if (!e) return null; try { return dvmOpsOf(e); } catch (err) { return null; } };
@@ -3971,21 +3979,21 @@ function deletedAcrossZoneChange() {
   return out;
 }
 
-/* stateNoSaveKeeps: a word a script writes into a script resource with
-   write_far_word, and the scripts that read it back, when the write is made
-   before the game has a player file. The interpreter writes a script
-   resource it has changed back into the player file (TInterp::DoInterpAt,
-   the only SaveEncryptedSegment caller), so a word written in play is kept:
-   the inns' room paid for, word 0x16 of 0x0301, was listed here from
-   17 September 2026, and on 3 October 2026 a room paid for at Crito's inn
-   in the fork came back with the save (the word 1, and his bed offering
-   sleep, where the same save unpaid answered "You need to pay the innkeeper
-   first."). Creating the hero, the hero's script (0x1801), is the one place
-   a write lands before the game's file exists: the hero's gender, word 0x10
-   of resource 0x0500, which is the board's "If you start a game as a male,
-   then start another game as a female, and go back to the male-character
-   game, NPCs will refer to you as 'she'". So a word is listed when only the
-   hero's script writes it. */
+/* stateNoSaveKeeps: a word written in a script into a script resource with
+   write_far_word, and the scripts with a read of it, when the write is
+   before there is a player file. The interpreter writes a script resource
+   it has changed back into the player file (TInterp::DoInterpAt, the only
+   SaveEncryptedSegment caller), so a word written in play is kept: the
+   inns' room paid for, word 0x16 of 0x0301, was listed here from 17
+   September 2026, and on 3 October 2026 a room paid for at Crito's inn in
+   the fork was still paid for after a load of the save (the word 1, and his
+   bed offering sleep, where the same save unpaid answered "You need to pay
+   the innkeeper first."). Creating the hero, the hero's script (0x1801), is
+   the one place a write lands before the game's file exists: the hero's
+   gender, word 0x10 of resource 0x0500, which is the board's "If you start
+   a game as a male, then start another game as a female, and go back to the
+   male-character game, NPCs will refer to you as 'she'". So a word is
+   listed when it is written only in the hero's script. */
 function stateNoSaveKeeps() {
   const words = new Map();
   for (const e of buildScriptTextIndex()) {
@@ -4017,14 +4025,14 @@ function leaveNeverLeaves() {
   return out;
 }
 
-/* tileReadWithSeenBit: a script that compares GetMapTile's answer with tile
-   numbers and never masks it. A map word in memory has the automap's "seen"
+/* tileReadWithSeenBit: a script with a comparison of GetMapTile's answer and
+   tile numbers, and no mask. A map word in memory has the automap's "seen"
    bit, 0x8000: TViewer::Render and TGameViewer::MagicMap set it on every
    square they draw, LoadLevelMap restores it from the saved automap and
    SaveLevelProps reads it back out, and TActiveMonster::HandleMove masks it
    off (0x7FFF) before it tests the terrain. A square the player can click is a
    square that has been drawn, so an unmasked read is always 0x8000 above the
-   tile. The fishing pole is the one script that reads the map, and it looks
+   tile. The fishing pole is the one script with a read of the map, a search
    for tiles 8 to 15, the water; it therefore always prints "You need to cast
    into deep water." Bryce Schroeder's bugfix patch adds exactly the missing
    `word 0x7FFF bitwise_and`, and its comment states this. */
@@ -4043,8 +4051,8 @@ function tileReadWithSeenBit() {
   return out;
 }
 
-/* wrongCarryFlags: a script that puts a thing into a character by setting
-   its flags to 9 and its container to the character. Every carried record in
+/* wrongCarryFlags: a script where a thing goes into a character by its flags
+   set to 9 and its container set to the character. Every carried record in
    the shipped prop lists has flag 0x10 (16, or 24 equipped), the shops give
    what they sell with 24, and Bryce Schroeder's fix to Fetch sets 0x10; 9 is
    inside-a-prop, so the thing ends inside whatever prop has the
@@ -4067,8 +4075,8 @@ function wrongCarryFlags() {
   return out;
 }
 
-/* speechWithNoSpeaker: a script that opens a new conversation and
-   has someone speak in it without naming a speaker with TalkParticipant.
+/* speechWithNoSpeaker: a script with a new conversation and speech in
+   it, and no speaker named with TalkParticipant.
    The game's Talk command assigns two (the hero in the third place, the
    one spoken to in the first) before it calls Talk; a new conversation
    window starts with no speaker, number -1, and draws a speaker's quoted
@@ -4104,20 +4112,20 @@ const VAL_ANY = /^(?:byte|short|word) (?:-?0x[0-9A-F]+|-?\d+)$/i;
    one prints its line. The Maayti buttons are a lookup table and nothing
    else: a button's Data1 and Data2 each have a panel offset in the low
    nibble and, in the high nibble, which of seven arrays to use; pressing it
-   maps each panel's aspect through the array and stores the
-   result, then signals when the two panels match. The arrays are a blob in
-   the class: seven pointers, then sixteen entries each. */
+   maps each panel's aspect through the array and stores the result, then
+   signals when the two panels are the same. The arrays are a blob in the
+   class: seven pointers, then sixteen entries each. */
 /* THE STRANGE DEVICE (24 September 2026), 0x1175, the Think-a-Dot the
    handoff carried: readable since v1.170.0, when its window's callbacks
    stopped being read as array data. Its Use builds eight dots (a list of
    eight literals is the starting state, kept in storage 256) and three
-   buttons; a button drops a marble in at dot 0, 1 or 2 (the callbacks at
+   buttons; a marble drops in at dot 0, 1 or 2 from a button (the callbacks at
    0x01FB, 0x0209 and 0x0217). The marble flips the dot it is on and moves on
-   through one of two tables -- the one stored in local 2 when the dot is
-   now lit, the one in local 3 when it is dark -- until a table entry is None.
-   Then the eight dots are compared with three patterns, each passed with
-   the signal it sends. A signal reaches the props of the zone whose Data1
-   is the signal and whose class answers one (TGameSys::SendSignal), so the
+   through one of two tables -- the one stored in local 2 when the dot is now
+   lit, the one in local 3 when it is dark -- until a table entry is None.
+   Then the eight dots are compared with three patterns, each passed with the
+   signal it sends. A signal reaches the props of the zone whose Data1 is the
+   signal, with an answer to one in their class (TGameSys::SendSignal), so the
    doors are found that way. Every number is read off the script, and the
    shortest presses to each pattern are worked out here from the rule. Null
    when the shape is not found. */
@@ -4217,11 +4225,12 @@ function puzzleRules() {
         if (!here.length) continue;
         zone = 0x8000 + z;
         records = list;
-        // The panel a button drives is ITS RECORD INDEX plus the low
-        // nibble, not its position in this filtered list: the class does
-        // `arg Arg00 + (data1 & 15)` and casts the result to a Prop. The two
-        // match only if the buttons run from record 0 with nothing between
-        // them, and here they are records 82 to 157 with panels and doors
+        // The panel for a button is ITS RECORD INDEX plus the low nibble,
+        // not its position in this filtered list: in the class there is `arg
+        // Arg00 + (data1 & 15)`, with the result cast to a Prop. The two
+        // are the same only if the buttons are the records from 0 up with
+        // nothing between them, and here they are records 82 to 157 with
+        // panels and doors
         // interleaved, so counting from the list printed panels that do not
         // exist. Resolve the record and keep it.
         const byIndex = new Map(list.map(r => [r.index, r]));
@@ -4269,14 +4278,14 @@ function puzzleRules() {
 
    The instruments are handed an accumulator by the Instrument widget and mask
    it to the length of their tune: three nibbles for the lyre, five for the
-   panpipes. Each instrument's gui Instrument call has a list of the notes
-   it can play, and a note n is the letter at 65 + n -- which is how the
-   file's 0xF79C3 is the PHJMD players write down, and 0xFC6 is PMG. That
-   mapping is derived, not assumed: it spells both of the community's strings,
-   and a mapping shifted by one spells neither.
+   panpipes. In each instrument's gui Instrument call is a list of its notes,
+   and a note n is the letter at 65 + n -- which is how the file's 0xF79C3 is
+   the PHJMD players write down, and 0xFC6 is PMG. That mapping is derived,
+   not assumed: it spells both of the community's strings, and a mapping
+   shifted by one spells neither.
 
-   A tune's signal opens the prop with it in Data1, the same mechanism the
-   Hall of Truth buttons use. */
+   A tune's signal opens the prop with it in Data1, the same mechanism as
+   for the Hall of Truth buttons. */
 function tuneRules() {
   const out = { bells: null, instruments: [] };
   const letter = n => String.fromCharCode(65 + n);
@@ -4286,16 +4295,16 @@ function tuneRules() {
      signal, archive wide, and reported that the bells open a plaque in
      Cademia, a torch in Kosha, three bookshelves in Pnyx and a Hall of Truth
      button. Two separate errors: these are small integers reused everywhere
-     as an ordinary field, and on a door Data1 is not a signal at all -- the
-     door class tests `data1 < 128` and hands eight aspect values to 0xE40,
-     which is the opening helper, comparing the door's ASPECT against them for
-     "Locked!" and "Magically Locked!".
+     as an ordinary field, and on a door Data1 is not a signal at all -- in
+     the door class there is a test of `data1 < 128` and a call of 0xE40 with
+     eight aspect values, which is the opening helper, comparing the door's
+     ASPECT against them for "Locked!" and "Magically Locked!".
 
      EmitSignal is opcode 0xC5, cbSendSignal, and the eggs reach the same
      thing as TGameSys::SendSignal (the workbench's save-format.md). Delivery
-     is the engine's: no class in the archive has a handler, the stone door
-     that demonstrably answers the Hall of Truth buttons included. So the
-     sheet states the signal a tune emits and stops there. */
+     is the engine's: there is no handler in any class in the archive, not
+     even that of the stone door that demonstrably opens for the Hall of
+     Truth buttons. So only the signal of a tune is on the sheet. */
 
   // ---- the bells -----------------------------------------------------
   const bellEntry = dvmScriptEntry(0x10C1);
@@ -4341,7 +4350,7 @@ function tuneRules() {
     if (!mask || !tune) continue;
     const len = Math.round(Math.log2(mask.v + 1) / 4);
     const notes = nibbles(tune.v, len);
-    // Each gui Instrument call has the notes that instrument can play.
+    // In each gui Instrument call are the notes of that instrument.
     const lists = [];
     for (const o of ops.filter(o => /^data </.test(o.text))) {
       const words = dvmArrayWords(bytes, o.at + 3);
@@ -4368,7 +4377,7 @@ function tuneRules() {
    The order, from the routine itself: a signal of zero returns immediately;
    otherwise GetMessage (method 21) goes to the ZONE, then to the ROOM; then,
    only when the signal is below 256, to every prop of the level whose flags
-   pass a mask, whose class has a flag bit, and WHOSE DATA1 EQUALS THE
+   pass a mask, with a flag bit in its class, and WHOSE DATA1 EQUALS THE
    SIGNAL; then to all 512 character slots; then TGremlin::OnSignal.
 
    The mask is worth stating carefully. The instruction is `li 0, -163`, which
@@ -4377,16 +4386,17 @@ function tuneRules() {
    (0x42 -> 0x40), roofs (0x44 -> 0x44) and contained props (0x09), and admits
    a plain placed prop, which is what the rule should do.
 
-   One thing this deliberately does NOT state is which classes have the flag.
-   That table is *(r2-30424), one long per class indexed by prop type times
-   four -- the same table the workbench's item-dragging-spec.md documents from
-   the 68K side at A5+$21488, where $200000 is slidable and $100000 droppable
-   and the signal bit is $10000. It cannot be read out of the program image:
-   the pointer resolves into the data section and every long there is zero, so
-   it is built at load time. The control that established that, rather than
-   leaving "no class listens" on the page, was counting the slidable and
-   droppable classes: both came back zero, which is impossible for a shipped
-   game and proved the read empty rather than the table. */
+   One thing that is deliberately NOT stated here is which classes are
+   flagged. That table is *(r2-30424), one long per class indexed by prop type
+   times four -- the same table the workbench's item-dragging-spec.md
+   documents from the 68K side at A5+$21488, where $200000 is slidable and
+   $100000 droppable and the signal bit is $10000. It cannot be read out of
+   the program image: the pointer resolves into the data section and every
+   long there is zero, so it is built at load time. The control that
+   established that, rather than leaving "no class listens" on the page, was
+   counting the slidable and droppable classes: both came back zero, which is
+   impossible for a shipped game and proved the read empty rather than the
+   table. */
 function signalRules() {
   const r = exeRoutineNamed('TGameSys::SendSignal');
   if (!r) return null;
@@ -4424,10 +4434,10 @@ function signalRules() {
    (0x1851) gives the next word on every second Sapphire Book handed in
    (quest value 5, the books, modulo 2), printing it from a list of whole
    words that this reads by the keyword's letters. The door's hall names
-   are strings past the code the decoder reaches, read in order from the
-   bytes, so index 0 is the "room beyond" the first keyword opens with no
-   condition at all; no placed door has Data1 0. Nothing here is typed but
-   the shapes. */
+   are strings past the decoded code, read in order from the bytes, so
+   index 0 is the "room beyond" the first keyword opens with no condition
+   at all; no placed door has Data1 0. Nothing here is typed but the
+   shapes. */
 function passwordRules() {
   const door = dvmScriptEntry(0x1114);
   if (!door) return null;
@@ -4492,9 +4502,9 @@ function passwordRules() {
    argument a zoneport (0xF00C); a zone whose kind-1 eggs land in the zone
    itself is a maze that moves you about inside it. Two zones have any: the
    maze under Pnyx, where the strange device is, and Omen's Test (zone 40,
-   whose script sets that title), the last of its four tests by the board's
-   reading (the maintainer, 3 October 2026). Read off the lists, so a zone
-   only counts by what its eggs do. */
+   with that title in its script), the last of its four tests by the
+   board's reading (the maintainer, 3 October 2026). Read off the lists, so
+   a zone only counts by what its eggs do. */
 function teleportMazes() {
   const out = [];
   const count = subindexCount(ARCHIVE, 128);
@@ -4508,7 +4518,7 @@ function teleportMazes() {
       const to = zoneportInfo(r.proptype);
       if (to && (to.resid & 0xFF) === z) jumps.push({ x: r.x, y: r.y, port: r.proptype, to });
     }
-    // Every title the zone's script gives its map: zone 40 is "Below
+    // Every title for the map in the zone's script: zone 40 is "Below
     // Cademia" and, under a condition, "Omen's Test".
     const titles = [];
     try {
@@ -4520,16 +4530,16 @@ function teleportMazes() {
   return out;
 }
 
-// Whether a class answers a signal: its script has a GetMessage in the class
-// itself, the test thinkADotRules makes for the strange device's doors. A bed
-// or a bust whose Data1 happens to equal a lever's signal is sent it and does
-// nothing, so without this a lever in Cademia "opened" three beds.
-// The method's name is read from the class's method table alone. Until 28
-// December 2026 the whole class was rendered for it (dvmReadRender). A
+// Whether there is an answer to a signal in a class: a GetMessage in the
+// class itself, the same test as in thinkADotRules for the strange device's
+// doors. A bed or a bust whose Data1 happens to equal a lever's signal is
+// sent it and does nothing, so without this a lever in Cademia "opened" three
+// beds. The method's name is read from the class's method table alone. Until
+// 28 December 2026 the whole class was rendered for it (dvmReadRender). A
 // comment made from signalReceivers is in the rendering of a class with an
 // EmitSignal, and this test is part of that table's build, so one rendering
-// started the next until the stack was full. The build took five seconds on
-// a Mac.
+// started the next until the stack was full. The build took five seconds on a
+// Mac.
 DERIVED.SIGNAL_LISTENERS = null;
 function classAnswersSignal(pt) {
   const m = DERIVED.SIGNAL_LISTENERS || (DERIVED.SIGNAL_LISTENERS = new Map());
@@ -4568,36 +4578,36 @@ function leverRules() {
    the zone, the room, every character on the level and the gremlins, and,
    for a signal below its limit, on each plain placed prop whose Data1 is the
    signal. So two kinds of receiver can be read from the file:
-   - the props on the maps, by the test leverRules makes (a plain prop on
+   - the props on the maps, by the test in leverRules (a plain prop on
      the map, Data1 equal to the signal, a class with a GetMessage). The
      limit and the flags mask are read from the program, so with no
      application open this half is empty;
    - the scripts whose GetMessage compares its signal, the second argument,
      with the number (`arg Arg01`, the number, `eq` or `ne`, in postfix).
-     A class that compares the signal with its prop's Data1 (0x1033,
-     0x10FD) is the first kind and is not listed here.
-   The second also follows the signal into the scripts a GetMessage passes
-   it to, which is how the AI scripts 0xD06 and 0xD07 are found, which
-   answer 320 and 321 (the data fix `love-bellerophon`) for the default
-   GetMessage. Neither scan finds a script that tests the signal in another
-   shape. Built once per archive. */
+     A class with a comparison of the signal and its prop's Data1 (0x1033,
+     0x10FD) is the first kind and is not listed here. The second also
+     follows the signal into the scripts a GetMessage passes it to, which
+     is how the AI scripts 0xD06 and 0xD07 are found, which answer 320 and
+     321 (the data fix `love-bellerophon`) for the default GetMessage. A
+     script with a test of the signal in another shape is in neither scan.
+     Built once per archive. */
 function signalReceivers() {
   // Kept apart with and without the program, which opens after the archive.
   const sig = signalRules();
   return derivedTable(ARCHIVE, 'signalReceivers' + (sig ? ' with the program' : ''), () => {
     const props = new Map(), scripts = new Map();
     const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
-    /* The scripts that test a signal: each GetMessage, and the scripts a
-       GetMessage hands the signal to (11 November 2026, signals 320 and
-       321). A character with no GetMessage runs the default one, 0x3000
-       plus the method (TInterp::DoInterp, as exeBehaviorMethod's note has
-       it), and 0x3015 passes the signal to the AI scripts 0xD06 and 0xD07,
-       which compare it with 256, 320 and 321. So a call that passes the
-       signal on is followed (dvmArgKindTable's calls, up to four calls
-       deep), and in the callee the input the signal was passed in is the
-       one compared. Each entry is { rid, via }: the script that compares,
-       and for a script reached through a call, the GetMessage that calls
-       it. */
+    /* The scripts with a test of a signal: each GetMessage, and the
+       scripts behind a call with the signal in one (11 November 2026,
+       signals 320 and 321). A character with no GetMessage runs the
+       default one, 0x3000 plus the method (TInterp::DoInterp, as
+       exeBehaviorMethod's note has it), and 0x3015 passes the signal to
+       the AI scripts 0xD06 and 0xD07, which compare it with 256, 320 and
+       321. So a call with the signal in it is followed (dvmArgKindTable's
+       calls, up to four calls deep), and in the callee the input the
+       signal was passed in is the one compared. Each entry is { rid, via
+       }: the script with the comparison, and, where it is behind a call,
+       the GetMessage with that call. */
     const T = o => o[2] + (o[3] ? ' ' + o[3] : '');
     const numsOf = (ops, slot) => {
       const out = new Set(), want = 'arg ' + slot;
@@ -4716,9 +4726,9 @@ function createsOf(proptype) {
    project that a hundred dialogues held unrendered text, so the smoke pins
    the first riddle whole and pins what the wrong reading would give.
 
-   dvmStringObjects finds this prose too, but as separate lines, because it
-   sweeps regions the disassembler could not reach rather than following the
-   table. Whole riddles need the table. */
+   This prose is in dvmStringObjects too, but as separate lines, because
+   there it is a sweep of the regions outside the disassembly rather than a
+   walk of the table. For whole riddles it has to be the table. */
 function riddleRules() {
   const entry = dvmScriptEntry(0x1110);
   if (!entry) return null;
@@ -4735,7 +4745,7 @@ function riddleRules() {
     while (end < bytes.length && bytes[end]) end++;
     text.push(decodeMacRoman(bytes.slice(off, end)));
   }
-  // The answers, in the order the script tests them, read off the opcodes
+  // The answers, in the order of the script's tests, read off the opcodes
   // rather than listed here. A keyword with a comma is two spellings of one
   // answer, which is how "sound" also accepts "noise".
   const answers = ops.map(o => {
@@ -4770,24 +4780,24 @@ function riddleRules() {
 /* WHO ANSWERS AS WHOM. A character's conversation is their own topics and
    then, for most of them, a generic set they fall through to: Naxos answers
    as House Comana, then as Cademia, then as Human. The chain is in the "*"
-   catch-all, and dvmConversation already returns it as `groups`.
+   catch-all. It is already there as `groups` from dvmConversation.
 
    The distinction that matters here, and that cost a rewrite of this reader:
-   `groups` is INHERITANCE, the catch-all chain, while `groupsAll` also sweeps
-   calls made from a single topic. Those are different things. The Student
+   `groups` is INHERITANCE, the catch-all chain, while in `groupsAll` are the
+   calls from a single topic too. Those are different things. The Student
    group answers "golem" by calling the Mage group, and eight groups answer
    "where is" by calling GiveDirections (0x816), which is not a group at all
-   but a routine that opens with AddConversationKeyword "Where Is". Counting
+   but a routine with AddConversationKeyword "Where Is" at its start. Counting
    groupsAll as inheritance inflates every number and invents a hierarchy on
    top of routines; this reads `groups` and reports the calls separately.
 
    Three of the 0x8xx resources are not groups: 0x813 (Tavern rumors) and
    0x816 are routines with no topic list, and 0x803 (House Atussa, defunct)
-   and 0x814 are stubs of 14 and 11 bytes. They are labelled as such rather
+   and 0x814 are stubs of 14 and 11 bytes. They are labeled as such rather
    than shown as groups with nothing in them. */
 function convRules() {
-  // Memoised for the same reason as libraryRules: the Dialogue gallery shows
-  // this card, and building it walks all 256 conversation resources.
+  // Memoized for the same reason as libraryRules: this card is in the
+  // Dialogue gallery, and building it walks all 256 conversation resources.
   if (DERIVED.CONV_RULES) return DERIVED.CONV_RULES;
   const chars = [];
   for (let rid = 0x1800; rid <= 0x18FF; rid++) {
@@ -4830,12 +4840,13 @@ function convRules() {
 }
 
 /* WHAT THE SCRIPTS LEAN ON. The archive's call graph is small and lopsided:
-   most resources call nothing at all, and the few that are called are called
-   by nearly everything. buildXrefIndex already computes it in both
-   directions and is memoised, so this is a reading rather than an analysis.
-   It counts four kinds of reference, and the difference shows: a text array
-   like the To Do lines is referenced by two dozen scripts and called by
-   none, because they name it in a `word` operand rather than calling it.
+   there are no calls at all in most resources, and the few that are called
+   are called from nearly everywhere. It is already computed in both
+   directions in buildXrefIndex and is memoized, so this is a reading rather
+   than an analysis. It counts four kinds of reference, and the difference
+   shows: a text array like the To Do lines is referenced by two dozen
+   scripts and called by none, because they name it in a `word` operand
+   rather than calling it.
 
    The second half needs writing carefully, and the care is the point.
    "Referenced by nothing" is true of most of the archive and means nothing
@@ -4846,12 +4857,12 @@ function convRules() {
    resource unreferenced among siblings that ARE referenced: a helper nobody
    calls standing beside one with a hundred callers.
 
-   Even then, the usual answer is that the application calls it by a
-   hardcoded id, not that it is dead, and two ranges here prove it rather
-   than assume it: the combat-AI hooks in 0x9xx are invoked by the compiled
-   .ai rules that ship beside the game, and the 0x2xx arrays are the
-   character-creation tables the dialog reads. So the card reads "no script in
-   this archive calls it", which is what was measured, and never "dead". */
+   Even then, the usual answer is a call from the application by a hardcoded
+   id, not that it is dead, and two ranges here prove it rather than assume
+   it: the combat-AI hooks in 0x9xx are invoked by the compiled .ai rules that
+   ship beside the game, and the 0x2xx arrays are the character-creation
+   tables the dialog reads. So on the card is that there is no call in this
+   archive, which is what was measured, and never "dead". */
 function leanRules() {
   let idx = null;
   try { idx = buildXrefIndex(); } catch (e) { return null; }
@@ -4924,13 +4935,13 @@ function spellRules() {
 }
 
 /* HUNGER. Nothing in the scripts lowers nutrition; the fall is the
-   engine's. The scripts read it: the idle script has the character
-   complain below 4, the fountain and Nutrient add up to a ceiling of 100. */
+   engine's. It is read in the scripts: in the idle script there is a
+   complaint below 4, the fountain and Nutrient add up to a ceiling of 100. */
 function hungerNotes() {
   const idx = buildScriptTextIndex();
   const falls = idx.some(e => /set_field nutrition[\s\S]{0,120}sub/.test(e.text));
   // Every `nutrition < n`: the idle script's is the complaint, and the
-  // largest anywhere else is the ceiling what adds to it stops at.
+  // largest anywhere else is the ceiling of the additions.
   const tests = [];
   for (const e of idx) {
     if (!/get_field nutrition/.test(e.text)) continue;
@@ -4961,14 +4972,14 @@ function hungerNotes() {
      the counts indexed by it, gated on nutrition not being 0, and the two
      byte pairs it raises and caps (health against full health, magic
      against full magic);
-   - poison and regeneration: the count the six-minute loop runs on, the two
+   - poison and regeneration: the count of the six-minute loop, the two
      status bits it tests (`rlwinm.` to one bit each), the coin toss when
      both are set (a call of Random), and the `cmplwi 0, n` before the call
      of CharEntry::DeathRites.
 
    Each figure comes back as { v, exe } with the address of the instruction
-   it is in. A pattern that does not match leaves its figure null and
-   the sheet drops the sentence that needed it. */
+   it is in. A pattern that does not match leaves its figure null, and
+   the sentence around it is dropped from the sheet. */
 function exeClockRules() {
   const ops = exeOpsNamed('TGameViewer::DoTicks');
   if (!ops.length) return null;
@@ -5057,7 +5068,8 @@ function exeClockRules() {
     const dt = death >= 0 ? exeFindBack(ops, death, 6, d => d.mn === 'cmplwi') : -1;
     r.deathAt = dt >= 0 ? val(dt, ops[dt].d.imm) : null;
     // What a pass removes from a poisoned character's health and gives a
-    // regenerating one: the health byte loaded, a constant added, stored back.
+    // regenerating one: a load of the health byte, an addition of a constant,
+    // and a store.
     const hb = r.healthBytes ? r.healthBytes[0].v : null;
     const step = (from, sign) => exeFind(ops, from, 40, (d, o) => d.mn === 'addi' && Math.sign(d.imm) === sign && d.imm !== 0 &&
       ops[ops.indexOf(o) - 1] && ops[ops.indexOf(o) - 1].d && ops[ops.indexOf(o) - 1].d.mn === 'lbz' && ops[ops.indexOf(o) - 1].d.d === hb);
@@ -5091,7 +5103,7 @@ function exeClockWords(units, perHour) {
    draws a zone's landscape strip over DrawSky's sky when the strip was named
    with a positive number, and over a black fill when negative. DrawSky:
 
-   - BackColor with an old QuickDraw colour constant (cyanColor, 273), then
+   - BackColor with an old QuickDraw color constant (cyanColor, 273), then
      FillRect of the strip with one of QuickDraw's standard patterns chosen
      by the hour from a 24-entry table it builds: the pattern's set bits
      are the foreground, black, and its clear bits that cyan. The patterns
@@ -5109,7 +5121,7 @@ function exeClockWords(units, perHour) {
    Everything below is read off those three routines by the shape of the
    instructions, so a program edited elsewhere draws its sky. */
 const QD_PATTERN_FIELDS = { 162: 'dkGray', 170: 'ltGray', 178: 'gray', 186: 'black', 194: 'white' };
-// QuickDraw's eight old-style colours (Inside Macintosh: Imaging With
+// QuickDraw's eight old-style colors (Inside Macintosh: Imaging With
 // QuickDraw, "Color QuickDraw" constants), as RGB.
 const QD_OLD_COLORS = { 33: [0, 0, 0], 30: [255, 255, 255], 205: [255, 0, 0], 341: [0, 255, 0],
                          409: [0, 0, 255], 273: [0, 255, 255], 137: [255, 0, 255], 69: [255, 255, 0] };
@@ -5134,7 +5146,7 @@ function readSkyRules() {
   const tocH = off => { const a = exeTocOffset(off); const w = a === null ? null : exeDataWords(a & ~3, 1); return w ? (a & 2 ? s16(w[0]) : w[0] >> 16) : null; };
   const tocW = off => { const a = exeTocOffset(off); const w = a === null ? null : exeDataWords(a, 1); return w ? (w[0] | 0) : null; };
   const out = {};
-  // The background colour, the first BackColor's constant.
+  // The background color, the first BackColor's constant.
   const bc = ds.findIndex(o => exeCalls(o, 'BackColor'));
   const bl = bc >= 0 ? exeFindBack(ds, bc, 16, d => d.mn === 'li' && d.rd === 3) : -1;
   if (bl < 0) return null;
@@ -5168,8 +5180,8 @@ function readSkyRules() {
     if (dest !== undefined) reg[dest] = {};
   }
   if (cmps.length < 2 || loopPats.length < 3 || !hourShift || !sets.length) return null;
-  // Sunrise and sunset: the two data words the compares and the fixed hours
-  // are counted from.
+  // Sunrise and sunset: the two data words at the base of the compares and
+  // the fixed hours.
   out.times = {};
   for (const x of [...cmps, ...sets.map(z => z.at)]) out.times[x.time.toc] = out.times[x.time.toc] || exeVal(x.time.op, tocW(x.time.toc));
   const tv = Object.values(out.times).sort((a, b) => a.v - b.v);
@@ -5213,7 +5225,7 @@ function readSkyRules() {
   const divBy = Math.round(Math.pow(2, 32) / magic) * (1 << gShr.d.sh);
   out.xpos = { add: exeVal(gAdd, gAdd.d.imm), scale: exeVal(gShl, 1 << gShl.d.sh), div: exeVal(gShr, divBy), right: exeVal(gRt, gRt.d.imm) };
   // The moons: CalcLocations' count and four tables, and DrawSky's first
-  // tiles, by the data addresses each routine uses.
+  // tiles, by the data addresses in each routine.
   const tocAt = ops => ops.filter(o => o.d && o.d.mn === 'addi' && o.d.ra === 2).map(o => ({ op: o, off: o.d.imm }));
   const clT = tocAt(cl).sort((a, b) => a.off - b.off);
   if (clT.length < 6) return null;
@@ -5288,7 +5300,8 @@ function exeBarkRules() {
    are read only where text is shown (r28, cleared by the flags' bit 0).
    The conversation's speech and narration (ShowTalking, ShowMessage) pass
    base 1, so their text is style 6 (Lang0 Medium), "<1" is style 9, the
-   Seldane script, and "<2" to "<4" are styles 12 to 18, which no file has.
+   Seldane script, and "<2" to "<4" are styles 12 to 18, not found in any
+   file.
    Tried headless: "<0zero> <1one> <2two> <3three> <4four>" drew the
    speech's font, Seldane glyphs, then a small sans three times.
 
@@ -5331,17 +5344,17 @@ function exeTextStyles() {
            keyword: at >= 0 ? exeVal(tc[at], 64) : null, hide: amp >= 0 ? exeVal(tc[amp], 38) : null };
 }
 
-/* WHERE THE HERO'S PORTRAIT COMES FROM. The scenario's 0x8800 is never
-   seen in play. CreatePlayer is given the dialog's pick as a slot number --
-   TCreatePlayerDialog::GetPortrait answers 240 plus six a column plus the
-   row, off the left and top of the picker list's visible rect (the ListRec's
-   shorts at 22 and 20; exePortraitsOffered below) -- reads the resource that many
-   past 0x87FF (addis 4, 27, 1 then addi 4, 4, -30721) and writes its bytes
-   into the player file as 0x8800 (lis 4, 1 then addi 4, 4, -30720). So a
-   saved game's 0x8800 is one of the shipped 0x88EF.. byte for byte, which
-   the cheater save bears out: its portrait is 0x88F0. Read here by the
-   shape of the instructions; the maintainer asked how the chosen portrait
-   reaches the hero, 18 September 2026. */
+/* THE SOURCE OF THE HERO'S PORTRAIT. The scenario's 0x8800 is never seen in play.
+   CreatePlayer is given the dialog's pick as a slot number --
+   TCreatePlayerDialog::GetPortrait answers 240 plus six a column plus the row,
+   off the left and top of the picker list's visible rect (the ListRec's shorts at
+   22 and 20; exePortraitsOffered below) -- reads the resource that many past
+   0x87FF (addis 4, 27, 1 then addi 4, 4, -30721) and writes its bytes into the
+   player file as 0x8800 (lis 4, 1 then addi 4, 4, -30720). So a saved game's
+   0x8800 is one of the shipped 0x88EF.. byte for byte, which the cheater save
+   bears out: its portrait is 0x88F0. Read here by the shape of the instructions;
+   the maintainer asked how the chosen portrait reaches the hero, 18 September
+   2026. */
 function exePortraitChoice() {
   const gp = exeOpsNamed('TCreatePlayerDialog::GetPortrait'), cp = exeOpsNamed('CreatePlayer');
   const mi = gp.findIndex(o => o.d && o.d.mn === 'mulli' && o.d.rd === 4);
@@ -5360,14 +5373,14 @@ function exePortraitChoice() {
    TPortraitList, and the dialog's constructor builds its data bounds on the
    stack just before calling that class's constructor with them in r5: a
    rect whose top and left are copied from a constant beside the TOC and
-   whose bottom and right are then stored from two `li`s, 3 and 2. So the
-   list has three rows and two columns, six cells. TPortraitList::LDEFDraw
-   draws a cell as the resource 0x88EF plus six times its column (the
-   Point's h, `mulli 0, 0, 6`) plus its row, the stride GetPortrait uses too.
-   With three rows a column shows three of each six, so 0x88F2 to 0x88F4 and
-   0x88F8 to 0x88FA, the six copies of one blank face, are never drawn: the
-   maintainer's reading of the card, 1 October 2026, checked here. Null
-   where the shape is not found. */
+   whose bottom and right are then stored from two `li`s, 3 and 2. So there
+   are three rows and two columns in the list, six cells.
+   TPortraitList::LDEFDraw draws a cell as the resource 0x88EF plus six times
+   its column (the Point's h, `mulli 0, 0, 6`) plus its row, the stride
+   GetPortrait uses too. With three rows a column shows three of each six, so
+   0x88F2 to 0x88F4 and 0x88F8 to 0x88FA, the six copies of one blank face,
+   are never drawn: the maintainer's reading of the card, 1 October 2026,
+   checked here. Null where the shape is not found. */
 function exePortraitsOffered() {
   const ct = exeOpsNamed('TCreatePlayerDialog::TCreatePlayerDialog');
   const call = ct.findIndex(o => exeCalls(o, 'TPortraitList::TPortraitList'));
@@ -5380,7 +5393,7 @@ function exePortraitsOffered() {
     const l = s >= 0 ? exeFindBack(ct, s - 1, 16, d => d.mn === 'li' && d.rd === ct[s].d.rt) : -1;
     return l >= 0 ? exeVal(ct[l], ct[l].d.imm) : null;
   };
-  // Top and left: the first word of the constant the rect is copied from.
+  // Top and left: the first word of the constant behind the rect.
   const src = exeFindBack(ct, call - 1, 48, d => d.mn === 'stw' && d.ra === 1 && d.d === at);
   const ld = src >= 0 ? exeFindBack(ct, src - 1, 8, d => d.mn === 'lwz' && d.rt === ct[src].d.rt && d.d === 0) : -1;
   const base = ld >= 0 ? exeFindBack(ct, ld - 1, 8, d => d.mn === 'addi' && d.rd === ct[ld].d.ra && d.ra === 2) : -1;
@@ -5394,10 +5407,10 @@ function exePortraitsOffered() {
   return { rows, cols, count: { v: rows * cols, exe: bottom.exe }, stride: exeVal(dr[mul], dr[mul].d.imm) };
 }
 
-/* WHAT A COMMAND COSTS IN TIME. TGameSys::HeartBeat(n) is how a command
-   spends the player's time, so every call of it with a constant in r4 is a
-   cost, named by the routine that makes the call. A call whose r4 is worked
-   out (an attack's, the slide's) has no one number, and the row states that. */
+/* THE COST OF A COMMAND IN TIME. TGameSys::HeartBeat(n) is how a command spends
+   the player's time, so every call of it with a constant in r4 is a cost, named
+   by the routine it is in. A call whose r4 is worked out (an attack's, the
+   slide's) has no one number, and the row states that. */
 function exeActionCosts() {
   return exeCallersOf('TGameSys::HeartBeat').map(c => {
     const k = exeFindBack(c.ops, c.i - 1, 3, d => d.rd === 4 || d.ra === 4);
@@ -5408,8 +5421,8 @@ function exeActionCosts() {
 
 /* WHO IS WHOSE ENEMY. TActiveMonster::GetEnemyStatus copies a table of
    words from the TOC onto the stack and answers the entry for one side's
-   alignment byte times four plus the other's; a byte it tests first answers
-   a constant for every pair when set (option-h). */
+   alignment byte times four plus the other's; when the byte in its first
+   test is set, the answer is a constant for every pair (option-h). */
 function exeEnemyTable() {
   const ops = exeOpsNamed('TActiveMonster::GetEnemyStatus');
   const ti = exeFind(ops, 0, 4, d => d.mn === 'addi' && d.ra === 2);
@@ -5440,8 +5453,8 @@ function exeEnemyTable() {
 /* WHERE A FLAG LIVES. TSpellFX::AddAbility sets a character flag by its
    number: below one bound a bit of one record byte, below the next a bit of
    the status word, below the last a bit of another byte, the range's first
-   flag taken off the number to make the bit. So a status bit the tick
-   routine tests is a flag number the scripts use: the bit plus that range's
+   flag taken off the number to make the bit. So a status bit tested in the
+   tick routine is a flag number in the scripts: the bit plus that range's
    subtrahend. */
 function exeAbilityMap() {
   const ops = exeOpsNamed('TSpellFX::AddAbility');
@@ -5481,8 +5494,8 @@ function exeAbilityMap() {
    jump table, where tokens 1 to 4 each load byte 25 and compare it with a
    constant. So a value is named by the group whose case compares with it:
    2 good, 1 evil, 0 neutral, 3 feral, read here rather than written down.
-   (gandreas's monster list calls the same four Good, Chaotic, Neutral and
-   Wild, which matches.) Null without the application. */
+   (In gandreas's monster list the same four are Good, Chaotic, Neutral
+   and Wild.) Null without the application. */
 function exeAlignmentNames() {
   if (!appImage() || !window.APP_RSRC) return null;
   if (DERIVED.ALIGN_NAMES !== undefined) return DERIVED.ALIGN_NAMES;
@@ -5512,25 +5525,25 @@ function exeAlignmentNames() {
   return (DERIVED.ALIGN_NAMES = out);
 }
 // The name in brackets after the number, " (evil)", a link to the
-// comparison that names it; or nothing without the application. The unit
-// page put the name first, "evil 1", until the maintainer asked for
-// "1 (evil)", 1 October 2026.
+// comparison with its name; or nothing without the application. The unit
+// page put the name first, "evil 1", until the maintainer asked for "1
+// (evil)", 1 October 2026.
 function alignmentNameHTML(v) {
   const an = exeAlignmentNames(), hit = an && an.byValue[v];
   return hit ? ' (' + srcNum(hit.at, hit.name) + ')' : '';
 }
-// "neutral (0)", a link to the comparison that names it, or the bare number.
+// "neutral (0)", a link to the comparison with its name, or the bare number.
 function alignmentHTML(v, src) {
   const an = exeAlignmentNames(), hit = an && an.byValue[v];
   return hit ? srcNum(hit.at, hit.name) + ' <span class="inspDim">(' + (src ? srcNum(src, String(v)) : v) + ')</span>'
              : (src ? srcNum(src, String(v)) : String(v));
 }
-/* Which combat-AI tests read a single bit of a character's byte 8, by the
+/* The combat-AI tests of a single bit of a character's byte 8, by the
    program (24 September 2026): SCombatAIEntry::EvaluateCondition switches on
    a test's token through a table beside the TOC, token = position in STR#
    9304 plus one; a case that loads byte 8 and masks one bit is that bit's
-   test, and its name is the list's entry without the argument list. What
-   dvmBitFlagName returns. Null without the application. */
+   test, and its name is the list's entry without the argument list. The
+   source for dvmBitFlagName. Null without the application. */
 function exeAiBitTests() {
   if (!appImage() || !window.APP_RSRC) return null;
   try {
@@ -5556,17 +5569,17 @@ function exeAiBitTests() {
 }
 /* THE PROGRAM'S NAMES, read out of the application whenever it is open
    (24 September 2026, the maintainer: the program's own words are to be
-   derived from the files, which the page has through the installer, not
-   kept as a copy). One object per application, rebuilt when a different one
-   is adopted:
+   derived from the files, which are there through the installer, not
+   kept as a copy). There is one object per application, rebuilt for a
+   different one:
      syscalls  op to the handler's name, off TInterp::DoExpr's table
-               (exeSyscallTable): cbnearby, cbAddAbility;
+               (exeSyscallTable): cbnearby and cbAddAbility, for two;
      flags     character flag to its word in the STR# titled ObjectFlags,
                the bits of the halfword the combat AI's TestFlag reads, placed
                by the range TSpellFX::AddAbility uses in that halfword
                (exeAbilityMap) -- and only when the two read the same halfword;
-     bits      a bit of byte 8 to the AI test that reads it alone
-               (exeAiBitTests): InParty, BeenMet.
+     bits      a bit of byte 8 to the AI test of it alone
+               (exeAiBitTests): InParty and BeenMet.
    The delv tier reads them through dvmProgramNames; each part is null when its
    reading fails, and the names then fall back to delvmod's or to numbers. */
 let _programNames = { data: null, rsrc: null, v: null };
@@ -5598,9 +5611,9 @@ function programNames() {
   return v;
 }
 /* The halfword of a character's record the combat AI's TestFlag reads: the
-   case of SCombatAIEntry::EvaluateCondition for the token whose entry in
-   the AI's list of tests begins "TestFlag", its first halfword load. Null
-   without the application or when the shape is not found. */
+   case of SCombatAIEntry::EvaluateCondition for the token with "TestFlag"
+   at the start of its entry in the AI's list of tests, its first halfword
+   load. Null without the application or when the shape is not found. */
 function exeAiFlagHalfword() {
   if (!appImage() || !window.APP_RSRC) return null;
   const f = window.APP_RSRC, e = (f.resourcesByType['STR#'] || []).find(x => x.name === 'Tests');
@@ -5670,7 +5683,7 @@ function exeEggHandlers() {
    TViewer::BuildFilters fills eight remap tables, one per phase: for every
    index n it compares n against three bounds in turn and, between the first
    two, puts the low bits of n minus the phase under the high bits of n --
-   which is a ramp of 2^k colours walked backwards. The bounds are the
+   which is a ramp of 2^k colors walked backwards. The bounds are the
    `cmpwi` immediates in that loop and the ramp width is the `clrlwi` that
    leaves k bits set and clears the rest, both read here; the identity outside the bounds is the
    fall-through. The renderer's constant, PALETTE_CYCLES, is compared
@@ -5721,9 +5734,9 @@ function exePaletteRamps() {
    load through the record pointer shows which byte or halfword of the
    32-byte record that field is. The table's displacement and its bound are
    read the way the egg table's are. The scripts' names for the fields are
-   delvmod's (DVM_SYM.field), and a field the handler reads through a helper
-   rather than a load is reported with no offset. Null with no application
-   open. */
+   delvmod's (DVM_SYM.field), and a field that is read through a helper
+   rather than a load in its handler is reported with no offset. Null with
+   no application open. */
 function exeCharacterFields() {
   const img = appImage();
   if (!img) return null;
@@ -5754,13 +5767,14 @@ function exeCharacterFields() {
 
 /* ---- the monster-statistics record, off GetField's second table ----------
    `0xF008` is 128 records of 16 bytes, and what each byte means was a
-   1999 field list with question marks on it. The application has the
-   answer: `GetField` dispatches on the field a script requests, and it
-   has two jump tables -- the first for a character's record (19 to 40,
-   exeCharacterFields above) and a second, further down the routine, for
-   a unit's. Each handler loads one field out of the record at a fixed
-   displacement, so the table is the map from the script's field number to
-   the byte, read rather than asserted.
+   1999 field list with question marks on it. The answer is in the
+   application: `GetField` dispatches on the number of the field in the
+   script, and there are two jump tables in it -- the first for a
+   character's record (19 to 40, exeCharacterFields above) and a second,
+   further down the routine, for a unit's. In each handler there is a load
+   of one field out of the record at a fixed displacement, so the table is
+   the map from the script's field number to the byte, read rather than
+   asserted.
 
    The record's base comes from the same global `ObjToMonst` walks: the
    handle at TOC-30376, indexed by the record number times sixteen. That
@@ -5768,8 +5782,8 @@ function exeCharacterFields() {
    `ObjToMonst` searching on the halfword at +12 is what makes that one
    the prop type.
 
-   Null with no application open, and then the sheet shows only what is in
-   the record and not what the program does with it. */
+   Null with no application open, and then there is only the record on the
+   sheet and not its uses in the program. */
 function exeMonsterFields() {
   const img = appImage();
   if (!img) return null;
@@ -5789,8 +5803,8 @@ function exeMonsterFields() {
     if (!jt) return null;
     const ld = exeFindBack(ops, jt.at, 24, d => d.mn === 'lwz' && d.ra === 2 && d.d === disp);
     if (ld < 0) continue;
-    // The record pointer is the base plus the index, so the `add` between
-    // that load and the table gives the register the handlers read from.
+    // The record pointer is the base plus the index, so the handlers'
+    // register is in the `add` between that load and the table.
     const ad = exeFindBack(ops, jt.at, 12, d => d.mn === 'add');
     if (ad < 0) continue;
     const a = ops[ad].d;
@@ -5798,7 +5812,7 @@ function exeMonsterFields() {
     break;
   }
   const ti = jt.at, bound = jt.bound;
-  // `addi 0, r, -44` just before the bound: the field the table starts at.
+  // `addi 0, r, -44` just before the bound: the first field in the table.
   const base = exeFindBack(ops, ti, 30, d => d.mn === 'addi' && d.imm < 0 && d.ra !== 1 && d.ra !== 2);
   const first = base >= 0 ? -ops[base].d.imm : 44;
   const count = bound >= 0 ? ops[bound].d.imm + 1 : 11;
@@ -5811,16 +5825,16 @@ function exeMonsterFields() {
     const field = first + i;
     if (!p || p.section !== img.codeIndex) { fields.push({ field, at: null, offset: null, width: 0 }); continue; }
     const hops = exeOpsOf({ offset: p.offset, length: 48, name: 'field ' + field });
-    // The load through the register the index was added into.
+    // The load through the register that has the index in it.
     const ld = hops.find(o => o.d && /^(lbz|lhz|lwz|lha)$/.test(o.d.mn) && o.d.ra === rec && o.d.d >= 0 && o.d.d < 16);
-    // Two handlers load the same long, at 8, and keep half of it each:
+    // There are two handlers for the same long, at 8, for half of it each:
     // `clrlwi 16` the low half (field 50, monster_flags) and `srawi 16` the
-    // top half (field 51, 0x33, which delvmod never named). Read on
-    // 28 September 2026; until then the page took both for the whole word
-    // and called the top half unidentified, though three scripts test it.
+    // top half (field 51, 0x33, which delvmod never named). Read on 28
+    // September 2026: both are not the whole word, and there is a test of
+    // the top half in three scripts.
     const li = ld ? hops.indexOf(ld) : -1;
     const cut = li >= 0 ? hops.slice(li + 1, li + 4).find(o => o.d && ((o.d.mn === 'clrlwi' && o.d.mb === 16) || (o.d.mn === 'srawi' && o.d.sh === 16))) : null;
-    // A handler that loads nothing from the record and stores a constant
+    // A handler with no load from the record and a store of a constant
     // through the result pointer. Field 52's word is the routine's shared
     // ending, `li 5, 0` and `stw 5, 0(4)`, so field 52 of a unit reads 0
     // (read on 13 October 2026, shown on the page since 6 November). The
@@ -5836,7 +5850,7 @@ function exeMonsterFields() {
                   half: cut ? (cut.d.mn === 'clrlwi' ? 'low' : 'high') : null, halfAt: cut ? exeVal(cut, 16) : null });
   }
   // The table itself: where the records are, how many and how wide, off
-  // the routine that searches them.
+  // the routine for searching them.
   const walk = exeOpsNamed('ObjToMonst');
   const cnt = walk.find(o => o.d && o.d.mn === 'cmpwi' && o.d.imm > 1);
   const step = walk.find(o => o.d && o.d.mn === 'addi' && o.d.imm === 16);
@@ -5846,20 +5860,20 @@ function exeMonsterFields() {
            keyOffset: key ? exeVal(key, 12) : null };
 }
 
-/* ---- which unit byte becomes which of a character's stats ----------------
-   0xF008's first three bytes were labelled Body, Reflex, Mind by the
-   delvmod wiki's field table, whose authors then noted they were not sure
-   of the order, because gandreas's 1999 list does not line up with it: all
-   forty-four of his entries print byte 1 as Body, byte 2 as Reflex and byte
-   0 as both Mind and Damage. The program settles it.
+/* ---- the unit byte for each of a character's stats ----------------
+   0xF008's first three bytes were labeled Body, Reflex, Mind by the delvmod
+   wiki's field table, whose authors then noted their doubts about the order,
+   because gandreas's 1999 list does not line up with it: all forty-four of
+   his entries print byte 1 as Body, byte 2 as Reflex and byte 0 as both Mind
+   and Damage. The program settles it.
    `TActiveMonster::TActiveMonster(short)` builds the live character a unit
    is: for each stat it loads a byte of the 0xF008 record, scales it by a
    percentage, and stores it into a byte of the character record -- byte 0
    into 9, 1 into 10, 2 into 11, 5 (health) into 14. GetField's first table
    shows which field serves each of those bytes (exeCharacterFields), and
-   delvmod's symbols name the fields: 9 is `body`, 10 `reflex`, 11 `mind`.
-   So the wiki's order was right and the list is shifted, and the unit
-   page's names are read here rather than assumed.
+   delvmod's symbols name the fields: 9 is `body`, 10 `reflex`, 11 `mind`. So
+   the wiki's order was right and the list is shifted, and the unit page's
+   names are read here rather than assumed.
 
    Found by shape: an `lbz` at 0 to 15 through the register the record
    pointer was loaded into (`lwz rX, 4(this)`), then the first `stb` after it
@@ -5889,8 +5903,8 @@ function exeMonsterStatCopy() {
    number: TCreatePlayerDialog::GetPortrait returns the sex times a count,
    plus a first number, plus the place in the dialog's little list (`mulli`
    by 6, `addi` 240, in the shipped program), and CreatePlayer copies
-   portrait resource 0x87FF plus that number into the save (the kit's new
-   game has 0x88F6 as its 0x8800). So the faces are 0x88EF to 0x88FA, six a
+   portrait resource 0x87FF plus that number into the save (in the kit's
+   new game 0x8800 is 0x88F6). So the faces are 0x88EF to 0x88FA, six a
    sex, the male's first. Read for Make a Save's strip of faces, which
    before this showed every portrait the file names for nobody, five of
    which are no face. Null with no application open. */
@@ -5905,7 +5919,7 @@ function exeHeroPortraits() {
 /* ---- where every character flag is set, cleared and tested -----------------
    A character's flags are two things in the record: bits 0 to 7 in one
    byte and 8 up in a halfword and a further byte, which AddAbility maps
-   (exeAbilityMap). The scripts reach them through four syscalls with the
+   (exeAbilityMap). In the scripts they are behind four syscalls with the
    character first and the flag second -- SetFlag, ClearFlag, TestFlag and
    StatusEffect -- and through the three 0x0Fxx helpers that wrap the first
    three. Every site with a literal flag is counted here, by flag and by
@@ -5932,10 +5946,10 @@ function characterFlagSites() {
          it coming off: `SetFlag(Arg01, Arg00.data2)`. The flag is not a literal in
          the script, so until 13 October 2026 these were counted unknown and flag
          28, which sets whether Tavara's fortress fades, read as set by
-         nothing; one ring in the file has 28. Each placed thing of the
-         class with a number in that field is a site of that flag, at the
-         script's line. Read only where the script is the class's and the
-         field is Arg00's, the thing itself. */
+         nothing; it is 28 for one ring in the file. Each placed thing of
+         the class with a number in that field is a site of that flag, at
+         the script's line. Read only where the script is the class's and
+         the field is Arg00's, the thing itself. */
       const viaField = !lit && kids.length === 3 && kids[1].text === 'arg Arg00' && /^get_field data([12]) /.exec(kids[2].text);
       if (viaField && e.resid >= 0x1000 && e.resid < 0x1800 && (verb === 'set' || verb === 'clear')) {
         const fld = viaField[1] === '1' ? 'd1' : 'd2', seenF = new Set();
@@ -5951,8 +5965,8 @@ function characterFlagSites() {
       if (!lit) { unknown++; continue; }
       const f = parseInt(lit[1]);
       if (!by.has(f)) by.set(f, { flag: f, set: [], clear: [], test: [], effect: [] });
-      // `character` is the character's number when the call gives one. This
-      // is how a script reaches another character's flag.
+      // `character` is the character's number when there is one in the
+      // call. This is how a script reaches another character's flag.
       const characterLit = kids[0] && LIT.exec(kids[0].text);
       by.get(f)[verb].push({ resid: e.resid, at: kids[1].at, character: characterLit ? parseInt(characterLit[1]) : null });
     }
@@ -5967,21 +5981,20 @@ function characterFlagPlace(flag) {
 }
 
 /* ---- how a monster is built, read off CreateMonster and the constructors --
-   A creature's class has a layout code as the first word of key 55, and
+   The first word of key 55 in a creature's class is a layout code, and
    TActiveMonster::CreateMonster picks a kind of monster by it: one code is a
-   dragon (four extra records copying the head's, a 2x2), a run of codes is
-   a crawler (a head with a tail record behind it), one code is an octopus
-   (a body with eight arm records of another class around it), and the rest
-   are one record. The bounds are the routine's three compares, read here,
-   with the constructor each branch calls as the control. Then each
-   constructor has the rest: TCrawlMonster compares the code against one
-   value (10) for a single tail whose aspect is the head's plus 8, else
-   reads the segment count from key 54; TOctoMonster reads the arm class
-   from key 54 and places eight arms at the offsets in two tables of
-   halfwords beside the TOC, arm i at aspect i. The page assembles a unit's
-   picture by these (unitPieces in js/page-props.js), and with no
-   application open uses the same constants, which is what a reader here
-   returning null means. */
+   dragon (four extra records copying the head's, a 2x2), a run of codes is a
+   crawler (a head with a tail record behind it), one code is an octopus (a
+   body with eight arm records of another class around it), and the rest are
+   one record. The bounds are the routine's three compares, read here, with
+   the constructor each branch calls as the control. Then each constructor
+   has the rest: TCrawlMonster compares the code against one value (10) for a
+   single tail whose aspect is the head's plus 8, else reads the segment
+   count from key 54; TOctoMonster reads the arm class from key 54 and places
+   eight arms at the offsets in two tables of halfwords beside the TOC, arm i
+   at aspect i. The page assembles a unit's picture by these (unitPieces in
+   js/page-props.js), and with no application open uses the same constants,
+   which is what a reader here returning null means. */
 function exeMonsterKinds() {
   return exeMemo('exeMonsterKinds', () => {
     const ops = exeOpsNamed('TActiveMonster::CreateMonster');
@@ -6036,25 +6049,25 @@ function exeOctoRule() {
       if (sh >= 0 && sh < 8) step = exeVal(m, 1 << sh);
       break;
     }
-    // The loop adds the first table to x and the second to y.
+    // The first table is for x and the second for y.
     return { armKey: exeVal(ops[k54], 54), arms: exeVal(ops[bound], n), aspectStep: step, dx: exeVal(tabs[0], read(tabs[0].d.imm)), dy: exeVal(tabs[1], read(tabs[1].d.imm)) };
   });
 }
 function exeDestReg(d) { return d.rt !== undefined ? d.rt : d.rd !== undefined ? d.rd : d.rs; }
 
 /* ---- the per-class cache, read off FillIntfCache -------------------------
-   At load the application walks every prop type and builds a long per
-   class from the class table: the low bits of ClassFlags (key 39) copied or
-   moved, a bit for each of several members the class has (GetMessage,
-   Mirror, Weight, Equipment, Portal and two unnamed keys), the bits of
-   Stacking (key 40), and four side tables of one byte or halfword a class
-   (the weight, the Chair word plus one, key 55's word, the first word of
-   SoundEffects). This reads the routine rather than stating the map: each
-   `li 4, K` sets the key for the next HasProperty or GetProperty,
-   a single-bit test of the value followed by an `ori`/`oris` into the
-   cache is a value bit moved to a cache bit, an `ori`/`oris` after a
-   HasProperty alone is a has-bit, and a store through a register loaded
-   beside the TOC is a side table. Null with no application open. */
+   At load a long is built for the class of every prop type in the
+   application, from the class table: the low bits of ClassFlags (key 39)
+   copied or moved, a bit for each of several members of the class
+   (GetMessage, Mirror, Weight, Equipment, Portal and two unnamed keys), the
+   bits of Stacking (key 40), and four side tables of one byte or halfword a
+   class (the weight, the Chair word plus one, key 55's word, the first word
+   of SoundEffects). This reads the routine rather than stating the map:
+   each `li 4, K` sets the key for the next HasProperty or GetProperty, a
+   single-bit test of the value followed by an `ori`/`oris` into the cache
+   is a value bit moved to a cache bit, an `ori`/`oris` after a HasProperty
+   alone is a has-bit, and a store through a register loaded beside the TOC
+   is a side table. Null with no application open. */
 function exeIntfCache() {
   const r = exeRoutineNamed('FillIntfCache');
   const ops = exeOpsOf(r);
@@ -6118,17 +6131,17 @@ function exeIntfCache() {
   return out;
 }
 
-/* Every routine that loads a pointer kept beside the TOC and tests bits of
-   what it finds there: the reader list for the per-class cache and its
-   side tables. One pass over the code section finds the loads; then each
-   routine that has one is walked in address order, keeping three sets of
+/* Every routine with a load of a pointer kept beside the TOC and a test of
+   bits of what is there: the reader list for the per-class cache and its
+   side tables. The loads are found in one pass over the code section; then
+   each routine with one is walked in address order, keeping three sets of
    registers: the pointer (its copies, and an element address added to it),
    the word loaded through it, and registers with a known constant. A mask
    tested on the word is a reader, at that instruction.
 
-   The program tests a bit in four ways, and the walk reads all four:
-   rlwinm with or without a rotate (the mask is rotated back), andi.,
-   andis., and the X-form AND against a constant built in a register
+   There are four ways to test a bit in the program, and all four are read
+   in the walk: rlwinm with or without a rotate (the mask is rotated back),
+   andi., andis., and the X-form AND against a constant built in a register
    (SetStage's `lis 3, 256` and `addi 3, 3, 2048` before it, 0x01000800,
    the Portal has-bit with Stacking's 0x10). A word spilled to a stack slot
    and loaded back is still the word; SetStage spills six of them. A byte
@@ -6141,9 +6154,9 @@ function exeIntfCache() {
    else in a reused register: MoveCommand's 0x02 is a test of the Portal
    value GetProperty returns, InteractProps' 0x04 is of byte 0 of the prop
    record, SetStage's 0x10 and 0x20 and MagicMap's 0x40 and 0x200 are of
-   the tile flags at another TOC slot, DoTicks' 0x80 is of byte 6 of the
+   a tile's flags at another TOC slot, DoTicks' 0x80 is of byte 6 of the
    record. Every one was read by hand (GRIMOIRE-NOTES.md, under
-   `grimoire/hard-coded-2v8am9`). The installer smoke requires the true
+   `grimoire/hard-coded-2v8am9`). The installer smoke is for the true
    readers and none of those. Branches are not followed, so a register
    live on one arm only would be dropped; the smoke's true readers are
    the check that nothing real is lost that way.
@@ -6161,7 +6174,7 @@ function exeTocReaders(disp) {
   const code = img.code, out = [];
   // The register an instruction writes, by the decoder's fields: a load
   // has rt, an arithmetic form rd, a logical or rotate form ra with its
-  // source in rs. A call leaves the volatile registers undefined.
+  // source in rs. After a call the volatile registers are undefined.
   const dests = d => {
     if (/^st[bhw]/.test(d.mn)) return /u$|ux$/.test(d.mn) ? [d.ra] : [];
     if (/^(bl|bctrl|blrl)$/.test(d.mn)) return [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -6280,18 +6293,19 @@ function exeSeatRule() {
 
 /* ---- one class's long in the per-class cache ----------------------------
    What FillIntfCache would build for a class, computed here from the
-   class's table and the map read off the routine (exeIntfCache): a
-   has-bit is set when the class has the member at all, in its data, its
-   code or its strings; a moved bit when the member's one word is a plain
-   number with it; a tag bit when the member is there and is not a
-   plain number (a class whose weight is not a number, for one); and the
-   side tables have the member's word as the routine stores it. The class is
-   read as the file has it and nothing is followed to a parent or a
-   default: TInterp::HasProperty is called on the class script itself,
-   which is also how thinkADotRules settles which classes answer a signal.
-   Each bit is joined to the routines that test it (exeTocReaders), so a
-   bit is named by what reads it and by where it came from, never by a
-   assumption. Null with no application open or no class table. */
+   class's table and the map read off the routine (exeIntfCache): a has-bit
+   is set when the member is in the class at all, in its data, its code or
+   its strings; a moved bit when the member's one word is a plain number
+   with it; a tag bit when the member is there and is not a plain number (a
+   class whose weight is not a number, for one); and in the side tables is
+   the member's word in the routine's stored form. The class is read from
+   the file alone and nothing is followed to a parent or a default:
+   TInterp::HasProperty is called on the class script itself, which is also
+   how the classes for a signal are found in thinkADotRules. Each bit is
+   joined to the routines with a test of it (exeTocReaders), so a bit is
+   named by its readers and by its source, never by an assumption. Null
+   with
+   no application open or no class table. */
 function classCacheWord(pt) {
   const ic = appImage() ? exeIntfCache() : null;
   const cls = ic && parseClassTable(0x1000 + pt);
@@ -6328,7 +6342,7 @@ function classCacheWord(pt) {
 /* ---- the syscall table, read off the interpreter ----------------------------
    TInterp::DoExpr is given an opcode of 0xA0 or more, subtracts 0xA0, and
    calls through a table of transition vectors beside the TOC; the vector's
-   first word is the routine, and the routine has the program's name
+   first word is the routine, and the routine's name is the program's name
    for the call (cbrnd, cbwhohas). delvmod's names for the same numbers are
    behavioural, from watching scripts; this puts the two side by side. The
    compare against 0xA0 and the table's displacement are read off the
@@ -6419,8 +6433,8 @@ function exeSyscallCharacterArgs() {
   return v;
 }
 
-/* Where a syscall's handler goes for one number in one argument: the code
-   that runs for ScreenFX(2), which is the magic map.
+/* The path through a syscall's handler for one number in one argument:
+   the code for ScreenFX(2), which is the magic map.
 
    The maintainer asked for this on 8 November 2026. A script's call was
    readable and the effect of its number was not: what ScreenFX 2 does is in
@@ -6431,16 +6445,16 @@ function exeSyscallCharacterArgs() {
    out (the compares on the number, the tag test before them, a table of
    addresses indexed by the number). Before the number has picked a way, a
    branch on an unknown value is followed both ways, the way that falls
-   through first: cbCD_Tool tests whether there is a CD drive before it
-   reads its number. After that the run stops at a branch on an unknown
-   value, at a call, at a return, and at an instruction it has already
-   run. The answer is where the last branch on the number went, and null
-   when no branch depended on the number.
+   through first: the first test in cbCD_Tool is for a CD drive, before
+   its number is read. After that the run stops at a branch on an
+   unknown value, at a call, at a return, and at an instruction it has
+   already run. The answer is where the last branch on the number went,
+   and null when no branch depended on the number.
 
-   A script's number is the word with its top four bits clear
-   (`v & 0x0FFFFFFF`), as every handler that reads one tests and then
-   strips (cbScreenFX's `slwi 4; srawi 4`). The argument array is in r4 at
-   the entry (exeSyscallCharacterArgs reads it from there too). */
+   A script's number is the word with its top four bits clear (`v &
+   0x0FFFFFFF`), tested and then stripped in every handler for one
+   (cbScreenFX's `slwi 4; srawi 4`). The argument array is in r4 at the
+   entry (the same in exeSyscallCharacterArgs). */
 function exeHandlerCaseAt(r, k, v) {
   const img = appImage(); if (!img || !r) return null;
   const ops = exeOpsOf(r), inside = at => at !== null && at >= r.offset && at < r.offset + r.length;
@@ -6561,11 +6575,11 @@ function exeHandlerCaseAt(r, k, v) {
   }
   return null;
 }
-/* The syscalls whose handler picks its code by a number, and in which
-   argument: the ones where 0 to 15 reach three places or more. Two places
-   is a range test (PlaySound returns for 0 and plays the rest), and a link
-   for one number would lead to the same code as every other. Map of op to
-   the argument indices; null with no application open. */
+/* The syscalls with a choice of code by a number in their handler, and in
+   which argument: the ones where 0 to 15 reach three places or more. Two
+   places is a range test (PlaySound returns for 0 and plays the rest), and
+   a link for one number would lead to the same code as every other. Map of
+   op to the argument indices; null with no application open. */
 function exeSyscallSelectors() {
   return exeMemo('syscallSelectors', () => {
     const st = exeSyscallTable(); if (!st) return null;
@@ -6582,7 +6596,7 @@ function exeSyscallSelectors() {
     return out;
   });
 }
-/* The code a syscall runs for number v in argument k, and the sentence of
+/* The code of a syscall for number v in argument k, and the sentence of
    the handler's note about it (routineNoteSentence). Null when the handler
    does not pick its code by that argument. */
 function exeSyscallCase(op, k, v) {
@@ -6627,10 +6641,10 @@ function routineNoteSentence(entry, at, v) {
    two tables: kinds 160 to 170 through the one whose compare is 10 after
    taking 160 off, every behavior up to 170 through the one whose compare
    is 170. The tables are found by the compare before each jump, never by
-   address. A behavior above 170, and one the second table has no case for
-   (it sends those where the compare sends the ones above 170), goes to
-   code that runs the character's script method 33 with a queued node.
-   The note's sentence for that code reads "above 170" and leaves out the
+   address. A behavior above 170, and one without a case in the second
+   table (sent to the same place as the ones above 170), goes to the code
+   for calling the character's script method 33 with a queued node. In the
+   note's sentence for that code there is only "above 170" and not the
    second kind. AddTask's 64 to 85 are all of that kind (8 November 2026),
    so `other` marks them and the caller words them. Null without the
    application. */
@@ -6655,9 +6669,10 @@ function exeBehaviorCase(k) {
   if (at === null || at === undefined) return null;
   return at === tables.other ? { at, other: true, method: exeBehaviorMethod(r, at) } : { at, words: routineNoteSentence(r.offset, at, null) };
 }
-/* The method that code runs: the number loaded into r4, the method
-   argument, last before the first call to TInterp::DoInterp after the way
-   out (`li 4, 33` at 0x04D538). Null when the shape is not there. */
+/* The character's script method called there: the number loaded into r4,
+   the method argument, last before the first call to TInterp::DoInterp
+   after the way out (`li 4, 33` at 0x04D538). Null when the shape is not
+   there. */
 function exeBehaviorMethod(r, at) {
   return exeMemo('behaviorMethod', () => {
     const ops = exeOpsOf(r), i = ops.findIndex(o => o.at === at);
@@ -6704,9 +6719,9 @@ function dvmAmountExpr(tokens) {
    `Random(0, len(array))` and index that array with it -- so the operands are
    not the ends of the range and printing them as if they were overstates
    every roll on the sheet by a point. It read "a roll of 0 to 10" for
-   Fireball's `Random(0, 10)` until 6 September 2026. Where a script passes a
-   pair it cannot roll between (`a >= b`, which the routine answers with `a`),
-   the one value is printed rather than a backwards range. */
+   Fireball's `Random(0, 10)` until 6 September 2026. For a pair without a
+   roll between them (`a >= b`, where the routine's answer is `a`), the one
+   value is printed rather than a backwards range. */
 function rollWords(r) {
   const lo = r[0], hi = r[1] - 1;
   return hi <= lo ? 'a fixed ' + lo : 'a random number from ' + lo + ' to ' + hi;
@@ -6800,7 +6815,8 @@ function sleepRules() {
   const toss = dvmStringVal(0xE93, /toss and turn/);
   const soundly = dvmStringVal(0xE93, /sleep soundly/);
   // The inn's quality: the bed reads global resource 0x301's array at a
-  // slot the innkeeper's dialogue wrote when the room was paid for.
+  // slot written in the innkeeper's dialogue after the payment for the
+  // room.
   const store = dvmScriptEntry(0x301);
   const am = store && /obj_0000 = \[([\d, ]+)\]/.exec(strip(store.text));
   const table = am ? am[1].split(',').map(x => parseInt(x.trim())) : null;
@@ -6809,8 +6825,8 @@ function sleepRules() {
      the night, with one of my finest meals to boot, will run " ... "
      oboloi", and tests the party's money against the same product. The
      figure is the price for each person (5 to 7 oboloi in the shipped
-     file), read 5 November 2026 so the search could answer what a room
-     costs, which nothing on the site stated. */
+     file), read 5 November 2026 so that a visitor can find the price of
+     a room with the search. */
   const inns = [];
   for (const e of idx) {
     if (e.resid < 0x1800 || e.resid >= 0x1A00) continue;
@@ -6840,7 +6856,7 @@ function sleepRules() {
   return { own, ownVal, quarter, quarterVal, hours, hoursVal, half, div, owner, toss, soundly, table, inns, magicGuard, magicCap };
 }
 
-/* The party bar's colours, off TStatusWindow::DrawCharStatus (read
+/* The party bar's colors, off TStatusWindow::DrawCharStatus (read
    3 October 2026, workbench GRIMOIRE-NOTES under grimoire/roster-art-fnlojp).
    A living member's figure is copied into a buffer with every transparent
    pixel set to one palette index, r25, chosen by the member's state: `li

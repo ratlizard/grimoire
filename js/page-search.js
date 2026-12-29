@@ -1,4 +1,4 @@
-/* The search box: one query over every text the site shows.
+/* The search box: one query over every text on the site.
 
    Until 27 October 2026 the box searched the decoded scripts alone, read a
    query with `|` or `[` in it as a pattern, offered seven preset patterns
@@ -6,9 +6,9 @@
    teaches axe") that answered from a table before any text was searched.
    The maintainer asked for a plain search instead, over all the text on
    the site, the page's and the file's alike, with boolean words and
-   quoted phrases, and for the examples to go. This file has three parts:
-   a query language small enough to state in a placeholder, an index of
-   everything a visitor can read, and the panel that shows what matched.
+   quoted phrases, and for the examples to go. This file is in three
+   parts: a query language small enough to state in a placeholder, an
+   index of everything a visitor can read, and the panel of results.
 
    THE QUERY. Words are all required, in any order and anywhere in one
    page; OR between two words or groups matches either; NOT, or a minus
@@ -23,29 +23,28 @@
    THE INDEX, in three parts:
    - Names: every prop type, character, zone and terrain tile, as chips.
    - Scripts: every decoded resource's listing (buildScriptTextIndex), with
-     the program's names for the syscalls beside delvmod's, a hit opening
-     the script ringed at its line.
-   - Pages: every tab, every detail page a gallery opens, the routine notes,
-     and the Settings, Credits and opening panels. The sheets are written as
-     code that draws them -- the text of the Mechanics sheet exists nowhere
-     until renderMechanicsSheet runs -- so a page's text is read by drawing
-     the page and reading the result (siteSearchStep). That is the crawl.
+     the program's names for the syscalls beside delvmod's. A hit is a link
+     to the script with the ring on its line.
+     - Pages: every tab, every detail page in a gallery, the notes on the
+     program's routines, and the Settings, Credits and opening panels. The
+     text of a sheet is nowhere until the sheet is drawn -- for the
+     Mechanics sheet, until renderMechanicsSheet runs -- so a page's text is
+     read by drawing the page and reading the result (siteSearchStep). That
+     is the crawl.
 
-   THE CRAWL draws into the live page, because every renderer writes to
-   #sheetGrid and the elements beside it by id, and none can be pointed
-   elsewhere. It runs only while the search panel is open, in slices of a
-   few milliseconds, with the tabs hidden and a still copy of them shown in
-   their place (siteSearchCover), so the visitor never sees a page flash
-   past. Until 28 October 2026 the tabs were hidden with nothing in their
-   place, and the maintainer saw the page go blank under the panel; NAV_SUPPRESS leaves the
-   hash and the back trail alone. When it finishes, or the panel closes,
-   the view the visitor was on is drawn again from the same description the
-   deep link uses (siteSearchRestore), and the next opening of the panel
-   resumes where the crawl stopped. Detail pages are found by reading each
-   gallery: a cell's onclick is a call of an opener, written either as text
-   (`showItemDetail(12)`) or as a closure (`() => showItemDetail(e.pt)`),
-   and the closures are called with the openers swapped for recorders, so
-   nothing is drawn twice and no handler but an opener's ever runs.
+   THE CRAWL draws into the live page, because in every renderer the target is #sheetGrid
+   and the elements beside it, by id, and cannot be anything else. It runs only while the
+   search panel is open, in slices of a few milliseconds, with the tabs hidden and a still
+   copy of them in their place (siteSearchCover), so the visitor never sees a page flash
+   past. Without the copy the maintainer saw the page go blank under the panel. With
+   NAV_SUPPRESS set the hash and the back trail are left alone. At the end, or when the
+   visitor closes the panel, the view the visitor was on is drawn again from the same
+   description as in a deep link (siteSearchRestore), and the next opening of the panel
+   resumes where the crawl stopped. Detail pages are found by reading each gallery: a
+   cell's onclick is a call of an opener, written either as text (`showItemDetail(12)`) or
+   as a closure (`() => showItemDetail(e.pt)`), and the closures are called with the
+   openers swapped for recorders, so nothing is drawn twice and no handler but an opener's
+   ever runs.
 
    What the crawl cannot see: text drawn on a canvas (the World map's
    place names are found through Names instead), a fold whose contents are
@@ -60,8 +59,8 @@ function searchFold(s) {
 
 /* A query as a tree: {op:'term', s}, {op:'and'|'or', a:[...]}, {op:'not', a}.
    Null when there is no term. Stray operators and an unclosed bracket or
-   quote are forgiven rather than reported, since the box searches as the
-   visitor types and every half-typed query passes through here. */
+   quote are forgiven rather than reported, since the search is run as
+   the visitor types and most queries here are half-typed. */
 function parseSearchQuery(q) {
   const toks = [];
   const s = String(q || '');
@@ -139,9 +138,9 @@ function searchPositives(node, out, neg) {
   return out.sort((a, b) => b.length - a.length);
 }
 /* One line of text with the words bolded, cut to about 170 characters
-   around the first of them. A folded string has the length of the string
-   it came from for every character the site prints, so a position in the
-   folded line is a position in the line. */
+   around the first of them. A folded string is as long as the string it
+   came from for every character printed on the site, so a position in
+   the folded line is a position in the line. */
 function searchSnippet(line, terms) {
   const f = searchFold(line);
   const marks = [];
@@ -162,7 +161,7 @@ function searchSnippet(line, terms) {
   return h + svEsc(line.slice(at, to)) + (to < line.length ? '…' : '');
 }
 
-// --- What a page shows, as lines ------------------------------------------
+// --- A page's text, as lines ----------------------------------------------
 
 // The elements a view is drawn in. #navSub is left out: it is the strip of
 // the leaf's other sections, the same chips on every page of the leaf.
@@ -173,11 +172,11 @@ const SITE_VIEW_ROOTS = ['navSubNote', 'resourceNav', 'singlePreview', 'artUsage
 const SITE_BLOCK_TAG = /^(DIV|P|LI|TR|H[1-6]|SECTION|PRE|BR|TABLE|DETAILS|SUMMARY|UL|OL|DT|DD|FIGCAPTION|HEADER|FOOTER|BLOCKQUOTE)$/;
 const SITE_SKIP_TAG = /^(SCRIPT|STYLE|CANVAS|AUDIO|VIDEO|SELECT|TEXTAREA|SVG|IMG|INPUT)$/i;
 /* The tags that sit inside a word or a sentence. Every other element is a
-   cell, a chip or a label the stylesheet sets apart, and its text met the
-   next one's with nothing between: a chart's bars read "Bomb200 obDiamond50
-   ob", which neither search could match a word in. SITE_GAP marks such a
-   boundary, and siteTextOf makes it a space only where it falls between
-   two words, so "the Lockpick." and "Ake’s" stay as written. */
+   cell, a chip or a label set apart by the stylesheet, and without a mark
+   its text runs into the next one's: a chart's bars are "Bomb200
+   obDiamond50 ob", and a word in that is not found in either search.
+   SITE_GAP marks such a boundary. In siteTextOf it is a space only where it
+   falls between two words, so "the Lockpick." and "Ake’s" stay as written. */
 const SITE_PHRASE_TAG = /^(B|I|EM|STRONG|U|S|SUB|SUP|SMALL|MARK|CODE|KBD|ABBR|Q|WBR)$/;
 const SITE_GAP = '\u0001';
 /* The text of some elements, a line per block, folds included. Not
@@ -223,19 +222,19 @@ function siteViewElements() { return SITE_VIEW_ROOTS.map(id => document.getEleme
 
 // --- Sentences for the search ---------------------------------------------
 
-/* The facts of a table, written out as sentences the visitor never sees and
-   both searches read (the maintainer, 29 October 2026). Search by meaning
-   matches a question against prose, and the shop table's "Sword 45 ob"
-   beside a chip named Milcom has no word of buying in it, so "where can I
-   buy a sword" found the sword's item pages. Each sentence is made here
-   from the file, as the table beside it is. Facts are never typed in, no
-   sentence has anything the table lacks, and nothing of the game's is in
-   the repository.
+/* The facts of a table, written out as sentences for both searches, never
+   seen by the visitor (the maintainer, 29 October 2026). In search by
+   meaning a question is matched against prose, and there is no word of
+   buying in the shop table's "Sword 45 ob" beside a chip named Milcom, so
+   the results for "where can I buy a sword" were the sword's item pages.
+   Each sentence is made here from the file, as the table beside it is.
+   Facts are never typed in, everything in a sentence is in the table too,
+   and nothing of the game's is in the repository.
 
-   They are drawn in a .searchOnly block, which the stylesheet hides and
-   siteTextOf reads all the same, placed after the table or panel they
-   restate, so a search that lands on one outlines that instead
-   (searchShownFor). */
+   They are drawn in a .searchOnly block, hidden in the stylesheet and
+   read all the same in siteTextOf. It is placed after the table or
+   panel they restate, so for a search that lands on one the outline is
+   on that instead (searchShownFor). */
 function searchSentences(lines) {
   lines = (lines || []).filter(Boolean);
   return lines.length ? '<div class="searchOnly">' + lines.map(s => '<p>' + svEsc(s) + '</p>').join('') + '</div>' : '';
@@ -283,10 +282,10 @@ function searchTeacherSentences(tr) {
    word "job", as the conversation window shows them: the @ that marks a
    keyword dropped, and the parts a * splits into joined. The words are the
    game's, unchanged. An answer is every string up to the next keyword. A
-   test after a first string that leaves its quote open splits the rest
-   into versions, each the first string and one ending: Alaric's "I am keeper of the land of
-   Cythera," ends "thanks to you." or "though at times I feel like a
-   stranger.", by a local his script sets. */
+   test after a first string that leaves its quote open splits the rest into versions, each
+   the first string and one ending: Alaric's "I am keeper of the land of Cythera," ends
+   "thanks to you." or "though at times I feel like a stranger.", by a local set in his
+   script. */
 function talkJobAnswers(i) {
   const e = dvmScriptEntry(0x1800 + i);
   if (!e) return [];
@@ -312,9 +311,9 @@ function talkJobAnswers(i) {
       else head += str;
     }
     if (head === null) return [];
-    // A first string that closes its quote is a whole line, and what a
-    // test leads to after it is a further line (Borus's wife cutting in),
-    // not an ending of it.
+    // A first string that closes its quote is a whole line, and whatever
+    // is after a test following it is a further line (Borus's wife
+    // cutting in), not an ending of it.
     if (/"\s*$/.test(head)) return [clean(head)];
     return (ends.length ? ends.slice(0, 3).map(x => head + x) : [head]).map(clean);
   }
@@ -435,25 +434,27 @@ function siteSearchState() {
     const el = document.getElementById(id);
     if (el) add(title, '', siteTextOf([el]), { panel: open });
   }
-  // The line under the tabs as the file opened ("Title: Cythera: Fate of
-  // Alaric, ..."), which the first tab drawn replaces, so no crawl sees it.
+  // The line under the tabs just after the visitor opened the file ("Title:
+  // Cythera: Fate of Alaric, ..."). The first tab drawn replaces it, so it
+  // is not in any crawl.
   if (DERIVED.OPENED_LINE) add('Open File', '', [DERIVED.OPENED_LINE], { panel: null });
-  // What each routine of the program does, from ROUTINE_NOTES.
+  // The purpose of each routine of the program, from ROUTINE_NOTES.
   try {
     if (typeof ROUTINE_NOTES !== 'undefined' && appPef())
       for (const cls of Object.keys(ROUTINE_NOTES))
         for (const r of ROUTINE_NOTES[cls].routines)
           add(r.name, 'Data › Cythera (App) › Data Fork', r.text.split('\n'), { exe: r.entry });
   } catch (e) { quiet(e, 'the routine notes for the search'); }
-  // Every tab but the World and MECHANICS, the whole Mechanics sheet at
-  // once, which no tab shows: its six groups are tabs and are read as such.
+  // Every tab but the World and MECHANICS. The whole Mechanics sheet all
+  // together is not on any tab: its six groups are tabs and are read as
+  // such.
   const sel = document.getElementById('categorySelect');
   for (const o of (sel ? Array.from(sel.options) : []))
     if (o.value && o.value !== 'WORLD' && o.value !== 'MECHANICS' && !S.keys.has('c:' + o.value)) { S.keys.add('c:' + o.value); S.jobs.push({ c: o.value }); }
   return (DERIVED.SITE_SEARCH = S);
 }
 
-// The view the visitor is on, in the form applyDeepLink reads.
+// The view the visitor is on, as an argument for applyDeepLink.
 function siteStandingView() {
   const cat = document.getElementById('categorySelect');
   const q = cat && cat.value ? { c: cat.value } : null;
@@ -494,11 +495,11 @@ function siteSearchKeepScroll(y) {
   go(10);
 }
 
-/* The still copy shown while the pages are read: the tabs and the sheet
+/* The still copy on screen while the pages are read: the tabs and the sheet
    cloned, each canvas painted from the one it copies (a clone of a canvas
-   is blank), put after the real ones so that getElementById still finds the
-   real element first, and inert. The real ones are hidden until the crawl
-   stops. */
+   is blank). It is inert, and it is after the real ones so that the real
+   element is still the first for getElementById. The real ones are hidden
+   until the crawl stops. */
 function siteSearchCover(on) {
   const real = document.getElementById('tabShell');
   const old = document.querySelector('[data-site-cover]');
@@ -546,20 +547,21 @@ function siteSearchStep(S, job) {
   } catch (e) { quiet(e, 'reading a page for the search'); }
   window.loadApplicationFork = loader;
   window.NAV_SUPPRESS = false;
-  // showCategory closes the panel; the crawl is not a navigation.
+  // The panel is closed in showCategory, and the crawl is not a
+  // navigation.
   if (wasOpen && wrap) wrap.style.display = 'block';
 }
 
-/* The pages read, kept in the browser (IndexedDB) so the reading happens
-   once per file: on a phone it is some 40 seconds, which the maintainer
-   paid on every visit until 28 October 2026. One record, replaced
-   whenever a different key is written. The key is everything a page's
-   text depends on: the site's version, the data file's bytes (an edit
-   rebuilds them, so an edited file is read again), the program's forks
-   when the program is open, whether an installer is open, and the switch
-   for names from outside the game's text. A 32-bit FNV-1a over the bytes
-   distinguishes two files well enough here and works from file://, where
-   crypto.subtle is missing. */
+/* The text of the pages, stored in the browser (IndexedDB) so that the
+   reading happens once per file: on a phone it is some 40 seconds, on
+   every visit without this. One record, replaced whenever a different
+   key is written. The key is everything a page's text depends on: the
+   site's version, the data file's bytes (an edit rebuilds them, so an
+   edited file is read again), the program's forks when the program is
+   open, whether an installer is open, and the switch for names from
+   outside the game's text. A 32-bit FNV-1a over the bytes is enough for
+   two different files here and works from file://, where crypto.subtle
+   is missing. */
 const SEARCH_DB = 'grimoire-search', SEARCH_STORE = 'pages', SEARCH_KEY = 'current';
 function siteSearchHash(bytes, h) {
   h = h === undefined ? 0x811c9dc5 : h;
@@ -615,7 +617,7 @@ function siteSearchToCache(S) {
 }
 
 /* Read the pages for a few milliseconds, then yield to the browser. Runs
-   only while the panel is open; siteSearchPause puts the view back. */
+   only while the panel is open. The view is put back in siteSearchPause. */
 let _siteSearchTimer = null, _siteSearchDrawn = 0;
 function siteSearchRun() {
   _siteSearchTimer = null;
@@ -627,13 +629,13 @@ function siteSearchRun() {
   if (S.cache === 'checking') return;
   // The hidden frame is reading the pages, and its message ends the wait.
   if (_searchFrame) { drawSearchResults(); return; }
-  /* Over http(s) the hidden frame reads the pages even when the panel is
-     open first, as it does when the panel opens after the file. Reading
-     them here draws every tab under the still copy, and closing the panel
-     draws the view again (siteSearchRestore). On the maintainer's phone
-     (5 November 2026) that redraw, the World tab's whole atlas among
-     them, showed as the page loading its data again and again while search
-     by meaning loaded. The page reads the pages itself only from file://,
+  /* Over http(s) the pages are read in the hidden frame even when the
+     visitor opens the panel first and the file after it. Reading them here
+     draws every tab under the still copy, and the view is drawn again when
+     the visitor closes the panel (siteSearchRestore). On the maintainer's
+     phone (5 November 2026) that redraw, the World tab's whole atlas among
+     them, looked like the page loading its data again and again while
+     search by meaning loaded. The pages are read here only from file://,
      or after a frame gave up (S.frameGaveUp). */
   if (!SEARCH_CRAWL && !S.frameGaveUp && /^https?:$/.test(location.protocol) && browserDb()) {
     searchCrawlInFrame(S);
@@ -653,8 +655,9 @@ function siteSearchRun() {
   const until = performance.now() + 30;
   while (S.next < S.jobs.length && performance.now() < until) siteSearchStep(S, S.jobs[S.next++]);
   if (S.standing) try { window.scrollTo(0, S.standing.y); } catch (e) { quiet(e); }
-  // Done, the still copy stays until the panel closes (siteSearchPause):
-  // drawing the real page again under the open panel made it jump.
+  // Once done, the still copy stays until the visitor closes the panel
+  // (siteSearchPause): with the real page drawn again under the open
+  // panel, the panel jumped.
   if (S.next >= S.jobs.length) { S.done = true; siteSearchToCache(S); }
   const now = performance.now();
   if (S.done || now - _siteSearchDrawn > 250) {
@@ -695,10 +698,11 @@ function closeSearch() {
   if (w) w.style.display = 'none';
   siteSearchPause();
 }
-/* The search opened on a query, from a link elsewhere on the page: a count
-   in a sentence opens the list it counted ("49 spells" is the scripts that
-   call CastSpell). After the click that asked for it, since a click outside
-   the panel closes it, and with the page at the top, where the panel is. */
+/* Open the search on a query, from a link elsewhere on the page: for a
+   count in a sentence it is the list of what was counted ("49 spells" is
+   the scripts with CastSpell in them). This is after the visitor's click on
+   the link, since any click outside the panel is a sign to close it, and
+   with the page at the top, where the panel is. */
 function searchFor(q) {
   setTimeout(() => {
     closeTopPanels();
@@ -742,7 +746,7 @@ function runSearch() {
     else host.innerHTML = '<div class="sv-warn">Resource ' + name + ' is not in this file.</div>';
     return;
   }
-  // "tile 0x5C6" opens that tile's zoom, with where the file has it.
+  // "tile 0x5C6" opens that tile's zoom, with its place in the file.
   // The word "tile" is required, since a bare 0x id opens a resource.
   const tl = q.match(/^tile\s+(?:0x)?([0-9a-f]{1,3})$/i);
   if (tl) {
@@ -752,8 +756,8 @@ function runSearch() {
     return;
   }
   host.innerHTML = '<div class="sv-note">Searching…</div>';
-  // Yield once so the note paints before the first search builds the
-  // scripts' index, which is the slow part.
+  // Yield once so the note paints before the first search. The scripts'
+  // index is built in that one, which is the slow part.
   setTimeout(drawSearchResults, 20);
 }
 
@@ -762,14 +766,14 @@ function drawSearchResults() {
   if (!box || !host || !ARCHIVE) return;
   const q = box.value.trim();
   if (/^0x[0-9a-f]{1,4}$/i.test(q) || /^tile\s+(?:0x)?[0-9a-f]{1,3}$/i.test(q)) return;
-  // Until every page is read the panel shows how far the reading has got
-  // and no results, since a list of some of the matches reads as the whole
-  // of them.
+  // Until every page is read the panel is a line on the progress of the
+  // reading, without results, since a list of some of the matches looks
+  // like the whole of them.
   const S = siteSearchState();
   if (!S.done) {
     const next = S.frame ? S.frame.next : S.next, total = S.frame ? S.frame.total : S.jobs.length;
     host.innerHTML = '<div class="sv-note">' + (S.cache === 'miss' && next
-      ? 'Reading the site’s pages (' + next + ' of ' + total + '). Results appear when the reading finishes. This happens once for each file opened.'
+      ? 'Reading the site’s pages (' + next + ' of ' + total + '). Results appear when the reading finishes. This happens once for each new file.'
       : 'Loading the search…') + '</div>';
     return;
   }
@@ -823,8 +827,9 @@ function searchShowAll() { window.SEARCH_ALL = true; drawSearchResults(); }
 
 /* SEARCH BY MEANING (the maintainer, 28 October 2026: "proper semantic
    search", with a model from a CDN, his choice over word lists). A switch
-   in the panel. With it on, the search matches a query by meaning: "where
-   to buy swords" finds a shop's list where no line has those words.
+   in the panel. With it on, a query is matched by meaning: a shop's list
+   is a result for "where to buy swords" though those words are in no line
+   of it.
 
    THE MODEL is bge-small-en-v1.5 (Xenova's ONNX copy, 8-bit, about 34 MB),
    run by transformers.js, both fetched only when the switch is first turned
@@ -832,33 +837,32 @@ function searchShowAll() { window.SEARCH_ALL = true; drawSearchResults(); }
    model's files from Hugging Face, which the browser then caches. This is
    the one thing on the page besides the installer fetched from outside the
    repository, and nothing fetches it until the visitor turns the switch
-   on; the plain search needs none of it and works from file:// and
-   offline. The library is an ES module, loaded with import(), which a
-   classic script may call; the page's scripts stay classic.
+   on. The plain search needs none of it and works from file:// and
+   offline. The library is an ES module, loaded with import(), which is
+   allowed from a classic script, so the page's scripts stay classic.
 
-   THE PIECES are the pages the plain search reads (siteSearchState),
+   THE PIECES are the same pages as for the plain search (siteSearchState),
    each cut into runs of lines of about MEANING_CHUNK characters, the page's
    title before each run. A piece is turned into 384 numbers (an embedding,
-   scaled to length 1), so how alike two pieces
-   are is the sum of their numbers multiplied pairwise. The site's pages
-   make some 6,800 pieces, about fifty minutes in headless Chrome on a
-   desktop and longer on a phone, a few pieces at a time in a worker,
-   and kept in IndexedDB (MEANING_DB) piece by piece (meaningBuild), so a
-   later visit, a new version of the site included, reads only the pieces
-   whose words changed.
+   scaled to length 1), so how alike two pieces are is the sum of their
+   numbers multiplied pairwise. The site's pages make some 6,800 pieces,
+   about fifty minutes in headless Chrome on a desktop and longer on a
+   phone, a few pieces at a time in a worker. They are stored in IndexedDB
+   (MEANING_DB) piece by piece (meaningBuild), so on a later visit, or after
+   a new version of the site, only the pieces whose words changed are read.
 
    A RESULT is a piece, best first, shown as its page's title and the line
    of the piece that shares most words with the query (its first line when
    none does), a link to that line as the plain search's are. */
 const MEANING_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js';
 const MEANING_MODEL = 'Xenova/bge-small-en-v1.5';
-/* bge-small reads a piece from its first token (CLS pooling) and expects a
-   query to start with MEANING_QUERY, the words its makers trained it with,
-   ending in a colon (built from its code, 58, so the wording scan reads no
-   sentence break). On twelve plain questions about the game
-   (work/meaningkeep/quality2.mjs in the workspace) it found the right page
-   for about five, where all-MiniLM-L6-v2, the model until 29 October 2026,
-   found three. It is about twice as slow to read the pieces. */
+/* bge-small is made for reading a piece from its first token (CLS pooling)
+   and for queries with MEANING_QUERY at the start, the words its makers
+   trained it with, ending in a colon (built from its code, 58, so that it
+   is not a sentence break for the wording scan). For twelve plain
+   questions about the game (work/meaningkeep/quality2.mjs in the
+   workspace) the right page was found for about five, against three with
+   all-MiniLM-L6-v2. It is about twice as slow to read the pieces. */
 const MEANING_POOL = 'cls';
 const MEANING_QUERY = 'Represent this sentence for searching relevant passages' + String.fromCharCode(58) + ' ';
 const MEANING_CHUNK = 500, MEANING_DIM = 384, MEANING_BATCH = 8, MEANING_SHOWN = 30;
@@ -876,10 +880,10 @@ function setSearchMeaning(on) {
 /* The model runs in a worker, so its start (some seconds of compiling after
    the download reaches 100 percent, which held the page still) and each
    batch of pieces leave the page free to scroll and click. The worker is a
-   module made from MEANING_WORKER as a blob, which the page's scripts can
-   start while staying classic. Where a browser has no module workers, or
-   the library fails to load inside one (a page opened from file:// in some
-   browsers), the model runs on the page instead. */
+   module, built from MEANING_WORKER as a blob, which can be started from
+   classic scripts. Where a browser has no module workers, or the library
+   fails to load inside one (from file:// in some browsers), the model runs
+   on the page instead. */
 const MEANING_WORKER = `
 let ready = null;
 const load = m => ready || (ready = import(m.lib).then(T => {
@@ -1044,10 +1048,10 @@ function meaningDb(mode, fn) {
    with a scale (its largest number over 127), which leaves the order of a
    search's results as it was and makes the file about a megabyte. A
    classic script, loaded by a script tag only when the switch is on,
-   because a fetch of a data file fails from file://. A piece whose text
-   changed since the set was made has no match and goes to the model as
-   before, so the set can lag the site by some versions and still save most
-   of the reading. */
+   because from file:// a fetch of a data file is an error. A piece whose
+   text changed since the set was made has no match and goes to the model,
+   so the set can lag the site by some versions and still save most of the
+   reading. */
 const MEANING_PREBUILT_SRC = 'js/meaning-prebuilt.js';
 // Two 32-bit FNV-1a hashes of the text's UTF-16 units, from two starts.
 function meaningHash(text) {
@@ -1163,10 +1167,11 @@ async function meaningBuild(S) {
   } finally { _meaning.building = false; }
   drawSearchResults();
 }
-/* A file's opening reads the search's kept pages a moment later, the panel
-   closed, so the first search finds them ready; with search by meaning on,
-   the embeddings start from them too. When none are kept for this file and
-   this version, a hidden copy of the page reads them (searchCrawlInFrame).
+/* A moment after the visitor opens a file, and with the panel still shut,
+   the search's stored pages are read, so they are ready for the first
+   search. With search by meaning on, the embeddings start from them too.
+   When none are stored for this file and this version, they are read in a
+   hidden copy of the page (searchCrawlInFrame).
    Reading them here draws every tab under a still copy of the view, which
    the visitor would see, so the page itself does that only when the panel
    is open and no frame is reading. */
@@ -1186,16 +1191,17 @@ function searchWarmUp() {
 
 /* THE HIDDEN READER (the maintainer, 28 October 2026, who chose it over
    shipping the pages, which are the game's text). A frame off the screen
-   loads index.html?searchcrawl=1, which opens the file from the IndexedDB
-   copy this page left (loadDefaultArchive), reads every page as the panel
-   would, stores them under the search's key and posts a message. This page
-   then reads them from IndexedDB as a kept copy and removes the frame. The
-   frame costs a second page's memory for the reading, some seconds on a
-   desktop. It runs only over http(s), where the frame shares the page's
-   origin and storage. From file:// the panel reads the pages itself while
-   it is open. A frame whose key differs (another file stored since), or
-   that fails or goes quiet for SEARCH_FRAME_WAIT ms, is removed, and the
-   panel reads the pages itself when it is next open. */
+   loads index.html?searchcrawl=1. There the file is opened from this
+   page's IndexedDB copy (loadDefaultArchive), every page is read as in the
+   panel, the result is stored under the search's key and a message is
+   posted. Here the pages are then read from IndexedDB as a stored copy and
+   the frame is removed. The frame costs a second page's memory for the
+   reading, some seconds on a desktop. It runs only over http(s), where its
+   origin and storage are the same as the page's. From file:// the pages
+   are read in the panel while it is open. A frame whose key differs
+   (another file stored since), or that fails or goes quiet for
+   SEARCH_FRAME_WAIT ms, is removed, and the pages are read in the panel
+   when the visitor next opens it. */
 const SEARCH_FRAME_WAIT = 120000, SEARCH_FRAME_IDLE = 1500;
 let _searchFrame = null;
 // The time of the visitor's last touch, key or scroll, which the frame reads.
@@ -1206,11 +1212,11 @@ function searchNoteInput() { window._searchInputAt = Date.now(); }
    that runs out ends the tab and loads it again, which opens the file and
    starts the frame again, round and round: the likely reading of the
    maintainer's report that day of the page reloading over and over. So
-   the page notes in localStorage that the frame is reading, and clears the
-   note when it finishes, gives up, or the page is left. A page that opens
-   to the note finds the last one ended while the frame read, and from then
-   on this browser reads the pages in the panel instead, one copy of the
-   site. */
+   there is a note in localStorage that the frame is reading, cleared when
+   it finishes, gives up, or the visitor leaves the page. A note still
+   there on a new visit is a sign that the last page ended while the frame
+   read, and from then on the pages are read in the panel in this browser,
+   one copy of the site. */
 const SEARCH_FRAME_MARK = 'cythera.searchFrameReading', SEARCH_FRAME_DIED = 'cythera.searchFrameEnded';
 function searchFrameMark(on) {
   try { if (on) localStorage.setItem(SEARCH_FRAME_MARK, String(Date.now())); else localStorage.removeItem(SEARCH_FRAME_MARK); }
@@ -1287,7 +1293,7 @@ function drawMeaningNote() {
 }
 async function drawMeaningResults(q, S, host) {
   const gen = ++_meaning.gen;
-  if (_meaning.error) { host.innerHTML = '<div class="sv-warn">The page could not load the model for search by meaning (' + svEsc(_meaning.error.message || String(_meaning.error)) + '). Turn the switch off to search the words.</div>'; return; }
+  if (_meaning.error) { host.innerHTML = '<div class="sv-warn">Search by meaning is off because its model did not load (' + svEsc(_meaning.error.message || String(_meaning.error)) + '). Turn the switch off to search the words.</div>'; return; }
   if (!_meaning.done) { drawMeaningNote(); meaningBuild(S).catch(e => { _meaning.error = e; drawSearchResults(); }); return; }
   if (!q) { host.innerHTML = ''; return; }
   let qv;
@@ -1337,9 +1343,9 @@ function meaningDrawList(q, S, host, list, first) {
 }
 
 /* The lines of a page to show under its title, as indexes: each one chosen for the
-   searched words it adds to those already shown, first in the page on a
-   tie. Every section of a unit's page has "damage", and for "lava damage"
-   the second line shown must be "can move onto lava", not another damage. */
+   searched words it adds to those already shown, first in the page on a tie. The
+   word "damage" is in every section of a unit's page, and for "lava damage" the
+   second line shown must be "can move onto lava", not another damage. */
 function searchCoveringLines(lines, terms, n) {
   const found = lines.map(l => { const f = searchFold(l); return terms.filter(t => f.includes(t)); });
   const out = [], seen = new Set(), used = new Set();
@@ -1358,11 +1364,11 @@ function searchCoveringLines(lines, terms, n) {
   return out;
 }
 
-/* Up to three lines of a script that have a searched word, each with the
-   offset of its line, read the way listingLineFor reads the raw listing --
-   the object's base from its header, the line's offset from its gutter --
-   so the hit can open the script ringed there. Printed as the listing
-   shows it (dvmShowSyscalls). */
+/* Up to three lines of a script with a searched word in them, each with
+   the offset of its line, read the same way as the raw listing in
+   listingLineFor -- the object's base from its header, the line's offset
+   from its gutter -- so that the hit is a link to the script with the ring
+   there. Printed as in the listing (dvmShowSyscalls). */
 function scriptSearchLines(entry, terms) {
   const out = [];
   let base = -1;
@@ -1379,13 +1385,13 @@ function scriptSearchLines(entry, terms) {
   return out;
 }
 
-/* A page from the results: the search closes (which puts back the view
-   the crawl drew over, so the back trail is the visitor's), the page is
-   drawn, and the line the result showed (line k of the page as read) is
-   found in it, its fold opened, scrolled to and outlined; a searched word
-   is looked for instead when the line is not there. Looked for again
-   twice, since a page can still be growing after it is drawn, as a gallery
-   lays out its cells. */
+/* A page from the results. The panel is closed (which puts back the view
+   the crawl drew over, so the back trail is the visitor's) and the page is
+   drawn. The line from the result (line k of the page as read) is found in
+   it, its fold opened, scrolled to and outlined. A searched word is looked
+   for instead when the line is not there. Looked for again twice, since a
+   page can still be growing after it is drawn, as when a gallery lays out
+   its cells. */
 function openSearchPage(i, k) {
   const S = DERIVED.SITE_SEARCH;
   const p = S && S.pages[i];
@@ -1420,10 +1426,10 @@ function openSearchPage(i, k) {
   for (const ms of [80, 400, 1000]) setTimeout(show, ms);
 }
 let _siteScrollGen = 0;
-/* The smallest element whose text has the line (its first 80 characters),
-   else the first text with a searched word. Spaces are left out of both
-   sides, since siteTextOf puts one between a table's cells and textContent
-   none. */
+/* The smallest element with the line in its text (its first 80
+   characters), else the first text with a searched word. Spaces are left
+   out of both sides, since there is one between a table's cells in
+   siteTextOf and none in textContent. */
 function searchFindLine(line, terms, roots) {
   const flat = s => searchFold(s).replace(/\s+/g, '');
   const smallest = (within, want) => {

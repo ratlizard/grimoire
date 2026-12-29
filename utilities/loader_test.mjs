@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Exercises the viewer's archive-opening path: the BinHex 4.0 decoder, the
 // MacBinary / AppleSingle / AppleDouble unwrappers, the "is this actually a
-// Delver archive" test, and the messages produced for a file that fails it.
+// Delver archive" test, and the messages for a file that is none.
 //
 //   python3 utilities/binhex_decode.py "reference/game/Cythera Data.hqx" "$TMPDIR"
 //   node utilities/loader_test.mjs index.html \
@@ -9,13 +9,13 @@
 //        "$TMPDIR/Cythera Data.rsrc" "reference/game/Cythera.hqx" \
 //        reference/game/installers/Cythera.bin
 //
-// The last argument, the installer, is optional; with it the check also
-// drives the path the page follows by default now -- the whole game coming
-// as one MacBinary of the Installer VISE application -- through
+// The last argument, the installer, is optional; with it the page's
+// default path is checked too -- the whole game as one MacBinary of the
+// Installer VISE application -- through
 // extractDelverArchive, ingestArchiveFile and loadDefaultArchive.
 //
-// The forks written by binhex_decode.py are the reference: the JS decoder has
-// to reproduce them byte for byte, which is the whole point of porting it.
+// The forks written by binhex_decode.py are the reference: the output of the
+// JS decoder must be the same byte for byte, the whole point of the port.
 
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -35,8 +35,8 @@ const js = pageSource(htmlPath);
 
 // ---- minimal DOM so the top-level script body can be evaluated -------------
 // The stub lives in dom_stub.mjs; see the header there for why it has a canvas.
-// Ids are memoised here: this check sets a value on an element and expects the
-// page to read the same element back.
+// Ids are memoized here: here a value is set on an element, and it has to be
+// the same element that is read on the page.
 const {sandbox} = makeSandbox();
 const ctx = vm.createContext(sandbox);
 // Top-level const/let are not properties of the vm global; reach them through
@@ -45,7 +45,7 @@ const epilogue = '\n;window.__peek = function(n){ return eval(n); };\n';
 try {
   new vm.Script(js + epilogue, { filename: htmlPath }).runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: script body threw while loading: ' + e.message);
+  console.error('FATAL: script body threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 const peek = n => ctx.__peek(n);
@@ -62,8 +62,8 @@ const hqx = new Uint8Array(readFileSync(hqxPath));
 const refData = new Uint8Array(readFileSync(dataPath));
 const refRsrc = rsrcPath ? new Uint8Array(readFileSync(rsrcPath)) : null;
 
-check('looksLikeBinHex accepts the .hqx', peek('looksLikeBinHex')(hqx));
-check('looksLikeBinHex rejects a decoded fork', !peek('looksLikeBinHex')(refData));
+check('looksLikeBinHex is true for the .hqx', peek('looksLikeBinHex')(hqx));
+check('looksLikeBinHex is false for a decoded fork', !peek('looksLikeBinHex')(refData));
 
 const t0 = Date.now();
 const forks = peek('binhexSplitForks')(peek('binhexDecode')(hqx));
@@ -100,7 +100,7 @@ for (const [enc, expected, label] of cases) {
   check('RLE ' + label, JSON.stringify(actual) === JSON.stringify(expected), JSON.stringify(actual));
 }
 
-// ---- 3. Recognising the archive -------------------------------------------
+// ---- 3. Recognizing the archive -------------------------------------------
 const describe = peek('describeDelverArchive');
 const d = describe(refData);
 check('data fork is a Delver archive', d.ok && d.populated === 34, `${d.populated} subindexes, title "${d.title}"`);
@@ -114,7 +114,7 @@ check('the scenario has no saved-game name', d.player === '', JSON.stringify(d.p
 // The test is structural, not a count -- see the comment above
 // describeDelverArchive. One populated subindex is enough, and one stray
 // entry is too many. Both are made from the real file so that the rest of
-// the header is exactly what the game writes.
+// the header is exactly the game's.
 {
   const mi = peek('delverMasterIndexExtent')(refData);
   const populatedAt = [];
@@ -143,7 +143,7 @@ check('the scenario has no saved-game name', d.player === '', JSON.stringify(d.p
 // ---- 4. extractDelverArchive: unwrapping and legible rejections ------------
 const extract = peek('extractDelverArchive');
 const viaRaw = extract(refData);
-check('raw fork passes through', viaRaw.via === 'data fork' && viaRaw.bytes.length === refData.length);
+check('a raw fork is left alone', viaRaw.via === 'data fork' && viaRaw.bytes.length === refData.length);
 const viaHqx = extract(hqx);
 check('.hqx is unwrapped', viaHqx.via === 'BinHex 4.0 data fork' && h(viaHqx.bytes) === h(refData), viaHqx.via);
 
@@ -217,9 +217,10 @@ ctx.location.hash = '';
   // to end in archiveLoadFailed. What matters is that it ends there without
   // throwing, and reports what it tried.
   // Since v1.13.0 a gate stands between the local candidates and the
-  // network and waits for a click; the harness answers it in advance.
+  // network and waits for a click; in the harness it is answered in
+  // advance.
   ctx.LANDING_GATE_ANSWER = 'download';
-  // A file opened over another waits on Compare, Open or Cancel
+  // For a second file there is a choice of Compare, Open or Cancel
   // (openOrCompare); the drops below are opens.
   ctx.OPEN_CHOICE_ANSWER = 'open';
   let threw = null;
@@ -234,10 +235,10 @@ ctx.location.hash = '';
   check('the status line was written', /Choose or drop/.test(status), status.slice(0, 60) || '(empty)');
 
   // ---- and the path that has to work: the default URL serves a .hqx --------
-  // The page used to fetch the bare data fork. It now fetches the BinHex, so
-  // the archive comes wrapped and has to be unwrapped by the page rather
-  // than by whoever committed the file -- and the resource fork, which a bare
-  // data fork cannot contain, comes with it. That is what makes the stamps and
+  // The page fetches the BinHex and not the bare data fork, so the archive is
+  // wrapped and has to be unwrapped on the page rather than by whoever
+  // committed the file -- and with it is the resource fork, missing from a
+  // bare data fork. That is what makes the stamps and
   // brushes decode on a first visit, so it is worth a check rather than an
   // assumption.
   const served = [];
@@ -254,10 +255,10 @@ ctx.location.hash = '';
   catch (e) { threw3 = e; }
   check('the default URL loads when it serves a .hqx', !threw3 && peek('ARCHIVE && ARCHIVE.bytes') !== null,
         threw3 ? threw3.message : `${served.length} candidate(s) tried`);
-  check('the archive came out of the BinHex intact',
+  check('the archive is intact out of the BinHex',
         peek('ARCHIVE && ARCHIVE.bytes') && h(peek('ARCHIVE && ARCHIVE.bytes')) === h(refData), h(peek('ARCHIVE && ARCHIVE.bytes') || []));
   const fork = ctx.window.CYTHERA_RSRC;
-  check('and the resource fork came with it', !!(fork && fork.typeList && fork.typeList.length),
+  check('and the archive’s resource fork is not missing', !!(fork && fork.typeList && fork.typeList.length),
         fork && fork.typeList
           ? `${fork.typeList.length} types, ${fork.typeList.reduce((a, t) => a + t.count, 0)} resources`
           : 'none');
@@ -268,14 +269,14 @@ ctx.location.hash = '';
   catch (e) { threw2 = e; }
   check('a rejected file reports rather than throwing', !threw2, threw2 ? threw2.message : 'reported cleanly');
 
-  // Cancel on a file opened over the open one leaves the open one. The
+  // After Cancel on a second file the open one is the same. The
   // control is the same drop answered Open, which replaces the archive
   // object, so a choice that was never consulted would fail the first check.
   const openBefore = peek('ARCHIVE');
   const dropSame = { name: 'Cythera Data copy', size: refData.length, arrayBuffer: async () => refData.slice().buffer };
   ctx.OPEN_CHOICE_ANSWER = 'cancel';
   await peek('ingestArchiveFile')(dropSame);
-  check('Cancel on a second file leaves the open one', peek('ARCHIVE') === openBefore, String(ctx.window.ARCHIVE_SOURCE_NAME));
+  check('after Cancel on a second file the open one is the same', peek('ARCHIVE') === openBefore, String(ctx.window.ARCHIVE_SOURCE_NAME));
   ctx.OPEN_CHOICE_ANSWER = 'open';
   await peek('ingestArchiveFile')(dropSame);
   check('and Open replaces it', peek('ARCHIVE') !== openBefore && ctx.window.ARCHIVE_SOURCE_NAME === 'Cythera Data copy', String(ctx.window.ARCHIVE_SOURCE_NAME));
@@ -293,11 +294,11 @@ if (visePath) {
   const fromInstaller = extract(vise);
   check('the installer is unwrapped to the archive',
         /Installer VISE/.test(fromInstaller.via) && h(fromInstaller.bytes) === h(refData), fromInstaller.via);
-  check('and the archive retains its Finder identity',
+  check('and the archive’s Finder identity is the same',
         fromInstaller.forks && fromInstaller.forks.name === 'Cythera Data' &&
         fromInstaller.forks.type === 'DelS' && fromInstaller.forks.creator === 'Delv',
         fromInstaller.forks ? `${fromInstaller.forks.name} ${fromInstaller.forks.type}/${fromInstaller.forks.creator}` : 'no forks');
-  check('the resource fork came with it',
+  check('the archive’s resource fork is not missing',
         fromInstaller.forks && fromInstaller.forks.rsrc && fromInstaller.forks.rsrc.length === (refRsrc ? refRsrc.length : fromInstaller.forks.rsrc.length),
         fromInstaller.forks ? String(fromInstaller.forks.rsrc.length) : 'none');
   check('the installer itself is handed back', !!fromInstaller.installer && fromInstaller.installer.archive.entries.length === 48,
@@ -355,18 +356,19 @@ if (visePath) {
   check('the default URL is archive.org’s CORS path', /^https:\/\/archive\.org\/cors\//.test(peek('DEFAULT_ARCHIVE_URL')), peek('DEFAULT_ARCHIVE_URL'));
   if (served !== vise) {
     const st = ctx.document.getElementById('sourceStatus').textContent || '';
-    check('and the status line gives the StuffIt archive and the versions', /StuffIt 5 archive/.test(st) && /4 versions/.test(st), st.slice(0, 160));
+    check('and the StuffIt archive and the versions are in the status line', /StuffIt 5 archive/.test(st) && /4 versions/.test(st), st.slice(0, 160));
     check('the newest installer was opened', ctx.window.INSTALLER && ctx.window.INSTALLER.picked === 'Cythera 1.0.4 Installer',
           ctx.window.INSTALLER ? ctx.window.INSTALLER.picked : 'no installer');
     // Switch to 1.0.2 from the bytes in hand: a different archive, no fetch.
-    // (1.0.2, not 1.0.3: the 1.0.4 patch changed only the application, and
+    // (1.0.2, not 1.0.3: in the 1.0.4 patch are changes to the application
+    // only, and
     // 1.0.3's Cythera Data is the same bytes as 1.0.4's.)
     let fetched = 0;
     ctx.fetch = async () => { fetched++; throw new Error('should not fetch'); };
     peek('switchInstaller')('Cythera 1.0.2 Installer');
     check('switching version opens the other archive without a fetch',
           ctx.window.INSTALLER && ctx.window.INSTALLER.picked === 'Cythera 1.0.2 Installer' && h(peek('ARCHIVE && ARCHIVE.bytes')) !== h(refData) && fetched === 0,
-          `${ctx.window.INSTALLER && ctx.window.INSTALLER.picked}, ${fetched} fetches; raw ${ctx.window.INSTALLER && ctx.window.INSTALLER.raw ? ctx.window.INSTALLER.raw.length : 'none'}; last error "${peek('lastArchiveError')}"; status "${(ctx.document.getElementById('sourceStatus').textContent || '').slice(-90)}"`);
+          `${ctx.window.INSTALLER && ctx.window.INSTALLER.picked}, ${fetched} fetches. Raw ${ctx.window.INSTALLER && ctx.window.INSTALLER.raw ? ctx.window.INSTALLER.raw.length : 'none'}. Last error "${peek('lastArchiveError')}". Status "${(ctx.document.getElementById('sourceStatus').textContent || '').slice(-90)}"`);
     check('and the archive is still called Cythera Data', ctx.window.ARCHIVE_SOURCE_NAME === 'Cythera Data', String(ctx.window.ARCHIVE_SOURCE_NAME));
     peek('switchInstaller')('Cythera 1.0.4 Installer');
     check('and back again is byte-identical to the .hqx', h(peek('ARCHIVE && ARCHIVE.bytes')) === h(refData));
@@ -404,7 +406,7 @@ if (visePath) {
     data: refData, rsrc: refRsrc || new Uint8Array(0)
   });
   const back = peek('macBinaryForks')(wrapped);
-  check('writeMacBinary round-trips through macBinaryForks', !!back, back ? back.kind : 'not recognised');
+  check('writeMacBinary round-trips through macBinaryForks', !!back, back ? back.kind : 'not recognized');
   if (back) {
     check('the data fork survives the wrap', h(back.data) === h(refData), h(back.data));
     if (refRsrc) check('the resource fork survives the wrap', h(back.rsrc) === h(refRsrc), h(back.rsrc));
@@ -427,11 +429,11 @@ if (visePath) {
   check('forks are 128-byte aligned',
         wrapped.length === 128 + Math.ceil(refData.length / 128) * 128 +
           Math.ceil((refRsrc ? refRsrc.length : 0) / 128) * 128);
-  // And the whole page accepts its product as a file to open.
+  // And its product is good on the whole page as a file to open.
   const found = peek('extractDelverArchive')(wrapped);
-  check('extractDelverArchive opens the wrapped file', h(found.bytes) === h(refData),
+  check('the wrapped file is good in extractDelverArchive', h(found.bytes) === h(refData),
         found.via);
 }
 
-console.log(failures ? `\nFAIL — ${failures} check(s) failed` : '\nAll loader checks passed');
+console.log(failures ? `\nFAIL — ${failures} check(s) failed` : '\nThe loader is clean in every check');
 process.exit(failures ? 1 : 0);

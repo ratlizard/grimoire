@@ -1,21 +1,23 @@
-/* The rules sheets: how a section of one is built, and what the Mechanics
-   sheet is divided into.
+/* The rules sheets: how a section of one is built, and the divisions of
+   the Mechanics sheet.
 
    WHY THIS FILE EXISTS. index.html had grown to some 24,000 lines with every
    sheet, gallery and card inside it, and the parts that are not tied to the
    document had no reason to be there (the maintainer, 13 September 2026).
-   The rule in CLAUDE.md draws its line at the DOM -- bytes-to-bytes goes in
-   js/, bytes-to-screen stays in the page -- and that rule is about keeping
+   The rule in CLAUDE.md draws its line at the DOM -- js/ is for
+   bytes-to-bytes and the page for bytes-to-screen -- and that rule is about
+   keeping
    the decoders checkable against delvmod, not about keeping the page one
    file. What is here is the sheet scaffolding and the tables that say how a
-   sheet is arranged: no archive reading, and only the shallow bit of DOM a
-   section needs to exist.
+   sheet is arranged: no archive reading, and only the shallow bit of DOM
+   necessary for a section to exist.
 
    THE TIER. js/mac-*.js have nothing of Cythera; js/delv-*.js cover the
-   formats but not the page. This file covers the page's furniture, so it sits
+   formats but not the page. This file is for the page's furniture, so it sits
    last in the load order, after delv-mechanics.js. It is still a classic
-   script -- no module, no import -- because these pages have to work from a
-   file:// origin, and it may call functions the inline script declares:
+   script -- no module, no import -- because work from a file:// origin is a
+   must for these pages, and it may call functions the inline script
+   declares:
    classic scripts share one global scope and nothing here runs at load time.
 
    WHAT GOES HERE. A builder that turns already-read figures into a card,
@@ -61,7 +63,7 @@ function mechSectionEl(id, title, icon, from, lede, rules, html, chips) {
   return sec;
 }
 
-// The string builders the sections are written with. Pure, so they are here
+// The string builders for the sections. Pure, so they are here
 // rather than rebuilt on every render; the sheets keep short aliases.
 const mechTable = (heads, rows, cls) => rows.length
   ? '<div class="tableScroll"><table class="vocabTable barkTable mechTable' + (cls ? ' ' + cls : '') + '"><thead><tr>' +
@@ -72,7 +74,7 @@ const mechStat = (n, what) => '<span class="mechStat"><b>' + svEsc(String(n)) + 
 const mechSrc = (label, resid) => refExists(resid) ? partChip(label, resid) : '';
 const MECH_NO_APP = 'Open the game from its installer under Settings to read the program’s numbers here.';
 
-/* The sections that go on another sheet.
+/* The sections for another sheet.
 
    Each of these was a block inside renderMechanicsSheet, which meant it could
    only ever appear on the Mechanics sheet. Each is now a builder any renderer
@@ -100,7 +102,7 @@ function spellsMechSection() {
     // figures, and the roll is the first line here.
     sp.spells.length ? '' : 'Shared spells: 0',
     sp.spells.length ? [
-      'The game adds two random numbers below the caster’s Casting skill. The cast fails if the sum is less than a random number below the spell’s level. A <b>level 1 spell never fails</b> because the only number below 1 is 0. The caster spends the magic points even when the cast fails.',
+      'A cast is the sum of two random numbers below the caster’s Casting skill. It fails if the sum is less than a random number below the spell’s level. A <b>level 1 spell never fails</b> because the only number below 1 is 0. The caster spends the magic points even when the cast fails.',
       sp.rule && sp.rule.power ? 'A cost above the caster’s magic <b>fails outright</b>.' : '',
       sp.rule && sp.rule.timing ? 'The caster pays the cost. The cast lasts <b>' + srcNum(sp.rule.timeBase) + ' + ' + srcNum(sp.rule.timeMult) + ' × level</b> clock units.' : 'The caster pays the cost.',
       'Spell damage works like a blow’s. The victim’s resistance applies. The caster earns experience as usual.',
@@ -115,7 +117,7 @@ function spellsMechSection() {
         return 'Who is an enemy comes from a ' + srcNum(et.table, et.side + '×' + et.side) + ' table of alignments (the caster’s down the side and the other character’s across). In it ' + srcNum(et.enemy) + ' means enemy: <b>' + rows.join(' · ') + '</b>.' +
           (et.peace && et.peaceKey ? ' A cheat key ' + srcNum(et.peaceKey, 'makes nobody an enemy') + '.' : '');
       })(),
-      'A spell with nothing in the last column changes something other than health: a status, the light, a lock, a rune, or the map.',
+      'A spell with nothing in the last column is for something other than health. It is for a status, the light, a lock, a rune, or the map.',
       (function () {
         let t = [];
         try { t = targetRules().filter(x => x.kind === 'spell'); } catch (e) { t = []; }
@@ -190,9 +192,9 @@ function talkMechSection() {
   const alone = cv.shapes.find(s => s.shape === '');
   const topics = cv.chars.reduce((n, c) => n + c.topics, 0);
   const deeper = cv.chars.reduce((n, c) => n + c.deeper, 0);
-  /* The group by its name, which is what the card is about; svChip leads
-     with the resource's label ("group dialogue, shared by 91 resources")
-     and put the name last, so each chip ran to four lines in a phone's
+  /* The group by its name, the subject of the card; with svChip the
+     resource's label is first ("group dialogue, shared by 91 resources")
+     and the name last, four lines for each chip in a phone's
      table (the maintainer, 22 September 2026). */
   const charChip = (c, note) => relChip({ resid: c.rid, main: c.name, note, title: trailForResid(c.rid) });
   const groupChip = (g, note) => relChip({ resid: g.rid, main: g.name || propWordHex(g.rid), note, title: trailForResid(g.rid) });
@@ -211,19 +213,19 @@ function talkMechSection() {
         countLink(topics + ' topics', 'The ' + topics + ' topics by character', cv.chars.map(c => charChip(c, String(c.topics)))) + '</b> between them. <b>' +
         countLink(String(deeper), 'The ' + deeper + ' topics that open further topics by character', cv.chars.filter(c => c.deeper).map(c => charChip(c, String(c.deeper)))) + '</b> open further topics.',
       '<b>' + countLink(real.length + ' groups', 'The ' + real.length + ' groups', real.map(g => groupChip(g))) + '</b> serve more than one character. The longest chains have four steps. Most characters use a House, then a city, and then Human.',
-      alone ? '<b>' + alone.character.length + ' answer as nobody but themselves</b>: ' + alone.character.map(c => svLink(c.name, 'jumpToResource(' + c.rid + ')')).join(', ') + '.' : '',
-      others.length ? 'Not every 0x8xx resource is a group: ' + others.map(g => groupChip(g, g.kind)).join(' ') : ''
+      alone ? '<b>' + alone.character.length + ' answer as nobody but themselves</b>. They are ' + alone.character.map(c => svLink(c.name, 'jumpToResource(' + c.rid + ')')).join(', ') + '.' : '',
+      others.length ? 'Not every 0x8xx resource is a group. The others are ' + others.map(g => groupChip(g, g.kind)).join(' ') : ''
     ].filter(Boolean) : [],
     mechTable(['group', '#topics', '#inherit it', ''], groupRows) +
     '<div class="partsTitle">The chains</div>' +
     mechTable(['#how many', 'answers as', 'who'], shapeRows), '');
 }
 
-/* Where each moved section now lives, and the links that reach it.
+/* The place of each moved section now, and the links to it.
 
-   A section that left the Mechanics sheet cannot be reached by mechLink any
-   more: that opens Mechanics and calls mechGo, which would find nothing and
-   do nothing. The five entries here are the whole of the move, so a link is
+   mechLink is no route to a section on another sheet: it is for Mechanics,
+   by way of mechGo, with nothing to find there and no effect. The five
+   entries here are the whole of the move, so a link is
    never left pointing at a section that has gone -- `library` and `talk`
    went to galleries and are named by subindex, the other three by tab. */
 const MECH_MOVED = {
@@ -233,7 +235,7 @@ const MECH_MOVED = {
   library:  ['1', 'Writings'],
   talk:     ['23', 'Dialogue'],
 };
-// A tab, by the value its gallery is selected with.
+// A tab, by the value for its gallery.
 function tabLink(value, label) {
   return '<button class="navChip" onclick="showCategory(\'' + value + '\')">' + svEsc(label) + '</button>';
 }
@@ -249,7 +251,7 @@ function ruleLink(id) {
   return moved ? tabLink(moved[0], moved[1]) : mechLink(id, 'Mechanics › ' + id);
 }
 
-/* What a skill or a spell is made of.
+/* The parts of a skill or a spell.
 
    Both are a class in subindex 25 -- the script that is the thing itself,
    already named on the card's summary as "the script" -- plus the 32x16
@@ -270,7 +272,7 @@ function skillSpellParts(resid) {
 
 /* A section built above a gallery, as the Writings and Dialogue tabs do.
    #sheetGrid is a tile grid, so the card goes in a .mechView, which spans
-   every column and centres itself the way a sheet does. */
+   every column and is centered the same as a sheet. */
 function mechCardAboveGallery(grid, build) {
   let el = null;
   try { el = build(); } catch (e) { return; }
@@ -288,8 +290,8 @@ function mechCardAboveGallery(grid, build) {
 
    Hackery is the group for the parts of the scenario that are machinery
    rather than rules: how a record is laid out, what a use can be aimed at,
-   what an egg does, what calls what, and the places the file does not add
-   up. */
+   what an egg does, what calls what, and the places with contradictions
+   in the file. */
 const MECH_GROUPS = [
   { value: 'MECH_PROGRESS', title: 'Progress', tile: 0x240,
     note: 'Experience, karma, training, and the To Do list.',
@@ -313,42 +315,43 @@ const MECH_GROUPS = [
     note: 'Prop records, flags, eggs, the palette, built-in calls, and what calls what.',
     ids: ['propword', 'charflags', 'classflags', 'eggs', 'palette', 'syscalls', 'leans'] },
 ];
-/* The sections that write a file rather than read a rule: a patch opened
-   and applied, a sprite made into one, and one file compared with another.
+/* The sections for writing a file rather than reading a rule: opening and
+   applying a patch, making one from a sprite, and comparing one file with
+   another.
    They were the tail of Hackery until 22 September 2026, when the maintainer
    moved them to the Tools tab, and every one of them reads or makes a patch,
    so on 27 September 2026 they became Data › Patches, a separate tab
    among the files (the maintainer). They are still built by
    renderMechanicsSheet, which is where the reading they share lives, and
-   drawn only by that tab, so the group is kept apart from MECH_GROUPS: a
-   Mechanics tab never lists it and the whole-sheet view does not include
-   it. */
+   drawn only by that tab, so the group is kept apart from MECH_GROUPS:
+   it is never listed on a Mechanics tab and not included in the
+   whole-sheet view. */
 /* Build a Patch until 19 October 2026, when the maintainer named it
-   Patch Generator on Tools and the section that had that name, what was
-   edited this session, went: the Patch in Progress has the edits, and its View
-   Comparison shows them. */
+   Patch Generator on Tools and the section with that name before, a list of
+   the session's edits, was removed: the edits are in the Patch in Progress and
+   its View Comparison. */
 const MECH_TOOL_GROUP = { value: 'PATCHES', title: 'Patch Generator',
   note: 'Cythera\u2019s official add-on system is the PowerPC application Magpie. It was released by Glenn Andreas alongside a sample patch \u201cPumpkin Patch\u201d, but specifications to create new patches were not released. The format has been reverse-engineered to make new patches possible, though Magpie is limited to editing the data fork of the Cythera Data file.' +
       ' Select any of the fixes below and download them either as replacement files (modified from the input files) or as a combined patch file for use with Magpie. Note that while stacking multiple Magpie patch files is a convenient way to toggle patches selectively, they can overwrite parts of each other if they modify similar resources.',
   /* Three parts by use (the maintainer, 16 October 2026): the game's
      fixes, the patches that add or change content, and the sections that
      read a patch or compare two files. Each is headed as a group is on the
-     other tabs; `ids` is all three, which is what mechGroupOf reads. */
+     other tabs; `ids` is all three, for mechGroupOf. */
   parts: [
     { title: 'Bugfixes', ids: ['datafixes'] },
     { title: 'Content Patches', ids: ['utilitymods', 'herosprite', 'gremlins', 'newscenario', 'spanish', 'replacers'] },
     { title: 'Data Comparison', ids: ['patchkinds', 'patches', 'compare'] }] };
 MECH_TOOL_GROUP.ids = [].concat(...MECH_TOOL_GROUP.parts.map(p => p.ids));
-// A group by the category value its tab is selected with.
+// A group by the category value for its tab.
 const MECH_GROUP_BY_VALUE = {};
 for (const g of MECH_GROUPS) MECH_GROUP_BY_VALUE[g.value] = g;
 /* Which tab a section is on now.
 
-   This is the whole of what lets a link keep working across the split: a
-   section id never changes, so mechLink reads which tab to open from this rather
-   than naming one. A section in no group answers null and its link falls back
-   to the first tab, which is wrong but visible; the smoke requires every
-   built section to be in a group so that never ships. */
+   This is the whole of what lets a link keep working across the split: a section
+   id never changes, so in mechLink the tab to open is read from this rather than
+   named. For a section in no group the result is null and its link falls back to
+   the first tab, which is wrong but visible; in the smoke every built section
+   has to be in a group so that never ships. */
 function mechGroupOf(id) {
   for (const g of MECH_GROUPS) if (g.ids.indexOf(id) >= 0) return g;
   if (MECH_TOOL_GROUP.ids.indexOf(id) >= 0) return MECH_TOOL_GROUP;

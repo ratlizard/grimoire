@@ -41,7 +41,8 @@
    - The grapes are characters 140 to 145, free records in the scenario's
      0xF009 (130 to 188 are all zero), laid out after the game's two hostile
      named characters, Aeneas and Eudoxus: the bird's body (prop type 89,
-     the one unit nothing in the files places), feral (byte 25, 3:
+     the one unit without a place anywhere in the files), feral (byte
+     25, 3:
      an enemy to the party and neither to Glaucus, by the enemy table),
      zone 18, not alive. Setting a character's x and y writes its record
      (SetField, fields 1 and 2), and setting status_flags with the alive bit
@@ -56,9 +57,10 @@
      to the default OnDeath (0x301D), so a grape dies as any creature does.
    - The grapes are the game's: tile 0x249, named "grapes" in the
      tile-name table, aspect 3 of the food type the page shows as
-     flatbread (the maintainer, who saw them on Glaucus's table). The
-     bird's four frames take them where the food tile has them, every other
-     frame a pixel higher; each grape's portrait (0x888B to 0x8890) is them
+     flatbread (the maintainer, who saw them on Glaucus's table). In the
+     bird's four frames they are in the same place as in the food tile,
+     every other frame a pixel higher; each grape's portrait (0x888B to
+     0x8890) is them
      at their native size on white, with no frame. (Portrait 206, taken first,
      is a flowering bush; the cluster in the vintner's portrait frame came
      next, before the food was found.)
@@ -78,7 +80,7 @@ const [htmlPath = 'index.html', dataPath, outDir] = process.argv.slice(2);
 if (!dataPath || !outDir) { console.error('usage: sour_grapes_patch.mjs index.html <Cythera Data.data> <out dir>'); process.exit(2); }
 const NAME = 'Cythera Sour Grapes';
 const GREMLIN = 0x1F11, APIS = 42, GLAUCUS = 102, VINEYARD = 18, BIRD = 89;
-// The behaviour a hatched creature is given from its egg's record (Data1 into
+// The behavior a hatched creature is given from its egg's record (Data1 into
 // byte 22): 8 is the commonest among the ones that attack -- ruffians, asps,
 // skeletons, undead -- in the shipped eggs. At 0 the grapes stood still.
 const ATTACK = 8;
@@ -86,7 +88,8 @@ const GRAPES = [140, 141, 142, 143, 144, 145];
 const AROUND = [[-2, -1], [2, -1], [-2, 1], [2, 1], [0, -2], [0, 2]];
 const QV_START = 30, QV_STAGE = 31, WRAP = 120, HOLD = 40;
 
-// A line the game prints: quoted text is the speaker's balloon, a * after it
+// A printed line of the game: quoted text is the speaker's balloon, a *
+// after it
 // waits for a click, text outside quotes goes to the message line.
 const stringOp = s => { if (!/^[\x20-\x7E\n]+$/.test(s) || /\s\/\//.test(s)) throw new Error('a line the listing cannot carry: ' + s); return 'string(implicit) ' + JSON.stringify(s); };
 const speaker = (character, slot) => ['sys TalkParticipant', 'short ' + character, 'byte ' + slot, 'end'];

@@ -8,8 +8,9 @@
 //
 // WHY. The names come from GetField's code: each case of its switch on a
 // field number reads that field out of a record, and the bits it reads,
-// named by delvmod's number for the field, name the same bits wherever the
-// program reads them. A fault in following the bits (a rotate the wrong
+// named by delvmod's number for the field, name the same bits wherever
+// they are read in the program. A fault in following the bits (a rotate
+// the wrong
 // way, a byte off) would learn a wrong layout and print every name in the
 // program against the wrong bits, and each line would still read well.
 //
@@ -17,13 +18,15 @@
 // (delv/level.py, PropList.load_from_bfile and PropListEntry) without the
 // program: a flag byte, x and y packed in three bytes (read_xy24), the
 // aspect and the prop type in a word (read_uint6_uint10), then d3, whose
-// high byte is d1 and low byte d2. The check reads those lines out of
-// delvmod's source and fails if they have changed. Each Prop field
+// high byte is d1 and low byte d2. Those lines are read here out of
+// delvmod's source, with a failure if they have changed. Each Prop
+// field
 // GetField gives must then sit in the bits where delvmod reads the same
 // field. The names differ between delvmod's two vocabularies (the prop
 // list's `proptype` and `d1` are the interpreter's `obj_type` and
 // `data1`), and the pairing is written below, in this check and not in
-// the page. A character's record has a second reader, the save editor's
+// the page. There is a second reader for a character's record, the save
+// editor's
 // parseDelverCharacterRecords (delvmod's wiki page for F009, and two bytes
 // read out of the program), and each Character field GetField gives must
 // sit on the bytes that reader gives the same field.
@@ -39,7 +42,8 @@
 // THE CONTROLS, with --controls, each in a fresh page:
 //   cell    a record's bits counted a byte late; the layout must fail;
 //   rotate  a rotate taken the other way; the layout must fail;
-//   facts   no record pointer carried into a block; the lines must fail.
+//   facts no record pointer carried into a block; a failure in the
+//   lines.
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { join } from 'node:path';
@@ -98,7 +102,7 @@ function run(control) {
   if (c && c.code) vm.runInContext(c.code, ctx);
   ctx.APP_DATA = appBytes;
   const pef = ctx.appPef();
-  if (!pef || !pef.routines || !pef.routines.length) return { fatal: 'the application has no routines' };
+  if (!pef || !pef.routines || !pef.routines.length) return { fatal: 'there are no routines in the application' };
   const bad = { layout: [], lines: [] };
   const RF = ctx.exeRecordFields();
   // ---- the Prop layout GetField gives, against delvmod's ----
@@ -118,7 +122,7 @@ function run(control) {
   }
   // ---- the Character layout, against the save reader's ----
   // parseDelverCharacterRecords (js/delv-archive.js) lays out a character
-  // record from delvmod's wiki page for F009 and two bytes read out of the
+  // record from delvmod's wiki page for F009 and two bytes out of the
   // program, and delv_write_check.mjs compares it with the shipped table.
   // Each of its fields is found by setting one byte of a record at a time.
   const chr = [...RF.tables.entries()].find(([k, t]) => t.kind === 'Character' && /\|32$/.test(k));
@@ -164,7 +168,7 @@ function run(control) {
 }
 
 let failures = 0;
-if (delvmod.missing.length) { console.log('FAIL delvmod’s prop reader differs from the lines this check reads (' + delvmod.missing.join('; ') + ')'); process.exit(1); }
+if (delvmod.missing.length) { console.log('FAIL delvmod’s prop reader is without some of the expected lines (' + delvmod.missing.join(', ') + ')'); process.exit(1); }
 if (controls) {
   for (const [name, c] of Object.entries(CONTROLS)) {
     const res = run(name);

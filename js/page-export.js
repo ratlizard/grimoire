@@ -3,29 +3,30 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
    the page after the last of these. File 13 of 14. */
 
 /* ---- Cythera's preferences file -----------------------------------------
-   The game stores its settings in `Cythera Preferences`, in the System Folder's
+   The game's settings are in `Cythera Preferences`, in the System Folder's
    Preferences folder: a file with an empty data fork and three `'Pref'`
    resources in its resource fork. One of them, **130 "UI Prefs"**, is four
-   bytes, and this page can change two bits in it.
+   bytes, and two bits of it can be changed on this page.
 
-   **Bit 7 of the first byte is smooth movement, and the game has always had
-   it.** Cythera implements quarter-tile sub-pixel movement in shipped code
-   and gates it on this preference: every object's record has a 2-bit x
-   and y offset in byte 6, and the renderer tests this bit before applying it
-   at all. Bit 1 selects four sub-steps a tile rather than two. The whole of
-   `0x9A` is what the game's Preferences dialog writes for "Smoother
-   Movement". With no stored preference the game picks a default by CPU class,
-   and the 68040 default is `0x18` -- one 32-pixel jump a tile, the character
+   ***Bit 7 of the first byte is smooth movement, and it has always been in
+   the game.** Quarter-tile sub-pixel movement is in the shipped code, gated
+   on this preference: there is a 2-bit x and y offset in byte 6 of every
+   object's record, and this bit is tested in the renderer before the offset
+   is applied at all. Bit 1 selects four sub-steps a tile rather than two. The
+   whole of `0x9A` is what the game's Preferences dialog writes for "Smoother
+   Movement". With no stored preference the default is by CPU class, and the
+   68040 default is `0x18` -- one 32-pixel jump a tile, the character
    teleporting from square to square. That is measured, not inferred: a
    filmstrip of five sampled positions, eight pixels apart.
 
@@ -50,67 +51,62 @@
    this since v1.35.0; the paragraph that stood here until v1.41.0 still called
    the file untried and requested five minutes with a Mac.
 
-   **The rest of the record is named** (v1.41.0, from the workbench's reading
-   of `TApPrefWindow::AddContent`, `SaveSettings` and `TDelverApp::DefaultMenu`,
-   and since v1.52.0 read out of the program as the page opens: see
-   cytheraPrefsLayout and exePrefFields), and the Preferences tab offers every bit
-   a dialog control writes. The frame-rate cap, which only the unreachable
-   Preferences menu sets, is a four-bit field the first stored record leaves
-   at 6, so the writer leaves it as it finds it; byte 1's bit 2 is read once
-   and written by nothing, and stays clear.
+   ***The rest of the record is named**, from the workbench's reading of
+   `TApPrefWindow::AddContent`, `SaveSettings` and `TDelverApp::DefaultMenu`, and
+   is read out of the program for each open file: see cytheraPrefsLayout and
+   exePrefFields. Every bit with a dialog control is on the Preferences tab. The
+   frame-rate cap, set only from the unreachable Preferences menu, is a four-bit
+   field with a 6 in it in the first stored record, so the writer leaves it as it
+   finds it. Byte 1's bit 2 is read once and written by nothing, and stays clear.
 
    Two things are deliberately left out. There is no `CurScen` and no
    `CurPlayer`, the two other `'Pref'` resources a played copy has, so the
    start screen will say "No Player Selected" exactly as a fresh install does
    -- this file is a switch, not a saved session. Nothing is lost by leaving
-   `CurScen` out in particular: the program writes it and never reads it
+   `CurScen` out in particular: it is written by the program and never read
    back, which is the whole of that key.
 
-   The Finder identity is **read rather than assumed**, which it was for an
-   hour: fixing the StuffIt 5 folder walk made `Cythera Installed Folder with
-   Preferences & License.sit` list its whole tree, and the real `Cythera
-   Preferences` is in it -- type `pref`, creator `????`, an **empty data
-   fork** and a 638-byte resource fork. All three are what this writes. The
-   creator was `Delv` here, then four zero bytes on a misreading of the
-   archive, and has been `????` since 23 September 2026: the archive's
-   catalogue has it, the disk image's has it, and
-   `TPrefs::OpenPrefsResFile` hands `FSpCreateResFile` that very long, so it
-   is what the game itself would have made. The fork inside the archive is no
-   longer unread either -- it has four resources, not three: `UI Prefs`
-   `9A 80 00 00`, `Volume` -1, `Music` 8 and a `CurScen` alias, which is a
-   real file to check this one against rather than only the executable's
-   word. The workbench's `doc/preferences-file.md` is the whole of that file,
-   key by key.
+   The Finder identity is **read rather than assumed**. The real `Cythera
+   Preferences` is in `Cythera Installed Folder with Preferences &
+   License.sit` -- type `pref`, creator `????`, an **empty data fork** and a
+   638-byte resource fork. All three are what this writes. The creator is
+   `????` in the archive's catalog and in the disk image's, and that very
+   long is the argument from `TPrefs::OpenPrefsResFile` to
+   `FSpCreateResFile`, so it is what the game itself would have made. There
+   are four resources in the fork inside the archive, not three: `UI Prefs`
+   `9A 80 00 00`, `Volume` -1, `Music` 8 and a `CurScen` alias, a real file
+   to check this one against rather than only the executable. The workbench's
+   `doc/preferences-file.md` is the whole of that file, key by key.
 
    And the file is offered on a separate disk rather than added to
    the archive's export disk, because a third file on that volume pushes its
    catalog past one leaf node and raises a modal Finder alert that breaks the
-   automated install -- see buildEditedDiskImage, where that was paid for. */
+   automated install -- see buildEditedDiskImage, where that was learned. */
 const PREFS_FILE_NAME = 'Cythera Preferences';
 
 /* THE LICENSE FILE, read and never written. `Cythera License` sits beside
    the preferences file in the Preferences folder, 514 bytes of data fork:
    the name the game is registered to as a Pascal string at 0, a code as a
-   Pascal string at 256, and a word at 512. That layout is two files looked
-   at, a registered one and the one the game leaves when it is not, and no
-   reading of the program, which the maintainer ruled out for this file
-   ("no reverse engineering", 6 October 2026); so the reader shows the name
-   and whether a code is there, and nothing about what the game makes of
-   either. It does not return the code. The page shows a name and makes no
-   licence, and a reader that never hands the code on cannot have it
-   printed by a caller added later.
+   Pascal string at 256, and a word at 512. That layout is from looking at
+   two files, a registered one and the one the game leaves when it is not,
+   and from no reading of the program, which the maintainer ruled out for
+   this file ("no reverse engineering", 6 October 2026). So the result is
+   the name and whether a code is there, and nothing about what the game
+   makes of either. The code itself is not returned. The page is for seeing
+   a name and not for making a license, and a caller added later cannot
+   print a code it was never given.
 
-   A file of another length is rejected rather than read loosely: any file
-   at all starts with a byte that passes for a Pascal length. */
+   A file of another length is rejected rather than read loosely: the
+   first byte of any file at all is good enough for a Pascal length. */
 const LICENSE_FILE_NAME = 'Cythera License';
 const LICENSE_FILE_SIZE = 514;
 function cytheraLicenseRead(bytes) {
   if (!bytes || bytes.length !== LICENSE_FILE_SIZE) return null;
   return { name: pstring(bytes, 0), hasCode: bytes[256] > 0 };
 }
-// '????', as the real file has and as the game's FSpCreateResFile call
-// passes: no application opens it, and the Finder shows it the generic
-// document icon accordingly.
+// '????', as in the real file and in the game's FSpCreateResFile call.
+// It is not a document of any application, so its icon in the Finder is
+// the generic document accordingly.
 const PREFS_CREATOR = '????';
 const PREFS_VOLUME_NAME = 'Cythera Prefs';
 const PREFS_SCRIPT_NAME = 'Install Preferences';
@@ -124,8 +120,9 @@ const PREFS_SCRIPT_NAME = 'Install Preferences';
    labels are the game's strings and are how a switch finds its field;
    the fields are read. With only `smooth` and `cheats` given the bytes are
    what they have been since the file was put in front of the game:
-   9A 80 00 01, 18 80 00 00, 18 80 00 01, which the resource fork check
-   compares the program's reading with. Null with no application open. */
+   9A 80 00 01, 18 80 00 00, 18 80 00 01, for comparison with the
+   program's reading in the resource fork check. Null with no application
+   open. */
 const PREF_OPTIONS = [['liveDrag', 'Live Dragging'], ['manualContainers', 'Manually Place Containers'],
   ['motionFilters', 'Motion Filters'], ['walkAround', 'Walk around obstacles'], ['zoomRects', 'Use \'ZoomRects\'']];
 const PREF_SMOOTH_ITEM = 'Smoother Movement';
@@ -134,12 +131,12 @@ const PREF_SMOOTH_ITEM = 'Smoother Movement';
    -- "This game runs faster in 256 colors.  Would you like to automatically
    switch at startup?" -- and writes the answer into the record: the button
    into one bit, the checkbox that stops the question coming again into
-   another. Neither is the Preferences dialog's, which is why the record's
-   sheet had them down as dead until 23 September 2026. Both are found here the
-   way every other switch is, by the text the program hands GetDialogItem, so
-   the labels below are the dialog's and nothing is typed in. This page turns
-   both on: 256 colours is what the game recommends in its words, and a file
-   written to change a setting should not then stop for a question. */
+   another. Neither is the Preferences dialog's, so in the record's sheet they
+   looked dead. Both are found here the same way as every other switch, by the
+   text the program hands GetDialogItem, so the labels below are the dialog's
+   and nothing is typed in. Both are turned on here: 256 colors is what the
+   game recommends in its words, and a file written to change a setting should
+   not then stop for a question. */
 const PREF_STARTUP_ITEMS = ['Switch to 256 Colors', "Don't Ask Again"];
 // The Preferences tab's switch for each, in the same order.
 const PREF_STARTUP_IDS = ['prefSwitch256', 'prefDontAsk'];
@@ -157,19 +154,18 @@ const PREF_RAW_LABEL = n => n === 0 ? 'Unlimited' : 'Limit to ' + Math.round(60 
    the machine's level alone; MENU 131 calls that one "System Volume".
    Ambient is a flag. `Backdrop` is deliberately absent: its values are read
    out of the program and the two files instead (cytheraBackdropOptions). */
-/* WHAT THE FOUR SHIPPED RELEASES SAY, so that the file can be written
-   with no application open. Every number here was read out of a program
-   by the code above and printed, never typed: 1.0.1, 1.0.2, 1.0.3 and
-   1.0.4 give byte-for-byte the same answer for all of it -- the same bit
-   positions, the same menu items, the same ordinal defaults, the same two
-   'ppat' ids -- so there is nothing for a version to differ on and no
-   reason to make a visitor open the game before the page will write a
-   file. It is still only the fallback: with a program open the page reads
-   that one, which is what makes a patched or unknown build right.
-   utilities/smoke_installer.mjs checks this against the program across all four
-   releases, so it cannot drift without a check going red. The one
-   exception is `buttons`, the multi-button mouse bit, which 1.0.1 does not
-   have: it is 1.0.2's to 1.0.4's, and the check tests that separately. */
+/* FROM THE FOUR SHIPPED RELEASES, so that the file can be written with no
+   application open. Every number here was read out of a program by the code
+   above and printed, never typed: 1.0.1, 1.0.2, 1.0.3 and 1.0.4 give
+   byte-for-byte the same answer for all of it -- the same bit positions, the
+   same menu items, the same ordinal defaults, the same two 'ppat' ids -- so
+   there is nothing for a version to differ on and no reason to make a visitor
+   open the game before getting a file. It is still only the fallback: with a
+   program open the numbers are from that one, which is what makes a patched or
+   unknown build right. This is checked against the program across all four
+   releases in utilities/smoke_installer.mjs, so it cannot drift without a check
+   going red. The one exception is `buttons`, the multi-button mouse bit. It is
+   in 1.0.2 to 1.0.4 and not in 1.0.1, with a separate test there. */
 const PREF_SHIPPED = {
   key: "UI Prefs",
   bytes: 4,
@@ -216,7 +212,7 @@ function cytheraPrefsLayout() {
      picks out exactly two on this build -- the three movement stops, which
      write two bits between them, and the three frame-rate caps, which write
      one four-bit field -- and leaves the on/off items to the checkboxes
-     above. A build that added a fourth stop would grow the control. */
+     above. With a fourth stop in a build the control would grow. */
   const byText = new Map();
   for (const f of fields) for (const w of f.writers)
     if (w.item && w.item.menu && w.item.texts.length === 1 && w.value && typeof w.value.v === 'number') {
@@ -238,8 +234,8 @@ function cytheraPrefsLayout() {
      default, because GetOrdinal searches the resource chain and the
      application's fork ships two of these keys -- so the value a fresh
      install reads is the shipped resource when there is one, and the code's
-     fallback otherwise. Both are carried; `dflt` is the one a visitor is
-     actually changing away from. */
+     fallback otherwise. Both are here, and `dflt` is the one that is
+     actually different after the visitor's change. */
   const fork = window.APP_RSRC;
   const shipped = key => {
     try {
@@ -251,9 +247,10 @@ function cytheraPrefsLayout() {
   const ordinals = exePrefKeys().filter(e => e.kind === 'Ordinal' && e.index && e.dflt)
     .map(e => ({ key: e.key.v, index: e.index.v, code: e.dflt.v | 0, shipped: shipped(e.key.v), writers: e.writers.length }))
     .map(o => Object.assign(o, { dflt: o.shipped === null ? o.code : o.shipped }));
-  /* The switch nothing in the game sets: the bit the event routine tests
-     before testing which mouse button went down and adding a modifier key
-     for buttons two to five (the workbench's cheats.md, *Bit 2 of byte 1*).
+  /* The switch without a control anywhere in the game: the bit tested in
+     the event routine before the test for which mouse button is down and
+     the added modifier key for buttons two to five (the workbench's
+     cheats.md, *Bit 2 of byte 1*).
      Found as the one bit TDelverApp::MyGetEvent reads from the record. */
   const br = acc.reads.find(x => /^TDelverApp::MyGetEvent/.test(x.routine.name) && x.bits.v[0] === x.bits.v[1]);
   const buttons = br ? { byte: br.byte.v, bit: br.bits.v[0] } : null;
@@ -264,9 +261,9 @@ function cytheraPrefsLayout() {
 }
 
 /* The same layout from PREF_SHIPPED, for a visitor with no game open. Every
-   field has the shape the reading above produces, so everything downstream --
-   the record writer, the ordinals, the Tools tab -- cannot see the
-   difference except by `from`, which the section states plainly. */
+   field is in the same shape as from the reading above, so for everything
+   downstream -- the record writer, the ordinals, the Tools tab -- the only
+   difference is `from`, which is stated plainly in the section. */
 function cytheraShippedLayout() {
   const S = PREF_SHIPPED;
   if (!S) return null;
@@ -281,10 +278,10 @@ function cytheraShippedLayout() {
 
 /* What `Backdrop` can be set to, from the program's three numbers and the
    two files' contents. Below the limit the long is a general graphic, `base
-   + n`; at or above it, and for every negative, it is a 'ppat' of
-   `base - n`, and the application's fork shows which of those exist -- so the
-   list is short because the game ships two of each, not because two were
-   chosen here. Null when the program is not open. */
+   + n`; at or above it, and for every negative, it is a 'ppat' of `base - n`.
+   Which of those exist is known from the application's fork, so the list is
+   short because the game ships two of each, not because two were chosen here.
+   Null when the program is not open. */
 function cytheraBackdropOptions() {
   const b = exeBackdropChoices();
   if (!b) return null;
@@ -293,10 +290,10 @@ function cytheraBackdropOptions() {
   try { for (const e of (fork ? fork.resourcesByType['ppat'] || [] : [])) pats.push(e.id); } catch (e) { /* none */ }
   return cytheraBackdropList(b.limit.v, b.graphic.v, b.pixPat.v, pats.length ? pats : PREF_SHIPPED.backdrop.ppat);
 }
-// The list itself, from four numbers, whichever they came from. A graphic
-// wears the name the rest of the page gives that resource, which answers
-// differently with and without an archive open and is right either way; a
-// pixel pattern has no name anywhere, so it wears its id.
+// The list itself, from four numbers, whatever their source. A graphic
+// wears the same name as in the rest of the page, which is a different
+// one with and without an archive open and is right either way. A pixel
+// pattern has no name anywhere, so it wears its id.
 function cytheraBackdropList(limit, graphicBase, pixPatBase, ppatIds) {
   const out = [];
   for (let n = 0; n < limit; n++) {
@@ -325,7 +322,7 @@ function exePrefResourceType() {
 }
 function cytheraPrefsRecord(opts, layout) {
   const L = layout || cytheraPrefsLayout();
-  if (!L) throw new Error('the page reads the preferences record from the program and the program is not open');
+  if (!L) throw new Error('the preferences record is in the program and the program is not open');
   const o = opts || {};
   const b = new Uint8Array(L.bytes);
   for (let i = 0; i < Math.min(4, L.bytes); i++) b[i] = (L.base >>> (24 - 8 * i)) & 255;
@@ -362,8 +359,8 @@ function cytheraChoiceField(c) {
     ? { byte: f.byte, lo: f.lo, hi: f.hi } : null;
 }
 // One ordinal's resource: (index + 1) longs, the value at its index and the
-// rest zero. Exactly that length, because GetOrdinal answers its caller's
-// fallback for a resource that has more longs than the index requests.
+// rest zero. Exactly that length, because with more longs than that in a
+// resource the answer from GetOrdinal is its caller's fallback.
 function cytheraOrdinalRecord(value, index) {
   const b = new Uint8Array((index + 1) * 4), at = index * 4, v = value | 0;
   b[at] = (v >>> 24) & 255; b[at + 1] = (v >>> 16) & 255; b[at + 2] = (v >>> 8) & 255; b[at + 3] = v & 255;
@@ -377,13 +374,12 @@ function cytheraOrdinalsFor(opts, L) {
   return (L.ordinals || []).filter(x => o[x.key] !== undefined && (o[x.key] | 0) !== x.dflt)
                            .map(x => ({ key: x.key, index: x.index, value: o[x.key] | 0 }));
 }
-/* The Preferences tab's two presets, as options cytheraPrefsRecord accepts
-   (the maintainer, 1 October 2026). DEFAULT is a new copy of the game: the
-   record the program stores first, no answer to the 256-colour question so
-   the game shows the question, no cheat keys, no extra mouse buttons, and every ordinal
-   where a fresh install reads it. EVERYTHING is below, beside its code. A
-   setting is named by what the layout read, never by a
-   bit typed here, so a patched build has its settings. */
+/* The Preferences tab's two presets, as options for cytheraPrefsRecord (the maintainer,
+   1 October 2026). DEFAULT is a new copy of the game: the program's first stored
+   record, no answer to the 256-color question so that the player still gets it, no
+   cheat keys, no extra mouse buttons, and every ordinal where a fresh install reads it.
+   EVERYTHING is below, beside its code. A setting is named by what was read into the
+   layout, never by a bit typed here, so the names are right in a patched build. */
 function cytheraPrefsPreset(name, layout) {
   const L = layout || cytheraPrefsLayout();
   if (!L) return null;
@@ -397,12 +393,11 @@ function cytheraPrefsPreset(name, layout) {
     if (cur) o[c.opt] = cur.text;
   }
   for (const x of L.ordinals || []) o[x.key] = x.dflt;
-  /* Enable Everything (the maintainer, 6 October 2026, in place of
-     Optimized, which turned on three things): every switch on, the two the
-     game has no control for among them, Smoother Movement, and the fastest
-     of the menu's frame rates, which is the option that writes the fewest
-     ticks between frames. The volumes and the backdrop are amounts and a
-     picture, not switches, and stay as a new copy has them. */
+  /* Enable Everything (the maintainer, 6 October 2026): every switch on,
+     among them Smoother Movement and the two without a control in the
+     game, and the fastest of the menu's frame rates, which is the option
+     with the fewest ticks between frames. The volumes and the backdrop are
+     amounts and a picture, not switches, and stay as in a new copy. */
   if (name === 'everything') {
     for (const c of L.controls) o[c.opt] = true;
     for (const c of L.choices) {
@@ -417,7 +412,8 @@ function cytheraPrefsPreset(name, layout) {
   }
   return o;
 }
-// One line naming what a record sets, for the status line and the script.
+// One line on the settings in a record, for the status line and the
+// script.
 function prefsSummary(o) {
   const parts = [o.cheats ? 'the cheat keys allowed' : 'no cheat keys'];
   if (o.smooth) parts.unshift('smoother movement');
@@ -437,11 +433,12 @@ function prefsSummary(o) {
   if (o.mouseButtons) parts.push('extra mouse buttons as modifier keys');
   return parts.join(', ');
 }
-// The id is the file's choice: the store finds a key by name and gives a
-// new one whatever UniqueID answers, so 130 is only what this file uses.
+// The id is the file's choice: a key is found by name in the store, and
+// a new one is numbered from UniqueID, so 130 is only the number in this
+// file.
 function buildCytheraPreferences(opts) {
   const L = cytheraPrefsLayout();
-  if (!L) throw new Error('the page reads the preferences record from the program and the program is not open');
+  if (!L) throw new Error('the preferences record is in the program and the program is not open');
   const out = [{ type: L.type, id: 130, name: L.key, data: cytheraPrefsRecord(opts, L) }];
   let id = 131;
   for (const x of cytheraOrdinalsFor(opts, L))
@@ -457,11 +454,11 @@ function prefsInstallScript(opts) {
     '-- Puts "' + PREFS_FILE_NAME + '" into the System Folder’s Preferences',
     '-- folder in place of whatever is there. Press Run or Command-R.',
     '--',
-    '-- Replacing the file loses any settings already in it.',
+    '-- The new file is in place of the old one and its settings.',
     '-- Move the old one somewhere else first to keep them.',
     '--',
-    '-- Cheat keys allowed: ' + (o.cheats ? 'ON: type ' + ((cytheraPrefsLayout() || { gate: {} }).gate.word || 'the code') + ' in the map window' : 'off') + '.',
-    '-- Settings in the file: ' + prefsSummary(o) + '.',
+    '-- Cheat keys: ' + (o.cheats ? 'ON: type ' + ((cytheraPrefsLayout() || { gate: {} }).gate.word || 'the code') + ' in the map window' : 'off') + '.',
+    '-- Settings: ' + prefsSummary(o) + '.',
     '--',
     'tell application "Finder"',
     '\tset src to file "' + PREFS_FILE_NAME + '" of disk "' + PREFS_VOLUME_NAME + '"',
@@ -470,14 +467,14 @@ function prefsInstallScript(opts) {
     '\t\tdisplay dialog "Put ' + PREFS_FILE_NAME + ' in the Preferences folder. ' +
       'Start Cythera." buttons {"OK"} default button 1',
     '\ton error',
-    '\t\tdisplay dialog "This script could not write to the Preferences folder. Drag ' +
+    '\t\tdisplay dialog "Not copied to the Preferences folder. Drag ' +
       PREFS_FILE_NAME + ' there by hand." buttons {"OK"} default button 1',
     '\tend try',
     'end tell',
     ''
-  ].join('\r');   // classic Mac line endings, as buildInstallScript uses
+  ].join('\r');   // classic Mac line endings, as in buildInstallScript
 }
-// The two files on one volume, which is the most a catalog leaf has room for.
+// The two files on one volume, the most that fits in a catalog leaf.
 function buildPrefsDiskImage(opts) {
   return writeHfsImage({
     volumeName: PREFS_VOLUME_NAME,
@@ -539,7 +536,7 @@ function buildInstallScript(archiveName, note) {
     '-- on the disk itself. Nothing needs selecting inside the Mac.',
     '--',
     '-- Keep a backup of the original first. Nothing undoes the replacement.',
-    '-- By hand instead: drag "' + archiveName + '" into the game\u2019s folder.',
+    '-- By hand: drag "' + archiveName + '" into the game\u2019s folder.',
     '--'].concat((note || []).map(line => '-- ' + line)).concat([
     '',
     'tell application "Finder"',
@@ -559,7 +556,7 @@ function buildInstallScript(archiveName, note) {
     '\t\tend repeat',
     '\tend repeat',
     '\tif done is false then',
-    '\t\tdisplay dialog "This script could not find a folder holding a Cythera application ' +
+    '\t\tdisplay dialog "There is not a folder with a Cythera application in it ' +
       'on any mounted disk." buttons {"OK"} default button 1',
     '\tend if',
     'end tell',
@@ -570,13 +567,12 @@ function buildInstallScript(archiveName, note) {
 /* An HFS disk image of the edited archive, which is the only shape the
    emulator will take.
 
-   The .bin above is the right file to give a real Mac, and the wrong one to
-   hand the retired mobile shell: infinite-mac mounts disk images, and a MacBinary file
-   dropped on it lands in the Downloads folder still wrapped, needing a
-   StuffIt Expander round trip inside the emulated Mac before the game can see
-   it. A .dsk mounts as a disk, with the archive on it as an ordinary file
-   with both its forks and its Finder type -- drag it into the Cythera
-   folder and the game reads the edit.
+   The .bin above is the right file for a real Mac and the wrong one for the retired
+   mobile shell. infinite-mac mounts disk images, and a MacBinary file from the visitor
+   lands in the Downloads folder still wrapped, needing a StuffIt Expander round trip
+   inside the emulated Mac before it is any use to the game. A .dsk mounts as a disk,
+   with the archive on it as an ordinary file with both its forks and its Finder type
+   -- drag it into the Cythera folder and the edit is in the game.
 
    The resource fork rides along because a Delver archive genuinely has one
    (the eSTM stamps and eBRS brushes, and the PICT the Finder shows), and
@@ -601,7 +597,7 @@ function buildEditedDiskImage(file, edited) {
   const base = (window.ARCHIVE_SOURCE_NAME || f.name || DISK_ARCHIVE_NAME)
     .replace(/\.(hqx|data|bin|dsk)$/i, '');
   // The name on the disk is the name the copy lands under, so it has to be the
-  // one the game looks for -- an archive that arrived as "Cythera Data.hqx"
+  // game's name for the file -- an archive that arrived as "Cythera Data.hqx"
   // must not be installed as "Cythera Data.hqx". The script is written with
   // the same name, so the two cannot drift.
   const archiveName = (f.name || DISK_ARCHIVE_NAME).replace(/\.(hqx|data|bin|dsk)$/i, '')
@@ -639,7 +635,7 @@ function buildEditedDiskImage(file, edited) {
       ],
     });
   } catch (err) {
-    setStatus('The page could not build the disk image: ' + (err && err.message ? err.message : err), true);
+    setStatus('Disk image error: ' + (err && err.message ? err.message : err), true);
     return null;
   }
   return { image: image, fileName: safeFileName(base + ' (edited)') + '.dsk',
@@ -805,9 +801,10 @@ function downloadCurrentMidi(){
     dlBlob(new Blob([info.midi], {type:'audio/midi'}),
            'cythera_0x' + currentResid.toString(16).toUpperCase() + '.mid');
   } catch(e) {
-    // An alert() is a modal interruption for something the page can simply
-    // say; every other failure in this file reports through #output.
-    document.getElementById('output').textContent = 'The page could not make a MIDI file of this tune: ' + e.message;
+    // An alert() is a modal interruption for something that fits in a line
+    // on the page. Every other failure in this file is reported through
+    // #output.
+    document.getElementById('output').textContent = 'MIDI file error: ' + e.message;
   }
 }
 
@@ -816,12 +813,12 @@ function downloadCurrentMidi(){
    ---------------------------------------------------------------------------
    js/mac-qtmusic.js reads the instruments and renders; this fetches them and
    puts the result in the sound panel. They come from archive.org's copy of
-   the QuickTime 3 CD, the one copy a page can reach (js/mac-installshield.js
-   explains why that one), 7 MB once, and the 2 MB of instruments taken out of it
-   are stored in a separate database, so a second tune, or a second
-   visit, fetches nothing. The page's database is left alone: a new store
-   there means a version bump every remembered archive goes through. Where
-   the fetch fails, a file does as well: the installer, the .qtx, or a Mac
+   the QuickTime 3 CD, the one copy within a page's reach
+   (js/mac-installshield.js explains why that one), 7 MB once, and the 2 MB of
+   instruments taken out of it are stored in a separate database, so for a second
+   tune, or on a second visit, nothing is fetched. The page's database is left
+   alone: a new store there means a version bump for every remembered archive.
+   Where the fetch fails, a file does as well: the installer, the .qtx, or a Mac
    QuickTime Musical Instruments file's resource fork.
 --------------------------------------------------------------------------- */
 const QT_INSTALLER_URL = 'https://archive.org/cors/apple-quicktime-3/apple-quicktime-3.iso/QUICKTIM.EXE';
@@ -943,8 +940,8 @@ function showRollLegend(colors, info) {
    Mac's volume, each of the eleven tunes sits 24.09 dB under qtmaRender's
    sum at QuickTime's mixing gain (QT_OUTPUT_GAIN), none of them more than
    0.2 dB from that. A quarter squared is 24.08 dB. Against the same
-   captures, the tunes scaled each to a peak of 0.95, as the page played
-   them before, spread 2.8 dB from tune to tune.
+   captures, tunes scaled each to a peak of 0.95 spread 2.8 dB from tune
+   to tune.
 
    So a tune plays at QT_OUTPUT_GAIN times a sixteenth: as quiet as the game
    plays it, and as loud against the other tunes. At full volume six of the
@@ -996,7 +993,7 @@ async function playCurrentTune() {
     audio.play().catch(e => quiet(e, 'starting the tune'));
   } catch (e) {
     label.textContent = was;
-    setStatus('Could not play the tune: ' + e.message, true);
+    setStatus('Tune not played: ' + e.message, true);
   }
 }
 const tuneHeading = resid => '0x' + resid.toString(16).toUpperCase() + (labelFor(resid) ? ' - ' + labelFor(resid) : '');
@@ -1014,14 +1011,14 @@ function showTuneRoll(resid, info) {
 }
 /* A MIDI file in a tune's place (the maintainer, 6 October 2026: "importing
    MIDI to be playable as QTMA"). The file is made into a tune by midiToQtma
-   (js/mac-qtmusic.js), which copies from the tune being replaced what a MIDI
-   file has no word for, and the tune goes into the open file as any other
-   edit does (applyResourceEdit), so it plays here through QuickTime's
-   instruments together and leaves by Data, Cythera Data, Changes, as the
-   whole file (a disk image for an emulator among its forms). The
-   maintainer heard the game play an imported tune in a local Infinite Mac
-   on 7 October 2026. An instrument's name is written when the instrument
-   set is loaded and left empty otherwise. */
+   (js/mac-qtmusic.js), with whatever MIDI has no word for copied from the
+   tune being replaced. The tune goes into the open file as any other edit
+   does (applyResourceEdit), so it plays here through QuickTime's instruments
+   together and leaves by Data, Cythera Data, Changes, as the whole file (a
+   disk image for an emulator among its forms). The maintainer heard the game
+   play an imported tune in a local Infinite Mac on 7 October 2026. An
+   instrument's name is written when the instrument set is loaded and left
+   empty otherwise. */
 function midiFilePicked(input) {
   const f = input && input.files && input.files[0];
   if (!f) return;
@@ -1041,18 +1038,18 @@ function midiFilePicked(input) {
         made.notes + ' notes, ' + made.seconds.toFixed(1) + ' seconds' + (left ? '. Left out: ' + left : '') +
         '. The Patch in Progress in Tools › Patch Generator downloads the edited file.');
     } catch (e) {
-      setStatus('The page could not make ' + f.name + ' into a tune: ' + e.message + '.', true);
+      setStatus('Not a usable tune (' + f.name + '): ' + e.message + '.', true);
     }
   };
-  reader.onerror = () => setStatus('The page could not read ' + f.name + '.', true);
+  reader.onerror = () => setStatus('Unreadable file (' + f.name + ').', true);
   reader.readAsArrayBuffer(f);
 }
 /* A MIDI file as a new tune, under the first tune number the file does not
    use (the maintainer, 24 October 2026: the import above only replaces).
-   The tune open is the model midiToQtma copies its header from, as in a
-   replacement. A script plays tune n from resource 0x9000 + n, and no
-   script plays the new number until one is changed, as the status line
-   reminds the visitor. */
+   The open tune is the model for midiToQtma's header, as in a
+   replacement. Tune n is resource 0x9000 + n for a script, and the new
+   number is unused until the visitor changes a script, as in the
+   reminder on the status line. */
 function midiFileAdded(input) {
   const f = input && input.files && input.files[0];
   if (!f) return;
@@ -1061,7 +1058,7 @@ function midiFileAdded(input) {
   const used = new Set(spec ? spec.resources.map(r => r.resid) : []);
   let resid = 0x9000;
   while (resid <= 0x90FF && used.has(resid)) resid++;
-  if (resid > 0x90FF) { setStatus('The file uses every tune number from 0 to 255.', true); input.value = ''; return; }
+  if (resid > 0x90FF) { setStatus('Free tune numbers: 0 of 256.', true); input.value = ''; return; }
   const model = spec && spec.resources.find(r => r.resid === like);
   const reader = new FileReader();
   reader.onload = () => {
@@ -1075,12 +1072,12 @@ function midiFileAdded(input) {
       const left = Object.entries(made.dropped).map(([why, n]) => n + ' ' + why).join(', ');
       setStatus('Added ' + f.name + ' as tune ' + (resid - 0x9000) + ' (0x' + resid.toString(16).toUpperCase() + '): ' + made.parts.length + (made.parts.length === 1 ? ' part, ' : ' parts, ') +
         made.notes + ' notes, ' + made.seconds.toFixed(1) + ' seconds' + (left ? '. Left out: ' + left : '') +
-        '. A script plays it with PlayMusic(' + (resid - 0x9000) + '). The Patch in Progress in Tools › Patch Generator downloads the edited file.');
+        '. For a script it is PlayMusic(' + (resid - 0x9000) + '). The Patch in Progress in Tools › Patch Generator downloads the edited file.');
     } catch (e) {
-      setStatus('The page could not make ' + f.name + ' into a tune: ' + e.message + '.', true);
+      setStatus('Not a usable tune (' + f.name + '): ' + e.message + '.', true);
     }
   };
-  reader.onerror = () => setStatus('The page could not read ' + f.name + '.', true);
+  reader.onerror = () => setStatus('Unreadable file (' + f.name + ').', true);
   reader.readAsArrayBuffer(f);
 }
 function qtInstrumentsPicked(input) {
@@ -1097,12 +1094,12 @@ function qtInstrumentsPicked(input) {
 /* ---------------------------------------------------------------------------
    Where is this art used?
    ---------------------------------------------------------------------------
-   Every reference in this archive points one way: a map refers to the tiles it
-   draws, a prop type points at its sprite sheet, a composite tile points at its
-   fragments. Looking at a sheet of artwork and asking "and where does this
-   appear?" meant reading 42 maps by hand. This inverts the three tables that
-   answer it. It is built on demand rather than at load, because it decrypts
-   and walks every map, which is the most expensive scan in the file.
+   Every reference in this archive is in one direction: from a map to its tiles,
+   from a prop type to its sprite sheet, from a composite tile to its fragments.
+   For a sheet of artwork, "and where does this appear?" would mean reading 42
+   maps by hand. This is the inverse of the three tables with the answer. It is
+   built on demand rather than at load, because it decrypts and walks every map,
+   which is the most expensive scan in the file.
 --------------------------------------------------------------------------- */
 const sheetResidForTile = t => 0x8E00 + ((t >> 4) & 0xFF);
 
@@ -1118,8 +1115,8 @@ function buildTileSheetUsage() {
     let data = smartDecrypt(raw, mapResid).data;
     let m = parseDelverMap(data);
     if (!m) {
-      // Same fallback renderMapPreview uses: the entropy heuristic is not
-      // reliable on structured map data, so try the other reading.
+      // The same fallback as in renderMapPreview: the entropy heuristic
+      // is not reliable on structured map data, so try the other reading.
       const alt = decryptResource(raw, mapResid);
       const m2 = parseDelverMap(alt);
       if (m2) { data = alt; m = m2; }
@@ -1158,8 +1155,8 @@ function usageChips(list, render, limit) {
 function renderArtUsage(resid) {
   const u = buildTileSheetUsage()[resid];
   if (!u || (!u.maps.length && !u.props.length && !u.composites.length))
-    return '<span class="inspDim">Nothing in the file draws from this sheet. ' +
-           'Either nothing uses it or the program draws it directly.</span>' + forkEntryStrip(resid);
+    return '<span class="inspDim">This sheet is not in use in the file. ' +
+           'A direct use in the program’s code is not on this list.</span>' + forkEntryStrip(resid);
   const rows = [];
   if (u.maps.length) rows.push('<dt>Maps</dt><dd>' + usageChips(u.maps,
     r => svChip(r), 24) + '</dd>');
@@ -1179,9 +1176,9 @@ function renderArtUsage(resid) {
    sheet with one frame in use reads as used in every frame. The maintainer's
    question of 14 December 2026 was about tile 0x5C6, frame 6 of the
    carcass: the sheet is in use, the carcass is in use, and that frame is
-   on no route. The answer needed a scan of every route the game has for
-   putting a tile on screen, and this index is that scan, keyed by the
-   tile on each route.
+   on no route. The answer is only in a scan of every route in the game
+   for putting a tile on screen, and this index is that scan, keyed by
+   the tile on each route.
 
      - a map square, the ground word (below 0x1000; a word from 0x1000 up
        is a composite tile, below);
@@ -1201,21 +1198,21 @@ function renderArtUsage(resid) {
        and RemoveItem pack them as (aspect << 10) | class (the listing's
        annotation, dvmFoldCallNotes), and New has the class as its fifth
        input and the aspect as its fourth. When a New works out its aspect
-       as it runs (`Random(0, 4)` for the blood), the line has no tile, so
-       it is kept by class, and the zoom lists it under every frame of that
-       class;
-     - a frame of an animated tile (0xF001), which the map shows in place
-       of the tile it animates;
+       as it runs (`Random(0, 4)` for the blood), there is no tile in the
+       line, so it is kept by class, and it is in the zoom of every frame
+       of that class;
+     - a frame of an animated tile (0xF001), drawn on the map in place of
+       the tile it animates;
      - a fragment of a composite tile (0xF013) on some map square or roof.
        A composite on no map is never on screen, so it is left out.
 
-   Three routes are out of this scan's reach, and for a tile one of them
-   could reach, the zoom gives that route in place of calling the tile
-   unused: a creature's frames other than the one in its record, which
-   the program picks as it faces and walks (unitLayout); a class with an
-   aspect change in its script (the torch, the shutters); and a tile
-   number in the PowerPC code. Built once, on the first zoom, since it
-   reads every map, every prop list and every script. */
+   Three routes are out of this scan's reach. For a tile possibly on one
+   of them, that route is in the zoom in place of the word unused: a
+   creature's frames other than the one in its record, which the program
+   picks as it faces and walks (unitLayout); a class with an aspect
+   change in its script (the torch, the shutters); and a tile number in
+   the PowerPC code. Built once, on the first zoom, since it reads every
+   map, every prop list and every script. */
 DERIVED.TILE_USES = null;
 function buildTileUses() {
   if (DERIVED.TILE_USES) return DERIVED.TILE_USES;
@@ -1285,9 +1282,9 @@ function buildTileUses() {
       let h = r, hops = 0;
       while (h && (h.flags & 0x58) && h.container !== null && h.container !== undefined && recs[h.container] && hops++ < 8) h = recs[h.container];
       const onSquare = h && !(h.flags & 0x58) && (h.carriedBy === null || h.carriedBy === undefined);
-      // Items (the classes isInventoryItem accepts, the same test as the
-      // zoom's chips) are kept apart from the other props, one entry a
-      // class, with the first square found for its link.
+      // Items (by isInventoryItem, the same test as for the zoom's
+      // chips) are kept apart from the other props, one entry a class,
+      // with the first square found for its link.
       if (!isItem.has(r.proptype)) isItem.set(r.proptype, isInventoryItem(r.proptype));
       const kind = isItem.get(r.proptype) ? 'items' : 'props';
       for (const p of propPieceList(base + r.aspect, r.rotated)) {
@@ -1354,16 +1351,16 @@ function showArtUsage(resid) {
 }
 
 // The same panel for every open resource. Tile sheets keep their map/prop
-// census; everything else has what renderUsage finds -- who wears a
-// portrait, who speaks a dialogue, which zone an entry script runs for, which
-// scripts play a sound, and what references the resource at all.
-/* A landscape strip as the status window shows it, over the sky of a time
+// census. Everything else has the results of renderUsage: the character with
+// a portrait, who speaks a dialogue, the zone of an entry script, the scripts
+// with a sound in them, and every reference to the resource.
+/* A landscape strip as it is in the status window, over the sky of a time
    of a day (exeSkyRules, skyScene): outdoors the sky's pattern, the sun and
    the moons, then the strip copied over it with its blank pixels
-   transparent; where every script sets the strip with no sky, the black
+   transparent; where the strip is without a sky in every script, the black
    fill and the strip copied solid (TStatusWindow::ChangeOutdoor). The fore
-   and back colours are QuickDraw's; on an 8-bit screen QuickDraw draws the
-   nearest entry of the colour table, which is what is drawn here. The sky
+   and back colors are QuickDraw's; on an 8-bit screen QuickDraw draws the
+   nearest entry of the color table, which is what is drawn here. The sky
    is drawn the strip's width: if the status window is wider, the game's
    sky goes on past its ends. */
 window.SKY_DAY = 0;
@@ -1407,12 +1404,11 @@ function paintStripSky(cv, resid, sky, rules, day, quarter) {
   g.putImageData(im, 0, 0);
 }
 /* The open zone's strip at the foot of its page, at the map's hour (the maintainer,
-   6 October 2026: landscapes "not shown in Zones tab"). The strip and its
-   sky are the entry script's SetLandscapeImage, as zoneLandscapeArg reads
-   it; a click opens the strip's page. Nothing on the World tab, whose
-   panel is another layout, and nothing for a zone whose script sets no
-   strip. Without the program a strip over the sky is drawn on the plain
-   fill, as the strip's page draws it. */
+   6 October 2026: landscapes "not shown in Zones tab"). The strip and its sky are
+   from the entry script's SetLandscapeImage, read in zoneLandscapeArg. A click
+   opens the strip's page. Nothing on the World tab, whose panel is another layout,
+   and nothing for a zone without a strip in its script. Without the program a strip
+   over the sky is on the plain fill, as on the strip's page. */
 function paintZoneStrip() {
   const host = document.getElementById('mapStrip');
   if (!host) return;
@@ -1507,9 +1503,9 @@ function updateUsagePanel(resid, subn) {
   if (!el) return;
   if (subn === 141) {
     el.style.display = 'block';
-    // The panel renders itself: a button labelled "click me to find out" was
+    // The panel renders itself: a button labeled "click me to find out" was
     // an extra step in front of information that is built in about 40ms the
-    // first time and memoised from then on. First visit shows the building note for one beat.
+    // first time and memoized from then on. First visit shows the building note for one beat.
     if (DERIVED.TILE_USAGE) el.innerHTML = linksFold(renderArtUsage(resid));
     else showArtUsage(resid);
     return;
@@ -1573,11 +1569,11 @@ function renderImage() {
       z = Math.max(1, Math.min(16, fit));
       zs.max = z;
     } else if (subn === 131) {
-      /* A landscape opens as wide as the page lets it, and the slider
-         zooms it and the strip over the sky together (applyZoom). It
-         opened at 1x, a 288-pixel strip in the middle of a box half the
-         screen tall, with the slider below the fold (the maintainer,
-         6 October 2026: "enable zoom on landscapes in their tab"). */
+      /* A landscape opens as wide as the page, and the slider zooms it
+         and the strip over the sky together (applyZoom). At 1x it is a
+         288-pixel strip in the middle of a box half the screen tall,
+         with the slider below the fold (the maintainer, 6 October 2026:
+         "enable zoom on landscapes in their tab"). */
       const vp = document.getElementById('canvasViewport');
       if (vp) vp._stripH = 0;          // applyZoom fixes the box's height at this zoom
       zs.max = 8;
@@ -1591,7 +1587,7 @@ function renderImage() {
     const lbl = labelFor(resid);
     out.textContent = "Rendered resource 0x" + resid.toString(16).toUpperCase() +
       (lbl ? " (" + lbl + ")" : "") + " - " + W + "x" + H + " (zoom " + z + "x)";
-  } catch(err) { out.textContent = "The page could not decode this: " + err.message; }
+  } catch(err) { out.textContent = "Undecodable: " + err.message; }
 }
 
 // The indexed-PNG writer, the zlib stream and the metadata stripper are in
@@ -1602,12 +1598,13 @@ function renderImage() {
    GIF, with Cythera's palette.
 
    A GIF is the one common format that preserves an indexed palette and can hold
-   frames, which is what the game's pictures are: 256 colours, and motion by
-   cycling the palette or by turning a sprite. encodeGIF writes GIF89a with a
-   global colour table from the first frame and a local one on any frame whose
-   palette differs (that is how palette cycling comes out: eight frames of the
-   same pixels under eight rotated palettes), a Netscape loop block, and a
-   graphic-control extension per frame for the delay and the transparent slot.
+   frames, which is what the game's pictures are: 256 colors, and motion by
+   cycling the palette or by turning a sprite. The result of encodeGIF is a
+   GIF89a with a global color table from the first frame and a local one on any
+   frame whose palette differs (that is how palette cycling comes out: eight
+   frames of the same pixels under eight rotated palettes), a Netscape loop
+   block, and a graphic-control extension per frame for the delay and the
+   transparent slot.
    The LZW is the plain variable-code-size encoder the format specifies.
 --------------------------------------------------------------------------- */
 function gifLZW(indexed, minCodeSize) {
@@ -1677,9 +1674,9 @@ function encodeGIF(W, H, frames, opts) {
   bytes.push(0x3B);
   return new Uint8Array(bytes);
 }
-// A canvas painted in palette colours, back to indices: an exact match on
-// the colour, index 0 (white, the transparent slot) only for see-through
-// pixels, and the nearest palette colour for anything a filter moved.
+// A canvas painted in palette colors, back to indices: an exact match on
+// the color, index 0 (white, the transparent slot) only for see-through
+// pixels, and the nearest palette color for anything a filter moved.
 let _palLookup = null;
 function canvasToIndexed(canvas) {
   if (!_palLookup) { _palLookup = new Map(); for (let i = 255; i >= 1; i--) { const c = PAL_RGB[i]; _palLookup.set((c[0] << 16) | (c[1] << 8) | c[2], i); } }
@@ -1857,9 +1854,9 @@ function snippetWorth(run) {
   const t = run.trim();
   if (t.length < 6) return 0;
   // Mac Roman decoding (js/mac-bytes.js) turns the archive's high bytes into
-  // real accented letters and curly punctuation, so the letter test has to
-  // count them -- otherwise every line of Cythera's prose that happens to
-  // have an accent scores as though it were half punctuation.
+  // real accented letters and curly punctuation, so they count as letters
+  // here -- otherwise every line of Cythera's prose that happens to have an
+  // accent scores as though it were half punctuation.
   const letters = (t.match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
   if (letters / t.length < 0.6) return 0;
   const words = t.split(/\s+/).filter(w => w.length > 1);
@@ -1873,14 +1870,13 @@ function snippetWorth(run) {
   return score;
 }
 
-/* A script's row in a Functions gallery shows its class and what its code
-   calls: { cls: 'AITest', calls: ['GetSkill', 'Monster', 'ArrayIterator'] }.
-   The dispatch table's names were tried first and are the same on every
-   script of a class ("Look, Examine, Use" across all 87 skills), so they do
-   not distinguish one row from the next; what a script calls does. Read off the
-   folded listing, which spells out the calls, in the order the code first makes
-   them. A cast (`Character(Arg01)`) is spelt like a call there and is
-   counted as one. */
+/* A script's row in a Functions gallery is its class and the calls in its code:
+   { cls: 'AITest', calls: ['GetSkill', 'Monster', 'ArrayIterator'] }. The
+   dispatch table's names are the same on every script of a class ("Look,
+   Examine, Use" across all 87 skills), so rows with those would all be alike.
+   The calls are different from row to row. Read off the folded listing, where
+   the calls are spelled out, in the order of their first use in the code. A
+   cast (`Character(Arg01)`) is spelled like a call there and is counted as one. */
 const OUTLINE_NOT_CALLS = new Set(['if', 'while', 'switch', 'return', 'print', 'function', 'not', 'len']);
 function scriptOutline(resid, roff, rlen) {
   const raw = ARCHIVE.bytes.slice(roff, roff + rlen);
@@ -1908,10 +1904,11 @@ function sheetTextSnippet(resid, roff, rlen, limit) {
   // bytes decode as Mac Roman rather than vanishing into C1 controls, it shows
   // as a lone accented capital after the final stop ("...proud demeanor.*Ç").
   // Both are dropped only in those exact positions, and only for display: the
-  // Strings and Hex tabs still show the raw bytes. The back one came from
-  // dvmStringObjects reading a string to its NUL, past the return's opcode;
-  // since v1.194.1 it stops where dvmProseHead does, no string in the shipped
-  // archive ends in such a byte, and the rule is kept for a modded one.
+  // raw bytes are still in the Strings and Hex tabs. The back one is from
+  // reading a string to its NUL, past the return's opcode, in
+  // dvmStringObjects. The end of that reading is the same as in dvmProseHead,
+  // and no string in the shipped archive ends in such a byte. The rule is for
+  // a modded one.
   const tidy = t => t.replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ')
                      .replace(/^[\x40-\x50](?=["'*\u2018\u201c])/, '')
                      .replace(/^@(?=[A-Za-z])/, '')
@@ -1931,8 +1928,8 @@ function sheetTextSnippet(resid, roff, rlen, limit) {
     const raw = ARCHIVE.bytes.slice(roff, roff + Math.min(rlen, 4096));
     const { data } = smartDecrypt(raw, resid);
     // Third algorithm for the same job, and it disagreed with the other two:
-    // this one collected printable runs and then sorted them BY LENGTH, so a
-    // gallery tile showed a resource's text in an order it does not appear in.
+    // this one collected printable runs and then sorted them BY LENGTH, so the
+    // text on a gallery tile was in an order that is nowhere in the resource.
     // Container strings first, in file order, same as everywhere else.
     const owned = dvmStringObjects(ARCHIVE, data, resid);
     if (owned.length) {
@@ -1999,10 +1996,10 @@ function attachMapThumb(canvas, resid) {
 // on screen rather than from a copy checked into the repo.
 function installBackgroundTexture() {
   try {
-    // A saved game has no tiles, nor has a patch; the wallpaper already on
-    // the page stays. Until 28 September 2026 the missing resource went on
-    // to decodeResource, and every save opened alone left a quiet
-    // failure under Tools.
+    // There are no tiles in a saved game or in a patch, so the wallpaper
+    // is left as it is. Without this check decodeResource would be called
+    // on a missing resource, and for every save opened alone there would
+    // be a quiet failure under Tools.
     const raw = getResourceBytes(ARCHIVE, 0x8F00);
     if (!raw) return;
     const r = decodeResource(ARCHIVE, raw, 142);
@@ -2019,17 +2016,14 @@ function installBackgroundTexture() {
 
 function refreshLabelLegend() {
   const el = document.getElementById('labelLegend');
-  // The legend for the "wiki" tag. It used to explain a dagger and was itself
-  // hidden by a `display:none !important` in the stylesheet, so the dagger had
-  // no explanation anywhere on the page -- which is the whole reason to be rid
-  // of it. Only a name actually being shown needs explaining: the dashed
-  // "name hidden" tag explains itself and has a separate tooltip, and the
-  // sound gallery needs no separate clause, because with
-  // tool-supplied names off it prints "Sound 12", which is generic numbering
-  // rather than a claim about what the sound is.
-  // Inside the gallery only: the legend has a separate .guessTag as
-  // its example, so a document-wide query found it and the legend, once
-  // shown, never went away -- it sat above the Tools tab and the Changes tab.
+  // The legend for the "wiki" tag. Only a name actually on screen needs
+  // explaining: the dashed "name hidden" tag explains itself and has a
+  // separate tooltip, and there is no separate clause for the sound gallery,
+  // because with tool-supplied names off a sound is "Sound 12", which is
+  // generic numbering rather than a claim about what the sound is.
+  // Inside the gallery only: the legend has a separate .guessTag as its
+  // example, so with a document-wide query it would match itself and, once
+  // shown, never go away, above the Tools tab and the Changes tab.
   const tagged = !!document.querySelector('#sheetGrid .guessTag');
   if (el) el.style.display = tagged ? 'block' : 'none';
 }

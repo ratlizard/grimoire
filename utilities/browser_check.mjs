@@ -4,8 +4,8 @@
  *
  *   node utilities/browser_check.mjs index.html canvas.html ["reference/game/Cythera Data.hqx"]
  *
- * Every other check runs the page's scripts inside node:vm against a
- * hand-written DOM, and they run the scripts as ONE string, in which a
+ * In every other check the page's scripts are run inside node:vm
+ * against a hand-written DOM, and as ONE string, in which a
  * function hoists across the whole. So a load-order fault -- a top-level
  * statement in an earlier <script src> reading something a later file
  * declares -- passes every one of them and throws in a browser. Until
@@ -21,15 +21,15 @@
  * for the thing the page is meant to do, and requires:
  *
  *   - no console error and no uncaught exception on index.html's load, and
- *     the brand line drawn by the last script to run, which is what a
- *     load-order fault stops;
+ *     the brand line drawn by the last script, stopped by a load-order
+ *     fault;
  *   - the archive, when the game is in reference/, opened through the page's
- *     ?src= path over HTTP: the title line shows it, the world is up, and
+ *     ?src= path over HTTP: it is in the title line, the world is up, and
  *     the quiet failures that arrived on the way are counted -- each is a
  *     `quietly:` console warning, since the page is loaded with ?loud=1
  *     (quiet() in js/mac-bytes.js);
- *   - canvas.html loads with no console error, which is the only check that
- *     page has ever had in the suite.
+ *   - canvas.html loads with no console error, the only check of that page
+ *     ever in the suite.
  *
  * HOW CHROME IS DRIVEN. Over its DevTools protocol on a pipe
  * (--remote-debugging-pipe: JSON messages on fds 3 and 4, NUL-terminated),
@@ -107,7 +107,8 @@ class Browser {
     });
     this.exited = new Promise(r => this.proc.on('exit', r));
   }
-  // Every call has a deadline. Under the suite, with four processes at
+  // There is a deadline on every call. Under the suite, with four
+  // processes at
   // full tilt, one run of this check sat ten minutes on a call Chrome never
   // answered (19 September 2026); a hang is a failure here, not a wait.
   send(method, params = {}, sessionId) {
@@ -206,25 +207,26 @@ const quietOnes = c => c.filter(l => l.level === 'warning' && /^quietly:/.test(l
   const errs = errors(r.console);
   const title = text((/id="output"[^>]*>([\s\S]*?)<\/pre>/.exec(r.dom) || ['', ''])[1]).trim();
   const gate = /id="landingGate" style="display: flex;/.test(r.dom);
-  if (errs.length) fail('index.html', 'console errors on load: ' + errs.map(describe).join(' | '));
-  else if (!r.met) fail('index.html', 'neither the gate nor a file came up in 90 s: output reads "' + title.slice(0, 100) + '"');
-  else if (!gate && !/^Title: /.test(title)) fail('index.html', 'the load ended without the gate and without a file: ' + title.slice(0, 120));
-  else console.log(`  index.html: loads clean in a browser in ${r.ms} ms, the brand line is drawn and ${gate ? 'the gate stands' : 'the installer beside the page opened (' + title.slice(0, 50) + ')'}; ${quietOnes(r.console).length} quiet failures`);
+  if (errs.length) fail('index.html', 'console errors on load. Found ' + errs.map(describe).join(' | '));
+  else if (!r.met) fail('index.html', 'there is neither the gate nor a file after 90 s, and the output is "' + title.slice(0, 100) + '"');
+  else if (!gate && !/^Title: /.test(title)) fail('index.html', 'the load ended without the gate and without a file. Found ' + title.slice(0, 120));
+  else console.log(`  index.html: loads clean in a browser in ${r.ms} ms, the brand line is drawn and ${gate ? 'the gate stands' : 'the installer beside the page is open (' + title.slice(0, 50) + ')'}. ${quietOnes(r.console).length} quiet failures`);
 }
 
-// ---- 2. the archive opens over HTTP --------------------------------------
-/* With the archive open, the Seldane rasteriser against a face whose answer
+// ---- 2. the archive, opened over HTTP
+// --------------------------------------
+/* With the archive open, the Seldane rasterizer against a face whose answer
    is known: each strike written as a TrueType by the panel's export
    (nfntToTrueType, one pixel to 64 units), loaded as a FontFace, and drawn
-   back into the strike by rebuildStrike. A faithful rasteriser gives the
+   back into the strike by rebuildStrike. A faithful rasterizer gives the
    strike back: the same metrics, location table, offset/width table and
    every bit inside the glyph columns. Not the same bytes: both shipped
    strikes have some sixty lit bits in the row padding past their last
    glyph, which nothing reads and a rewrite writes as zero. This is the only
    harness with real fonts, which is why it is here. Added 26 September 2026,
-   when it was the control that showed the rasteriser drew every letter two
+   when it was the control that showed that every letter was drawn two
    thirds of its height and a column to the left; the control below, the
-   sizing it replaced, must fail, or the check could not see the difference. */
+   sizing it replaced, must fail, or there is no difference to the check. */
 const SELDANE_ROUND_TRIP = `(async () => { try {
   const fork = window.CYTHERA_RSRC; const strikes = seldaneStrikes() || [];
   const bits = (s, y, x) => (s.strike[y * s.rowWords * 2 + (x >> 3)] >> (7 - (x & 7))) & 1;
@@ -252,8 +254,9 @@ const SELDANE_ROUND_TRIP = `(async () => { try {
   }
   return { strikes: out };
 } catch (e) { return { error: e.message }; } })()`;
-/* The search reads every page by drawing it (js/page-search.js), which only
-   a real browser can check: the node:vm stub has no text nodes and no
+/* For the search every page is read by drawing it (js/page-search.js),
+   which can be checked only in a real browser: the node:vm stub has no text
+   nodes and no
    gallery cells. The panel is opened and left until the crawl is done, then
    a sentence each from a static panel (Credits), a tab (Mechanics, Status)
    and a detail page the Characters gallery opened is searched for, a
@@ -279,8 +282,9 @@ const GLOSSARY_RUN = `(async () => { try {
 const SITE_SEARCH_RUN = `(async () => { try {
   const before = document.getElementById('categorySelect').value;
   const t0 = performance.now();
-  // Closed before the reading is done, the page must come back at once
-  // (it stayed hidden under its still copy until 28 October 2026).
+  // Closed before the reading is done, the page must be back
+  // immediately (it stayed hidden under its still copy until 28 October
+  // 2026).
   openSearch();
   await new Promise(r => setTimeout(r, 400));
   closeSearch();
@@ -300,8 +304,8 @@ const SITE_SEARCH_RUN = `(async () => { try {
   closeSearch();
   res.back = document.getElementById('categorySelect').value === before;
   res.shown = !document.getElementById('tabShell').classList.contains('siteHidden') && !document.querySelector('[data-site-cover]');
-  // Opened again on the same file, the pages come from the copy kept in
-  // IndexedDB rather than being read again.
+  // Opened again on the same file, the source of the pages is the copy
+  // kept in IndexedDB rather than another reading.
   const n = S.pages.length;
   await new Promise(r => setTimeout(r, 1500));
   DERIVED.SITE_SEARCH = null;
@@ -315,8 +319,8 @@ const SITE_SEARCH_RUN = `(async () => { try {
 /* The Spanish table is not among the page's scripts: the Patches section
    adds it as a script element when it is first needed (spanishTable in
    js/page-mechanics.js), which only a browser does. So here it is loaded
-   that way and the file is written from the archive the page opened, both
-   forks, and the pieces counted. */
+   that way and the file is written from the open archive, both forks, and
+   the pieces counted. */
 const SPANISH_BUILD = `(async () => { try {
   const T = await spanishTable();
   const r = spanishBuild(T);
@@ -330,11 +334,13 @@ const SPANISH_BUILD = `(async () => { try {
    of the old one's either way; cut in, it must darken the old word's box by three
    levels or more against the lifted stone, and an empty word, the negative
    control, must leave the box as lifted. Then the eight pictures are
-   written into the fork, Your Patch has them as one edit, and Restore the
-   Buttons puts the shipped bytes back. And the cut itself, measured on
+   written into the fork, Your Patch has them as one edit, and after
+   Restore the Buttons the shipped bytes are back. And the cut itself,
+   measured on
    Onward by the workbench's tools/plaques/ and written into
    START_PLAQUES.cut: Onward cut in the shipped face onto the two Onward
-   buttons must match the shipped carving, both taken as a difference from
+   buttons must be like the shipped carving, both taken as a difference
+   from
    the lifted stone and smoothed over three pixels, at a correlation of 0.7
    or more (0.84 and 0.89 on 22 October 2026), and the control, the same
    cut with its light and shade reversed, at least 0.4 below that (-0.32
@@ -386,32 +392,32 @@ if (archive && existsSync(resolve(ROOT, archive))) {
   const title = text((/id="output"[^>]*>([\s\S]*?)<\/pre>/.exec(r.dom) || ['', ''])[1]).trim();
   const status = text((/id="sourceStatus"[^>]*>([\s\S]*?)<\/(?:pre|div|span)>/.exec(r.dom) || ['', ''])[1]).trim();
   if (errs.length) fail('archive over http', 'console errors: ' + errs.map(describe).join(' | '));
-  else if (!/^Title: /.test(title)) fail('archive over http', 'the page did not open the archive' + (r.met ? '' : ' in 90 s') + ': output reads "' + title.slice(0, 100) + '"; status: ' + status.slice(0, 160));
+  else if (!/^Title: /.test(title)) fail('archive over http', 'the archive is not open' + (r.met ? '' : ' after 90 s') + '. The output is "' + title.slice(0, 100) + '" and the status ' + status.slice(0, 160));
   else if (!/id="atlasPanel" style="display: (block|flex|grid)/.test(r.dom))
-    fail('archive over http', 'the world did not come up after the archive opened: ' + (r.dom.match(/id="atlasPanel"[^>]*/) || ['no atlas panel'])[0]);
-  else if (!r.more || r.more.error) fail('seldane round trip', 'it did not run: ' + (r.more ? r.more.error : 'no result'));
-  else if (!r.more.strikes.length) fail('seldane round trip', 'the fork has no NFNT to rewrite');
-  else if (r.more.strikes.some(t => !t.same)) fail('seldane round trip', 'a strike rewritten from its TrueType is not the strike: ' + r.more.strikes.map(t => t.id + ' ' + t.why).join('; '));
-  else if (r.more.strikes.some(t => t.control)) fail('seldane round trip', 'the control, the sizing this replaced, gave a strike back too, so the check cannot see the difference');
+    fail('archive over http', 'there is no world with the archive open. Found ' + (r.dom.match(/id="atlasPanel"[^>]*/) || ['no atlas panel'])[0]);
+  else if (!r.more || r.more.error) fail('seldane round trip', 'it did not run. Found ' + (r.more ? r.more.error : 'no result'));
+  else if (!r.more.strikes.length) fail('seldane round trip', 'there is no NFNT to rewrite in the fork');
+  else if (r.more.strikes.some(t => !t.same)) fail('seldane round trip', 'a strike rewritten from its TrueType is not the strike. Found ' + r.more.strikes.map(t => t.id + ' ' + t.why).join('; '));
+  else if (r.more.strikes.some(t => t.control)) fail('seldane round trip', 'the control, the sizing this replaced, gave a strike back too, so there is no difference to the check');
   else {
     seldane = 'both Seldane strikes rewritten from their TrueType come back whole (' + r.more.strikes.map(t => t.letters + ' letters').join(', ') + ') and the old sizing does not';
     console.log('  ' + seldane);
     const es = r.more.spanish;
-    if (!es || es.error) fail('spanish', 'the Spanish file was not written in the browser: ' + (es ? es.error : 'no result'));
+    if (!es || es.error) fail('spanish', 'the Spanish file was not written in the browser. Found ' + (es ? es.error : 'no result'));
     else if (es.missing) fail('spanish', es.missing + ' pieces of the shipped file have no Spanish');
-    else { spanish = `the Spanish table loads on demand and writes ${es.done} pieces and ${es.keys} keyword lists`; console.log('  ' + spanish); }
+    else { spanish = `the Spanish table is loaded on demand, for ${es.done} pieces and ${es.keys} keyword lists`; console.log('  ' + spanish); }
     const ss = r.more.search;
     if (!ss || ss.error) fail('search', 'the pages were not read (' + (ss ? ss.error : 'no result') + ')');
     else if (!ss.done) fail('search', 'reading the pages had not finished after ' + ss.ms + ' ms, at ' + ss.pages + ' pages');
-    else if (!ss.credits.some(t => /^Credits/.test(t))) fail('search', 'a name in the Credits panel finds ' + JSON.stringify(ss.credits));
-    else if (!ss.opened.includes('Open File')) fail('search', 'the scenario’s name, in the line shown as the file opened, finds ' + JSON.stringify(ss.opened));
+    else if (!ss.credits.some(t => /^Credits/.test(t))) fail('search', 'the wrong hits for a name in the Credits panel. Found ' + JSON.stringify(ss.credits));
+    else if (!ss.opened.includes('Open File')) fail('search', 'the wrong hits for the scenario’s name, in the first line about the file. Found ' + JSON.stringify(ss.opened));
     else if (!ss.status.some(t => /Status/.test(t))) fail('search', 'a sentence of Mechanics, Status finds ' + JSON.stringify(ss.status));
-    else if (ss.details < 500 || !ss.character) fail('search', ss.details + ' detail pages read, and a line of a character’s page finds ' + ss.character + ' pages');
+    else if (ss.details < 500 || !ss.character) fail('search', ss.details + ' detail pages in all, and for a line of a character’s page there are hits on ' + ss.character + ' pages');
     else if (ss.backwards) fail('search', 'a phrase with its words out of order matched ' + ss.backwards + ' pages');
     else if (ss.again.cache !== 'hit' || ss.again.pages !== ss.again.of) fail('search', 'opened again, the pages were not taken from the kept copy (' + JSON.stringify(ss.again) + ')');
     else if (!ss.early.back || !ss.early.shown) fail('search', 'closed before the pages were all read, the page is ' + (ss.early.shown ? 'shown' : 'still hidden under its copy') + (ss.early.back ? '' : ', on another view'));
     else if (!ss.back || !ss.shown || ss.open !== 'block') fail('search', 'after reading the pages the view is ' + (ss.back ? '' : 'not ') + 'back, the tabs are ' + (ss.shown ? 'shown' : 'hidden') + ' and the panel is ' + ss.open);
-    else console.log('  search: ' + ss.pages + ' pages read in ' + ss.ms + ' ms, ' + ss.details + ' of them detail pages, the Credits, a Mechanics sentence and a character’s line found, the view put back, and the kept copy opened in ' + ss.again.ms + ' ms the second time');
+    else console.log('  search: ' + ss.pages + ' pages in ' + ss.ms + ' ms, ' + ss.details + ' of them detail pages, the Credits, hits for a Mechanics sentence and a character’s line, the same view as before the search, and the kept copy opened in ' + ss.again.ms + ' ms the second time');
     const gl = r.more.glossary;
     if (!gl || gl.error) fail('glossary', 'it did not run (' + (gl ? gl.error : 'no result') + ')');
     else if (!gl.glossed.length) fail('glossary', 'no term is bold on Mechanics › Puzzles');
@@ -419,21 +425,21 @@ if (archive && existsSync(resolve(ROOT, archive))) {
     else if (!gl.shown || !gl.hidden) fail('glossary', 'a click on a term ' + (gl.shown ? 'showed its meaning, and a click elsewhere did not hide it' : 'did not show its meaning'));
     else console.log('  glossary: ' + gl.glossed.length + ' terms bold on Mechanics › Puzzles (' + gl.glossed.join(', ') + '), and a click shows "' + gl.shown.slice(0, 60) + '…"');
     const sb = r.more.plaques;
-    if (!sb || sb.error) fail('start buttons', 'they were not carved in the browser: ' + (sb ? sb.error : 'no result'));
+    if (!sb || sb.error) fail('start buttons', 'they were not carved in the browser. Found ' + (sb ? sb.error : 'no result'));
     else {
       const off = sb.buttons.filter(b => Math.abs(b.dx) > 2 || Math.abs(b.dy) > 2), faint = sb.buttons.filter(b => b.darker < 3), moved = sb.buttons.filter(b => Math.abs(b.emptyMoved) > 0.01);
       if (sb.buttons.length !== 6) fail('start buttons', sb.buttons.length + ' buttons were tried, not 6');
-      else if (off.length) fail('start buttons', 'a word is drawn away from the old one: ' + off.map(b => 'PICT ' + b.id + ' by ' + b.dx.toFixed(1) + ', ' + b.dy.toFixed(1)).join('; '));
-      else if (faint.length) fail('start buttons', 'a word cut in darkens its box by less than three levels: ' + faint.map(b => 'PICT ' + b.id + ' ' + b.darker.toFixed(1)).join('; '));
-      else if (moved.length) fail('start buttons', 'the negative control, an empty word, changed the stone: ' + moved.map(b => 'PICT ' + b.id).join(', '));
+      else if (off.length) fail('start buttons', 'a word is drawn away from the old one. Found ' + off.map(b => 'PICT ' + b.id + ' by ' + b.dx.toFixed(1) + ', ' + b.dy.toFixed(1)).join('; '));
+      else if (faint.length) fail('start buttons', 'a word cut in darkens its box by less than three levels. Found ' + faint.map(b => 'PICT ' + b.id + ' ' + b.darker.toFixed(1)).join('; '));
+      else if (moved.length) fail('start buttons', 'the negative control, an empty word, changed the stone. Found ' + moved.map(b => 'PICT ' + b.id).join(', '));
       else if (sb.written !== 8) fail('start buttons', sb.written + ' pictures were written, not 8');
-      else if (!(sb.patch || []).includes('the carved start screen buttons') || (sb.patch || []).some(k => /^PICT /.test(k))) fail('start buttons', 'Your Patch does not have them as one edit: ' + (sb.patch || []).join(', '));
+      else if (!(sb.patch || []).includes('the carved start screen buttons') || (sb.patch || []).some(k => /^PICT /.test(k))) fail('start buttons', 'Your Patch does not have them as one edit. Found ' + (sb.patch || []).join(', '));
       else if (!sb.restored) fail('start buttons', 'Restore the Buttons did not put the shipped pictures back');
-      else if (!sb.match || sb.match.some(m => !(m.corr >= 0.7) || !(m.control <= m.corr - 0.4))) fail('start buttons', 'Onward cut in the shipped face does not match the shipped carving: ' + JSON.stringify(sb.match));
-      else { console.log('  start buttons, Onward against the shipped carving: ' + sb.match.map(m => m.lighting + ' ' + m.corr.toFixed(2) + ' (reversed ' + m.control.toFixed(2) + ')').join(', '));
+      else if (!sb.match || sb.match.some(m => !(m.corr >= 0.7) || !(m.control <= m.corr - 0.4))) fail('start buttons', 'Onward cut in the shipped face does not match the shipped carving. Found ' + JSON.stringify(sb.match));
+      else { console.log('  start buttons, Onward against the shipped carving, ' + sb.match.map(m => m.lighting + ' ' + m.corr.toFixed(2) + ' (reversed ' + m.control.toFixed(2) + ')').join(', '));
         plaques = 'the start screen\u2019s six words drawn in the game\u2019s font sit where the old ones did and darken their boxes by ' + Math.min(...sb.buttons.map(b => b.darker)).toFixed(0) + ' levels or more, an empty word changes nothing, and the eight pictures are written and put back'; console.log('  ' + plaques); }
     }
-    opened = `the archive opens over http in ${r.ms} ms (${title.slice(0, 60)}), ${quiet.length} quiet failures on the way`;
+    opened = `the archive is open over http in ${r.ms} ms (${title.slice(0, 60)}), ${quiet.length} quiet failures on the way`;
     console.log('  ' + opened);
     for (const l of quiet.slice(0, 8)) console.log('    ' + l.text.slice(0, 140));
   }
@@ -441,8 +447,8 @@ if (archive && existsSync(resolve(ROOT, archive))) {
 
 // ---- 3. the page at phone width ---------------------------------------------
 // The maintainer reviews every revision on an iPhone, and five handoff items
-// are "unjudged on a screen". This is the part of that a check can do: the
-// archive opened at 390 by 844 with touch emulated (an iPhone 14's points),
+// are "unjudged on a screen". This is the part of that for a check: the
+// open archive at 390 by 844 with touch emulated (an iPhone 14's points),
 // then the views he keeps having to visit, each measured and photographed.
 // Measured: the page must not be wider than the phone (a horizontal scroll
 // is the layout fault a phone shows first), and no visible element may
@@ -477,7 +483,7 @@ if (archive && existsSync(resolve(ROOT, archive))) {
     ['saveMaker', "showCategory('SAVEGAME'); document.getElementById('saveMaker').scrollIntoView()"],
     // Data > Patches, at Make a Scenario: the form's six rows and three
     // buttons. The tab is drawn a moment after it is requested, so it is
-    // requested in a separate view and the section opened in the next.
+    // requested in a separate view, with the section in the next.
     ['patches', "showCategory('PATCHES')"],
     ['scenarioMaker', "const d = document.getElementById('scenarioMaker').closest('details'); if (d) d.open = true; document.getElementById('scenarioMaker').scrollIntoView()"],
     ['dataFork', "showCategory('DATAFORK')"],
@@ -502,8 +508,8 @@ if (archive && existsSync(resolve(ROOT, archive))) {
     // chosen so the indented options and the buttons are drawn (28
     // September 2026).
     ['datafixes', "showCategory('PATCHES'); DATAFIX_STATE.open.add('rules'); DATAFIX_STATE.open.add('text'); dataFixGroup('rules', true); dataFixToggle('text', true); dataFixSpelling('spelling-uk'); const d = document.getElementById('dataFixMaker').closest('details'); if (d) d.open = true; document.getElementById('dataFixMaker').scrollIntoView()"],
-    // The same, with the list of every change the text makes open, filled
-    // at once rather than after the click as the page does.
+    // The same, with the list of every change to the text open, filled
+    // immediately rather than after the click as on the page.
     ['textchanges', "showCategory('PATCHES'); DATAFIX_STATE.open.add('text'); dataFixToggle('text', true); dataFixSpelling('spelling-uk'); DATAFIX_STATE.showText = true; renderDataFixMaker(); const b = document.querySelector('.dataFixChanges'); dataFixFillChanges(b); const d = document.getElementById('dataFixMaker').closest('details'); if (d) d.open = true; b.scrollIntoView()"],
     ['textchoices', "showCategory('PATCHES'); DATAFIX_STATE.open.add('text'); dataFixClear(); dataFixGroup('text', true); const d = document.getElementById('dataFixMaker').closest('details'); if (d) d.open = true; document.querySelector('.dataFixChoice').scrollIntoView()"],
   ];
@@ -538,7 +544,7 @@ if (archive && existsSync(resolve(ROOT, archive))) {
         // A drive that throws leaves the page where it was, and the shot is
         // then of the wrong place with nothing shown; so it is shown.
         // A drive may await (the carved buttons); the evaluation waits for it.
-        if (drive) { const went = await page.evaluate(`(async () => { try { ${drive}; } catch (e) { return String(e); } return 'ok'; })()`); if (went !== 'ok') console.log(`  view ${name}: its drive did not run: ${went}`); }
+        if (drive) { const went = await page.evaluate(`(async () => { try { ${drive}; } catch (e) { return String(e); } return 'ok'; })()`); if (went !== 'ok') console.log(`  view ${name}: its drive did not run, ${went}`); }
         await page.evaluate('new Promise(r => setTimeout(r, 400))');
         const m = await page.evaluate(MEASURE);
         const path = await page.shot(join(SHOTS, name + '.png'));
@@ -547,13 +553,13 @@ if (archive && existsSync(resolve(ROOT, archive))) {
       return views;
     }});
   const errs = errors(r.console);
-  if (errs.length) fail('phone', 'console errors at phone width: ' + errs.map(describe).join(' | '));
-  else if (!r.met || !r.more) fail('phone', 'the archive did not open at phone width');
+  if (errs.length) fail('phone', 'console errors at phone width. Found ' + errs.map(describe).join(' | '));
+  else if (!r.met || !r.more) fail('phone', 'the archive is not open at phone width');
   else {
     const wide = r.more.filter(v => v.m.scrollWidth > v.m.innerWidth + 1 || v.m.over.length);
-    for (const v of wide) fail('phone', `${v.name}: the page is ${v.m.scrollWidth} px wide on a ${v.m.innerWidth} px phone` + (v.m.over.length ? '; past the edge: ' + v.m.over.join(', ') : ''));
+    for (const v of wide) fail('phone', `${v.name}: the page is ${v.m.scrollWidth} px wide on a ${v.m.innerWidth} px phone` + (v.m.over.length ? '. Past the edge: ' + v.m.over.join(', ') : ''));
     const small = r.more.reduce((a, v) => a + v.m.small, 0), buttons = r.more.reduce((a, v) => a + v.m.buttons, 0);
-    phone = `${r.more.length} views at 390 px, ${wide.length ? wide.length + ' wider than the phone' : 'none wider than the phone'}, ${small} of ${buttons} tap targets under 24 px; screenshots in ${SHOTS}`;
+    phone = `${r.more.length} views at 390 px, ${wide.length ? wide.length + ' wider than the phone' : 'none wider than the phone'}, ${small} of ${buttons} tap targets under 24 px. Screenshots in ${SHOTS}`;
     console.log('  phone: ' + phone);
   }
 }
@@ -562,12 +568,12 @@ if (archive && existsSync(resolve(ROOT, archive))) {
 if (canvasPage && existsSync(resolve(ROOT, canvasPage))) {
   const r = await load(base + canvasPage, 'document.readyState === "complete" && document.querySelector("canvas") !== null', 20000);
   const errs = errors(r.console);
-  if (errs.length) fail('canvas.html', 'console errors on load: ' + errs.map(describe).join(' | '));
+  if (errs.length) fail('canvas.html', 'console errors on load. Found ' + errs.map(describe).join(' | '));
   else if (!r.met) fail('canvas.html', 'no canvas element came up in 20 s');
   else console.log(`  canvas.html: loads clean in a browser in ${r.ms} ms`);
 }
 
 clearTimeout(watchdog);
 server.close();
-console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\nbrowser: index.html and canvas.html load clean; ${opened}; ${phone}`);
+console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\nbrowser: index.html and canvas.html load clean. ${opened}. ${phone}`);
 process.exit(failures ? 1 : 0);

@@ -7,10 +7,11 @@
 
    Usage: node utilities/strine_opening_patch.mjs index.html "<Cythera Data.data>" <out dir>
 
-   Each rewrite replaces a whole string, matched in full as the text fixes
-   leave it, so that a click mark (*), a highlighted word (@Cythera, @bond,
-   @Mater Theia) and the line breaks stay exactly where the script expects
-   them; the keywords are untouched, so every topic is still reached. */
+   Each rewrite replaces a whole string, matched in full as it is after the
+   text fixes, so that a click mark (*), a highlighted word (@Cythera,
+   @bond, @Mater Theia) and the line breaks are still exactly in the right
+   places for the script; the keywords are untouched, so every topic is
+   still reached. */
 import {fileURLToPath} from 'node:url';
 import {buildPatch} from './patch_build.mjs';
 import {T, textFixEdits} from './text_fixes_patch.mjs';

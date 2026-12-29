@@ -3,10 +3,11 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -15,36 +16,34 @@
 /* ===========================================================================
    The Atlas: the world as one continuous picture
    ===========================================================================
-   The World tab's second renderer, and the one this file is moving to. It
-   exists because the first one borrowed the map panel -- a thing built, quite
-   correctly, around one map at a time -- and then spent 425 lines persuading
-   it to behave like a continuous world: a cross-fade, a landing calculation,
-   a stack, a hold, four thresholds to cross and two to come back, a second
-   copy of the world drawn behind each town, and three separate
-   implementations of "keep this layer registered with the map while it
-   moves". Every display bug reported against the World tab was in that layer
-   rather than in the feature, which is the sign the compensation had outgrown
-   the thing it was compensating for.
+   The World tab's continuous renderer. The map panel is built, quite
+   correctly, around one map at a time, and persuading it to behave like a
+   continuous world took 425 lines: a cross-fade, a landing calculation, a
+   stack, a hold, four thresholds to cross and two to come back, a second copy
+   of the world drawn behind each town, and three separate implementations of
+   "keep this layer registered with the map while it moves". Every display bug
+   reported against the World tab was in that layer rather than in the
+   feature, which is the sign the compensation had outgrown its cause.
 
    What replaces it is a scene rather than a sequence of views.
 
    ONE COORDINATE SYSTEM. Everything is placed in world squares -- the 256x256
    grid of map 0x8001 -- and the view is three numbers: `x`, `y` and `Z`,
-   where a world square is Z screen pixels and world square w lands at
-   `x + w*Z`. Every node, every label, every hit test goes through that and
-   nothing else.
+   where a world square is Z screen pixels and world square w lands at `x +
+   w*Z`. That is the one formula for every node, every label and every hit
+   test.
 
    A TREE OF PLACED MAPS. The world is the root. Each gateway places its
    destination as a child, scaled by gatewayTransform so its built part covers
    the pictogram the world map draws there. Cademia is not somewhere you go;
    it is a node that becomes large as you approach it.
 
-   REDRAW, DO NOT SLIDE. The whole scene is a couple of dozen drawImage calls,
-   so every frame is painted fresh. There is nothing to keep registered, which
-   is why the entire class of bug that produced "the labels slide when I pan"
-   and "the country splits off to the left" cannot occur here: those were
-   layers painted once in screen space and transformed to catch up. Here
-   every layer is painted again on every frame.
+   REDRAW, DO NOT SLIDE. The whole scene is a couple of dozen calls to
+   drawImage, so every frame is painted fresh. There is nothing to keep
+   registered, so there can be no "the labels slide when I pan" and no "the
+   country splits off to the left" here: those are faults of layers painted
+   once in screen space and transformed to catch up. Here every layer is
+   painted again on every frame.
 
    NO CROSSING. There is no moment when one map is exchanged for another, so
    there is nothing to fade, nothing to land, nothing to hold, and nothing to
@@ -99,21 +98,21 @@ function gatewayTransform(gw) {
   return t;
 }
 
-/* What a map leads to: the props on it that travel somewhere else.
+/* The ways out of a map: the props on it that travel somewhere else.
 
-   propTravelsTo is the same join the world map uses; off the world map it
-   reads only the types that are portals anywhere -- a cave, a stair, a
+   propTravelsTo is the same join as for the world map. Off the world map it
+   is limited to the types that are portals anywhere -- a cave, a stair, a
    trapdoor, an arch -- so a `large city` prop standing as a building inside
    Cademia is not mistaken for a way out of it.
 
-   Every one of them, and that is deliberate. This used to keep one mouth per
-   destination, on the reasoning that two stairs to the same cellar are one
-   place below rather than two -- which is true of the place and false of the
-   ground you are standing on. It hid 59 of the archive's 111 passages,
-   including three of Pnyx's four stairs, and there is no way to tell from
-   the drawing that a ring stands for more than the square it is on. Four
-   rings side by side leading to the same map is what the file has, so it is
-   what is drawn (the maintainer, 8 September 2026).
+   Every one of them, and that is deliberate. With one mouth per destination,
+   two stairs to the same cellar are one place below rather than two, which
+   is true of the place and false of the ground the hero is standing on. It
+   would hide 59 of the archive's 111 passages, including three of Pnyx's
+   four stairs, and there is no way to tell from the drawing that a ring
+   stands for more than the square it is on. In the file there are four ways
+   side by side to the same map, so four rings are drawn (the maintainer, 8
+   September 2026).
 
    The 44 passages whose zoneport lands on the map they are already on are
    kept for the same reason: they are ways through, the two ends are usually
@@ -131,7 +130,7 @@ function gatewayTransform(gw) {
 
    Each is { x, y, rect, dest, name, kind }: dest is where it lands (for a
    kind-4 egg the destination map's entry square is not in the egg, so
-   its centre stands in), and kind is the concealed thing drawn on the
+   its center stands in), and kind is the concealed thing drawn on the
    egg's rectangle (and then `hidden` is set), or failing that whatever is
    drawn on the egg's square, or "way". Ways within the same
    map -- Pnyx's floors, the slime pits below Cademia -- are kept; the atlas
@@ -169,8 +168,8 @@ function mapEggWays(resid) {
   cache.set(resid, out);
   return out;
 }
-/* The ravines a travelling prop stands on the edge of. The Harpy Abyss is a
-   line of cracks with no class and no egg; the way down is the rock
+/* The ravines with a prop for a way down on their edge. The Harpy Abyss is a
+   line of cracks with no class and no egg. The way down is the rock
    outcropping on its edge, whose Use -- once the rope's UseOn has tied the
    rope to it, setting its aspect to 1 -- calls ChangeZone through its Data3.
    So every square of a run of cracks (eight-connected) that touches such a
@@ -238,11 +237,11 @@ function mapDescents(resid) {
    names are misleading (the Underground under Catamarca and Pnyx upstairs
    both have edges to the world).
 
-   The other 17 say nothing of the kind. Land King Hall, the Sewers, the Iron
-   Mine, the Volcano, the Tomb, the Caves, Below Cademia, the Dungeon, the
-   Cove: what the archive gives for each is a doorway, not an extent. A stair
-   shows where you go in, not where the place reaches, and the Sewers do not
-   lie under any particular nine squares of Cademia.
+   There is nothing of the kind for the other 17. For Land King Hall, the
+   Sewers, the Iron Mine, the Volcano, the Tomb, the Caves, Below Cademia,
+   the Dungeon and the Cove there is a doorway in the archive, not an extent.
+   A stair is the place the hero goes in, not how far the place reaches, and
+   the Sewers do not lie under any particular nine squares of Cademia.
 
    So the atlas places what the archive locates and no more. The rest is
    reached through it rather than drawn in it -- see atlasDescend. An earlier
@@ -275,36 +274,36 @@ function mapWorldAnchor(resid) {
 }
 function mapIsLocated(resid) { return !!mapWorldAnchor(resid); }
 
-/* Located is not the same as on the surface, and the difference was
-   visible: Scylla Temple, whose edge exit does land on the world, was drawn
+/* Located is not the same as on the surface, and the difference is visible:
+   Scylla Temple, whose edge exit does land on the world, would be drawn
    spread over the ground beside its cave mouth, and the Sitia bridge, which
-   nothing on the world map draws, was placed at the square its edge names
-   and looked off-centre because that square is not its middle.
+   is nowhere on the world map, would be placed at the square of its edge
+   and look off-center because that square is not its middle.
 
-   Three things in the archive settle it, and a map must have all three
-   to be drawn on the world. Its edge leads to the world (located). Its
-   entry script sets a landscape strip rather than one of the engine's
-   backdrops -- a horizon is what the player sees from an outdoor place,
-   and the Temple's script sets -16, a backdrop, which is the file marking it
-   "inside". And the world map draws it, with a pictogram that is a place
+   Three things in the archive settle it, and all three are needed for a map
+   to be drawn on the world. Its edge leads to the world (located). In its
+   entry script there is a landscape strip rather than one of the engine's
+   backdrops -- a horizon is what the player sees from an outdoor place, and
+   in the Temple's script it is -16, a backdrop, the file's mark for
+   "inside". And on the world map there is a pictogram for it that is a place
    rather than a way in: a town, a ruin, a farm; not a cave mouth or a hole,
-   which the world draws where something is entered, not where it lies.
+   which on the world map is where something is entered, not where it lies.
 
-   Everything else is reached through a mouth, the bridge included: a ring
-   on the square the archive does give, and a step. That is what the
-   maintainer asked for on 5 September 2026 -- treat it like a tunnel rather
-   than mask the data -- and it is how the file reads. 17 maps make the
-   surface; 6 others that are located are kept off it: the Temple, Harpy Abyss, the bridge,
-   Pnyx upstairs, Tavara without its fortress, and the underground under
-   Catamarca. The mouths are named from the editor's list where it has a
-   name (editorZoneName), since the scripts call Tavara without its
-   fortress "Cythera" and the Harpy Abyss "Mountains". */
+   Everything else is reached through a mouth, the bridge included: a ring on its square in
+   the archive, and a step. That is what the maintainer asked for on 5 September 2026 --
+   treat it like a tunnel rather than mask the data -- and it is true to the file. The
+   surface is 17 maps. 6 others that are located are kept off it: the Temple, Harpy Abyss,
+   the bridge, Pnyx upstairs, Tavara without its fortress, and the underground under
+   Catamarca. The mouths are named from the editor's list where they are in it
+   (editorZoneName), since in the scripts Tavara without its fortress is "Cythera" and the
+   Harpy Abyss is "Mountains". */
 // A mineshaft is not here: the Mining Camp is an outdoor camp around one,
 // with a horizon in its script, and the shaft is how the world draws it.
 // Land King Hall is drawn by an arch, and it is an interior by the file's
-// other two tests as well: its entry script sets a backdrop (-1), and its
-// header's exits do not land on the world. So it is a mouth, named from
-// its script "Land King Hall", and its hall is entered through it.
+// other two tests as well: the picture in its entry script is a backdrop
+// (-1), and its header's exits do not land on the world. So it is a
+// mouth, named from its script "Land King Hall", and its hall is entered
+// through it.
 const ENTRANCE_PICTOGRAMS = /cave|hole|stair|trapdoor|door|arch|ladder/;
 const surfaceCache = new Map();
 function mapIsSurface(resid) {
@@ -418,9 +417,9 @@ function flagGivenByWearing(flag) {
   return out;
 }
 /* Draw a place in its other state, or back. The scene has one node per
-   place; it is swapped for a copy that draws the other map through the
-   same transform (the two are the same size, or the pair is not offered),
-   so every cache keyed by map sees a different map and nothing else has
+   place, swapped here for a copy with the other map under the same
+   transform (the two are the same size, or the pair is not offered), so
+   for every cache keyed by map it is a different map and nothing else has
    to change. */
 function atlasShowState(resid) {
   const pair = mapStates().get(resid);
@@ -456,20 +455,20 @@ function atlasStateCard(resid) {
   const give = worn.length ? ' ' + svEsc('A ' + worn.join(' or a ') + ' gives the flag while worn.') : '';
   const has = pair.without ? 'without' : 'with';
   const text = showing
-    ? 'The game shows this place ' + has + ' ' + flag + ' in place of ' + svEsc(atlasMapName(pair.place) || '') + '.'
-    : (pair.without ? 'Without ' : 'With ') + flag + ' the game puts the hero in ' + svEsc(toName) + ' instead' +
+    ? 'In play this place is ' + has + ' ' + flag + ' in place of ' + svEsc(atlasMapName(pair.place) || '') + '.'
+    : (pair.without ? 'Without ' : 'With ') + flag + ' the hero goes to ' + svEsc(toName) + ' instead' +
       (pair.message ? ': ' + svEsc('“' + pair.message + '”') : '.');
   return '<div class="inspCard"><span class="inspDim">' + text + give + '</span>' +
          '<div class="inspActs">' + svLink('Show ' + toName, 'atlasShowState(' + resid + ')') + '</div></div>';
 }
 
-/* The surface: the world, and the maps the archive puts on it.
+/* The surface: the world, and the maps on it.
 
-   A gateway's pictogram gives both a position and an extent, and those are
-   preferred. A located map with no pictogram -- the bridge, Pnyx upstairs --
-   is placed at the world square its edge exit gives, at the measured
-   median scale, because the archive gives where it is even though nothing
-   on the world map draws it. */
+A gateway's pictogram gives both a position and an extent, and those are
+preferred. A located map with no pictogram -- the bridge, Pnyx upstairs -- is
+placed at the world square of its edge exit, at the measured median scale,
+because its place is in the archive though its picture is not on the world
+map. */
 function surfaceScene() {
   if (DERIVED.ATLAS_SCENE) return DERIVED.ATLAS_SCENE;
   const nodes = [];
@@ -533,11 +532,11 @@ function atlasScene() {
   return b ? belowScene(b.resid) : surfaceScene();
 }
 
-/* What the atlas calls a map: the name the game shows the player, read off
-   the map's entry script (zoneNameFor), and only where that name is shared
-   by more than one map in the archive -- two "Ruins", two "Caves" -- the
-   editor's more specific name after it, so "Caves · Harpy Cave". The
-   editor's list is the file's too, but it is not what the player sees:
+/* The atlas's name for a map: the name the player sees, read off the map's
+   entry script (zoneNameFor), and only where that name is shared by more
+   than one map in the archive -- two "Ruins", two "Caves" -- the editor's
+   more specific name after it, so "Caves · Harpy Cave". The editor's list
+   is the file's too, but it is not what the player sees:
    its "LKH" is the game's "Land King Hall". */
 let atlasNameCounts = null;
 function atlasMapName(resid) {
@@ -553,8 +552,8 @@ function atlasMapName(resid) {
     }
   }
   // A shared name is never doubled up. With the outside names on (the
-  // default) the editor's one stands in for it; off, the game's name stands,
-  // twice on the map if that is what the game has.
+  // default) the editor's one stands in for it. With them off, the game's
+  // name stands, twice on the map if it is there twice in the game.
   if ((atlasNameCounts.get(own) || 0) > 1 && window.SHOW_BUILTIN_LABELS) {
     const ez = editorZoneName(resid);
     if (ez && ez.toLowerCase() !== own.toLowerCase()) return ez;
@@ -579,9 +578,9 @@ function atlasMouths(node) {
   const out = mapDescents(node.resid)
     .filter(d => onSurface ? (!mapIsSurface(d.dest.resid) && d.dest.resid !== WORLD_MAP_RESID) : true)
     .map(d => Object.assign({}, d, {
-      // A ring that lands on the map you are already standing on is named by
-      // the square it lands on: repeating the map's name beside every one
-      // of them adds nothing, and the square is the fact the file gives.
+      // A ring to the map the reader is already in is named by the square it
+      // lands on: repeating the map's name beside every one of them adds
+      // nothing, and the square is the fact in the file.
       name: d.dest.resid === node.resid ? (d.dest.x + ', ' + d.dest.y)
                                         : (atlasMapName(d.dest.resid) || d.name),
       within: d.dest.resid === node.resid,
@@ -592,7 +591,7 @@ function atlasMouths(node) {
   // nothing for -- the bridge, Pnyx upstairs -- are mouths at that square:
   // the one thing the file gives about where they are.
   // This branch renders every below-ground map with a world anchor, to find
-  // the square a ring should land on, and the answer is memoised on the node
+  // the square a ring should land on, and the answer is memoized on the node
   // with nothing anywhere to invalidate it. So it is all or nothing: built
   // while the view is moving it would cache a SHORT list of rings for the
   // rest of the session. While busy, hand back what is already built and
@@ -687,18 +686,19 @@ function atlasLandBounds() {
 
 /* The most a node is worth magnifying: its art is 32 pixels a square, so
    past twice that there is nothing further in the file to show. The zoom
-   stops where the deepest thing under the middle of the view runs out.
+   stops at the end of the art of the deepest thing under the middle of
+   the view.
 
    atlasMaxZ is the ceiling anywhere in the scene, the deepest place's;
    the animations into a town use it. atlasMaxZAt is the ceiling at one
-   point of the screen, the deepest node whose map covers it, and is what
-   a pinch, the wheel and the slider stop at. Until 16 October 2026 they
-   stopped at atlasMaxZ, which the comment above never meant: a town is
-   put into the world at a twentieth to a thirtieth of a square, so the
-   scene's ceiling was some 1,700 px a world square, and the zoom went on
-   over open country long after the world's art ran out, through a screen
-   of a mountain's red fringe into a wash of magnified grass (the
-   maintainer, on his phone, past about 95 px a square). */
+   point of the screen, for the deepest node whose map is under it, and
+   is the stop for a pinch, the wheel and the slider. With atlasMaxZ as
+   their stop the zoom is far too deep: a town is put into the world at a
+   twentieth to a thirtieth of a square, so the scene's ceiling is some
+   1,700 px a world square, long past the end of the world's art over
+   open country, through a screen of a mountain's red fringe into a wash
+   of magnified grass (the maintainer, on a phone, past about 95 px a
+   square). */
 function atlasMaxZ() {
   const sc = atlasScene();
   if (!sc) return 64;
@@ -736,7 +736,7 @@ function atlasMaxZAt(px, py) {
    maintainer found jarring the same night. And not at all while the view
    goes through a hole (atlasHoleAnimateTo): the fall into a cave's mouth
    and the rise out of one zoom far past the world's art on purpose, into
-   the mouth's sprite, and with the world faded they turned grey well
+   the mouth's sprite, and with the world faded they turned gray well
    before it. */
 function atlasPastArt() {
   if (window._atlasHole) return 0;
@@ -787,8 +787,8 @@ function paintAtlas() {
   if (vw < 40 || vh < 40) return;
   // Two device pixels per CSS pixel at rest, one while a finger is down: a
   // phone's screen is three, and painting the scene four times over per
-  // frame is what it could not keep up with. The moment the finger lifts
-  // the scene is painted sharp again (setupAtlasInteraction).
+  // frame is too slow for it. The moment the finger lifts the scene is
+  // painted sharp again (setupAtlasInteraction).
   const dpr = atlasView.touching ? 1 : Math.min((typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1, 2);
   atlasDpr = dpr;
   if (cv.width !== Math.round(vw * dpr) || cv.height !== Math.round(vh * dpr)) {
@@ -881,8 +881,8 @@ function ensureAtlasFolkCanvas() {
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'atlasFolkCanvas';
-    cv.style.cssText = 'position:absolute; top:0; left:0; z-index:3; pointer-events:none; ' +
-                       'max-width:none; max-height:none;';
+    cv.style.cssText = 'position:absolute. Top:0. Left:0. Z-index:3. Pointer-events:none; ' +
+                       'max-width:none. Max-height:none;';
     vp.appendChild(cv);
   }
   return cv;
@@ -923,26 +923,23 @@ function atlasPaintFolk() {
    difference that it is drawn straight into the scene rather than being a
    second canvas kept in step with a first. */
 /* Where native art starts, as a multiple of a node's render's tile
-   size, counted in device pixels a square: at 1, the moment the render
-   would be magnified at all. It was off from 25 to 28 September 2026
-   (Infinity), because the one window it was painted into then was the
-   World tab's jerk (paintAtlasTiles explains how); `?nativeAt=100` still puts
-   the tab back to the renders alone for a comparison. */
+   size, counted in device pixels a square: at 1, the moment the render would
+   be magnified at all. `?nativeAt=100` puts the tab back to the renders alone
+   for a comparison. */
 window.ATLAS_NATIVE_AT = (function () {
   try { const m = /[?&]nativeAt=([0-9.]+)/.exec(location.search || ''); const v = m ? parseFloat(m[1]) : NaN; return v > 0 ? v : 1; }
   catch (e) { quiet(e); return 1; }
 })();
-/* And no native art below the art's native size, in device pixels a square
-   (29 September 2026). Tiles made at the size the screen needs from the
-   moment a render was magnified at all meant some thirty small tiles near
-   the screen at a middle zoom, made again after every pause; the
-   maintainer found `?nativeAt=100`, no tiles at all, smooth on his phone
-   where the tiles jerked, and asked for them only to make the closest
-   zoom sharp everywhere. From 32 a square, the art's native size, a tile is the
-   32 px art and covers four times the screen area it did at the old
-   first level, so there are a few of them; below it the render is drawn,
-   softer, as with no tiles. `?tileFrom=` moves the floor, for a
-   comparison. */
+/* And no native art below the art's native size, in device pixels a square (29
+   September 2026). With tiles at the size the screen needs from the moment a
+   render was magnified at all, there were some thirty small tiles near the
+   screen at a middle zoom, made again after every pause. The maintainer found
+   `?nativeAt=100`, no tiles at all, smooth on a phone where the tiles jerked.
+   The tiles are therefore only to make the closest zoom sharp everywhere. From
+   32 a square, the art's native size, a tile is the 32 px art and covers four
+   times the screen area it did at the old first level, so there are a few of
+   them; below it the render is drawn, softer, as with no tiles. `?tileFrom=`
+   moves the floor, for a comparison. */
 window.ATLAS_TILE_FROM = (function () {
   try { const m = /[?&]tileFrom=([0-9.]+)/.exec(location.search || ''); const v = m ? parseFloat(m[1]) : NaN; return v > 0 ? v : 32; }
   catch (e) { quiet(e); return 32; }
@@ -958,20 +955,20 @@ function drawAtlasNode(ctx, node, r, ppt, alpha, vw, vh) {
   // and close up they are the thing in the way. They used to vanish at the
   // step from the miniature to the render, at 448 screen pixels across,
   // which the maintainer found the right distance and the wrong manner; so
-  // they fade over a band centred on it (atlasRoofT), and a town drawn from
+  // they fade over a band centered on it (atlasRoofT), and a town drawn from
   // its render or its native art has its roofed miniature laid over at what
   // is left of them.
   const roofT = atlasRoofT(r.w);
   let viaTown = false;
   if (!ok) {
     // A town under 448 px across is drawn from its miniature and its render
-    // is not requested. It once was: mapRenderFor was called for every
-    // node on screen before the miniature was looked at, and the cache
-    // has room for four maps, so with the whole island in view every frame
-    // rendered a dozen towns and threw them away again. That was the
-    // judder below 5 px a square, the first thing a visitor sees (the
-    // maintainer, 9 September 2026). A town with no miniature yet is
-    // left to the world's pictogram until the builder makes one.
+    // is not requested. With a call to mapRenderFor for every node on
+    // screen before the miniature was looked at, and room in the cache for
+    // four maps, a dozen towns were rendered and thrown away again on every
+    // frame with the whole island in view. That was the judder below 5 px a
+    // square, the first thing a visitor sees (the maintainer, 9 September
+    // 2026). A town with no miniature yet is left to the world's pictogram
+    // until there is one.
     const thumb = node.gw && worldThumbs.get(thumbKey(node.resid, THUMB_LEVELS[0], true));
     const past = atlasPastArt() > 0;
     // Nearing the world's art, the render of the place under the middle
@@ -1124,18 +1121,18 @@ function drawRenderWithMargin(ctx, node, r, canvas, alpha, roofT) {
 
 /* The ground the game draws past a town's edge (6 October 2026).
 
-   A town's map stops where its grid stops, and the World tab drew the world
-   straight up to it: a town at its native 32 px a square beside world squares
-   standing for thirty-odd of them each, which the maintainer pointed out as
-   the mixed sizes. The game never shows that seam. TViewer::SetStage fills
-   the view's squares that fall off the map by repeating the map's
-   outermost columns and rows: a square left of column 0 uses the column
-   x & (p - 1), one past the last uses ((x - width) & (p - 1)) + width - p,
-   and rows likewise with q, so the band repeats the edge p columns (q rows)
-   wide, aligned to the map's corners. p and q are bytes 10 and 11 of the map
-   header (TGameViewer::SetViewerLocation copies them in beside the width and
-   height), which parseDelverMap reads as the two edge propagations; where
-   one is 0 the game puts tile 255 there instead, and nothing is drawn here.
+   A town's map stops where its grid stops. With the world drawn straight up
+   to it, a town at its native 32 px a square is beside world squares standing
+   for thirty-odd of them each, which the maintainer pointed out as the mixed
+   sizes. That seam is never on screen in the game. In TViewer::SetStage the
+   view's squares that fall off the map are filled by repeating the map's
+   outermost columns and rows: a square left of column 0 uses the column x &
+   (p - 1), one past the last uses ((x - width) & (p - 1)) + width - p, and
+   rows likewise with q, so the band repeats the edge p columns (q rows) wide,
+   aligned to the map's corners. p and q are bytes 10 and 11 of the map header
+   (copied in beside the width and height in TGameViewer::SetViewerLocation),
+   the two edge propagations of parseDelverMap. Where one is 0 it is tile 255
+   there instead, and nothing is drawn here.
    Only the terrain is repeated: SetStage copies the tile word alone, so a
    placed thing on an edge square stays where it is, and the strips are
    painted without the records (drawOps), the terrain's trees and rocks
@@ -1144,19 +1141,18 @@ function drawRenderWithMargin(ctx, node, r, canvas, alpha, roofT) {
    TViewer::DimOffLevel then darkens every off-map square and the map's
    outermost row and column on each side, by taking 3 from each light cell.
    The darkening is not a blend. TViewer::ApplyLight runs a block of light
-   29 through the first of sixteen shade tables TViewer::BuildFilters
-   fills, which moves a palette color one place along its row of 16 and
-   the last of a row to 255, black (atlasShade). On Mac OS 8.5, 5 December
-   2026, every color of Cademia's repeated rows had moved one place that
-   way, the band's brightness 0.849 of the lit rows', where the wash of
-   3/32 this drew until then gives 0.906 everywhere. So the strips are
-   painted and then put through the table (atlasShadeCanvas), which is
-   exact because they are painted without smoothing, every pixel a palette
-   color. The town's outermost row and column get a wash instead
-   (dimAtlasBorder), drawn after the town so its edge row is darkened
-   too, as deep as the table made that town's strips on average, since
-   the town's render has its things on those squares and the strips have
-   only the terrain.
+   29 through the first of sixteen shade tables from
+   TViewer::BuildFilters, which moves a palette color one place along its
+   row of 16 and the last of a row to 255, black (atlasShade). On Mac OS
+   8.5, 5 December 2026, every color of Cademia's repeated rows had moved
+   one place that way, the band's brightness 0.849 of the lit rows', where
+   a wash of 3/32 gives 0.906 everywhere. So the strips are painted and
+   then put through the table (atlasShadeCanvas), which is exact because
+   they are painted without smoothing, every pixel a palette color. The
+   town's outermost row and column get a wash instead (dimAtlasBorder),
+   drawn after the town so its edge row is darkened too, as deep as the
+   average of that town's strips from the table, since the town's render
+   has its things on those squares and the strips have only the terrain.
 
    The band runs to the edge of the screen, as the game's repeat runs
    to the edge of its view, so the world is never seen beside a town drawn
@@ -1167,7 +1163,7 @@ function drawRenderWithMargin(ctx, node, r, canvas, alpha, roofT) {
    Every town's band is drawn before any town, so one town's band never
    covers another town, and the darkening is cut around the other towns.
    Only a town drawn over the world has one: a place with gw is an
-   open-edged destination, the kind you walk out of.
+   open-edged destination, the kind the hero walks out of on foot.
 
    The strips are made once a render and kept, at the render's tile
    size, and again at the native art's size once tiles are in use and the
@@ -1187,7 +1183,7 @@ const atlasBorders = derivedMap('atlasBorders');
 // 16, to 255 past its end; and for what is left, 1 to 15, the HSL
 // lightness is multiplied by (15 - level) / 15 and the nearest palette
 // color is the result (Color2Index). Where two indices share a color the
-// lower index gives the result, as canvasToIndexed has it.
+// result is the lower index's, as in canvasToIndexed.
 const atlasShadeMaps = new Map();
 function atlasShade(level) {
   if (atlasShadeMaps.has(level)) return atlasShadeMaps.get(level);
@@ -1259,8 +1255,8 @@ function atlasShadeCanvas(cv) {
   return before ? after / before : null;
 }
 // The opacity a town's border is drawn at, or 0 for none: its margin's,
-// and only while its margin is drawn (drawAtlasNode uses the render or
-// the tiles, not the miniature, once the render is kept).
+// and only while its margin is drawn (in drawAtlasNode with the render
+// or the tiles, not the miniature, once the render is kept).
 function atlasBorderAlpha(node, r, ppt, alpha) {
   if (!node.gw || !node.depth || !zoneMapCache.has(node.resid)) return 0;
   const past = atlasPastArt();
@@ -1359,8 +1355,8 @@ function dimAtlasBorder(ctx, node, r, alpha, vw, vh, items) {
   const per = r.w / node.w, W = node.w, H = node.h;
   const dpr = atlasDpr;
   const X = sx => Math.round((r.x + sx * per) * dpr) / dpr, Y = sy => Math.round((r.y + sy * per) * dpr) / dpr;
-  // With shaded strips only the town's outermost ring is washed, and at
-  // the depth the table gave its strips; otherwise everything off the map
+  // With shaded strips only the town's outermost ring is washed, at the
+  // depth of its strips from the table; otherwise everything off the map
   // as well, at 3/32.
   const s = atlasBorderStrips(node, node.ts);
   const shaded = !!(s && s.shaded);
@@ -1391,28 +1387,27 @@ function atlasCropRect(node, r) {
 
 /* The node's native art, in tiles (28 September 2026).
 
-   The maintainer's word that day: the world map has to be shown at full
+   The maintainer's word that day: the world map must be shown at full
    resolution. Its render is 8 px a square, because a 256-square map at the
    art's native 32 is 67 megapixels and no browser tried allows that as one
-   canvas, and Cademia's is 16; from 25 September those renders were all the
-   tab showed, scaled up to 64 px a square, because the native art before
-   them was the jerk. That art was one window, six squares wider than the
-   screen on every side, painted square by square inside the paint whenever
-   the view left it -- every 60 px of pan at 10 px a square, millions of
-   pixels each time -- and painted again whole on every palette frame, since
-   the world's window always has sea.
+   canvas, and Cademia's is 16. Those renders alone are scaled up to 64 px a
+   square on the tab. Native art as one window, six squares wider than the
+   screen on every side, is the jerk: painted square by square inside the
+   paint whenever the view is outside it -- every 60 px of pan at 10 px a
+   square, millions of pixels each time -- and painted again whole on every
+   palette frame, since the world's window always has sea.
 
-   The art is now cut into tiles of about ATLAS_TILE_PX pixels a side, made
-   at the size the screen needs and kept. Three rules make that the fix
+   The art is cut into tiles of about ATLAS_TILE_PX pixels a side, made at
+   the size the screen needs and kept. With three rules that is the fix
    rather than the same jerk in pieces:
 
    - A paint never paints art. It draws the tiles it has, and where one is
      missing the render, with any kept tile of another size over it; the
-     tiles it needs go on a list (atlasTileQueue) that atlasTileTick works
-     through a few milliseconds a frame, nearest the middle of the screen
-     first, once the view has been still for ATLAS_TILE_SETTLE_MS. A
-     gesture's frames are the gesture's, as the render's slicing already
-     has it (atlasRenderStep).
+     tiles it needs go on a list (atlasTileQueue), worked through in
+     atlasTileTick a few milliseconds a frame, nearest the middle of the
+     screen first, once the view has been still for ATLAS_TILE_SETTLE_MS.
+     A gesture's frames are the gesture's, as with the render's slicing
+     (atlasRenderStep).
    - A tile is made at the size a square covers on the screen at rest,
      counted in device pixels and rounded up to the next of
      ATLAS_TILE_LEVELS: the art's native 32 from 24 device pixels a square up,
@@ -1426,13 +1421,13 @@ function atlasCropRect(node, r) {
    Tiles are kept up to ATLAS_TILE_BUDGET device pixels, the least recently
    drawn dropped first and never one the last paint used. A tile is made
    from the render's records (drawOps, in the order the full render drew
-   them), so its art is the render's at another size, and a new render, as
-   the Walls setting makes, retires the tiles made from the old one. Each is
-   painted with four squares of map beyond its edge on every side, the
-   overhang paintMapBaseRegion allows a prop, so a tree standing just outside
-   still reaches into it; the canvas clips what falls beyond. Its edges are
-   put on whole device pixels, where its neighbour's are, so no line of sea
-   shows between two. */
+   them), so its art is the render's at another size, and with a new render,
+   as after a change of the Walls setting, the tiles from the old one are
+   retired. Each is painted with four squares of map beyond its edge on every
+   side, the most overhang for a prop in paintMapBaseRegion, so a tree
+   standing just outside still reaches into it; the canvas clips what falls
+   beyond. Its edges are put on whole device pixels, where its neighbor's
+   are, so no line of sea shows between two. */
 const ATLAS_TILE_LEVELS = [8, 12, 16, 24, 32];
 const ATLAS_TILE_PX = 512;
 const ATLAS_TILE_SETTLE_MS = 150;
@@ -1448,13 +1443,13 @@ const ATLAS_TILE_RING = IS_IOS_WEBKIT ? 0 : 1;
    draws those again at the new frame, clipped to the square, which is
    the square as a painting at that frame would leave it, pixel for pixel.
    Replaying the blits unclipped, as the render's animReplay is replayed,
-   was tried first: a blit drawn again whole lands on its neighbours over
+   was tried first: a blit drawn again whole lands on its neighbors over
    whatever was drawn there after it, and put the mountains' edges over
    the trees below them.
 
    Only the squares on screen are repainted, once the view is still. Past
    ATLAS_TILE_ANIM_SQUARES of them, the world at the lower levels, mostly
-   sea, the tiles hold the render's resting colours instead and the sea
+   sea, the tiles hold the render's resting colors instead and the sea
    stands still, as the render's always has on this tab.
 
    And only tiles of ATLAS_TILE_ANIM_MIN_TS and up. A tile of 12 or 16 px
@@ -1475,7 +1470,7 @@ const ATLAS_TILE_RING = IS_IOS_WEBKIT ? 0 : 1;
    15 for the clip; and building the tile under a clip to itself changes
    nothing, a clip that cuts nothing being no clip. So those two levels,
    the island at eight px a square or less on a phone, hold the resting
-   colours. */
+   colors. */
 const ATLAS_TILE_ANIM_SQUARES = 1500;
 const ATLAS_TILE_ANIM_MIN_TS = 24;
 const atlasTiles = new Map();
@@ -1576,7 +1571,7 @@ function atlasTileStale(t, frame, clip) {
   if (t.frame !== -1 || !clip || !t.part || t.part.frame !== frame) return true;
   return !(clip.x0 >= t.part.x0 && clip.x1 <= t.part.x1 && clip.y0 >= t.part.y0 && clip.y1 <= t.part.y1);
 }
-// A tile's water at a palette frame, or 0 for the resting colours, over the
+// A tile's water at a palette frame, or 0 for the resting colors, over the
 // squares in clip or, with none, the whole tile.
 function atlasTileAnimate(t, frame, clip) {
   const a = t.anim;
@@ -1710,7 +1705,7 @@ function paintAtlasTiles(ctx, node, r, ppt, TS, vw, vh) {
       t.used = atlasTileSerial;
       if (!on) continue;
       // The water on screen, once the view is still: every tile now while
-      // that is cheap, or back to the resting colours a tile at a time.
+      // that is cheap, or back to the resting colors a tile at a time.
       if (still && atlasTileStale(t, frame, animOn ? onScreen : null)) {
         if (animOn) atlasTileAnimate(t, frame, onScreen);
         else atlasTileQueue.push({ tile: t, animOn, d });
@@ -1756,13 +1751,13 @@ function paintAtlasTiles(ctx, node, r, ppt, TS, vw, vh) {
 
 /* The people, on whichever node they are standing on.
 
-   charactersOnLevel reads the schedules for one level and is written against
-   window.CUR_MAP -- it reads the map from it, so that walking positions can
-   follow a road and sitters can find their chair. The atlas has no current
-   map, so it lends it one node at a time: the node's render stands in
-   while its people are worked out, and is put back afterwards. That is a
-   borrow rather than a design, and it is the one place the atlas leans on the
-   panel's assumptions instead of replacing them.
+   charactersOnLevel is for the schedules of one level and is written against
+   window.CUR_MAP, so that walking positions can follow a road and sitters can
+   find their chair. The atlas has no current map, so it lends it one node at
+   a time: the node's render stands in while its people are worked out and is
+   put back afterwards. That is a borrow rather than a design, and it is the
+   one place the atlas leans on the panel's assumptions instead of replacing
+   them.
 
    Only worth doing when a square is big enough to hold a person: below that
    they are smaller than the sprite's outline and the node is a picture of
@@ -1779,10 +1774,10 @@ function paintAtlasTiles(ctx, node, r, ppt, TS, vw, vh) {
 // move the clock. Dropped with the other derived tables.
 const atlasFolkCache = new Map();
 const atlasBlockers = derivedMap('atlasBlockers');
-/* The hour the World tab's people stand at. The tab does not walk the day
-   (28 September 2026: the maintainer took the walk and the barks off it,
-   and left them to the Zones view, on its jerk), so a day walking there
-   shows here at the whole hour it has reached, the people at their posts. */
+/* The hour for the people on the World tab. The walk of the day and the
+   barks are only in the Zones view (28 September 2026: the maintainer took
+   them off this tab for its jerk), so during a day walking there, the people
+   here are at their posts at the whole hour it has reached. */
 function atlasHour() { return window.MAP_WALK ? Math.floor(window.MAP_TIME) : window.MAP_HOUR; }
 function atlasFolk(node) {
   const hour = atlasHour();
@@ -1830,8 +1825,8 @@ function atlasPeople(ctx, node, r, ppt) {
   ctx.imageSmoothingEnabled = false;
   if (folk.doors) drawOpenDoors(ctx, per, folk, folk.doors, folk.W, r.x, r.y);
   for (const c of folk) {
-    // Where the Zones view draws them: mid-stride between two squares while
-    // the day walks, and nudged apart where two share a post.
+    // In the same place as in the Zones view: mid-stride between two
+    // squares while the day walks, or nudged apart where two share a post.
     const cx = (c.fx !== undefined ? c.fx : c.x) + (c.nudgeX || 0);
     const cy = (c.fy !== undefined ? c.fy : c.y) + (c.nudgeY || 0);
     const x = cx * per, y = cy * per;
@@ -1900,16 +1895,17 @@ function atlasHatchlings(ctx, node, r, per, allProps, tiles, scale) {
    it, which would be putting an unlocated map on located ground. Only where
    the node is big enough for the ring to mean a square.
 
-   One colour for every ring since 9 September 2026 (the maintainer): a
+   One color for every ring since 9 September 2026 (the maintainer): a
    way up, down or across is a way, and the name beside it shows where it
    leads. */
 /* The width of a label, measured once per name per face.
 
-   measureText is not free and the names do not change: at mid zoom this pass
-   was measuring two dozen of them on every frame of a pan. The key includes
-   the font as well as the name, because canvasFace reads FACE_STACK_NOW and
-   the reader can change the face -- a cache on the name alone would keep the
-   old face's widths and mis-size every box behind every label. */
+   measureText is not free and the names do not change: without this cache
+   two dozen of them are measured on every frame of a pan at mid zoom. The
+   key includes the font as well as the name, because the font in canvasFace
+   is FACE_STACK_NOW and the reader can change the face -- a cache on the
+   name alone would keep the old face's widths and mis-size every box behind
+   every label. */
 const _atlasTextW = new Map();
 function atlasTextWidth(ctx, s) {
   const key = ctx.font + '\u0000' + s;
@@ -1941,7 +1937,7 @@ function atlasPaintMouths(ctx, drawn, vw, vh) {
      each doing beginPath, arc, stroke and a separate measureText. A stroke
      is the call that rasterises, so two dozen of them a frame is the cost.
 
-     radius, width and colour are the same for every ring on a node -- they
+     radius, width and color are the same for every ring on a node -- they
      come from `per` -- so the state is set once outside the loop, and an arc
      is preceded by a moveTo to the arc's start or the path joins it to the one
      before with a straight line (the note in the egg loop). The labels need
@@ -2028,10 +2024,10 @@ function atlasPaintMouths(ctx, drawn, vw, vh) {
       const x = r.x + (g.x + 0.5) * per, y = r.y + (g.y + 0.5) * per;
       if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
       // Rooms are NOT drawn here. A kind-8 egg covers a rectangle, and the
-      // world map is a picture of an island: a score of room outlines tiling
-      // a town is clutter at this scale, and the maintainer asked for them on
-      // the zone view instead, where one map fills the screen and they can be
-      // turned on and off (MAP_MARKS.rooms, drawMapMarks). The World tab shows
+      // world map is a picture of an island: a score of room outlines tiling a
+      // town is clutter at this scale. The maintainer asked for them on the
+      // zone view instead, with one map on the whole screen and a switch for
+      // them (MAP_MARKS.rooms, drawMapMarks). On the World tab there are only
       // the triggers that act on a single square.
       if (g.aspect === 8) continue;
       const rad = per * 0.45;
@@ -2052,8 +2048,8 @@ function atlasPaintMouths(ctx, drawn, vw, vh) {
 function atlasEggAt(node, tx, ty, linked) {
   if (!node._eggs) {
     // Flags 0x44 is ROOF, not an egg; see the note in the draw loop above.
-    // The whole prop list is kept beside them: what a hatching egg contains
-    // is not in the egg's record but in the records that point at it as their
+    // The whole prop list is kept beside them: the contents of a hatching egg
+    // are not in the egg's record but in the records with the egg as their
     // container, as with a chest's contents.
     try {
       const e = mapRenderFor(node.resid, true);
@@ -2066,18 +2062,20 @@ function atlasEggAt(node, tx, ty, linked) {
   // one is in that room even though nothing is on it -- which is most of a
   // room: the archive's room rectangles cover 6,094 squares between them.
   // Where two rooms overlap, and 39 squares do, the lowest-indexed egg is used,
-  // because the application's draw loop walks the list backwards and stores
-  // CurrentRoom on every match, so the first entry is what is left standing.
+  // because the application's draw loop is over the list backwards with
+  // CurrentRoom stored on every match, so the first entry is what is left
+  // standing.
   const g = node._eggs.find(g => g.x === tx && g.y === ty);
-  if (g) return 'a scripted trigger (an egg): ' + eggDetail(g, node._allProps, linked);
+  if (g) return 'a scripted trigger (an egg), ' + eggDetail(g, node._allProps, linked);
   const room = node._eggs.filter(e => e.aspect === 8 && eggCovers(e, tx, ty))
                          .sort((a, b) => a.index - b.index)[0];
   if (!room) return '';
   return 'inside a room: ' + eggDetail(room, node._allProps, linked);
 }
 /* The picked square, ringed the way Zones rings its selection (white over a
-   dark edge, corner ticks when small), on whichever drawn node it is
-   in. atlasInspect sets ATLAS_SEL; a second tap on the square clears it. */
+   dark edge, corner ticks when small), on whichever drawn node it is in.
+   ATLAS_SEL is set in atlasInspect, and a second tap on the square clears
+   it. */
 function atlasPaintSelection(ctx, drawn) {
   const sel = window.ATLAS_SEL;
   if (!sel) return;
@@ -2110,7 +2108,7 @@ function atlasPaintSelection(ctx, drawn) {
    small town under a finger, doing nothing (the maintainer: tapping
    anywhere in the circle should take you there). */
 function atlasTownRing(r) { return { cx: r.x + r.w / 2, cy: r.y + r.h / 2, rad: Math.hypot(r.w, r.h) / 2 + 4 }; }
-// The town whose circle a tap falls in, the nearest centre where circles
+// The town whose circle a tap falls in, the nearest center where circles
 // overlap, or null. A small circle is given the same 11 px a ring has.
 function atlasTownAt(px, py) {
   if (atlasBelowTop()) return null;
@@ -2165,21 +2163,20 @@ function atlasLabels(ctx, drawn, vw, vh) {
 
 /* The palette animation, which in the atlas costs nothing to arrange.
 
-   The panel had to repaint animated squares into the base canvas and then
-   again into the detail lens, because the two are separate pictures kept in
-   step. The atlas redraws the whole scene every frame regardless, so the
-   animation is simply a frame counter and a repaint -- there is nothing to
-   keep in step with anything.
+   The atlas redraws the whole scene every frame regardless, so the
+   animation is simply a frame counter and a repaint. On the panel, animated
+   squares are painted into the base canvas and then again into the detail
+   lens, because the two are separate pictures kept in step. Here there is
+   nothing to keep in step with anything.
 
    Seven frames a second, the rate the palette has always cycled at, and only
    while the tab is the one on screen. */
-/* The palette's clock, and nothing else. The tab walked the day too, from
-   23 September 2026, a tick every 35 ms repainting the people's layer, and
-   repainted it again whenever the barks turned over; the maintainer took
-   both off the tab on 28 September, when it was jerky again, and they are
-   the Zones view's (startMapAnimation) alone. Walking cost a third of a
-   processor slowed fourfold at rest inside Cademia; the barks a quarter of
-   a millisecond a frame. */
+/* The palette's clock, and nothing else. The day's walk, a tick every 35
+   ms repainting the people's layer, and the barks, which repaint it again
+   whenever they turn over, are the Zones view's (startMapAnimation) alone,
+   since the maintainer took both off this tab on 28 September for its
+   jerk. Walking cost a third of a processor slowed fourfold at rest inside
+   Cademia; the barks a quarter of a millisecond a frame. */
 let atlasAnimTimer = null;
 function startAtlasAnimation() {
   stopAtlasAnimation();
@@ -2198,13 +2195,12 @@ function stopAtlasAnimation() {
 
 /* What is outside the map: the folder it is lying on.
 
-   The first version of this filled it with the world's border water --
-   Cythera is an island and 434 squares of its border are tile 0x8 -- and it
-   was a worse idea than it sounds. Painting sea beyond the edge of the map
-   asserts that the sea goes on, which is the same class of claim as putting
-   an underground on the world: the file covers what is inside the 256x256
-   grid and nothing whatever outside it. The manila of the folder
-   shows the honest thing, which is that the map stops here.
+   The world's border water is not used to fill it, though Cythera is an
+   island and 434 squares of its border are tile 0x8. Painting sea beyond
+   the edge of the map asserts that the sea goes on, which is the same class
+   of claim as putting an underground on the world: what is inside the
+   256x256 grid is in the file and nothing whatever outside it. With the
+   manila of the folder there, it is honestly plain that the map stops here.
 
    So the canvas is simply cleared, and what shows through is the sheet the
    World tab is drawn on. */
@@ -2215,7 +2211,7 @@ function stopAtlasAnimation() {
    being an edge. The tile is whichever tile is commonest along the world's
    border, read off the rendered map, so it is the file's sea and not ours. */
 let atlasWaterCache = null;
-/* The colour of the sea, as one number: the average of the sea ring just
+/* The color of the sea, as one number: the average of the sea ring just
    inside the world map's black frame. Plain rather than a tile, so that
    what is outside the map is not mistaken for map. */
 function atlasWaterTile() {
@@ -2229,7 +2225,7 @@ function atlasWaterTile() {
     const g = cv.getContext('2d');
     const W = e.result.width, H = e.result.height;
     // The ring of squares just inside the black frame is open sea all the
-    // way round; its average colour, over every non-black pixel, is the sea.
+    // way round; its average color, over every non-black pixel, is the sea.
     let r = 0, gg = 0, b = 0, n = 0;
     const take = (x, y) => {
       const d = g.getImageData(x * ts, y * ts, ts, ts).data;
@@ -2260,9 +2256,9 @@ function hideAtlasHover() {
 /* Opening the tab on the atlas.
 
    Two elements, and they are the whole of the handover: the sheet steps aside
-   and the atlas panel moves into its place in the folder. Nothing in
-   the map panel changes, so there is nothing to give back -- which is the
-   point. Sharing that panel produced every regression the World tab has had:
+   for the atlas panel, in its place in the folder. The map panel stays as it
+   is, so there is nothing to give back -- which is the point. Every
+   regression the World tab has had was from sharing that panel:
    first CUR_MAP, then the panel's elements, then the class that unframed the
    sheet. */
 function renderAtlasView() {
@@ -2297,13 +2293,14 @@ function renderAtlasView() {
 function atlasFitAndPaint() { atlasFit(); atlasSyncZoomLabel(); paintAtlas(); }
 
 /* The hint that the map zooms (the maintainer, 16 October 2026: give a
-   hint that the world map zooms, when a visitor sees it). It shows each
-   time the tab opens on the whole world, with the gesture for the
-   visitor's screen: a pinch on a touch screen, the wheel with a mouse.
-   The first zoom puts it away for the rest of the visit, and it fades
-   after eight seconds anyway, so it never sits over the map for long.
-   It is bare text over the map, not a chip: a bordered chip read as a
-   button that did nothing (the maintainer, 16 October 2026). On a touch
+   hint that the world map zooms, when a visitor sees it). It is on
+   screen each time the visitor opens the tab on the whole world, with
+   the gesture for the visitor's screen: a pinch on a touch screen, the
+   wheel with a mouse. After the first zoom it is gone for the rest of
+   the visit, and it fades after eight seconds anyway, so it never sits
+   over the map for long. It is bare text over the map, not a chip: a
+   bordered chip looks like a dead button (the maintainer, 16 October
+   2026). On a touch
    screen two arrows run outward on one line through the middle of the
    text, up-right and down-left: a right hand's thumb sits below and left
    of its forefinger, so that is the line the two part along in a pinch.
@@ -2342,14 +2339,14 @@ function atlasEnterHintShow() {
   _atlasEnterTimer = setTimeout(() => atlasEnterHintHide(), 8000);
 }
 /* On a phone the island is fitted by its width and leaves sea above and
-   below it, room the maintainer wanted kept for the hints (17 October
-   2026), and asked for the circle hint in the sea below the land from the
-   start rather than at the first circle. So when the tab opens on the
-   whole island with room under the land for a line of text, the hint is
-   shown there, centred in the gap; with no such room, a landscape screen,
-   it waits for a circle as above and sits at the bottom of the map. It
-   stays where it was put while the map moves under it, as the pinch hint
-   does, and goes after the same eight seconds. */
+   below it, room the maintainer wanted for the hints (17 October 2026),
+   with the circle hint in the sea below the land from the start rather
+   than at the first circle. So with the whole island on screen at first
+   and room under the land for a line of text, the hint is there, centered
+   in the gap. With no such room, a landscape screen, it waits for a circle
+   as above and sits at the bottom of the map. It stays where it was put
+   while the map moves under it, like the pinch hint, and goes after the
+   same eight seconds. */
 function atlasEnterHintAtFit() {
   const hint = document.getElementById('atlasEnterHint');
   const vp = document.getElementById('atlasViewport');
@@ -2377,11 +2374,11 @@ function atlasZoomHintHide() {
   if (hint) hint.classList.remove('shown');
 }
 
-/* The map and its zoom row fill the screen below the tabs, whatever the
-   screen (the maintainer, 2 October 2026: the whole world and the zoom bar
-   on the screen when the page opens). The sheet's 78vh, and a phone's
-   100svh minus an estimate of the chrome above, either ran the zoom row off the
-   bottom or left a gap, because what sits above the map differs by screen.
+/* The map and its zoom row fill the screen below the tabs, whatever the screen
+   (the maintainer, 2 October 2026: the whole world and the zoom bar on the
+   first screen of a visit). With the sheet's 78vh, or a phone's 100svh minus an
+   estimate of the chrome above, the zoom row runs off the bottom or there is a
+   gap, because what sits above the map differs by screen.
    So it is measured: the viewport's top in the page, the zoom row's height
    and the gap between them, taken from the window's height. Set inline,
    which the stylesheet's heights give way to; full screen is left to the
@@ -2451,13 +2448,13 @@ function atlasInspectClose() {
 /* The map the whole screen.
 
    Where the browser lets an element go full screen (desktop browsers, Chrome
-   on Android) the page requests it for the panel; where it does not -- Safari
-   and every other browser on an iPhone allow it only for video -- the panel is
+   on Android) that is requested for the panel. Where it does not -- Safari and
+   every other browser on an iPhone allow it only for video -- the panel is
    pinned over the page instead (body.atlasFull), which is as full as the OS
-   permits there: the address bar stays. Either way the panel retains its zoom
-   row and inspector under the viewport, and paints at the new size through the
-   same resize check paintAtlas already makes. Escape leaves the pinned mode,
-   as it does the real one. */
+   permits there: the address bar stays. Either way the zoom row and inspector
+   are still under the viewport, and the paint at the new size is through the
+   same resize check as in paintAtlas. Escape leaves the pinned mode, as it
+   does the real one. */
 function atlasIsFull() {
   return !!(document.fullscreenElement || document.webkitFullscreenElement) ||
          document.body.classList.contains('atlasFull');
@@ -2533,11 +2530,11 @@ function ensureAtlasCanvas() {
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'atlasCanvas';
-    cv.style.cssText = 'position:absolute; top:0; left:0; z-index:2; ' +
-                       'max-width:none; max-height:none;';
+    cv.style.cssText = 'position:absolute. Top:0. Left:0. Z-index:2; ' +
+                       'max-width:none. Max-height:none;';
     vp.appendChild(cv);
   }
-  // renderMapResource hides it when Regions reclaims the panel.
+  // Hidden in renderMapResource when the panel is needed for Regions.
   cv.style.display = '';
   return cv;
 }
@@ -2567,15 +2564,15 @@ function atlasAt(px, py) {
 /* Through a mouth, and back out again.
 
    Going down is a step rather than a zoom, and that is the honest shape of
-   it: the archive gives a doorway, so what happens when you take it is that
-   you are somewhere else, not that you are closer to where you were. Coming
-   back restores the view you left, so the surface is where you put it down.
+   it: in the archive it is a doorway, so after taking it the reader is
+   somewhere else, not closer to where they were. Coming back restores the
+   view the reader left, so the surface is just as it was.
 
-   Zooming out of an unlocated map also comes back, because that is the one
-   gesture worth having in both directions and it costs a line. */
+   Zooming out of an unlocated map is a way back too, because that is the
+   one gesture worth having in both directions and it costs a line. */
 function atlasDescend(m, node, arriveZ) {
-  // The card and the pick are the map's being left; they stayed up over
-  // the map arrived at.
+  // The card and the pick are the map's being left, so they are cleared
+  // before the next one.
   window.ATLAS_SEL = null;
   try { atlasInspectShow('<span class="inspDim">Nothing selected. Tap a square to see what is on it.</span>'); hideAtlasHover(); } catch (e) { quiet(e); }
   const b = atlasBelowTop();
@@ -2591,9 +2588,9 @@ function atlasDescend(m, node, arriveZ) {
   const sc = atlasScene();
   const vp = document.getElementById('atlasViewport');
   if (sc && vp && vp.clientWidth > 40) {
-    // Arrive on the square the zoneport puts you on: at half the zoom you
-    // fell in at, or, taken by a tap, at a zoom that shows the room around
-    // it rather than the whole map -- you came through a door.
+    // The first view is on the square of the zoneport: at half the zoom of
+    // the way in, or, after a tap, at a zoom for the room around it rather
+    // than the whole map, since the hero came through a door.
     const vw = vp.clientWidth, vh = vp.clientHeight;
     const fit = Math.min(vw / sc.root.w, vh / sc.root.h);
     const zEnd = Math.max(fit * 0.6, Math.min(atlasMaxZ(), arriveZ || sc.root.ts * 0.75));
@@ -2648,14 +2645,13 @@ function atlasMarkBusy() { atlasMovedAt = Date.now(); atlasBusyUntil = atlasMove
 function atlasSettled() { return !atlasInMotion() && Date.now() - atlasMovedAt >= ATLAS_TILE_SETTLE_MS; }
 function atlasIsBusy() { return !!(atlasView.touching || window._atlasAnimating || Date.now() < atlasBusyUntil); }
 /* Moving *now*, which is a different question from the one above and must
-   stay one. atlasIsBusy has a 500 ms tail after a gesture so that
-   background work never lands in the middle of a pan; that is right for
-   timing when to start work and wrong for choosing what to draw, because
-   it would leave the map coarse for half a second after it had already come
-   to rest -- which is exactly when the sharp paint is needed. Separated
-   after the first attempt at the judder fix used atlasIsBusy for both and
-   the smoke reported the world's rings and Odemia's people missing: the
-   checks pan and zoom, which marks busy, and then assert inside that
+   stay one. In atlasIsBusy there is a 500 ms tail after a gesture so that
+   background work never lands in the middle of a pan. That is right for
+   timing when to start work and wrong for choosing what to draw, because it
+   would leave the map coarse for half a second after it had already come to
+   rest -- which is exactly when the sharp paint is needed. With atlasIsBusy
+   for both, the world's rings and Odemia's people are missing in the smoke:
+   its checks pan and zoom, which marks busy, and then assert inside that
    window. */
 function atlasInMotion() { return !!(atlasView.touching || window._atlasAnimating); }
 // A slice of background work: now if the world is still, else a little later.
@@ -2674,13 +2670,13 @@ function atlasGestureEnd() {
   atlasGesture.active = false;
   atlasGesture.z0 = null;
   // Below ground, a zoom out that began at the floor and went on out
-  // rises one level, to the map the view came down from (atlasZoomAround
-  // sets rise; the maintainer, 17 October 2026). A zoom in still never
-  // goes through anything.
+  // rises one level, to the map the reader came down from (rise is set
+  // in atlasZoomAround; the maintainer, 17 October 2026). A zoom in
+  // still never goes through anything.
   if (atlasGesture.rise) { atlasGesture.rise = false; if (atlasBelowTop()) atlasRiseOut(); }
-  // A zoom goes nowhere by itself, since 6 September 2026: the maintainer
-  // found that even judged at the end, a zoom that fell through a hole
-  // fell through holes he was only looking at. A ring is taken by a tap.
+  // A zoom goes nowhere by itself: even judged at the end, a zoom that
+  // fell through a hole fell through holes the maintainer was only
+  // looking over (6 September 2026). A ring is taken by a tap.
 }
 // A wheel click or a slider move: part of a gesture that ends with a pause.
 function atlasGestureTouch() {
@@ -2694,7 +2690,7 @@ function atlasGestureTouch() {
 
    Going down: the view zooms onto the hole, drawing it to the middle as it
    grows, until its black square fills the screen; then the place below opens
-   from nothing, centred on the square you arrive on, and settles at half the
+   from nothing, centered on the square you arrive on, and settles at half the
    magnification the hole's map had when you went in. Coming up: the place
    shrinks to nothing around the square you arrived on, and the map above
    opens out from the blank middle of the hole, settling at half the
@@ -2753,9 +2749,9 @@ function atlasTakeMouth(m, node) {
    44 of the archive's 111 passages are these -- the Iron Mine's paired
    ladders, the Volcano's holes, Pnyx's five stairs -- and neither of the
    other two moves is right for one: there is no level to push onto the stack
-   and none to pop off it. What happens is that you are somewhere else on the
-   map you are already looking at, so the view goes in at the ring and comes
-   out at the square the zoneport names, at the zoom it left. */
+   and none to pop off it. The hero is only somewhere else on the same map,
+   so the zoom is in at the ring and out at the square named in the zoneport,
+   back to the depth it started from there. */
 function atlasCrossWithin(m, node) {
   const vp = document.getElementById('atlasViewport');
   const z0 = atlasView.Z, x0 = atlasView.x, y0 = atlasView.y;
@@ -2776,9 +2772,10 @@ function atlasCrossWithin(m, node) {
     }, 'in');
 }
 /* Up through a ring: the place shrinks to nothing around the ring's
-   square, then the map the ring leads to opens from the blank middle of the
-   square you come out on. Back to the map you came through, the zoom is half
-   what you went in at; to anywhere else, a zoom that shows the place. */
+   square, then the map on the other side opens from the blank middle of the
+   square the hero comes out on. Back to the map before this one, the zoom is
+   half of the one on the way in; to anywhere else, a zoom for the whole
+   place. */
 function atlasRiseVia(m, node) {
   const b = atlasBelowTop();
   const vp = document.getElementById('atlasViewport');
@@ -2814,7 +2811,7 @@ function atlasFallInto(m, node) {
   const vw = vp.clientWidth, vh = vp.clientHeight;
   const per0 = node.s * atlasView.Z;                  // px per square of the mouth's map now
   const z0 = atlasView.Z, x0 = atlasView.x, y0 = atlasView.y;
-  // The middle pixel of the hole's sprite, and the zoom goes on until that
+  // The middle pixel of the hole's sprite. The zoom continues until that
   // one pixel fills the screen: the fall ends on the black of the hole
   // itself, still gathering speed.
   const hx = node.ox + (m.x + 0.5) * node.s, hy = node.oy + (m.y + 0.5) * node.s;
@@ -2824,15 +2821,16 @@ function atlasFallInto(m, node) {
     atlasDescend(m, node, per0 / 2);
   }, 'in');
 }
-/* Into a town from a tap: the view closes on the town's middle until it is
-   wide enough on screen for its roofs to be off (atlasRoofT: none left from
-   540 px across), or as close as the art goes, whichever is nearer. No
-   fade, since nothing is left behind; the zoom row and the slider follow. */
-// The zone in the Zones panel, centred on the square and the square selected.
+/* Into a town from a tap: a zoom on the town's middle until it is wide
+   enough on screen for its roofs to be off (atlasRoofT: none left from 540
+   px across), or as close as the art goes, whichever is nearer. It is
+   without a fade, since nothing is left behind. The zoom row and the slider
+   follow. */
+// The zone in the Zones panel, centered on the square and the square selected.
 // The schedules and the atlas card call this name; it is showSquareOnMap.
 function atlasOpenSquare(resid, tx, ty) { showSquareOnMap(resid, tx, ty); }
 /* From a zone's page to the World tab, on that zone: a place on the surface
-   is centred at the zoom its roofs come off at; a place below ground is
+   is centered at the zoom its roofs come off at; a place below ground is
    entered through the mouth that leads to it; the world itself is fitted. */
 function showZoneOnWorld() {
   const resid = currentResid;
@@ -2875,10 +2873,11 @@ function atlasZoomIntoTown(node) {
   atlasEnterHintHide(true);
   // The town's render is made during the fly-in, not after it (the
   // maintainer, 17 October 2026: Cademia blurred for over a second after a
-  // tap on Android). atlasRenderTick waits while the view moves, for a
-  // finger's sake; a fly-in is no finger, so the town it flies to is let
-  // through (window._atlasFlyTo). With Cademia's render dropped, in the
-  // probe at a quarter speed it had landed and then taken 420 ms more.
+  // tap on Android). During a move there is a wait in atlasRenderTick, for
+  // a finger's sake. A fly-in is no finger, so the town it flies to is let
+  // through (window._atlasFlyTo). Without that, in the probe at a quarter
+  // speed with Cademia's render dropped, there were 420 ms more after the
+  // landing.
   window._atlasFlyTo = node.resid;
   if (!zoneMapCache.has(node.resid)) atlasRenderStep(node.resid);
   atlasAnimateTo(e => atlasZoomOnto(hx, hy, z0, z1, e, vw, vh, x0, y0), Math.round(window.ATLAS_TUNE.animMs * 0.7),
@@ -2915,7 +2914,7 @@ function atlasZoomAround(newZ, px, py) {
   // Reached only from a pinch, the wheel and the slider: the visitor has
   // found the zoom, so the hint goes.
   _atlasZoomed = true; atlasZoomHintHide();
-  // The ceiling where the zoom is centred. A view already past it, as
+  // The ceiling where the zoom is centered. A view already past it, as
   // inside a town with the fingers over its edge, can go out and not in;
   // it is never pulled back to the ceiling, which would jump the view.
   const maxZ = Math.max(atlasMaxZAt(px, py), atlasView.Z);
@@ -2965,7 +2964,7 @@ function atlasSettleZoom() {
   }, 800, () => { atlasSyncZoomLabel(); paintAtlas(); });
 }
 
-/* Where the view may go: its middle stays over the island on the surface
+/* The limits of the view: its middle stays over the island on the surface
    (atlasLandBounds, the land with a margin of sea) and over the map below
    ground, so the map can be dragged to its edge and no further (the
    maintainer, 17 October 2026). Applied after a pan or a zoom; the
@@ -3046,12 +3045,12 @@ function atlasPanBy(dx, dy) {
 
 /* One paint a frame, however many events request it.
 
-   A finger moving across an iPhone reports its position sixty to a hundred
-   and twenty times a second, and every report used to paint the whole scene
-   before the next was read, so the drawing fell behind the finger and the
-   map juddered. A move now changes the three view numbers and requests a
-   paint; the first request in a frame schedules one and the rest are absorbed,
-   so the scene is drawn once per frame at wherever the finger is by then.
+   The position of a finger moving across an iPhone is reported sixty to a
+   hundred and twenty times a second. With a paint of the whole scene for every
+   report before the next is read, the drawing falls behind the finger and the
+   map judders. So a move changes the three view numbers and requests a paint;
+   the first request in a frame schedules one and the rest are absorbed, so the
+   scene is drawn once per frame at wherever the finger is by then.
    Every synchronous caller -- the checks, the fit, a thumbnail loading --
    still calls paintAtlas itself. */
 let atlasPaintPending = false;
@@ -3141,12 +3140,11 @@ function atlasInspect(px, py) {
     const egg = atlasEggAt(node, tx, ty, true);
     if (egg) parts.push('<div class="inspCard"><b>egg</b> <span class="inspDim">' + egg + '</span></div>');
     /* The ways through this square, each with the step that goes through it. The
-       rings were the only ways the tab offered: a secret passage's egg, a
-       crack of a ravine or a prop that travels showed what it was here and
-       led nowhere, where the Zones view's card has had a Go to (the
-       maintainer, 6 October 2026: "need to be able to go through hidden
-       ways eg. Harpy Abyss rope cracks"). atlasGoWay makes the same step
-       a ring does, or moves the view for a way within the one map. */
+       rings are not the only ones: there is also a Go to, as on the Zones view's
+       card, for a secret passage's egg, a crack of a ravine or a prop that
+       travels (the maintainer, 6 October 2026: "need to be able to go through
+       hidden ways eg. Harpy Abyss rope cracks"). The step in atlasGoWay is the
+       same as a ring's, or for a way within the one map a move of the view. */
     window.ATLAS_SEL_NODE = node;
     {
       const offeredSquares = new Set();
@@ -3172,9 +3170,9 @@ function atlasInspect(px, py) {
       let message = '';
       try { message = propTextByData1(pt, p.rec.d1) || ''; } catch (err) { message = ''; }
       const item = (function () { try { return isInventoryItem(pt); } catch (err) { return false; } })();
-      // A container opens as the game shows it: a window with what is
-      // inside, the view the Zones panel has had (the maintainer, 22
-      // September 2026). Hung in place once the card is in the document.
+      // An open container is the same as in the game: a window with what
+      // is inside, as in the Zones panel (the maintainer, 22 September
+      // 2026). Hung in place once the card is in the document.
       const contents = containerContents(p.rec, e.result.allProps || []);
       const slot = contents.length ? 'atlas-box-' + p.rec.index : null;
       if (slot) boxes.push([slot, p.rec, contents]);
@@ -3206,8 +3204,8 @@ function atlasInspect(px, py) {
   }
 }
 
-/* The way at a square, taken: a ring's step for a way to another map, the
-   view moved to where it lands for a way within the one map. */
+/* The way at a square, taken: a ring's step for a way to another map, or
+   a move of the view to the landing square for a way within the one map. */
 function atlasGoWay(resid, x, y) {
   const node = window.ATLAS_SEL_NODE && window.ATLAS_SEL_NODE.resid === resid ? window.ATLAS_SEL_NODE : null;
   if (!node) return;
@@ -3368,8 +3366,8 @@ function setupAtlasInteraction() {
       // A mouth first: it is a small target drawn over the ground, and a tap
       // on it means the way down rather than the square it sits on.
       // The nearest ring, not the first in the list: rings stand side by
-      // side now, and the first one whose circle a tap falls inside is not
-      // necessarily the one aimed at.
+      // side, and the first one whose circle a tap falls inside is not
+      // necessarily the one under the finger.
       let hit = null, hitD = Infinity;
       for (const q of (window.ATLAS_MOUTHS || [])) {
         const d = Math.hypot(p.x - q.x, p.y - q.y);
@@ -3383,10 +3381,11 @@ function setupAtlasInteraction() {
       if (town) { lastTap = { t: tapT, x: p.x, y: p.y, kind: 'enter' }; atlasGesture.active = false; atlasZoomIntoTown(town); return; }
       lastTap = { t: tapT, x: p.x, y: p.y, kind: 'pick' };
       atlasInspect(p.x, p.y);
-      // A tap opens the square's popup and no hover card. The popup has
-      // everything the card had, and the two over the map covered each
-      // other on a phone (the maintainer, 30 November 2026). The map panel's
-      // clearPointer does the same; press and hold still moves a card.
+      // A tap is for the square's popup, without a hover card. Everything on
+      // the card is in the popup, and on a phone the two over the map
+      // covered each other (the maintainer, 30 November 2026). It is the
+      // same in the map panel's clearPointer, and press and hold still moves
+      // a card.
       hideAtlasHover();
     }
     if (!pts.size) atlasGestureEnd();
@@ -3418,7 +3417,7 @@ function setupAtlasInteraction() {
   }, { passive: false });
 }
 
-/* Who that is, under the pointer -- the same card the panel shows, fed from
+/* Who that is, under the pointer -- the same card as on the panel, fed from
    whichever node the pointer is over rather than from the open map. */
 /* What is on a square, for the card: who is standing there, what is placed
    there, and what the ground is. Shared by the atlas and the map panel, so
@@ -3510,7 +3509,7 @@ function atlasHover(clientX, clientY, isTouch) {
   if (key === atlasHoverKey && el.style.display !== 'none') { placeHoverCard(el, vp, px, py, isTouch); return; }
   atlasHoverKey = key;
   // A town still under its roofs is one thing under the pointer, not a
-  // square of it: the card names it and states that a tap goes in.
+  // square of it: on the card are its name and that a tap goes in.
   if (hit.node.depth && hit.r.w < 540 && !atlasBelowTop()) {
     el.innerHTML = '<div><span class="hvName">' + svEsc(hit.node.name) + '</span><span class="hvWhat">tap to go in</span></div>';
     el.style.display = 'flex';
@@ -3547,14 +3546,15 @@ function downloadMapPNG() {
   // lens needed too, so the flattening is the same code at another size.
   let out, ctx, TS = cm.TS;
   // Native first, even for the 256x256 world map (8192 square, 67 MP, which
-  // desktop Chrome and Firefox encode); if the browser rejects the canvas
-  // -- getContext comes back null, or the render throws -- try half that.
+  // desktop Chrome and Firefox encode). If the browser rejects the canvas
+  // -- a null from getContext, or an error from the render -- try half
+  // that.
   // On iOS the screen size stays: it tears the tab down for canvases this size.
   let targetTileSize = IS_IOS_WEBKIT ? cm.TS : 32;
   // On iOS the full-size file is written a strip at a time instead (above):
   // no whole-map canvas, so no tab torn down, and the native 32 px a square.
   if (IS_IOS_WEBKIT && cm.TS < 32 && typeof CompressionStream !== 'undefined') {
-    downloadMapPNGStreamed(cm, 32, name).catch(e => { setStatus('The page could not write the full-size map (' + e.message + ') and is saving the screen size instead.', true); downloadMapPNG._fallback = true; downloadMapPNG(); });
+    downloadMapPNGStreamed(cm, 32, name).catch(e => { setStatus('Full-size map error (' + e.message + '). The download is the map at screen size.', true); downloadMapPNG._fallback = true; downloadMapPNG(); });
     if (!downloadMapPNG._fallback) return;
     downloadMapPNG._fallback = false;
   }
@@ -3590,7 +3590,7 @@ function downloadMapPNG() {
     if (lightLayer && window.SHOW_LIGHTING) ctx.drawImage(lightLayer, 0, 0);
   }
   // There are no palette indices to pass on: this is several layers composited with
-  // alpha, and the lighting layer in particular produces colours that are not
+  // alpha, and the lighting layer in particular produces colors that are not
   // in the CLUT at all. So it goes the RGBA way and has its metadata
   // stripped rather than a PLTE.
   triggerPNGDownload(out, name);

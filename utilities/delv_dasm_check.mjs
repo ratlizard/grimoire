@@ -4,8 +4,8 @@
 //   node utilities/delv_dasm_check.mjs index.html delvmod "$TMPDIR/Cythera Data.data"
 //
 // delv_crosscheck.mjs proves the two OPCODE TABLES identical -- mnemonics,
-// operand widths, expectation counts, all eight symbol tables. What it never
-// proved is the code that walks them: ddasm's Disassembler had never been RUN
+// operand widths, expectation counts, all eight symbol tables. Never proved
+// there is the walk over them: ddasm's Disassembler had never been RUN
 // against dvmDisassemble in js/delv-script.js, so the expectation stack, the
 // code/text mode switching, the subroutine handling and the operand bytes
 // actually consumed were guarded only by the decoder snapshot -- which proves
@@ -15,12 +15,12 @@
 // The comparison is over canonical decode events, not rendered text (the two
 // sides format differently on purpose). utilities/delv_dasm_ref.py runs
 // delvmod's real Disassembler over every script resource and flattens each
-// function into [offset, opcode] / ["t", offset] events; this harness runs
-// the page's real dvmExtents + dvmDisassemble over the same decrypted bytes
-// and produces the same shape. Two walks that consume the same bytes match
-// event for event; a walk that desyncs by one operand byte diverges
+// function into [offset, opcode] / ["t", offset] events; here the page's
+// real dvmExtents + dvmDisassemble are run over the same decrypted bytes,
+// for the same shape. Two walks with the same bytes consumed match event
+// for event; a walk that desyncs by one operand byte diverges
 // immediately. See the header of delv_dasm_ref.py for the event grammar and
-// the ddasm bookkeeping it normalises.
+// the ddasm bookkeeping it normalizes.
 //
 // KNOWN DIVERGENCES are pinned below, not discovered as mystery failures.
 // Bryce Schroeder recorded that his disassembler handled all of Cythera's
@@ -100,7 +100,8 @@ const jsEvents = resid =>
 // the switch case list (a switch's closing 0x40 has a count and a label
 // array, not an if's single target; 0x0E95 and 0x0E96 are the archive's only
 // two switches and both walked into their label arrays). All three are
-// fixed in js/delv-script.js and 121 resources left this list. What remains:
+// fixed in js/delv-script.js so this list is shorter by 121 resources. What
+// remains:
 //
 //   recovery -- ddasm sweeps regions no reference points at and recovers
 //     functions from them; the viewer discovers objects only by following
@@ -108,7 +109,7 @@ const jsEvents = resid =>
 //     invisible to it. A viewer feature gap, not a desync. Eleven of the
 //     thirteen left this list on 24 September 2026: their "unreferenced"
 //     functions are reached by `call_subroutine` from the resource's code,
-//     which dvmDiscover now follows (Berossus's 0x003A, which has the Naxos
+//     now followed in dvmDiscover (Berossus's 0x003A, which has the Naxos
 //     trial's end and the archive's one `SetQV 3, 3`, among them). The two
 //     left, the CD player (0x1174) and the strange device (0x1175), hand
 //     their windows pointers to functions (`word here:0x001C`), and since
@@ -122,8 +123,8 @@ const jsEvents = resid =>
 //     the page's settles it correctly. Here the ORACLE is the short side, and it
 //     was eighteen resources until 22 September 2026.
 //
-//     Fourteen of the eighteen left this list that day, and they left it
-//     because the fix went to the ORACLE rather than the page. Their resource ids
+//     Fourteen of the eighteen left this list that day, because the fix was in
+//     the ORACLE rather than the page. Their resource ids
 //     have a constant keystream -- the cipher's PRNG starts on a fixed point,
 //     so the encryption is a XOR with one byte -- which makes the two
 //     candidates one byte histogram relabelled, and delvmod's entropy measure
@@ -133,11 +134,12 @@ const jsEvents = resid =>
 //     three tables to delvmod's source, and this is a change beneath them.
 //
 //     The four that remain are the honest residue: their keystreams are not
-//     constant, delvmod's measure simply fails, and the page has them right on
-//     payload shape rather than on any statistic. Fixing those upstream would
+//     constant, delvmod's measure simply fails, and they are right on the page
+//     by payload shape rather than on any statistic. Fixing those upstream
+//     would
 //     mean giving delvmod a shape bank, which is a larger thing than this.
 const EXPECTED_CLASSES = [
-  ['split: ddasm\u2019s sweep reads consecutive callbacks as one function; the viewer finds each by the pointer its window is handed', [
+  ['split: ddasm\u2019s sweep reads consecutive callbacks as one function. The viewer finds each by the pointer its window is handed', [
     '1174', '1175']],
   ['decrypt: delvmod leaves it encrypted, the fallback rightly does not', [
     '3006', '300A', '300E', '3010']],
@@ -176,7 +178,7 @@ for (const [ridHex, pyRec] of Object.entries(ref)) {
       proseChecked++;
       const expected = Number(off) + 3;
       if (!(p.length && p[0][0] === 't' && p[0][1] === expected))
-        bad = bad || `prose function at ${off}: delvmod did not read text at ${expected}`;
+        bad = bad || `prose function at ${off}. In delvmod there is no text read at ${expected}`;
       continue;
     }
     if (p.length !== j.length) {
@@ -184,7 +186,7 @@ for (const [ridHex, pyRec] of Object.entries(ref)) {
     } else {
       for (let i = 0; i < p.length; i++) {
         if (p[i][0] !== j[i][0] || p[i][1] !== j[i][1]) {
-          bad = bad || `function at ${off}, event ${i}: ` +
+          bad = bad || `function at ${off}, event ${i}. ` +
             `py ${JSON.stringify(p[i])} vs js ${JSON.stringify(j[i])}` +
             (verbose ? ` (py ${JSON.stringify(p.slice(Math.max(0, i - 2), i + 4))}` +
                        ` js ${JSON.stringify(j.slice(Math.max(0, i - 2), i + 4))})` : '');
@@ -206,7 +208,7 @@ for (const [ridHex, why] of divergent) {
 for (const [ridHex, why] of PINNED_DIVERGENCES)
   fail(ridHex, `pinned as divergent (${why}) but now matches -- remove it from KNOWN`);
 
-console.log(`${compared} functions compared across ${Object.keys(ref).length} resources: ` +
+console.log(`${compared} functions compared across ${Object.keys(ref).length} resources. Found ` +
   `${identical} identical, ${proseChecked} prose-checked, ` +
   `${divergent.length} divergent (${divergent.length - failures} known), ` +
   `${onlyPy} only-delvmod, ${onlyJs} only-viewer`);

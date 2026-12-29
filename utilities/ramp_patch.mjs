@@ -5,10 +5,12 @@
 //   node utilities/ramp_patch.mjs index.html "$TMPDIR/Cythera Data.data" \
 //        "out/Ramp Patch" [--preview out/preview.png]
 //
-// WHAT THIS IS FOR. Palette animation in Cythera is a software remap over the
-// map viewer's buffer: the engine builds eight translation tables once and
-// pushes every pixel of the finished frame through the table for the current
-// phase, rotating indices 0xE0-0xFB within five ramps and leaving every other
+// THE PURPOSE OF THIS. Palette animation in Cythera is a software remap over
+// the
+// map viewer's buffer: eight translation tables are built once in the engine
+// and every pixel of the finished frame is pushed through the table for the
+// current phase, rotating indices 0xE0-0xFB within five ramps and leaving
+// every other
 // index alone. The ranges are compiled into the executable, so a patch cannot
 // move them -- but a patch CAN set what lands in them, because the art is
 // data. Re-index a tile onto a ramp and it animates; that is the whole trick,
@@ -28,25 +30,26 @@
 //
 // FOREGROUND AND BACKGROUND ARE DECIDED BY USE, NOT BY THE ART. The obvious
 // test -- a cut-out tile is a sprite, an opaque one is ground -- does not
-// survive contact with the archive: 2,210 of the 2,544 tiles have the
-// transparent index, because composed terrain is assembled from transparent
+// survive contact with the archive: the transparent index is in 2,210 of
+// the 2,544 tiles, because composed terrain is assembled from transparent
 // 8x8 pieces just as sprites are. So the background set is built from what the
 // maps are actually paved with: every tile id in every map's terrain layer,
 // every tile id in its roof blocks, and, for a composite id (0x1000 and up),
-// the leaf tiles its sixteen segments come from. Everything else in subindex
+// the leaf tiles behind its sixteen segments. Everything else in subindex
 // 141 -- props, furniture, items, monsters, the characters -- is foreground.
-// A tile used both ways is background, because the ground is the bigger
+// A tile with both uses is background, because the ground is the bigger
 // surface and a sprite that matches it is the cheaper mistake.
 //
 // THE ENCODER IS LITERAL-ONLY, which is grimoire's standing trade (see
 // encodeDCGLiterals): every re-encoded sheet is bigger than the one it
 // replaces. That is why the patch is megabytes rather than the Pumpkin
-// Patch's 57 KB. Nothing in the game minds; a smaller file would need
-// delvmod's compressor, which writes the run opcodes this one never emits.
+// Patch's 57 KB. Nothing in the game minds; for a smaller file delvmod's
+// compressor would be necessary, with the run opcodes that are never in
+// the output of this one.
 //
-// WHAT IS CHECKED HERE. Every sheet is decoded again from the bytes that go
-// into the patch and compared pixel for pixel with the remap that produced
-// them -- an encoder that dropped a row would otherwise ship as a patch. The
+// WHAT IS CHECKED HERE. Every sheet is decoded again from the bytes in the
+// patch and compared pixel for pixel with the remap behind them -- the work
+// of an encoder with a row missing would otherwise ship as a patch. The
 // finished patch is then merged into the base archive with the page's
 // mergeDelverPatch, and the merge must replace exactly the resources named
 // and read back as what is in the patch. Neither check is a substitute for
@@ -97,7 +100,7 @@ const epilogue = '\n;' + EXPORT_CONSTS.map(n => `try{window.__${n}=${n}}catch(e)
 try {
   new vm.Script(pageSource(htmlPath) + epilogue, { filename: htmlPath }).runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: the page threw while loading: ' + e.message);
+  console.error('FATAL: the page threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 for (const n of EXPORT_CONSTS) if (ctx['__' + n] !== undefined) ctx[n] = ctx['__' + n];
@@ -149,7 +152,7 @@ for (const r of spec.resources) {
   }
   // Roof blocks: 8x8 tile ids each, filling the region between the header and
   // the terrain layer. Every word there is a tile id or 0, so the whole region
-  // reads without knowing which blocks a prop list points at.
+  // may be read without knowing which blocks are the targets of a prop list.
   for (let o = m.roofDataOffset; o + 1 < m.mapDataOffset && o + 1 < d.length; o += 2) {
     const t = (d[o] << 8) | d[o + 1];
     if (t) { addTile(t); roofTiles++; }
@@ -178,7 +181,7 @@ for (const r of spec.resources) {
 
 // The luminance window to stretch across a ramp, taken from the art itself so
 // that ink which never reaches pure black or pure white still uses every step.
-// Global rather than per tile: a per-tile stretch would give two neighbouring
+// Global rather than per tile: a per-tile stretch would give two neighboring
 // grass squares different contrast and the seams would show.
 const hist = new Float64Array(256);
 for (const s of SHEETS) {
@@ -229,7 +232,7 @@ for (const s of SHEETS) {
   }
   const encoded = g.encodeDCGLiterals(out);
   // The encoder is the part most likely to be wrong in a way nothing else
-  // would notice, so the bytes that go in the patch are decoded again here.
+  // would notice, so the bytes for the patch are decoded again here.
   const back = g.decodeResource(arc, encoded, 141, s.resid);
   if (!back || back.W !== 32 || back.H !== 512) {
     console.error(`FAIL 0x${s.resid.toString(16)}: re-decoded as ${back ? back.W + 'x' + back.H : 'nothing'}`);
@@ -247,7 +250,7 @@ for (const s of SHEETS) {
   changed.push(s.resid);
 }
 
-console.log(`maps read: ${mapCount}, roof tiles ${roofTiles.toLocaleString()}, composite ids expanded ${compositeIds.toLocaleString()}`);
+console.log(`${mapCount} maps, roof tiles ${roofTiles.toLocaleString()}, composite ids expanded ${compositeIds.toLocaleString()}`);
 console.log(`background tiles ${bgTiles}, foreground tiles ${fgTiles}  (${bgName} / ${fgName})`);
 console.log(`luminance window ${lo.toFixed(1)}..${hi.toFixed(1)} of 0..255, stretched across each ramp`);
 console.log(`sheets rewritten ${changed.length}, skipped ${SHEETS.filter(s => s.skip).length}` +
@@ -291,7 +294,7 @@ for (const r of g.delverArchiveSpec(archive).resources) {
   const after = mergedById.get(r.resid);
   const isChanged = changed.includes(r.resid);
   const same = after && after.length === r.data.length && r.data.every((v, i) => after[i] === v);
-  if (isChanged) { if (same) wrong++; }            // a patched sheet that did not move
+  if (isChanged) { if (same) wrong++; }            // a patched sheet still the same
   else if (!same) wrong++;                      // a sheet the patch does not touch that did
   else untouched++;
 }

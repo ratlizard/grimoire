@@ -6,11 +6,10 @@
    digits) and the FNV-1a hash of its English bytes (translateHash); `*` is
    every resource. The English is not here: it comes out of the
    visitor's copy when the program is built, a piece at a time. A piece not here stays
-   English. The worksheet a translator works from lists each resource's
-   pieces in the order the script reaches them, with the keyword lists and
-   the calls that take them; it is made by a scratch script from
-   dvmTextSites and the disassembly, and is not kept, since it is the game's
-   text.
+   English. In a translator's worksheet are each resource's pieces in the
+   order of the script, with the keyword lists and their calls; it is made
+   by a scratch script from dvmTextSites and the disassembly. It is not
+   kept, since it is the game's text.
 
    THE RULES THE TEXT FOLLOWS (29 September 2026).
    - Castilian Spanish, and the hero is "tú" to everyone; a speaker who says
@@ -32,23 +31,24 @@
      sobresalto", not "sobresaltado"; "Te doy la bienvenida", not
      "Bienvenido"; a noun's gender ("una criatura", "otro títere") is
      not the hero's and stays.
-   - The marks stay where the script puts them: `*` waits for a click,
+   - The marks stay in the script's places: `*` waits for a click,
      `@` highlights the word after it, `\n` breaks the line, and a NUL
      stays exactly where the English has one (the applier rejects
      anything else). Dialogue uses the game's straight double quotes, and a
      spaced hyphen where the English has one and a dash reads naturally.
-   - A highlighted word has no accent, because the program's "@" scan accepts
-     A to Z and a to z only and would end the word at the accent; and its
-     stem is added to the keyword list that answers it (`keys`), since a
+   - A highlighted word has no accent, because in the program's "@" scan are
+     A to Z and a to z only, with the end of the word at the accent; and its
+     stem is added to the keyword list for its answer (`keys`), since a
      click sends the highlighted word. "@lazo" for "@bond", not "@vínculo".
    - A keyword stem is cut before any accent (a byte of 0x80 up in a keyword
      list is fatal, GRIMOIRE-NOTES under grimoire/fixable-bugs-1adxav), so a
      word typed with its accent is met only when the accent comes late
      enough: "adi" answers "adiós" and "adios", "faci" answers "facil" only.
-   - Five English lines break the line before their closing quote
+   - In five English lines there is a break before the closing quote
      (Alaric's name, and the four dismissals of the Seldane in 0x1878 and
-     0x187A to 0x187C), so the quote stands alone on a separate line; no
-     other spoken line has a break inside its quotes, and the same
+     0x187A to 0x187C), so the quote stands alone on a separate line;
+     there is no break inside the quotes of any other spoken line, and
+     the same
      resource's farewell has none, so it is a slip and the Spanish closes
      the quote on the line (GRIMOIRE-NOTES, grimoire/spanish-033k7i).
    - Only the characters Argos A Nouveau has, with the letters this adds:
@@ -66,7 +66,7 @@ const DELV_TRANSLATION_ES = {
   name: 'Español',
   font: typeof translateSpanishGlyphs === 'function' ? translateSpanishGlyphs : null,
 
-  // The styles the game draws in Geneva: the message pane (TxSt 132, 10
+  // The styles in Geneva in the game: the message pane (TxSt 132, 10
   // point), the labels and the stats (130 and 131, 9 point). Geneva has
   // nothing at the codes the script text has its accents at, so they
   // are set in a separate family made from js/mac-geneva.js, Geneva 9's
@@ -696,8 +696,9 @@ const DELV_TRANSLATION_ES = {
   // The data file's STR# resources, by the id in four hex digits, as every
   // other section keys a resource, and the hash of each English string.
   strings: {
-    // A button sends its label when it is clicked, so each label starts
-    // with a stem the keyword lists have: "Indicaciones", since "Dónde"
+    // A click on a button is a message of its label, so each label
+    // starts
+    // with a stem from the keyword lists: "Indicaciones", since "Dónde"
     // would come with its accent as a Mac Roman byte no stem can contain.
     '0080': { 'd6f8a003': 'Adiós', '0fe07306': 'Nombre', '42d9307c': 'Trabajo', 'fd838566': 'Indicaciones...' },
   },
@@ -749,8 +750,8 @@ const DELV_TRANSLATION_ES = {
       '2b4c5b74': 'De nuevo, Omen aparece ante tus ojos...*"Ah, veo que has empezado a recomponer la Crolna entera.  ¡Excelente!"*"Ahora te acercas al corazón del misterio.  Una vez completa, la Crolna podrá curar la tierra."*"Claro que necesitarás valor para empuñarla, pero tenemos fe en ti y en tu juicio."*"Cuidado con tu enemigo, eso sí, pues te enredará con mentiras escondidas en medias verdades."*Omen se desvanece...*',
       '866e9170': 'Omen aparece de nuevo en una visión...*"Lo has hecho bien, y estamos orgullosos de tus logros.  Ha llegado la hora de que cumplas tu destino."*"Sabes lo que tienes que hacer: ¡no nos falles!"*Omen se desvanece...*',
       // "A ready hero" + "ine" (for a heroine) + ", out to save the world.":
-      // Spanish cannot make heroína of héroe by a suffix, so the line puts
-      // it with a noun whose gender is not the hero's, and the suffix goes.
+      // Spanish cannot make heroína of héroe by a suffix, so in the line it
+      // is with a noun whose gender is not the hero's, and the suffix goes.
       'eae9ac6b': 'La visión de Omen aparece ante ti...*"¡Te doy la bienvenida al ancho mundo de Cythera!  Toda una figura heroica',
       'a6e99921': '',
       '31dbcf90': ', dispuesta a salvar el mundo."*',
@@ -1175,7 +1176,7 @@ Object.assign(DELV_TRANSLATION_ES.text['021A'], {
 /* ---- the books ------------------------------------------------------------ */
 
 // The Sapphire Books follow the sefirot of the Kabbalah, Crown to Kingdom,
-// and take the names those have in Spanish.
+// under their names in Spanish.
 Object.assign(DELV_TRANSLATION_ES.text, { '021B': {
   'c8412dc3': 'Exploración de las ruinas seldane\n\npor Timon\n Me centro en las ruinas de las afueras de Pnyx, en el nacimiento del río Tirynth, aunque también intentaré relacionar los diversos pilones hallados en distintos lugares remotos, así como los descubrimientos más recientes en la ciénaga al sur de las Llanuras de Khalkis.  Las semejanzas entre los materiales de construcción, así como el estilo arquitectónico, indican con claridad un origen común, aunque se aprecian pequeñas variaciones de estilo que, a mi juicio, tienen más que ver con la finalidad de los edificios que con cualquier otro factor...',
   '01652a4b': 'Alaric, Rey de la Tierra\n El origen de nuestro señor Alaric está envuelto en las profundidades de lo desconocido, pero el pueblo nunca olvidará cuando destruyó el poder del Tercer Tirano en el 216.  Muchos son los relatos de cómo un forastero se presentó en la corte afirmando simplemente que "El gobierno de los Tiranos ha terminado".  El cegador destello de luz que siguió dejó muertos al Tirano y a sus partidarios.\n Entender sus motivos para lo que vino después es más difícil, pues pareció dejar a la sociedad a la deriva, afirmando que solo volvería una vez que se hubiera elegido una forma de gobierno justa.  Pero fue así como seis individuos sentaron las bases de nuestro gobierno actual.',
@@ -1364,7 +1365,8 @@ Object.assign(DELV_TRANSLATION_ES.text, {
 });
 
 // 0x0EAB gives directions: [distance] + "to the " + a point of the compass
-// [+ " of here" when far], after "The kitchen is " and the like, so the
+// [+ " of here" when far], after "The kitchen is " and similar words,
+// so the
 // pieces before it end where "está" or "queda" needs its complement.
 Object.assign(DELV_TRANSLATION_ES.keys['*'], {
   magi: 'magi', grim: 'grim', book: 'libr', alch: 'alqu', teac: 'ense,maes', rune: 'runa', runi: 'runi',
@@ -1855,8 +1857,8 @@ Object.assign(DELV_TRANSLATION_ES.text, {
 Object.assign(DELV_TRANSLATION_ES.text['*'], { '25c0e506': 'señora', 'c42ffe39': 'señor', '644611c5': 'No se mueve.\n' });
 Object.assign(DELV_TRANSLATION_ES.text, {
   '1001': { '471c1319': 'Al acercarte al edificio, este reluce y luego se desvanece.\n' },
-  // a bed: the window's buttons have their key after a slash, and Cancel
-  // its escape as well
+  // a bed: on the window's buttons the key is after a slash, with the
+  // escape as well on Cancel
   '100E': {
     'ab890be3': 'Parece que ya hay alguien alojado aquí; quizá otra cama...\n',
     '85903b27': 'Primero tienes que pagar al posadero.\n',
@@ -2253,7 +2255,7 @@ Object.assign(DELV_TRANSLATION_ES.text, {
   },
 });
 // A creature's state after a spell: "^" + the creature + " is confused." and
-// the like, which marks nothing as gendered, the creature being either.
+// similar lines, with nothing marked as gendered, the creature being either.
 Object.assign(DELV_TRANSLATION_ES.text['*'], {
   'e57f727a': ' no sabe lo que hace.\n', '2ca4bc2b': ' cae en un sueño profundo.\n', '33600b98': ' grita de miedo.\n', 'f57f42ab': ' no puede moverse.\n',
   '4e1ab80e': 'Te duele la cabeza de tanto mirarla.\n',
@@ -2383,7 +2385,7 @@ Object.assign(DELV_TRANSLATION_ES.text['*'], {
 
 // "stranger" and "friend" as a way of addressing the hero say nothing of
 // the hero's sex in English and would in Spanish (forastero, amigo), so a
-// line that has one is put another way where it can be.
+// line with one is put another way where it can be.
 Object.assign(DELV_TRANSLATION_ES.keys['*'], { guar: 'guar', capt: 'capi', son: 'hijo', shie: 'escu', swor: 'espa', atta: 'ataq', defe: 'defe', andr: 'andr' });
 Object.assign(DELV_TRANSLATION_ES.text['*'], {
   'fcbb60f3': 'Defensa', '798a26d0': 'Escudo', '8b2893d9': '¿En qué quieres entrenarte?', '1e127109': 'Entrenar',
@@ -2581,7 +2583,8 @@ Object.assign(DELV_TRANSLATION_ES.text, {
 });
 Object.assign(DELV_TRANSLATION_ES.keys, { '180A': { cana: 'cana', sten: 'sten', pela: 'pela' }, '180B': { glau: 'glau', boru: 'boru', bero: 'bero' }, '180C': { eudo: 'eudo', anti: 'anti', cana: 'cana' } });
 Object.assign(DELV_TRANSLATION_ES.keys['*'], { buy: 'comp', buyi: 'comp', sell: 'vend', drow: 'ahog' });
-// ", citizen." and the like after a greeting: dropped, as ciudadano would
+// ", citizen." and similar words after a greeting: dropped, as ciudadano
+// would
 // say the hero is a man.
 Object.assign(DELV_TRANSLATION_ES.text['*'], { '1b8c534b': '."', '34328150': 'Obsidiana', '9c42ba6d': 'Rubí', 'df593b47': 'Diamante', '1f67838a': '"Protejo a los ciudadanos de Kosha."' });
 Object.assign(DELV_TRANSLATION_ES.text, {
@@ -3229,8 +3232,8 @@ Object.assign(DELV_TRANSLATION_ES.text, {
   },
 });
 Object.assign(DELV_TRANSLATION_ES.keys, { '1830': { bias: 'bias', cybe: 'cybe', mali: 'mali', thur: 'thur' }, '1831': { cybe: 'cybe', mali: 'mali', thur: 'thur' }, '1832': { aria: 'aria', ophe: 'ophe', asca: 'asca', tlep: 'tlep' } });
-// "friend", "citizen" and "stranger" used for the hero after a comma the
-// script has: written with words whose gender is not the hero's.
+// "friend", "citizen" and "stranger" for the hero after a comma in the
+// script: written with words whose gender is not the hero's.
 Object.assign(DELV_TRANSLATION_ES.text['*'], { 'cba09f8d': 'alma amiga', '0fde0387': 'caminante', 'ba65ebd9': '"Protejo a los ciudadanos de Odemia."' });
 Object.assign(DELV_TRANSLATION_ES.keys['*'], { youn: 'meno', capt: 'capt', jail: 'cala,carc,pris' });
 Object.assign(DELV_TRANSLATION_ES.text, {
@@ -3577,7 +3580,7 @@ Object.assign(DELV_TRANSLATION_ES.text, {
   // Sacas, the Judge of Odemia, and the kidnapping. "What can I do for you
   // this " + the program's word for the part of the day + "?": that word is
   // to be the whole greeting in Spanish, so the greeting comes first and the
-  // question after it, in the one '?"' this resource has.
+  // question after it, in the one '?"' of this resource.
   '1846': {
     '0bf5e85d': '"Así que eres quien Alaric dijo que vendría: ',
     '76d33e07': 'aunque esperaba algo mejor."*"',
@@ -4826,7 +4829,8 @@ Object.assign(DELV_TRANSLATION_ES.text, { '191A': { '2185ba6a': 'Algo huele mal.
 
 /* ---- spells and skills: a name, what it does, and what casting it prompts for */
 
-// "Cast '" + a spell + "' on whom?" and the like, shared by every spell.
+// "Cast '" + a spell + "' on whom?" and similar lines, shared by every
+// spell.
 Object.assign(DELV_TRANSLATION_ES.text['*'], {
   '2f927f17': "¿Lanzar '", '1df881e2': "' sobre qué?\n", '7969e1ef': "' sobre quién?\n", 'b62ffd62': "' sobre qué?\n",
   '43551828': "' dónde?\n", 'ebfd976e': "' contra qué?\n",
@@ -5191,7 +5195,7 @@ Object.assign(DELV_TRANSLATION_ES.text, {
 Object.assign(DELV_TRANSLATION_ES.text['*'], { '6127ccd4': '¡Argh!' });
 Object.assign(DELV_TRANSLATION_ES.text['*'], { '522116c6': 'Labia', '90e481ec': 'Regateo', '4c1cf36a': 'Juego', 'd1f5f6f1': 'Abrir cerraduras', 'bfbb2deb': 'Robo' });
 
-/* ---- the tile names, 0xF004: what the game calls each thing on the map --- */
+/* ---- the tile names, 0xF004: the game's name for each thing on the map --- */
 
 // A name is a name code (SingPlur in the program, read 29 September 2026):
 // text after a backslash is printed only for more than one, text after a
@@ -5244,7 +5248,7 @@ DELV_TRANSLATION_ES.tiles = { 'F004': {
   '2fc941c2': 'espejo\\s', 'de542163': 'espejo\\s roto\\s', 'c9011403': 'plato\\s', 'ac7411e4': 'cuchillo\\s de mesa', '336f28b6': 'cuchara\\s',
 } };
 // The rest of the tile names; among them the people's and creatures' kinds,
-// which are the labels the message line gives ("Talk to fool").
+// which are the labels in the message line ("Talk to fool").
 Object.assign(DELV_TRANSLATION_ES.tiles.F004, {
   '3e58c421': 'tenedor\\es', '5e1e88a5': 'jarra\\s de peltre', 'f203a92b': 'vaso\\s', 'd493795a': 'escombros', '9a860686': 'pasadera\\s',
   'd7d7382f': 'flores', 'bbcae592': 'planta\\s', '4a9c9bdf': 'mesa\\s', '3a43c561': 'sombra', '50c97967': 'triángulo de conjuro', '604e2441': 'pasadizo',
@@ -5291,9 +5295,9 @@ Object.assign(DELV_TRANSLATION_ES.tiles.F004, {
 // the registered name would go. STR# 255 is the credits: the headings are
 // translated, the people's names, the tools' names and the quotes stay as
 // they are, since each is someone's own. STR# 134 and 135 are the editor's
-// category and map lists, which the game never shows, kept as they are so
-// that a reader of the file still finds the maps under the names they were
-// made under.
+// category and map lists, never shown in the game, kept as they are so
+// that the maps are still there for a reader of the file under their
+// original names.
 Object.assign(DELV_TRANSLATION_ES.strings, {
   '0384': { 'ba1eb285': '=', '0a4a0796': 'SIN REGISTRAR' },
   '0086': { 'f9b31712': '=', 'fbdd5f05': '=', '5561fd0b': '=', '8390060e': '=', '266161e6': '=', 'e036382f': '=', '2bfbe892': '=' },
@@ -5313,12 +5317,12 @@ Object.assign(DELV_TRANSLATION_ES.strings, {
   }),
 });
 
-// The page loads this file only when the Patches section requests it, and
-// finds the table on window, since a top-level const is not a property of
+// This file is loaded only on a request from the Patches section, and the
+// table is on window, since a top-level const is not a property of
 // the global object.
 // Each thing's gender, for its article (js/delv-translate.js, translateTileNames):
 // m, f, fa (feminine, takes el and un), mp, fp (used in the plural only), by the
-// hash of its English name; only the names some tile gives an article.
+// hash of its English name; only the names of tiles with an article.
 DELV_TRANSLATION_ES.tileGenders = {
   '0060bba9': 'f', '01219a52': 'f', '018c50b3': 'm', '04688705': 'f', '07db6d48': 'f', '0961769c': 'f', '0982b683': 'm', '0ae8a87d': 'm',
   '0cbc8ba4': 'm', '0da87ff3': 'm', '0e59521d': 'm', '0e6f5bde': 'f', '0fb232ad': 'm', '11439fd7': 'm', '117e40c0': 'f', '11b2b859': 'm',

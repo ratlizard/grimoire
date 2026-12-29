@@ -22,7 +22,8 @@
 // this repository's decoding in exactly the way delvmod is for the archive
 // format, which makes it the one available ground truth for dialogue.
 // Two comparisons:
-//   * every character file opens with "% Name responds to generic A, B and
+//   * the first line of every character file is "% Name responds to
+//   generic A, B and
 //     C prompts.%" -- those affiliations must match the call_resource chain
 //     our extractor reads out of the character's "*" entry;
 //   * for a sample of every character's extracted responses, the collection
@@ -88,8 +89,8 @@ const chars = ev(`(() => {
 /* The community's names for the dialogue groups, which is what its
    collection files the groups under. They were the page's labels until
    23 September 2026, when the maintainer had the typed names give way to the
-   game's (the files name no group); the check still needs them to find each
-   group's file, so they live here, where nothing shows them. */
+   game's (the files name no group); here they are still necessary to find
+   each group's file, so they live here, shown nowhere. */
 const groupNames = {
   0x801:'Human', 0x802:'House Attis', 0x803:'House Atussa',
   0x804:'House Comana', 0x805:'House Dodona',
@@ -159,7 +160,7 @@ if (existsSync(oracleDir)) {
   }
   if (tried < 300) fail('text', `only ${tried} response samples were comparable`);
   if (hit / tried < 0.9)
-    fail('text', `${hit}/${tried} extracted responses found in the collection; first misses: ` +
+    fail('text', `${hit}/${tried} extracted responses found in the collection. First misses: ` +
          misses.join(' | '));
 
   // Affiliations: the header comment of each character file, against the
@@ -201,7 +202,7 @@ if (existsSync(oracleDir)) {
   // scenario's, not the decoder's. 83/84 is the expected score.
   if (compared < 60) fail('affiliations', `only ${compared} characters could be compared`);
   if (agree / Math.max(compared, 1) < 0.85)
-    fail('affiliations', `${agree}/${compared} chains match; first differences: ` + diffs.join(' | '));
+    fail('affiliations', `${agree}/${compared} chains match. First differences: ` + diffs.join(' | '));
   oracleNote = `text ${hit}/${tried} found in the collection, affiliations ${agree}/${compared} match`;
 }
 
@@ -210,8 +211,8 @@ if (existsSync(oracleDir)) {
 // DECODER. They catch different things. A disagreement with the collection is
 // a coverage question -- it once turned out to be ten profanity keywords the
 // transcribers left out, which is no fault in the decoder. A disagreement
-// with delvmod is a decoding bug in one of the two walks, which is what this
-// section is for.
+// with delvmod is a decoding bug in one of the two walks, the reason for
+// this section.
 //
 // delvmod could not decode a conversation on Python 3 at all until delvmod
 // ae4b3b1; see utilities/delv_conversation_ref.py, which also explains why
@@ -283,6 +284,6 @@ if (existsSync(naxosFile)) {
 }
 console.log(notesNote);
 
-console.log(`${withTopics.length} characters, ${topics} topics; ${oracleNote}; ${delvmodNote}`);
+console.log(`${withTopics.length} characters, ${topics} topics. ${oracleNote}. ${delvmodNote}`);
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }
 console.log('dialogue extraction verified');

@@ -1,11 +1,13 @@
-/* The lines of the people of Land King Hall, as the text fixes leave them:
+/* The lines of the people of Land King Hall, as they are after the text
+   fixes:
    what a cast of voices replaces. Each is one string of the game, matched
-   whole, keyed by a short name a cast file uses to give its replacement
+   whole, keyed by a short name for its replacement in a cast file
    (voices_patch.mjs, rickmorty_patch.mjs). A line's `count` is how many
-   times the game has it; a comment on a line explains why it stops where it
+   times it is in the game; a comment on a line explains why it stops where
+   it
    does (a click mark or closing quote after it is a jump target, and the
    cast's rename reaches a name in the tail). The order matters in two
-   places, which the list retains: "rick_thanks_to_you" comes after
+   places, the same in the list: "rick_thanks_to_you" comes after
    "rick_one_again", and "piemag_not_to_tell_three_times" after
    "piemag_glances_at_rick", so that a fragment is the only match left.
    Split out of voices_patch.mjs on 24 September 2026 for a second cast. */
@@ -219,12 +221,12 @@ export const LINES = [
 ];
 
 /* A cast: display names, where "Omen" means the creature, the keywords the
-   new names add, and the lines by id. castEdits turns it into the edits:
-   the text fixes, the name table laid out afresh (its pointers have the
+   new names add, and the lines by id. The edits out of castEdits are the
+   text fixes, the name table laid out again (its pointers have the
    tag 0x9165, which the relinker does not follow), every line of the
    cast, the renames everywhere, and the keywords. The name table's function
    is built as source, with the names written into it, because a data edit
-   is serialised into the sandbox and has no closure. */
+   is serialized into the sandbox and has no closure. */
 const NUL = '\u0000';
 export function castEdits({ names, omenResids, keywords, lines }) {
   const byId = new Map(LINES.map(l => [l.id, l]));

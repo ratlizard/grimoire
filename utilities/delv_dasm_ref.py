@@ -28,7 +28,7 @@ byte diverges immediately and permanently. Events are:
     ["t", offset]      a run of direct/implicit text starting at `offset`
 
 per function, keyed by the function's offset in the resource, flattened in
-decode order. Three ddasm bookkeeping artifacts are normalised here because
+decode order. Three ddasm bookkeeping artifacts are normalized here because
 they are representation, not walk: the synthetic OpEndr pseudo-ops it
 inserts at conversation-response chain targets (nothing is decoded there);
 OpCases, whose recorded offset is two bytes past the 0x40 that opened it

@@ -10,7 +10,7 @@
  * meant to replace.
  *
  * THE DECODER has no second implementation in stock Node, so it is held
- * two ways. A PNG written here with node:zlib, in each colour type the
+ * two ways. A PNG written here with node:zlib, in each color type the
  * decoder reads and interlaced, must come back as the pixels it was made
  * from; and every picture of the pack is decoded and the lot hashed, the
  * hash pinned below. That hash was reached on 8 October 2026 with all
@@ -18,7 +18,7 @@
  * files, none differing; it proves the decoder unchanged, and the day's
  * comparison is what shows it was right. Before interlace was read, 73 of
  * the pack's pictures (the doors among them) would not decode and their
- * tiles were quietly left as blobs, which is the fault this file is for.
+ * tiles were quietly left as blobs, the fault behind this file.
  *
  * THE MATCHER: a handful of names whose file is not in doubt, one name the
  * pack cannot answer, which must take a stand-in and say so, and the same
@@ -26,7 +26,7 @@
  *
  * THE BUILD: a scenario made with the pack must give every tile sheet
  * back at its size, the hero a picture that is neither the old one nor the
- * stick man, and no tile requested from the pack left to the drawing.
+ * stick man, and no tile that is in the pack left to the drawing.
  *
  * Skips when the pack or the scenario is not on the disk. */
 import {readFileSync, existsSync} from 'node:fs';
@@ -61,7 +61,7 @@ const made = {
   'RGB': [png(W, H, 2, 8, Array.from({length: H}, (_, y) => row(y, i => Array.from(expected.subarray(i * 4, i * 4 + 3))))), expected.map((v, i) => i % 4 === 3 ? 255 : v)],
   'palette with tRNS': [png(W, H, 3, 8, Array.from({length: H}, (_, y) => row(y, i => [i])),
     [chunk('PLTE', Buffer.from(Array.from({length: W * H}, (_, i) => Array.from(expected.subarray(i * 4, i * 4 + 3))).flat())), chunk('tRNS', Buffer.from(Array.from({length: W * H}, (_, i) => expected[i * 4 + 3])))]), expected],
-  'grey with alpha': [png(W, H, 4, 8, Array.from({length: H}, (_, y) => row(y, i => [expected[i * 4], expected[i * 4 + 3]]))), expected.map((v, i) => i % 4 === 3 ? v : expected[i - i % 4])]
+  'gray with alpha': [png(W, H, 4, 8, Array.from({length: H}, (_, y) => row(y, i => [expected[i * 4], expected[i * 4 + 3]]))), expected.map((v, i) => i % 4 === 3 ? v : expected[i - i % 4])]
 };
 // Interlaced: the same RGBA picture as Adam7's seven passes.
 {
@@ -72,11 +72,11 @@ const made = {
 }
 for (const [name, [bytes, pixels]] of Object.entries(made)) {
   try { const d = ctx.pngDecode(bytes); if (d.W !== W || d.H !== H || !same(Array.from(d.rgba), Array.from(pixels))) fail(`a ${name} PNG made here came back as other pixels`); }
-  catch (e) { fail(`a ${name} PNG made here did not decode: ${e.message}`); }
+  catch (e) { fail(`a ${name} PNG made here did not decode. The error was ${e.message}`); }
 }
 // The control: a byte in the middle of the compressed stream changed must
-// not come back the same (the last four are zlib's checksum, which the
-// decoder does not read, and changing one of those proved nothing).
+// not come back the same (the last four are zlib's checksum, which is
+// not read in the decoder, and changing one of those proved nothing).
 { const b = made.RGBA[0].slice(); b[49] ^= 0x55; let ok = false; try { ok = same(Array.from(ctx.pngDecode(b).rgba), Array.from(expected)); } catch (e) { ok = false; } if (ok) fail('a damaged PNG decoded to the right pixels, so the comparison cannot fail'); }
 
 // ---- the pack -------------------------------------------------------------
@@ -98,7 +98,7 @@ for (const [kind, name, re] of [['person', 'ruffian', /^monster\/orc/], ['beast'
   if (!c || !c.matched || !re.test(c.path)) fail(`"${name}" was sent to ${c && c.path}`);
 }
 const lost = pick('thing', 'zzyzx'), again = pick('thing', 'zzyzx');
-if (!lost || lost.matched || !/^item\//.test(lost.path) || lost.path !== again.path) fail('a name the pack cannot answer did not receive one stand-in from the items and keep it: ' + JSON.stringify([lost, again]));
+if (!lost || lost.matched || !/^item\//.test(lost.path) || lost.path !== again.path) fail('a name the pack cannot answer did not receive one stand-in from the items and keep it. Found ' + JSON.stringify([lost, again]));
 
 // ---- the build ------------------------------------------------------------
 ctx.parseArchiveBytes(new Uint8Array(readFileSync(dataPath)), 'Cythera Data', {via: 'data fork'});
@@ -116,8 +116,8 @@ let sheets = 0, sized = 0;
 for (const r of packed.resources) if ((r.resid >> 8) === 0x8E) { sheets++; try { const d = ctx.decodeResource(parc, r.data, 141, r.resid); if (d.image.length === d.W * d.H) sized++; } catch (e) { /* counted as unsized */ } }
 const matched = (report.matched || new Set()).size, stood = (report['stood in'] || new Set()).size;
 if (same(Array.from(hPack), Array.from(hOld)) || same(Array.from(hPack), Array.from(hDrawn)) || new Set(hPack).size < 6) fail('the hero’s tile is the old picture or the stick man, not the pack’s');
-if (!sheets || sized !== sheets) fail(`${sheets - sized} of ${sheets} tile sheets did not come back at their size`);
+if (!sheets || sized !== sheets) fail(`${sheets - sized} of ${sheets} tile sheets are not at their size after the build`);
 if (!matched || matched < stood) fail(`the pack answered ${matched} names and stood in for ${stood}`);
 if (process.env.ARTPACK_PIXELS === 'print') console.log('  pixels ' + pixels);
-console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\nart pack: ${pack.files.length} pictures decoded, PIXELS ${pixels}; five kinds of PNG made here read back and a damaged one caught; ${matched} of the game's names answered by the pack and ${stood} given stand-ins; ${sheets} tile sheets rebuilt`);
+console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\nart pack: ${pack.files.length} pictures decoded, PIXELS ${pixels}. Five kinds of PNG made here read back and a damaged one caught. ${matched} of the game's names answered by the pack and ${stood} given stand-ins. ${sheets} tile sheets rebuilt`);
 process.exit(failures ? 1 : 0);

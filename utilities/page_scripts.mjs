@@ -2,10 +2,10 @@
 // Collects the JavaScript a page actually runs, in document order.
 //
 // The three pages here were once one HTML file each with one inline <script>,
-// and every harness found that script with the same regular expression. Now
-// that the code shared between them lives in js/*.js, "the script" is several
-// files, and a harness that only reads the inline block silently tests a page
-// with its decoders missing -- which fails in a confusing way rather than an
+// found in every harness with the same regular expression. Now that the code
+// shared between them lives in js/*.js, "the script" is several files, and in
+// a harness with only the inline block the test is silently of a page with
+// its decoders missing -- which fails in a confusing way rather than an
 // obvious one.
 //
 //   import {collectPageScripts, pageSource} from './page_scripts.mjs';
@@ -13,7 +13,7 @@
 //
 // It also enforces the constraint that makes the split safe in the first
 // place: these must be CLASSIC scripts. A `type="module"` script is fetched
-// with CORS, and a page opened from file:// has an opaque origin, so a module
+// with CORS, and the origin of a page from file:// is opaque, so a module
 // would not load at all when the page is double-clicked instead of served.
 // Finding one here is an error, not a warning.
 
@@ -32,7 +32,7 @@ export function collectPageScripts(htmlPath) {
     for (const a of m[1].matchAll(ATTR)) attrs[a[1].toLowerCase()] = a[2];
     if ((attrs.type || '').toLowerCase() === 'module') {
       throw new Error(
-        `${htmlPath} has a <script type="module">. These pages have to keep working from ` +
+        `${htmlPath} has a <script type="module">. They have to keep working from ` +
         `file://, where module scripts are blocked by CORS. Use a classic <script src> instead.`);
     }
     if (attrs.src) {
@@ -59,8 +59,8 @@ export function pageSource(htmlPath) {
    replaced rather than deleted so nothing on either side of them joins up into
    a new identifier.
 
-   This lived in verify_viewer.mjs until 14 September 2026 and moved here when
-   a second harness needed it. It could not be imported from there: that file
+   This lived in verify_viewer.mjs until 14 September 2026 and moved here for
+   a second harness. It could not be imported from there: that file
    runs its checks at import time and calls process.exit, so importing it to
    borrow one function would have run the whole static check and killed the
    caller. Nothing else about it changed, and verify_viewer's output is
@@ -89,7 +89,7 @@ export function stripJsText(src) {
     if (c === '/' && d === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
     if (c === '/' && d === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; out += ' '; continue; }
     // A regex literal can contain quotes -- /[\\/:*?"<>|]/ has one -- and
-    // without recognising it the scanner enters string mode there and swallows
+    // without recognizing it the scanner enters string mode there and swallows
     // everything up to the next quote, taking real declarations with it. That
     // is what made this check report jumpToResource() as undefined while it was
     // declared thirty lines away.
@@ -140,11 +140,12 @@ export function stripJsText(src) {
 /* Comments gone, strings kept.
 
    The other half of the pair, and the distinction matters more than it looks.
-   `stripJsText` answers "what does this code DO", so it throws strings away.
-   The other question, "what does this file MENTION", needs them: this page builds
-   most of its markup in JS, so `onclick="undoStrikeSwap()"` lives inside a
-   string literal and nowhere else, and a harness that reaches a page function
-   by name does it as `peek('mergeDelverPatch')`. Strip strings and both look
+   The question behind `stripJsText` is "what does this code DO", so it throws
+   strings away. For the other question, "what does this file MENTION", the
+   strings matter: most of this page's markup is built in JS, so
+   `onclick="undoStrikeSwap()"` lives inside a
+   string literal and nowhere else, and in a harness a page function is called
+   by name as `peek('mergeDelverPatch')`. Strip strings and both look
    like dead code -- which is exactly what reach_check.mjs reported on its
    first run, for 48 functions, nearly all of them live.
 

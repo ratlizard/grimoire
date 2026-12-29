@@ -15,7 +15,7 @@ Nothing in the delvmod checkout is modified. The two compatibility shims the
 library needs on a modern Python -- an inspect.getargspec stand-in and a stub
 for the uninstalled parsley -- are installed from outside, by
 utilities/delv_compat.py. They lived here as a second copy until the port arrived
-holding the first; see the note in that file for what each one is for.
+holding the first; there is a note in that file on the purpose of each.
 """
 import hashlib
 import json
@@ -56,7 +56,7 @@ def main():
                 # decompression buffer, logical_width wide -- for the 8Fxx
                 # "sized" resources that is padded out to a multiple of four.
                 # get_image() crops it to the part the engine actually draws,
-                # which is what the viewer's decodeResource returns. Comparing
+                # the same as from the viewer's decodeResource. Comparing
                 # the padded buffer against the cropped one reports eleven
                 # false disagreements.
                 logical = bytes(img.image)

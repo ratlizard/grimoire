@@ -1,31 +1,30 @@
 /* delv-datafixes.js -- fixes to Cythera Data, as data.
 
    Every change this project makes to the scenario to fix it, one entry a
-   fix, in the form js/delv-datapatch.js applies, the Patches section offers
-   one by one, and the builders in `utilities/` write out as the patches
-   they always made. This is the file to edit: add an entry, change an
-   edit, drop one. Nothing here is the file's bytes except the text and the
+   fix, in the form js/delv-datapatch.js applies, offered one by one in the
+   Patches section, and written out as patches by the builders in
+   `utilities/`. This is the file to edit: add an entry, change an edit,
+   drop one. Nothing here is the file's bytes except the text and the
    instructions each edit expects to find, which is what makes a wrong file,
    or one patched already, stop rather than patch. The causes are in the
    workbench's doc/bugs.md, under the title each entry's comment names.
 
-   They were eleven Node builders from 24 to 28 September 2026, each writing
-   a separate Magpie patch, and a twelfth, combined_patch.mjs, chaining seven of
-   them into "Cythera All Fixes". They moved here on 28 September 2026 so
-   that a visitor can choose them one at a time; each builder now gives its
-   stage here and writes the same patched file it wrote before (compared
-   byte for byte on the day).
+   The first eleven were separate Node builders (24 to 28 September 2026), each
+   writing one Magpie patch, and a twelfth, combined_patch.mjs, chained seven of
+   them into "Cythera All Fixes". Here a visitor can choose them one at a time,
+   and with a builder's stage from here the patched file is the same byte for
+   byte (compared on 28 September 2026).
 
    AN ENTRY.
      id, title   a name that does not change, and one line of what it does,
                  as the player would see it
      name        a few words on a separate line over the title, written by
-                 the maintainer, as is the title of a fix that has one
-                 (17 October 2026); a fix without one shows its title alone.
-                 None has one on main since 20 October 2026: the names
+                 the maintainer, as is the title of a fix with a name
+                 (17 October 2026); a fix without one is only its title.
+                 None on main is named since 20 October 2026: the names
                  are kept on the branch `fix-names`, one commit that puts
                  them back
-     group       which list the Patches section shows it in (DATA_FIX_GROUPS),
+     group       its list in the Patches section (DATA_FIX_GROUPS),
                  which also places the program's fixes (APP_FIX_GROUP) and
                  DATA_RSRC_FIXES below
      stage       when it is applied (DATA_FIX_STAGES, below)
@@ -41,16 +40,16 @@
                  stages (the keywords typed with a space)
      parent      an option of another fix, in effect only with it (the text's)
      choice      options sharing a choice exclude each other (the spelling)
-     played      where and how the fix was seen working in the game, the
-                 shipped file beside it showing the bug; with none the
-                 Patches section marks it "(untested)" (the maintainer, 30
-                 September 2026). One that begins "in part" is marked
-                 "(partially tested)" (13 October 2026): seen working in
-                 some of its places and not the rest.
-     needsApp    [ids]: program fixes (js/delv-appfixes.js) the game must
-                 have for this one to work. The Patches section chooses
-                 them with it, unchooses it with them, and marks it "needs
-                 a fixed program" (9 December 2026, regroup-gather, which
+     played      where and how the fix was seen working in the game, with
+                 the bug seen in the shipped file beside it; with none the
+                 fix is marked "(untested)" in the Patches section (the
+                 maintainer, 30 September 2026). One that begins "in part"
+                 is marked "(partially tested)" (13 October 2026): seen
+                 working in some of its places and not the rest.
+     needsApp    [ids]: program fixes (js/delv-appfixes.js) that are
+                 necessary for this one. In the Patches section they are
+                 chosen and unchosen with it, and it is marked "needs a
+                 fixed program" (9 December 2026, regroup-gather, which
                  would hang the shipped program).
 
    THE STAGES, AND WHY THIS ORDER (combined_patch.mjs's, 25 September 2026).
@@ -58,51 +57,50 @@
    script cannot both apply: the second replaces the first's copy of it. The
    stages are applied one after another to the same file instead, and the
    order is the point. The three code stages go first, because their edits
-   are anchored to offsets and say what they expect to find there; every
-   edit checks those expectations, so a stage that found its script moved
+   are anchored to offsets and say what they expect to find there; every edit
+   checks those expectations, so a stage whose script is not where it should be
    stops the build rather than write something wrong. Bryce's six come after
-   the community's fixes because both change Aethon's script, his edit near
-   its start (0x0078) and theirs further on (0x0765): only in that order does
-   the earlier edit leave the later one's offsets where it expects them. The
+   the community's fixes because both change Aethon's script, his edit near its
+   start (0x0078) and theirs further on (0x0765): only in that order does the
+   earlier edit leave the later one's offsets where it expects them. The
    further fixes come after the three, because they share scripts with all of
-   them (Crito, Apis and Parium with the community's, Demodocus with the
-   found, Paris with Bryce's) and find each place by its instructions rather
-   than by an offset, so they can follow any of them; put first, they would
-   move the offsets the others expect. The two text stages go last because
-   they find their words rather than their offsets. The community's typo list
-   comes after this project's text fixes: where both fix one sentence, the
-   text stage's wording stands and the list finds the place fixed already or
-   not at all (three places when this was written: "take the road" in Kosha,
-   "quaters" in Pnyx, "kind looking" in Bryaxis's description). The spelling
-   comes after the list (28 September 2026; until then it was part of the
-   text stage): the list finds each typo by the words around it as the game has
-   them, and the British spelling changed a word beside Bryaxis's "ones",
-   which was then not found. The American spelling changes none, so "All
-   Fixes" came out the same either way. The map stage
-   could come anywhere: it changes two maps, 0x8006 and 0x801F, which no
+   them (Crito, Apis and Parium with the community's, Demodocus with the found,
+   Paris with Bryce's) and find each place by its instructions rather than by
+   an offset, so they can follow any of them; put first, they would move the
+   offsets the others expect. The two text stages go last because they find
+   their words rather than their offsets. The community's typo list comes after
+   this project's text fixes: where both fix one sentence, the text stage's
+   wording stands and the list's edit is found fixed already or not at all
+   (three places when this was written: "take the road" in Kosha, "quaters" in
+   Pnyx, "kind looking" in Bryaxis's description). The spelling comes after the
+   list (28 September 2026): each typo in the list is found by the words around
+   it as they are in the game, and with the British spelling first a word
+   beside Bryaxis's "ones" was different, so that typo was not found. The map
+   stage could come anywhere: it changes two maps, 0x8006 and 0x801F, which no
    other stage touches, and it finds its squares by the tiles on them. The
-   three larger changes were separate patches at the maintainer's word,
-   each touching one resource no other fix does (the kill helper, the spell,
-   the character table), and came after everything until 29 September 2026;
-   they come before the text now, since the olde spelling's "ye" changes
-   words in the kill helper's and the spell's lines, which moved the
-   anchor offsets of Resurrection's edit. Their code is the same after every
-   text stage, so with any other spelling the file is the same either way.
+   three larger changes were separate patches at the maintainer's word, each
+   touching one resource apart from every other fix (the kill helper, the
+   spell, the character table). They come before the text, since the olde
+   spelling's "ye" changes words in the kill helper's and the spell's lines,
+   which moved the anchor offsets of Resurrection's edit. Their code is the
+   same after every text stage, so with any other spelling the file is the same
+   either way.
 
-   Any subset of the fixes applies, because every edit checks what it
+   The fixes can be applied in any subset, because every edit checks what it
    expects: an edit that depends on another stops the build by name rather
    than assume. utilities/data_fix_check.mjs checks that for every fix alone,
    every fix together, and each left out.
 
-   NOT HERE. The program's fixes (js/delv-appfixes.js), which no Magpie
-   patch reaches: Magpie imports one Resource Manager call and it is a read.
+   NOT HERE. The program's fixes (js/delv-appfixes.js), which are out of any
+   Magpie patch's reach: Magpie imports one Resource Manager call and it is
+   a read.
    "Beserk", "celstial" and the rest of the program's strings, for the same
    reason. The jokes and the recastings (Sour Grapes, the Pipes of the Deep, the Voices of the Hall,
    the Strine opening), which are separate builders and not fixes. */
 
 // 'mods' is last, after the text: the utility mods (below) take the place of
-// whole passages, Alaric's first talk among them, and a text fix that looks
-// for a word in a passage already gone would find nothing.
+// whole passages, Alaric's first talk among them, and a text fix would then
+// find nothing of a word in a passage already gone.
 const DATA_FIX_STAGES = ['found', 'community', 'bugfix', 'further', 'apart', 'cost', 'text', 'community-text', 'spelling', 'map', 'mods'];
 // The stages whose edits are found in the file, and so are sorted before
 // they are applied (js/delv-datapatch.js).
@@ -123,7 +121,7 @@ const DATA_FIX_GROUPS = [
   // keys, the mouse, a gamepad, windows, menus and the music.
   { id: 'interface', title: 'Controls, windows and music' },
   { id: 'text', title: 'Text' },
-  // Two lists left for a visitor to choose, as Design Changes are (`off`,
+  // Two lists for a visitor to choose, the same as Design Changes (`off`,
   // in neither preset), at the maintainer's word of 21 October 2026: the
   // slips in the books, notes, letters and signs, since a writer in the
   // world could have made them; and wrong names and facts in words that
@@ -134,14 +132,14 @@ const DATA_FIX_GROUPS = [
   // the same either way (the maintainer, 12 October 2026, of the Gate
   // Guard's reply). Named Hidden Bugs on 16 October 2026, his wording. A separate list, so that a mark of "untested" there
   // is read for what it is: there is nothing to see.
-  { id: 'hidden', title: 'Hidden Bugs', note: 'These are bugfixes that only show up with patches that change the default gameplay.' },
+  { id: 'hidden', title: 'Hidden Bugs', note: 'These are bugfixes that only show up along with patches to the default gameplay.' },
   // The larger changes, each a design call rather than a mended slip, in a
   // separate list below the rest (the maintainer, 1 October 2026).
   { id: 'design', title: 'Design Changes', off: true, note: 'These are bug fixes for aspects that might actually be intentional, or for which the issue necessitates a creative solution.' },
   // Neither a bug nor a design call: ways to play the game with part of it
   // taken out, for a visitor who starts somewhere else or looks around.
   // Off, like Design Changes, and in neither preset.
-  { id: 'mods', title: 'Utility Mods', off: true, note: 'These change how the game plays, to get a player to the parts they like. None is on until chosen.' },
+  { id: 'mods', title: 'Utility Mods', off: true, note: 'These are changes to the gameplay for a player on the way to a favorite part. All of them are off until chosen.' },
 ];
 
 // The text's choices, by the name their options share, as the Patches
@@ -152,16 +150,16 @@ const DATA_FIX_CHOICES = [
   { id: 'land-king', title: 'Land King' },
   { id: 'areithous', title: 'Areithous' },
   { id: 'hyphens', title: 'Hyphens' },
-  // Not a spelling: a figure the creation dialog states and the game does
-  // not give. Its third button states that.
+  // Not a spelling: a number on the creation dialog that is not the one
+  // in the game. It is on the dialog's third button.
   { id: 'beserker', title: 'The Berserker\u2019s Mind', none: 'Leave both as they are' },
   // The set's name: "of Wisdom" in the To Do lines, Itanos and one of
-  // Anisa's, "of Knowledge" in her other and in Selinus, whose list has
-  // "Wisdom" as the second volume. Knowledge first, at the maintainer's word
+  // Anisa's, "of Knowledge" in her other and in Selinus, with "Wisdom" as
+  // the second volume of his list. Knowledge first, at the maintainer's word
   // (21 October 2026), since it leaves "Wisdom" to the one book.
   { id: 'sapphire', title: 'The Sapphire Books' },
-  // Neither way is wrong, and the game has both, so none is picked when the
-  // page opens (`unpicked`): the maintainer's three buttons, 21 October 2026.
+  // Neither way is wrong, and both are in the game, so none is picked at the
+  // start (`unpicked`): the maintainer's three buttons, 21 October 2026.
   { id: 'oxford', title: 'Oxford Commas', none: 'Leave them as they are', unpicked: true },
 ];
 
@@ -200,17 +198,17 @@ function dataFixHex(v) { return '0x' + v.toString(16).toUpperCase(); }
 // holding `containing`, as the stage found it, given more.
 function dataFixLocals(s, what, resid, containing, from, to) {
   const f = dataPatchListing(s, resid).fns.find(f => containing >= f.st && containing < f.en);
-  if (!f || f.locals !== from) throw new Error(what + ': the function has ' + (f && f.locals) + ' locals, not ' + from);
+  if (!f || f.locals !== from) throw new Error(what + ': there are ' + (f && f.locals) + ' locals in the function, not ' + from);
   const at = f.st + 2;
   return { what, resid, fn: (b) => { if (b[at] !== from) throw new Error('the header is not what the page read'); b[at] = to; return 'locals ' + from + ' to ' + to; } };
 }
-// A line that waits for a click: a `*` after it.
+// A line with a wait for a click: a `*` after it.
 function dataFixClick(what, resid, line) { return { what, resid, find: line, replace: line + '*', count: 1 }; }
 
-// The resurrection fix's edits, as the shipped file has them, for one of
-// the two scripts that raise: the spell (0x1A2F, the walk at 0x0112) and
-// the Land King Amulet (0x10F4, the walk at 0x0200), whose code from the
-// walk to the corpse's Delete is the spell's, instruction for instruction.
+// The resurrection fix's edits, against the shipped file, for one of the
+// two scripts that raise: the spell (0x1A2F, the walk at 0x0112) and the
+// Land King Amulet (0x10F4, the walk at 0x0200), whose code from the walk
+// to the corpse's Delete is the spell's, instruction for instruction.
 // The fix's plan moves them to where an earlier stage left the code, and
 // gives each UseOn its fifth local.
 function dataFixResurrection(resid, base) {
@@ -275,7 +273,7 @@ const DATA_FIXES = [
   /* ---- Found in the files (the stage "found"; found_fixes_patch.mjs,
      "Cythera Found Fixes") ------------------------------------------------
      The bugs this project found in the scripts and tables itself, whose
-     cause and intended behaviour are both clear (24 September 2026, at the
+     cause and intended behavior are both clear (24 September 2026, at the
      maintainer's word). */
 
   // Ake's To Do line (0x1820): her Comana errand added line 114, "Ask
@@ -283,29 +281,29 @@ const DATA_FIXES = [
   // Propontis adds for the same errand. (bugs.md, *Ake's To Do line names
   // the wrong informant*.)
   { id: 'ake-todo', group: 'quests', stage: 'found', title: 'Ake\u2019s errand now adds the To Do line that names Halos, instead of the one that names Thuria',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Ake waiting with her errand (flag 2 and behaviour 151 by an edit), spoken to; the To Do entry saved is line 113, against 114 unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: after Ake’s errand the To Do list reads "Ask Halos about Comana", against "Ask Thuria about Iron Mine" unpatched',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Ake waiting with her errand (flag 2 and behavior 151 by an edit), spoken to. The To Do entry saved is line 113, against 114 unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. After Ake’s errand the To Do list reads "Ask Halos about Comana", against "Ask Thuria about Iron Mine" unpatched',
     edits: [
       { what: 'Ake’s To Do line', resid: 0x1820, at: 0x0109, replaceOp: true, expect: { 0x0101: 'sys AddQuest', 0x0102: 'byte 0x0A', 0x0109: 'byte 0x72' }, code: 'byte 0x71' },
     ] },
   // Sleep's magic bonus (0xE93): the guard and the cap both read full
   // health where full magic is meant; both now read full magic.
   { id: 'sleep-magic', group: 'rules', stage: 'found', title: 'Sleep now restores magic up to maximum magic, instead of up to maximum health',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: a hero with 28 health and 30 of 60 magic slept until midnight in the bed of Land King Hall’s room 2, "You sleep soundly.", and woke with 60 magic, against 45 unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: 30 of 60 magic, the bed of Land King Hall’s room 2, Until Midnight, "You sleep soundly." and 60 of 60',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. A hero with 28 health and 30 of 60 magic slept until midnight in the bed of Land King Hall’s room 2, "You sleep soundly.", and woke with 60 magic, against 45 unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. 30 of 60 magic, the bed of Land King Hall’s room 2, Until Midnight, "You sleep soundly." and 60 of 60',
     edits: [
       { what: 'sleep’s magic cap', resid: 0xE93, at: 0x0248, replaceOp: true, expect: { 0x0248: 'get_field full_health', 0x024E: 'set_field magic' }, code: 'get_field full_magic (0x1F)' },
       { what: 'sleep’s magic guard', resid: 0xE93, at: 0x0219, replaceOp: true, expect: { 0x0216: 'get_field magic', 0x0219: 'get_field full_health', 0x021B: 'lt' }, code: 'get_field full_magic (0x1F)' },
     ] },
-  // The first lesson in a skill (0xEAF): the training helper makes the new
-  // skill record with `sys New`, whose reference is a plain prop's, and
-  // calls `method __init__` on it uncast, so the call misses the skill's
-  // class. Mana (0x1AC2) is the one skill with an __init__, which sets
-  // full magic to mind plus the rank (0xE83), so a character's first Mana
-  // lesson leaves full magic at 0, and the level-up (0xE86) never
-  // recomputes a full magic of 0. A known skill's lesson calls __init__ on
-  // GetSkill's answer, a Skill, and works. Both of New's results are now
-  // cast to Skill, as 0xEA3 and the scroll (0x104B) cast theirs.
-  // The higher edit goes first, and its two bytes move the branch at 0x00CC
-  // on to 0x00E2, which is what the second edit then finds.
+  // The first lesson in a skill (0xEAF): in the training helper the new
+  // skill record is made with `sys New`, whose reference is a plain prop's,
+  // and `method __init__` is then called on it uncast, so it is not the
+  // skill class's method. Mana (0x1AC2) is the one skill with an __init__,
+  // which sets full magic to mind plus the rank (0xE83), so a character's
+  // first Mana lesson leaves full magic at 0, and the level-up (0xE86)
+  // never recomputes a full magic of 0. For a known skill's lesson __init__
+  // is called on GetSkill's answer, a Skill, and works. Both of New's
+  // results are now cast to Skill, the same as in 0xEA3 and the scroll
+  // (0x104B). The higher edit goes first, and with its two bytes the branch
+  // at 0x00CC is on to 0x00E2, which is what the second edit then finds.
   { id: 'first-mana', group: 'rules', stage: 'found', title: 'A first lesson in Mana now gives maximum magic of mind plus one, instead of none until a second lesson',
     played: 'fork, 68K, 10 November 2026, alone and on “All Fixes”. A Fighter of mind 12 with no Mana took Lindus’s Yes and Mana once and had maximum magic 13 of 13, against 0 of 0 unpatched. A second Mana lesson gave 14 of 14 either way. Mac OS 8.5, 14 November 2026, alone, with the patched Cythera Data on the disk. The same Fighter’s first Mana lesson from Lindus gave Magic 13/13, against 0/0 on the shipped disk',
     edits: [
@@ -315,8 +313,8 @@ const DATA_FIXES = [
   // The bartenders' rumours (0x813): the choice between the town's
   // rumours and the general ones rolled Random(0, 1), which is always 0; it
   // rolls Random(0, 2), so both are heard.
-  { id: 'rumours', group: 'talk', stage: 'found', title: 'Bartenders can now tell Cythera\u2019s general rumors, not just local ones',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: eight rounds bought from Apis in Cademia; alone and on “All Fixes” one of them drew a rumour of the general list, "They say that a bunch of those old ruins were found down in a swamp to the south." alone, against the town’s list only unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: eight rounds bought from Apis, among them "They say that a bunch of those old ruins were found down in a swamp to the south." and four more of the general list, against the town’s list only in eight rounds unpatched',
+  { id: 'rumours', group: 'talk', stage: 'found', title: 'Bartenders now have Cythera\u2019s general rumors and not just local ones',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Eight rounds bought from Apis in Cademia. Alone and on “All Fixes” one of them drew a rumor of the general list, "They say that a bunch of those old ruins were found down in a swamp to the south." alone, against the town’s list only unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. Eight rounds bought from Apis, among them "They say that a bunch of those old ruins were found down in a swamp to the south." and four more of the general list, against the town’s list only in eight rounds unpatched',
     edits: [
       { what: 'the bartenders’ rumours', resid: 0x813, at: 0x02AB, replaceOp: true, expect: { 0x02A8: 'sys Random', 0x02A9: 'byte 0x00', 0x02AB: 'byte 0x01' }, code: 'byte 0x02' },
     ] },
@@ -338,7 +336,7 @@ const DATA_FIXES = [
   // 2026, found while reading every UseOn that deletes one of its
   // arguments; 0xE0A is the one helper among them that does.)
   { id: 'water-full-pitcher', group: 'items', stage: 'found', title: 'Water poured into a full pitcher now stops at \u201cThe pitcher is already full.\u201d, instead of going on to \u201cYou can\u2019t use water there...\u201d',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: a pail of water poured on a full pitcher, "The pitcher is already full." alone, against that line and "You can’t use water there..." unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "The pitcher is already full." alone',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. A pail of water poured on a full pitcher, "The pitcher is already full." alone, against that line and "You can’t use water there..." unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "The pitcher is already full." alone',
     edits: [
       { what: 'water into a full pitcher', resid: 0xE0A, at: 0x00EA, expect: { 0x00CD: 'string(implicit) "The pitcher is already full.', 0x00EA: 'branch 0x0121', 0x00ED: 'string(implicit) "The pitcher is now filled with water' },
         code: 'return\nword False\nend' },
@@ -369,7 +367,7 @@ const DATA_FIXES = [
   // so the rest of the chain is untouched. (The maintainer's word, 27
   // September 2026.)
   { id: 'pitcher-in-wine', group: 'items', stage: 'found', title: 'Using an empty pitcher on the wine urn now fills it with wine, instead of showing \u201cThe pitcher is empty.\u201d',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: an empty pitcher used on the wine urn, "The pitcher is now full of wine." and the pitcher saved holding wine, against "The pitcher is empty." unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "The pitcher is now full of wine.", against "The pitcher is empty." unpatched',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. An empty pitcher used on the wine urn, "The pitcher is now full of wine." and the pitcher saved holding wine, against "The pitcher is empty." unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "The pitcher is now full of wine.", against "The pitcher is empty." unpatched',
     edits: [
       { what: 'a pitcher dipped in wine', resid: 0x10A0, at: 0x01FD,
         expect: { 0x01B9: 'then -> 0x01FD', 0x01FA: 'branch 0x0213', 0x01FD: 'string(implicit) "The pitcher is empty.', 0x0213: 'return' },
@@ -381,15 +379,15 @@ const DATA_FIXES = [
   /* ---- Reported by players (the stage "community";
      community_fixes_patch.mjs, "Cythera Community Fixes") ------------------
      The bugs the community reported that Bryce Schroeder's patch does not
-     touch, whose cause and intended behaviour are both clear from the files
+     touch, whose cause and intended behavior are both clear from the files
      (24 September 2026, at the maintainer's word; more on the 27th and 28th,
      the last from the compendium's entries the bug list had not taken in). */
 
-  // Sword, Axe and Mace training (0xE87). The melee resolver adds the
-  // weapon's skill twice, and both reads take the skill off the shield
-  // loop's leftover variable; with the fix each reads it off the weapon (Arg02).
+  // Sword, Axe and Mace training (0xE87). The melee resolver adds the weapon's
+  // skill twice, and both reads take the skill off the shield loop's leftover
+  // variable; in the fix both are off the weapon (Arg02).
   { id: 'weapon-skill', group: 'rules', stage: 'community', title: 'Sword, Axe and Mace skill now counts in a fight, instead of counting for nothing',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: a hero given a sword in hand and Sword skill 15 by an edit, thirty attacks on Apis, her health set to 255; she is dead within nineteen blows, some of them "ground" and "shredded", against alive at 12 of 255 unpatched with none above "smashed". With the skill at a level the game reads as none, the two fight alike; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: the same hero and sword, Apis dead at the sixteenth attack, two blows "ground a woman to dust", against, unpatched there, Apis dead at the twenty-eighth attack and no blow above "smashed"',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. A hero given a sword in hand and Sword skill 15 by an edit, thirty attacks on Apis, her health set to 255. She is dead within nineteen blows, some of them "ground" and "shredded", against alive at 12 of 255 unpatched with none above "smashed". With the skill at a level the game reads as none, the two fight alike. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. The same hero and sword, Apis dead at the sixteenth attack, two blows "ground a woman to dust", against, unpatched there, Apis dead at the twenty-eighth attack and no blow above "smashed"',
     edits: [
       { what: 'weapon skill, damage', resid: 0xE87, at: 0x0096, replaceOp: true, expect: { 0x0096: 'local Var02', 0x0097: 'class_member 0x2A03' }, code: 'arg Arg02' },
       { what: 'weapon skill, margin', resid: 0xE87, at: 0x0088, replaceOp: true, expect: { 0x0088: 'local Var02', 0x0089: 'class_member 0x2A03' }, code: 'arg Arg02' },
@@ -397,7 +395,7 @@ const DATA_FIXES = [
   // "Indeed I am." was drawn as the hero's (0x1804): the string is split and
   // Hadrian named between the halves.
   { id: 'hadrian-indeed', group: 'talk', stage: 'community', title: 'Hadrian now says \u201cIndeed I am.\u201d instead of the hero replying to themselves',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: "son" to Hadrian, "Indeed I am." drawn beside his portrait, against beside the hero’s, over the topics, unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "Indeed I am." beside Hadrian’s portrait',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. "son" to Hadrian, "Indeed I am." drawn beside his portrait, against beside the hero’s, over the topics, unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "Indeed I am." beside Hadrian’s portrait',
     edits: [
       { what: '"Indeed I am." is Hadrian’s', resid: 0x1804, at: 0x02A9, to: 0x02E0,
         expect: { 0x02A9: 'string(implicit) "\\"Yes, you should be quite proud.\\"*\\"Indeed I am.\\""', 0x02D9: 'sys TalkParticipant', 0x02E0: 'branch' },
@@ -406,14 +404,14 @@ const DATA_FIXES = [
   // Hadrian asks after Hector (0x1804): his "son" topic tested his own alive
   // bit; it tests Hector's.
   { id: 'hadrian-hector', group: 'talk', stage: 'community', title: 'Now the hero can tell Hadrian that his son Hector has died',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Hector’s flag 0 set and his alive bit cleared by an edit, "son" to Hadrian, "I regret to tell you that Hector has died in my service.", against "Yes, you should be quite proud." unpatched; with Hector alive, that line on both; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: with Hector dead, "I regret to tell you that Hector has died in my service."',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Hector’s flag 0 set and his alive bit cleared by an edit, "son" to Hadrian, "I regret to tell you that Hector has died in my service.", against "Yes, you should be quite proud." unpatched. With Hector alive, that line on both. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. With Hector dead, "I regret to tell you that Hector has died in my service."',
     edits: [
       { what: 'Hadrian tests Hector', resid: 0x1804, at: 0x0299, replaceOp: true, expect: { 0x0299: 'word Character.Hadrian', 0x029F: 'if_not' }, code: 'word Character.Hector' },
     ] },
   // Aethon told to leave (0x1861): "Maybe it is time for me to catch some
   // rats for myself..." is followed by LeaveParty, as Hector's is.
   { id: 'aethon-leaves', group: 'talk', stage: 'community', title: 'Aethon actually leaves the party when he says he will',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: Aethon in the party, "leave", "Maybe it is time for me to catch some rats for myself..." and he is saved out of the party, against the same line and still in it unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "leave" drew "Maybe it is time for me to catch some rats for myself...", the conversation ended and he was gone from the party',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. Aethon in the party, "leave", "Maybe it is time for me to catch some rats for myself..." and he is saved out of the party, against the same line and still in it unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "leave" drew "Maybe it is time for me to catch some rats for myself...", the conversation ended and he was gone from the party',
     edits: [
       { what: 'Aethon leaves', resid: 0x1861, at: 0x0765, replaceOp: true, expect: { 0x072B: 'string(implicit) "\\"Maybe it is time', 0x0765: 'branch' },
         code: 'sys LeaveParty\narg Arg00\nend\nreturn\nbyte 0x00\nend' },
@@ -421,7 +419,7 @@ const DATA_FIXES = [
   // Alaric forgets 201 (0x1802): the "hist" topic's test of his flag 2 was
   // the wrong way round; a `not` turns it.
   { id: 'alaric-201', group: 'talk', stage: 'community', title: 'Alaric no longer re-forgets the year his mother died',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Alaric’s flag 2 set by an edit, "hist", "My history, I remember a few parts...", against "There are days I don’t remember what happened the day before..." unpatched; with the flag clear, the two the other way round; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "My history, I remember a few parts...", against "There are days I don’t remember what happened the day before..." unpatched',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Alaric’s flag 2 set by an edit, "hist", "My history, I remember a few parts...", against "There are days I don’t remember what happened the day before..." unpatched. With the flag clear, the two the other way round. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "My history, I remember a few parts...", against "There are days I don’t remember what happened the day before..." unpatched',
     edits: [
       { what: 'Alaric remembers 201', resid: 0x1802, at: 0x1F3B, expect: { 0x1F34: 'call_resource 0xF02', 0x1F3B: 'then' }, code: 'not' },
     ] },
@@ -429,7 +427,7 @@ const DATA_FIXES = [
   // named as speakers before the sleeper's Talk, as the game's Talk
   // command assigns them.
   { id: 'awakening', group: 'rules', stage: 'community', title: 'The hero can now talk to someone woken by Awakening, instead of getting a blank conversation',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Awaken, given as an ability by an edit, cast on Theano asleep in Cademia, "A person sleeping is awoken." and the conversation opens with her portrait and the hero’s, against a window with neither unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "A person sleeping is awoken." and the conversation opens with both portraits, against a window with neither unpatched',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Awaken, given as an ability by an edit, cast on Theano asleep in Cademia, "A person sleeping is awoken." and the conversation opens with her portrait and the hero’s, against a window with neither unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "A person sleeping is awoken." and the conversation opens with both portraits, against a window with neither unpatched',
     edits: [
       { what: 'Awakening shows its speakers’ names', resid: 0x1A13, at: 0x00D7, expect: { 0x00D5: 'sys OpenConversation', 0x00D7: 'method Talk' },
         code: dataFixTalk('arg Arg01', 0) + '\n' + dataFixTalk('global PlayerCharacter (0x5)', 2) },
@@ -437,7 +435,7 @@ const DATA_FIXES = [
   // Niobe's answers drawn as Helen's (0x1859): Niobe is named again after
   // Helen's interruption.
   { id: 'niobe', group: 'talk', stage: 'community', title: 'Niobe\u2019s answers after Helen interrupts are now drawn as hers, instead of as Helen\u2019s',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Helen in the party by an edit, Niobe spoken to at noon in Pnyx, Helen’s "It’s OK, Niobe.", then "name"; "I’m Niobe." is drawn beside Niobe’s portrait, against beside Helen’s unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: with Helen beside the hero, after her "It’s OK, Niobe.", "I recognize you from my dream!" beside Niobe’s portrait',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Helen in the party by an edit, Niobe spoken to at noon in Pnyx, Helen’s "It’s OK, Niobe.", then "name". "I’m Niobe." is drawn beside Niobe’s portrait, against beside Helen’s unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. With Helen beside the hero, after her "It’s OK, Niobe.", "I recognize you from my dream!" beside Niobe’s portrait',
     edits: [
       { what: 'Niobe speaks for herself', resid: 0x1859, at: 0x013F, expect: { 0x0127: 'string(implicit) "man with your nonsense', 0x013F: 'exit' }, code: dataFixTalk('arg Arg00', 0) },
     ] },
@@ -445,7 +443,7 @@ const DATA_FIXES = [
   // grimoire now sets quest flag 1 and strikes the To Do line, as accepting
   // at the first meeting does.
   { id: 'lindus', group: 'quests', stage: 'community', title: 'Lindus now stops nagging once he has handed over the grimoire, instead of nagging for ever',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Lindus’s first offer declined, then "trai" and Mana; he hands over the grimoire and parts with "My door is always open to a student.", quest flag 1 saved set, against "Please come back, there is some training that we can give you..." and the flag clear unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: the first offer declined, "trai", Mana, the grimoire, and "My door is always open to a student."',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Lindus’s first offer declined, then "trai" and Mana. He hands over the grimoire and parts with "My door is always open to a student.", quest flag 1 saved set, against "Please come back, there is some training that we can give you..." and the flag clear unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. The first offer declined, "trai", Mana, the grimoire, and "My door is always open to a student."',
     edits: [
       { what: 'Lindus’s training route', resid: 0x1850, at: 0x05C9, expect: { 0x05C6: 'then', 0x05C9: 'string(implicit) "*\\"The most prized possession' },
         code: 'sys SetStateFlag\nbyte 0x01\nword True\nend\nsys CompleteQuest\nbyte 0x02\nend' },
@@ -473,14 +471,14 @@ const DATA_FIXES = [
   // Sabinate's mushroom every time (0x1878): his flag 4 is set when the
   // mushroom is given.
   { id: 'sabinate-mushroom', group: 'quests', stage: 'community', title: 'Sabinate now hands over his mushroom once, instead of every time',
-    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie: the hero carrying the Crolna, "esse" to Sabinate twice; the second answer ends "We have given you the spores of the earth - more we can not help.", against the mushroom given again unpatched. Sabinate was made to stand in his hall by an edit. Not played in the fork',
+    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie. The hero carrying the Crolna, "esse" to Sabinate twice. The second answer ends "We have given you the spores of the earth - more we can not help.", against the mushroom given again unpatched. Sabinate was made to stand in his hall by an edit. Not played in the fork',
     edits: [
       { what: 'Sabinate remembers the mushroom', resid: 0x1878, at: 0x0966, expect: { 0x0966: 'sys Create', 0x096A: 'short 0x010F' },
         code: 'call_resource SetCharacterFlag (0xF00)\narg Arg00\nbyte 0x04\nend' },
     ] },
   // The rolling pin vanishing (0x10A3): the dough is deleted, not the pin.
   { id: 'rolling-pin', group: 'items', stage: 'community', title: 'Kneading now uses up the dough, instead of the rolling pin',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the rolling pin used on dough without Cooking, "You end up kneading the dough into nothingness.", the dough gone and the pin kept, against the pin gone and the dough left unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: the same line, the pin kept and the dough gone, against the pin gone and the dough left unpatched',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. The rolling pin used on dough without Cooking, "You end up kneading the dough into nothingness.", the dough gone and the pin kept, against the pin gone and the dough left unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. The same line, the pin kept and the dough gone, against the pin gone and the dough left unpatched',
     edits: [
       { what: 'the rolling pin', resid: 0x10A3, at: 0x0162, replaceOp: true, expect: { 0x0131: 'string(implicit) "You end up kneading', 0x0161: 'sys Delete', 0x0162: 'arg Arg00' }, code: 'arg Arg01' },
     ] },
@@ -491,7 +489,7 @@ const DATA_FIXES = [
   // This edit set 1 until 27 September 2026, which filled the pitcher with
   // water.
   { id: 'wine-urn', group: 'items', stage: 'community', title: 'Using the wine urn on an empty pitcher now fills it with wine, instead of leaving it empty',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the urn used on an empty pitcher, "The pitcher is now filled with wine." and the pitcher saved holding wine, against the same line and the pitcher saved empty unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: the urn used on an empty pitcher, "The pitcher is now filled with wine." and the pitcher saved holding wine. Read from a save copied out of the machine',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. The urn used on an empty pitcher, "The pitcher is now filled with wine." and the pitcher saved holding wine, against the same line and the pitcher saved empty unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. The urn used on an empty pitcher, "The pitcher is now filled with wine." and the pitcher saved holding wine. Read from a save copied out of the machine',
     edits: [
       { what: 'the wine urn', resid: 0xE0D, at: 0x0061, expect: { 0x003C: 'string(implicit) "The pitcher is now filled with wine', 0x0061: 'return' },
         code: 'set_field data1 (0x6)\narg Arg00\nend\nbyte 0x03\nend' },
@@ -501,12 +499,12 @@ const DATA_FIXES = [
   // a drop, and the carcass's answer printed the line; the rejection no longer
   // prints.
   { id: 'carcass', group: 'items', stage: 'community', title: 'Dragging something over a carcass is now quiet, instead of printing \u201cYou can\u2019t stuff the carcass!\u201d at every check',
-    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie: a carcass in the pack used, so its window opens, and a dagger dragged from the pack into that window; nothing is printed, against "You can’t stuff the carcass!" five times and more unpatched. Not played in the fork',
+    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie. A carcass in the pack used, so its window opens, and a dagger dragged from the pack into that window. Nothing is printed, against "You can’t stuff the carcass!" five times and more unpatched. Not played in the fork',
     edits: [
       { what: 'the carcass', resid: 0x10D2, at: 0x0049, to: 0x0066, expect: { 0x0049: 'string(implicit) "You can\'t stuff the carcass', 0x0066: 'return' }, code: '' },
     ] },
   // A thrown weapon lost on a hit (0x3042): flags 0x10 with an inventory
-  // square and PutInside, as Bryce's Fetch fix places a thing, in place of
+  // square and PutInside, the same as in Bryce's Fetch fix, in place of
   // flags 9. The least certain edit here: it follows Fetch's pattern and was
   // not tried in play.
   // A corpse of nobody raised (0x1A2F, the spell; 0x10F4, the Land King
@@ -522,9 +520,10 @@ const DATA_FIXES = [
   // mana is spent in Use before this runs, as for any other target; the
   // amulet returns before its charge is taken (a rock still costs one, as
   // shipped). Kept in "All Fixes" and in "Cythera Resurrection Fix" both,
-  // which is why the resurrection fix finds its place rather than assuming it.
+  // which is why the place is searched for in the resurrection fix rather than
+  // assumed.
   { id: 'nobody-corpse', group: 'rules', stage: 'community', title: 'Raising a corpse with no owner does nothing, instead of making the corpse and everything on it vanish',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the Land King Amulet used on a corpse with no owner, "Nothing happens." and the corpse left, against "A cave has been brought back from the brink of death." and the corpse gone unpatched; the spell was not cast; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "Nothing happens.", against "A cave has been brought back from the brink of death." unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie, the spell: Resurrection cast on a corpse with no owner, "Nothing happens." and the corpse left, against the corpse gone and no line unpatched',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. The Land King Amulet used on a corpse with no owner, "Nothing happens." and the corpse left, against "A cave has been brought back from the brink of death." and the corpse gone unpatched. The spell was not cast. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "Nothing happens.", against "A cave has been brought back from the brink of death." unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie, the spell. Resurrection cast on a corpse with no owner, "Nothing happens." and the corpse left, against the corpse gone and no line unpatched',
     edits: [
       { what: 'the spell, a corpse of nobody', resid: 0x1A2F, at: 0x00D5,
         expect: { 0x00CD: 'set_local 0x00', 0x00D0: 'get_field data1', 0x00D2: 'cast Character', 0x00D5: 'if_not', 0x00D6: 'local Var00', 0x014E: 'string(implicit) "Nothing happens.' },
@@ -536,7 +535,7 @@ const DATA_FIXES = [
           'string(implicit) "Nothing happens.\\n"', 'return', 'byte 0x00', 'end', 'someone:'].join('\n') },
     ] },
   { id: 'thrown-weapon', group: 'rules', stage: 'community', title: 'A thrown dagger or spear that kills is now kept, instead of lost',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: a dagger put in the hero’s hand by an edit and thrown at Apis two squares off, her health set to 1; she dies and the dagger is saved in the hero’s pack, against saved inside her, a dead character, unpatched. A spear from three squares was "too far away to attack" on both; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: the dagger thrown at Apis two squares off, she dies and the dagger is listed in the hero’s pack, against, unpatched there, she dies and the dagger is saved inside her',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. A dagger put in the hero’s hand by an edit and thrown at Apis two squares off, her health set to 1. She dies and the dagger is saved in the hero’s pack, against saved inside her, a dead character, unpatched. A spear from three squares was "too far away to attack" on both. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. The dagger thrown at Apis two squares off, she dies and the dagger is listed in the hero’s pack, against, unpatched there, she dies and the dagger is saved inside her',
     edits: [
       { what: 'a thrown weapon, placed', resid: 0x3042, at: 0x0158, expect: { 0x0150: 'set_field container', 0x0158: 'branch' },
         code: 'set_field x (0x1)\nlocal Var03\nend\nbyte 0x00\nend\nset_field y (0x2)\nlocal Var03\nend\nbyte 0x01\nend\nmethod PutInside (0x10)\nlocal Var03\nend' },
@@ -550,7 +549,7 @@ const DATA_FIXES = [
   // first slide, where Alaric's endings have it; a jump to the loop after it
   // still lands on the loop.
   { id: 'pelagon-ending', group: 'quests', stage: 'community', title: 'The Pelagon ending now fades in, instead of playing at black',
-    played: 'Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: Pelagon talked to with quest value 3 set to 3 by an edit, the first slide and its text fade in after the fade to black, against a screen left black through the slides unpatched. The fork’s 68K slice shows the first slide on both, so the fork does not show this fix',
+    played: 'Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. Pelagon talked to with quest value 3 set to 3 by an edit, the first slide and its text fade in after the fade to black, against a screen left black through the slides unpatched. The fork’s 68K slice shows the first slide on both, so there is no sign of this fix there',
     edits: [
       { what: 'the Pelagon ending fades in', resid: 0x180D, at: 0x011B, shiftAt: true,
         expect: { 0x0109: 'sys SpecialView', 0x010A: 'byte 0x03', 0x010F: 'sys Slideshow', 0x011A: 'end', 0x011B: 'set_local 0x00' },
@@ -559,14 +558,14 @@ const DATA_FIXES = [
   // Eteocles's "kesh" (0x1838): the test reads quest flag 4 (Guild
   // membership), as his other five tests do, not quest value 4, which is
   // where Demodocus is and is never 0.
-  { id: 'eteocles-kesh', group: 'talk', stage: 'community', title: 'Eteocles now recognizes if the hero is in the Guild when asked about kesh',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”, the person brought to the hero by the in-party bit: "kesh" to Eteocles from a hero outside the Guild drew "Youse is awful nosy.", against "Yeah, we heard of da stuff." unpatched; a Guild member’s answer was not tried; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "kesh" to Eteocles, where he stands, drew "Youse is awful nosy."',
+  { id: 'eteocles-kesh', group: 'talk', stage: 'community', title: 'Eteocles now recognizes if the hero is in the Guild when the hero says kesh',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”, the person brought to the hero by the in-party bit. "kesh" to Eteocles from a hero outside the Guild drew "Youse is awful nosy.", against "Yeah, we heard of da stuff." unpatched. A Guild member’s answer was not tried. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "kesh" to Eteocles, where he stands, drew "Youse is awful nosy."',
     edits: [
       { what: 'Eteocles’s "kesh"', resid: 0x1838, at: 0x01ED, replaceOp: true, expect: { 0x01E4: 'conversation_response "kesh"', 0x01ED: 'sys GetState', 0x01EE: 'byte 0x04' }, code: 'sys GetStateFlag' },
     ] },
   // The strange device left open across a zone change (0x1175; 28 September
-  // 2026). A scripted window's buttons call back with the owner the window had
-  // when each was made: the widget constructor copies the window's owner
+  // 2026). The owner in a scripted window's button is the window's owner at
+  // the time each was made: the widget constructor copies the window's owner
   // number into the widget's word at 4, and TWidget::RenumberParent is an
   // empty routine. Moving the party between zones gives every carried thing a
   // new number (ShuffleUpPartyInventory, then the two moves in
@@ -580,7 +579,7 @@ const DATA_FIXES = [
   // loops. The type is tested before HasWindow, since HasWindow brings a found
   // window to the front and an open sack's should stay where it is.
   { id: 'strange-device', group: 'items', stage: 'community', title: 'The strange device puzzle\u2019s buttons now work after a change of zone, instead of needing to be reopened to do anything',
-    played: 'Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: the device used on the world map and a button pressed, the hero walked into Cademia, two more buttons pressed and the lights change, against no change after Cademia unpatched. On the fork’s 68K slice no button changes a light on either',
+    played: 'Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. The device used on the world map and a button pressed, the hero walked into Cademia, two more buttons pressed and the lights change, against no change after Cademia unpatched. On the fork’s 68K slice there is no change in the lights with any button on either',
     edits: [
       { what: 'the strange device finds itself', resid: 0x1175, at: 0x00C1,
         expect: { 0x00C1: 'set_local 0x00', 0x00C3: 'arg Arg00', 0x00C4: 'get_field storage', 0x00C6: 'word 256' },
@@ -632,7 +631,7 @@ const DATA_FIXES = [
   // the next waking hour would have run, run immediately. The loop's exit lands
   // on the first, and nothing jumps to the second.
   { id: 'sleep-reschedule', group: 'world', stage: 'community', title: 'People are now back around the zone after a night\u2019s sleep, instead of missing until a later hour',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: the hero slept until midnight in Land King Hall, "You sleep soundly."; Alaric, Magpie and Hector are saved as waiting to appear and Hadrian and Emesa as present, against all five hidden unpatched. Read from the save, not seen on a screen; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: after the same sleep the five are saved as in the fork with the fix, against all five hidden unpatched there too. Read from a save copied out of the machine',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. The hero slept until midnight in Land King Hall, "You sleep soundly.". Alaric, Magpie and Hector are saved as waiting to appear and Hadrian and Emesa as present, against all five hidden unpatched. Read from the save, not seen on a screen. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. After the same sleep the five are saved as in the fork with the fix, against all five hidden unpatched there too. Read from a save copied out of the machine',
     edits: [
       { what: 'the sleepers rescheduled after a night', resid: 0xE93, at: 0x0160,
         expect: { 0x0151: 'set_local 0x03', 0x015D: 'branch', 0x0160: 'if_not', 0x0161: 'arg Arg03' },
@@ -651,9 +650,9 @@ const DATA_FIXES = [
   // casts ever prints it; the rune is deleted in silence, and the spell's
   // description is "signals the caster when something steps on it". A rune is
   // placed on no map and cast by no shipped AI script, so every rune is the
-  // party's, and the test goes: the line always prints.
+  // party's. The line is printed without the test.
   { id: 'rune-of-warding', group: 'rules', stage: 'community', title: 'A rune of warding now shows a message when something steps on it, instead of vanishing in silence',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the hero cast a rune on the next square and stepped on it, "Something has triggered one of your runes of warding.", against no line unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: a rune put on the next square by an edit and stepped on, the same line, against no line unpatched',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. The hero cast a rune on the next square and stepped on it, "Something has triggered one of your runes of warding.", against no line unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. A rune put on the next square by an edit and stepped on, the same line, against no line unpatched',
     edits: [
       { what: 'the rune of warding signals', resid: 0x10F5, at: 0x0017, to: 0x0022,
         expect: { 0x0017: 'if_not', 0x0019: 'get_field data1', 0x001B: 'short 0x0020', 0x001E: 'eq', 0x001F: 'then',
@@ -663,7 +662,7 @@ const DATA_FIXES = [
   // Pelagon back in the kesh lab (0xF00B): his schedule's flag-0 pair (off
   // every map) is moved in front of its quest-value pair.
   { id: 'pelagon-lab', group: 'world', stage: 'community', title: 'Pelagon now stays away from the kesh lab, instead of coming back to it',
-    played: 'fork, 68K, 10 October 2026, alone: Pelagon’s flag 0 and quest value 3 at 3 set by edits in a saved Kosha, the clock just before noon so the hour turns as it loads; he is saved off every map, against in the Kosha Grotto at (13,17) unpatched. With his flag clear he is in the Grotto on both. Read from the save, not seen on a screen; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: he is saved off every map, against in the Grotto at (13,17) unpatched. Read from a save copied out of the machine',
+    played: 'fork, 68K, 10 October 2026, alone. Pelagon’s flag 0 and quest value 3 at 3 set by edits in a saved Kosha, the clock just before noon so the hour turns as it loads. He is saved off every map, against in the Kosha Grotto at (13,17) unpatched. With his flag clear he is in the Grotto on both. Read from the save, not seen on a screen. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. He is saved off every map, against in the Grotto at (13,17) unpatched. Read from a save copied out of the machine',
     dataEdits: [
       { what: 'Pelagon’s schedule', resid: 0xF00B, fn: (b) => {
           const u16 = (b, o) => (b[o] << 8) | b[o + 1];
@@ -680,7 +679,7 @@ const DATA_FIXES = [
   // Only Philinus's panpipes work (0x8108): the two placed sets get Data1 1,
   // the set that can play PHJMD.
   { id: 'panpipes', newGame: [8], group: 'items', stage: 'community', title: 'Every set of panpipes can now play the tune, instead of Philinus\u2019s alone',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the set on the table at (62,24) of Cademia, used, shows the notes P M J H D, against P M J G D unpatched; the tune itself was not played; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: the set at (62,24) of Cademia shows P M J H D, its picture drawn as pipes',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. The set on the table at (62,24) of Cademia, used, shows the notes P M J H D, against P M J G D unpatched. The tune itself was not played. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. The set at (62,24) of Cademia shows P M J H D, its picture drawn as pipes',
     dataEdits: [
       { what: 'the placed panpipes', resid: 0x8108, fn: (b) => {
           let n = 0;
@@ -699,7 +698,7 @@ const DATA_FIXES = [
   // there (the six classes whose ClassFlags have 0x200). A first try, the
   // door's helper not closing on a thing, could never run: the
   // click does not reach the door.
-  { id: 'door-under-thing', group: 'world', stage: 'community', title: 'A door comes first: using a thing that lies in a doorway works the door, which opens and will not close on it, instead of staying stuck',
+  { id: 'door-under-thing', group: 'world', stage: 'community', title: 'Use on a thing in a doorway now opens the door and never closes it on the thing instead of leaving it stuck',
     played: 'In the fork on 68K and on Mac OS 8.5 with each patch installed by Magpie, on 12 October 2026, on the stock file, the fix alone and every fix, an edit put a dagger on the square of the oak door at (52,21) of Cademia with the hero south of it, and Use went on that square three times. Unpatched the pane shows "> Use dagger." three times and the door stays shut. With the fix alone and with every fix the first Use opens the door and draws the room behind it, and the second and third show "Something is in the doorway." and leave it open. In the fork, with no dagger, three Uses open, shut and open the door on all three files. With a potion on the same square, the same day, in the fork and on Mac OS 8.5, the unpatched file shows "Whom should quaff potion?" and the door stays shut. With the fix alone and with every fix the door opens and the next two Uses show "Something is in the doorway." A potion on open floor prompts for whom on all three files (fork). On 13 October 2026 the kinds another fix also edits went in the doorway in the fork, on the three files. A fishing pole, a pitcher and the strange device each do what they do elsewhere and leave the door shut unpatched, and open it with the fix alone and with every fix. A fishing pole on open floor shows its line on all three. On Mac OS 8.5 the same day, with each patch installed by Magpie and the fishing pole in the doorway, the unpatched file shows its line three times and the door stays shut. With the fix alone and with every fix the door opens and "Something is in the doorway." shows twice. On Mac OS 8.5 in SheepShaver on 12 December 2026, with the weightless oboloi of `richie-rich`, 100 oboloi lay on the oak door at (50,20) of Cademia with the hero east of it, and Use went on that square three times. The shipped file shows "> Use obols." three times and the door stays shut. With this fix and `richie-rich` alone, and with “All Fixes” and `richie-rich`, the first Use opens the door and the next two show "Something is in the doorway." and leave it open. The build before this one, which looked for a weight above 0, opened the door, shut it over the oboloi and opened it again. With the doorway empty the three Uses open, shut and open the door',
     // With the Use handed on, a door could be shut on the thing and opened
     // again through it, which is one rule for the player and another for
@@ -716,13 +715,13 @@ const DATA_FIXES = [
     // weightless (the maintainer kept their weight of 0, 12 December 2026).
     // The doorway's fittings have no Weight, so an empty doorway closes.
     // GetWeight is not used: it returns more than 0 for the fittings.
-    // A thing whose class has a Use, a torch, a potion, a chest, never came
-    // to 0x3009, so a door shut on one stayed stuck (the maintainer, 12
-    // October 2026: "can't you have the door use take precedence over the
-    // torch?"). Each class that has a Use and a weight now calls 0x3009
-    // first, which answers True when it has handed the Use to a door, and
-    // only otherwise goes on to the class's Use. So in a doorway the door comes
-    // first, whatever lies there; picked up, the thing goes to the class's Use
+    // A thing with a Use in its class, a torch, a potion, a chest, never came
+    // to 0x3009, so a door shut on one stayed stuck (the maintainer, 12 October
+    // 2026: "can't you have the door use take precedence over the torch?"). For
+    // each class with a Use and a weight 0x3009 is now called first, which
+    // answers True when it has handed the Use to a door, and only otherwise
+    // goes on to the class's Use. So in a doorway the door comes first,
+    // whatever lies there; picked up, the thing goes to the class's Use
     // unchanged.
     plan: (s) => {
       const edits = [
@@ -744,7 +743,7 @@ const DATA_FIXES = [
           'set_local 0x05', 'sys LocationIterator', 'word &Var5', 'byte 0x00', 'arg Arg00', 'get_field x (0x1)', 'arg Arg00', 'get_field y (0x2)', 'end', 'end',
           'look:',
           'if', 'sys LocationIterator', 'word &Var5', 'byte 0x01', 'end', 'then -> clear',
-          'if_not', 'local Var05', 'has_member Weight (0x24)', 'then -> onward',   // the class has a Weight, whatever its value
+          'if_not', 'local Var05', 'has_member Weight (0x24)', 'then -> onward',   // there is a Weight in the class, whatever its value
           'string(implicit) "Something is in the doorway.\\n"', 'branch 0x00BE',
           'onward:',
           'set_local 0x05', 'sys LocationIterator', 'word &Var5', 'byte 0x02', 'end', 'end',
@@ -752,8 +751,9 @@ const DATA_FIXES = [
           'clear:'].join('\n') },
       ];
       // Read from the session, not the page's open file: a build has none.
-      // Each is a `late` edit: made after the rest of the stage, and carried
-      // past by a later stage's edit that refers to a place in the same class.
+      // Each is a `late` edit: made after the rest of the stage and moved
+      // along by a later stage's edit that refers to a place in the same
+      // class.
       for (let pt = 1; pt < 0x400; pt++) {
         const resid = 0x1000 + pt;
         let b; try { b = s.bytesOf(resid); } catch (e) { continue; }
@@ -772,16 +772,16 @@ const DATA_FIXES = [
   // Shake Down (0x1A24) counts everything its target holds, rolls for one
   // and puts it on the target's square with flags 1, a thing on the ground
   // and free to take. What a character holds includes its skills and
-  // spells, records flagged 0x1C whose type is the skill's number, and the
+  // spells, with flags 0x1C and the skill's number as the type, and the
   // number of Barehand, 199, is the haystack's as a thing. Meleager is the
   // one companion who holds a skill record, Barehand, so with little else
   // on him the roll finds it, the pane shows "Meleager drops a haystack."
   // [Fletcher@t580], a haystack two squares wide lies where he stands and
-  // his Barehand is gone. A pick whose flags have 0x04, the bit a skill
-  // or spell has and a thing carried or worn does not, now ends as a
-  // failed cast does, "Nothing seems to happen."
+  // his Barehand is gone. A pick whose flags have 0x04, the bit a skill or
+  // spell has and a thing carried or worn does not, now ends as a failed
+  // cast does, "Nothing seems to happen."
   { id: 'shake-down-skills', group: 'rules', stage: 'community', title: 'Shake Down no longer makes someone drop a skill, which fell as a haystack',
-    played: 'Mac OS 8.5, 12 October 2026, the fix alone and with every fix, each installed by Magpie: a mid-game save with Meleager holding nothing but his Barehand skill, Shake Down cast on him: "Meleager drops a haystack." and a haystack on his square unpatched; "Nothing seems to happen." twice, and no haystack, with the fix alone and with every fix. That line is also a failed cast\u2019s, and two casts were made each time. Not played in the fork',
+    played: 'Mac OS 8.5, 12 October 2026, the fix alone and with every fix, each installed by Magpie. A mid-game save with Meleager holding nothing but his Barehand skill, Shake Down cast on him. "Meleager drops a haystack." and a haystack on his square unpatched. "Nothing seems to happen." twice, and no haystack, with the fix alone and with every fix. That line is also a failed cast\u2019s, and two casts were made each time. Not played in the fork',
     edits: [
       { what: 'Shake Down leaves a skill where it is', resid: 0x1A24, at: 0x0133,
         expect: { 0x012C: 'if_not', 0x0133: 'set_field flags', 0x016D: 'string(implicit) "Nothing seems to happen.' },
@@ -823,9 +823,9 @@ const DATA_FIXES = [
   // and the Underground, is shelved at the maintainer's word (1 December
   // 2026). Its entry is in SHELVED_DATA_FIXES, after this list.
   // Sacas's kesh on Eudoxus (0x8104): the five vials in the Abandoned
-  // Farmhouse coffer get Data1 2, the value his line waits for.
+  // Farmhouse coffer get Data1 2, the necessary value for his line.
   { id: 'eudoxus-kesh', newGame: [4], group: 'quests', stage: 'community', title: 'Now the hero can tell Sacas of the kesh on Eudoxus, instead of the vials never counting',
-    played: 'fork, 68K, 10 October 2026, alone: a vial as it is in the file (Data1 2, against 0 unpatched) put on the floor by an edit and looked at; the save has quest value 13 set, against unset unpatched. Sacas’s line was not played, nor the vial taken from Eudoxus’s coffer; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: the Abandoned Farmhouse’s five vials are loaded with Data1 2, against 0 unpatched. Read from a save copied out of the machine. The same day, a save staged with quest value 1 at 1 and the clock a moment before the hour, which is what posts Eudoxus outside the farmhouse door: killed, his corpse and the coffer in it opened and a vial looked at, the save has quest value 13 set; then, in that save with the hero put beside Sacas and the prisoner’s flags set, Sacas’s “yes” ends in “I found some on the band leader himself.” The same saves and steps with no patch installed: the look leaves quest value 13 unset, and Sacas stops at “this might be an important clue.”',
+    played: 'fork, 68K, 10 October 2026, alone. A vial as it is in the file (Data1 2, against 0 unpatched) put on the floor by an edit and looked at by the hero. The save has quest value 13 set, against unset unpatched. Sacas’s line was not played, nor the vial taken from Eudoxus’s coffer. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. The Abandoned Farmhouse’s five vials are loaded with Data1 2, against 0 unpatched. Read from a save copied out of the machine. The same day, a save staged with quest value 1 at 1 and the clock a moment before the hour, which is what posts Eudoxus outside the farmhouse door. Killed, his corpse and the coffer in it opened and a vial looked at, the save has quest value 13 set. Then, in that save with the hero put beside Sacas and the prisoner’s flags set, Sacas’s “yes” ends in “I found some on the band leader himself.” The same saves and steps with no patch installed. The look leaves quest value 13 unset, and Sacas stops at “this might be an important clue.”',
     dataEdits: [
       { what: 'Eudoxus’s kesh', resid: 0x8104, fn: (b) => {
           let n = 0;
@@ -842,7 +842,7 @@ const DATA_FIXES = [
   // of the tunic and into the cape, as far from reach as before, which
   // showed when the fix was first played.
   { id: 'kilts', newGame: [13], group: 'items', stage: 'community', title: 'The tunics and kilts in a Kosha dresser are now in the dresser, instead of inside a cape and a tunic',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the dresser at (48,17) of Kosha, opened, contains a cape, three tunics and four kilts, against the cape alone unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: the dresser at (48,17) of Kosha contains a cape, three tunics and four kilts',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. The dresser at (48,17) of Kosha, opened, contains a cape, three tunics and four kilts, against the cape alone unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. The dresser at (48,17) of Kosha contains a cape, three tunics and four kilts',
     dataEdits: [
       { what: 'the tunics and kilts', resid: 0x810D, fn: (b) => {
           const rec = i => b.subarray(i * 16, i * 16 + 16), type = r => ((r[4] << 8) | r[5]) & 0x3FF, holder = r => (r[2] << 8) | r[3];
@@ -856,7 +856,7 @@ const DATA_FIXES = [
     ] },
   // The spent staff's light (0xF002): tile 0x88B's light level goes to 0.
   { id: 'spent-staff', group: 'items', stage: 'community', title: 'A spent staff now gives no light, instead of still giving light',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: a spent staff equipped at midnight in Omen’s Test leaves the room dim, where unpatched it lit the room as a working staff does; a working staff still lights it; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: a spent staff equipped at midnight in Omen’s Test leaves the room dim, and a working one lights it',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. A spent staff equipped at midnight in Omen’s Test leaves the room dim, where unpatched it lit the room as a working staff does. A working staff still lights it. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. A spent staff equipped at midnight in Omen’s Test leaves the room dim, and a working one lights it',
     dataEdits: [
       { what: 'the spent staff’s tile', resid: 0xF002, fn: (b) => {
           const o = 0x88B * 4; if ((b[o + 3] & 3) !== 1) throw new Error('tile 0x88B has light level ' + (b[o + 3] & 3) + ', not 1');
@@ -868,27 +868,26 @@ const DATA_FIXES = [
   // when the creature is made (the TActiveMonster constructors and
   // HatchEgg), and ObjToMonst answers null for a type with no record here;
   // nothing checks. Two types a creature is made in have none: 264, "person
-  // sleeping", which the default EveryTurn (0x3020) gives a sleeper in bed,
-  // so anyone made while asleep -- a zone entered or a game loaded at night
-  // -- is made without a unit; and 229, the Odemia night guard (its class
-  // has member 55, so HatchEgg makes a creature of it). Die takes the
-  // corpse's type and aspect from the unit's word at 14, so such a death made
-  // a thing of whatever type the word at address 14 held, with Data1 the dead
-  // one's number: the same wrong thing all session, a portal now and then,
-  // which is every report on the board. Its flags and alignment came from
-  // low memory the same way (a creature's stats come from its unit only
-  // when it is built new; a named character keeps its own, and a creature
-  // loaded from a save has its saved record back). Two records go in the
-  // table's free slots, 50 and 51: 264 as a copy of the man's (a man's
-  // corpse, a person's flags) and 229 as a copy of the guard's. There is no class
-  // script at 0x1932 or 0x1933, which a unit's index would name. A
-  // table can give every sleeper only the one unit, so a guard or a woman
-  // made while asleep leaves a man's body and has a man's flags; the
-  // program fix sleeper-unit (js/delv-appfixes.js) looks up the sleeper's
-  // own type instead, and this record is what is left for anything it
-  // cannot name (30 September 2026).
+  // sleeping", which the default EveryTurn (0x3020) gives a sleeper in bed, so
+  // anyone made while asleep -- on entering a zone or loading a game at night --
+  // is made without a unit; and 229, the Odemia night guard (with member 55 in
+  // its class, so HatchEgg makes a creature of it). Die takes the corpse's type
+  // and aspect from the unit's word at 14, so such a death made a thing of
+  // whatever type the word at address 14 held, with Data1 the dead one's number:
+  // the same wrong thing all session, a portal now and then, which is every
+  // report on the board. Its flags and alignment came from low memory the same
+  // way (a creature's stats come from its unit only when it is built new; for a
+  // named character or a creature loaded from a save they are in the character's
+  // record). There are two new records in the table's free slots, 50 and 51: 264
+  // as a copy of the man's (a man's corpse, a person's flags) and 229 as a copy
+  // of the guard's. There is no class script at 0x1932 or 0x1933, which a unit's
+  // index would name. In a table there can be only one unit for every sleeper, so
+  // a guard or a woman made while asleep leaves a man's body and has a man's
+  // flags; the program fix sleeper-unit (js/delv-appfixes.js) looks up the type
+  // of the sleeping character instead, and this record is what is left for
+  // anything it cannot name (30 September 2026).
   { id: 'sleeping-units', group: 'world', stage: 'community', title: 'People killed asleep, and the Odemia night guard, now leave a body, instead of turning into some other thing',
-    played: 'fork, PowerPC, 30 September 2026: a sleeping guard killed leaves a man’s body and a night guard a guard’s, where the shipped file left none; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: a sleeper in the Odemia barracks at night, its health set to 1 by an edit, killed; a corpse is left on the bed, against a thing with no name unpatched. Read from a save copied out of the machine. The night guard was not tried there',
+    played: 'fork, PowerPC, 30 September 2026. A sleeping guard killed leaves a man’s body and a night guard a guard’s, where the shipped file left none. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. A sleeper in the Odemia barracks at night, its health set to 1 by an edit, killed. A corpse is left on the bed, against a thing with no name unpatched. Read from a save copied out of the machine. The night guard was not tried there',
     dataEdits: [
       { what: 'units for the sleeping and the night guard', resid: 0xF008, fn: (b) => {
           const key = i => (b[i * 16 + 12] << 8) | b[i * 16 + 13];
@@ -915,7 +914,7 @@ const DATA_FIXES = [
   // class makes is added. (bugs.md, *The Odemia guards' text overlaps at
   // midnight*.)
   { id: 'night-guard-talk', group: 'talk', stage: 'community', title: 'The Odemia night guard\u2019s words now appear beside his portrait instead of over the hero\u2019s keywords',
-    played: 'Mac OS 8.5, 11 October 2026, the fix alone and with every fix, each installed by Magpie: at midnight in Odemia, with Ariadne brought home, a night guard greeted, then "job", a word he does not know and "bye"; each line of his is drawn at the top beside a guard\u2019s portrait, against each line drawn over the row of keywords beside the hero\u2019s portrait with no patch installed, the same save and words. The hero, the hour and the quest value were set by an edit. Not played in the fork',
+    played: 'Mac OS 8.5, 11 October 2026, the fix alone and with every fix, each installed by Magpie. At midnight in Odemia, with Ariadne brought home, a night guard greeted, then "job", a word he has no answer to and "bye". Each line of his is drawn at the top beside a guard\u2019s portrait, against each line drawn over the row of keywords beside the hero\u2019s portrait with no patch installed, the same save and words. The hero, the hour and the quest value were set by an edit. Not played in the fork',
     edits: [
       { what: 'the night guard names who speaks', resid: 0x10E5, at: 0x0017, expect: { 0x0011: 'word Character.Gate_Guard', 0x0017: 'method Talk', 0x0019: 'local Var00' }, code: dataFixTalk('local Var00', 0) },
     ] },
@@ -926,9 +925,9 @@ const DATA_FIXES = [
   // the hero's "No, I don't.", so the box still shows Charax as the speaker
   // and the hero's line is drawn beside his portrait (seen on the 2019
   // livestream at 2:19:06; bugs.md, Found checking the 2019 livestream).
-  // The other branch's call goes in at the head of this one. It goes where
-  // the `then` lands, and dvmRelink puts an inserted run in front of a jump
-  // to its place, so the jump reaches the new call first.
+  // The other branch's call is inserted at the head of this one, where the
+  // `then` lands. In dvmRelink an inserted run is in front of a jump to its
+  // place, so the jump reaches the new call first.
   { id: 'charax-voice', group: 'talk', stage: 'further', title: 'Charax’s question about alchemy now shows the hero’s “No, I don’t.” beside the hero, instead of in Charax’s voice',
     played: 'fork, 68K, 6 November 2026, alone and on “All Fixes”. A hero with no Alchemy and Palaestra’s flag set jumped by cheat mode into Charax’s house beside him and spoke to him. "No, I don’t." is drawn at the hero’s place, with the hero’s line about Palaestra, against Charax’s place unpatched. His reply after it stays at his place in all three runs. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the same jump and talk. "No, I don’t." is drawn at the hero’s place with the fix and at Charax’s on the shipped file, and his reply stays at his place on both',
     plan:(s) => ({ edits: [
@@ -942,7 +941,7 @@ const DATA_FIXES = [
   // entry 15 is "Iron Mines". It is the only sign of the 27 with anything in
   // Data2; the number moves to Data1.
   { id: 'mining-camp-sign', newGame: [24], group: 'world', stage: 'community', title: 'The hero can now read the Mining Camp\u2019s sign, instead of it showing nothing',
-    played: 'fork, 28 September 2026: the sign reads Iron Mines; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: the sign reads Iron Mines',
+    played: 'fork, 28 September 2026. The sign reads Iron Mines. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. The sign reads Iron Mines',
     dataEdits: [
       { what: 'the Mining Camp’s sign', resid: 0x8118, fn: (b) => {
           const r = b.subarray(14 * 16, 14 * 16 + 16);
@@ -959,7 +958,7 @@ const DATA_FIXES = [
   // as "A polyp hit". An entry 2003 "hydra" goes in before it; the table is
   // eight bytes longer.
   { id: 'hydra-name', group: 'world', stage: 'community', title: 'A hydra\u2019s body is now called a hydra, instead of a polyp',
-    played: 'Mac OS 8.5, 11 October 2026, the fix alone and with every fix, each installed by Magpie: the hero on the shore of the Hall of Truth\u2019s pool, Look at the body two squares west, "> Look - you see a hydra.", and with the fix alone "--A hydra missed Bellerophon.--", against "> Look - you see a polyp." unpatched (and "--A polyp hit Bellerophon very hard.--" in an unpatched run the same day). The polyps of the Cove, the same day and machine, eight turns and a Look at each square beside the hero: "> Look - you see a polyp." and "--A polyp hit Bellerophon.--" with the fix alone and with every fix, as unpatched; fork, 68K, 11 October 2026, a Look at each of the six squares the body moves over, twice: two of twelve read "> Look - you see a polyp." unpatched, none with the fix alone or with every fix, where eight read "> Look - you see a hydra."',
+    played: 'Mac OS 8.5, 11 October 2026, the fix alone and with every fix, each installed by Magpie. The hero on the shore of the Hall of Truth\u2019s pool, Look at the body two squares west, "> Look - you see a hydra.", and with the fix alone "--A hydra missed Bellerophon.--", against "> Look - you see a polyp." unpatched (and "--A polyp hit Bellerophon very hard.--" in an unpatched run the same day). The polyps of the Cove, the same day and machine, eight turns and a Look at each square beside the hero. "> Look - you see a polyp." and "--A polyp hit Bellerophon.--" with the fix alone and with every fix, as unpatched. Fork, 68K, 11 October 2026, a Look at each of the six squares the body moves over, twice. Two of twelve read "> Look - you see a polyp." unpatched, none with the fix alone or with every fix, where eight read "> Look - you see a hydra."',
     dataEdits: [
       { what: 'the hydra body’s name', resid: 0xF004, fn: (b) => {
           const at = 4295, expected = [0x07, 0xCF, 0x67, 0x61, 0x74, 0x6F, 0x72, 0, 0x07, 0xD7, 0x70, 0x6F, 0x6C, 0x79, 0x70, 0];
@@ -986,7 +985,7 @@ const DATA_FIXES = [
   // anything else is carried -- flags 0x10, an inventory square, PutInside
   // -- where the shipped spell set flags 9 and lost it.
   { id: 'fetch', group: 'rules', stage: 'bugfix', by: 'Bryce Schroeder', title: 'Fetch now brings the thing to the caster, instead of losing it',
-    played: 'the maintainer, 21 September 2026; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Fetch cast at a dagger two squares off puts it in the hero’s pack, against the dagger saved on no square and in no pack unpatched',
+    played: 'the maintainer, 21 September 2026. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Fetch cast at a dagger two squares off puts it in the hero’s pack, against the dagger saved on no square and in no pack unpatched',
     edits: [
       { what: 'Fetch', resid: 0x1A28, at: 0x00B2, to: 0x00F3,
         expect: { 0x00B2: 'if_not', 0x00C7: 'byte 0x09', 0x00F3: 'return' },
@@ -1089,7 +1088,7 @@ const DATA_FIXES = [
   // has the automap's seen bit, which it masks off (word 0x7FFF,
   // bitwise_and) before testing for deep water.
   { id: 'fishing', group: 'rules', stage: 'bugfix', by: 'Bryce Schroeder', title: 'Fishing now finds deep water on squares already seen, instead of only on unseen ones',
-    played: 'fork, 3 October 2026: cast at deep water beside (206,40) on the world map, a fish caught, against "You need to cast into deep water." unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: cast at deep water off (206,40) of the world map, "You fish for a while..." and then "You caught something!"',
+    played: 'fork, 3 October 2026. Cast at deep water beside (206,40) on the world map, a fish caught, against "You need to cast into deep water." unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Cast at deep water off (206,40) of the world map, "You fish for a while..." and then "You caught something!"',
     edits: [
       { what: 'fishing', resid: 0x1091, at: 0x00C7, expect: { 0x00C3: 'sys GetMapTile', 0x00C7: 'end' },
         code: `word 0x7FFF\nbitwise_and` },
@@ -1102,10 +1101,10 @@ const DATA_FIXES = [
   // is queued by the blacksmiths' tasker (0x0C86, Milcom and Thoas) with the
   // thing whose name slot is 6 or 8, the bellows in each forge; with the fix
   // the bellows' Use runs there when the tasker's `random 0, 4` gives 1, its sound, its frames and
-  // the fire-pit's red glow, its line printed only for the hero (untested).
+  // the fire-pit's red glow, with its line only for the hero (untested).
   // Nothing queues UseAt, 0x0C50.
   { id: 'aethon-locks', group: 'rules', stage: 'bugfix', title: 'Aethon now picks a lock when told to, instead of ignoring the order',
-    played: 'fork, 3 October 2026: Aethon in the party with his lock picks, Pick Lock from his Do menu on a locked oak door, "Work the Lock!" then "It is now unlocked" and the door saved unlocked, against "Work the Lock!" and the door still locked unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Pick Lock from Aethon’s Do menu on a locked oak door, his balloon "Work the Lock!", "The lockpick broke." and on the second try "It is now unlocked", against the balloon and the door saved locked unpatched',
+    played: 'fork, 3 October 2026. Aethon in the party with his lock picks, Pick Lock from his Do menu on a locked oak door, "Work the Lock!" then "It is now unlocked" and the door saved unlocked, against "Work the Lock!" and the door still locked unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Pick Lock from Aethon’s Do menu on a locked oak door, his balloon "Work the Lock!", "The lockpick broke." and on the second try "It is now unlocked", against the balloon and the door saved locked unpatched',
     edits: [[0x0C4E, 'Use'], [0x0C4F, 'UseOn'], [0x0C50, 'UseAt']].map(([resid, m]) => ({
       what: 'lock picking ' + m, resid, at: 0x000B, to: 0x000C,
       expect: { 0x0003: 'set_local 0x00', 0x0009: 'method', 0x000B: 'arg Arg01' },
@@ -1115,7 +1114,7 @@ const DATA_FIXES = [
   // without Hector's weapon remarks: open the talk, both portraits, the
   // AskAbout helper (0xEB6), and "Looks like ..." when it has nothing.
   { id: 'aethon-ask-about', group: 'talk', stage: 'bugfix', title: 'Aethon now answers when the hero uses Ask About on a thing',
-    played: 'fork, 3 October 2026: Ask About from Aethon\u2019s Do menu on the hero\u2019s oboloi drew "Ah, was there ever anything as noble as money!", against "Nothing" unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: Ask About from Aethon’s Do menu on the hero’s oboloi drew "Ah, was there ever anything as noble as money!"',
+    played: 'fork, 3 October 2026. The Ask About command from Aethon\u2019s Do menu on the hero\u2019s oboloi drew "Ah, was there ever anything as noble as money!", against "Nothing" unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. The Ask About command from Aethon’s Do menu on the hero’s oboloi drew "Ah, was there ever anything as noble as money!"',
     edits: [
       { what: 'Aethon asked about a thing', resid: 0x1861, at: 0x0078,
         expect: { 0x0078: 'if_not', 0x007A: 'is_type Skill' },
@@ -1156,8 +1155,8 @@ const DATA_FIXES = [
     ] },
   // Paris's and Diomede's names (0x1857, 0x182E). Their "name" topics set
   // their own character flag 7, as every other character's does, so the
-  // scripts that test it use their names.
-  { id: 'paris-diomede-names', group: 'talk', stage: 'bugfix', title: 'The hero now remembers Paris\u2019s and Diomede\u2019s names once they\u2019ve given them',
+  // test for a name is right for both of them.
+  { id: 'paris-diomede-names', group: 'talk', stage: 'bugfix', title: 'The hero now has Paris\u2019s and Diomede\u2019s names in later talks once they\u2019ve given them',
     played: 'In the fork on 3 October 2026, after "name", the conversation named Diomede in Cademia and Paris in Pnyx, and unpatched both stayed unnamed. On Mac OS 8.5 on 10 October 2026, with “All Fixes” installed by Magpie, it named Diomede after "name". On Mac OS 8.5 in SheepShaver on 6 December 2026, with the fix alone, Paris in his shop at 11:00 (behavior 139, at work) answered "name" with "I’m Paris, owner of this shop.", and his name in the conversation went from "man" to "Paris" and stayed through "job". On the shipped file it stayed "man". On 7 December 2026 the run with “All Fixes” named him the same way',
     edits: [
       { what: 'Paris keeps his name', resid: 0x1857, at: 0x013D,
@@ -1172,7 +1171,7 @@ const DATA_FIXES = [
   // (23,15), which no schedule uses. Two schedule posts, bytes 5 to 7 of each
   // (x << 12 | y).
   { id: 'green-goat-chair', group: 'world', stage: 'bugfix', title: 'Darius and Sardis now sit in a chair each at the Green Goat, instead of sharing one',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: the clock set just before five in a saved Catamarca by an edit, so the hour turns as it loads; Sardis is saved at (23,15) and Darius at (22,16), and the two are drawn in a chair each, against both saved at (22,16) and one figure drawn there unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Sardis is saved at (23,15) and Darius at (22,16), against both at (22,16) unpatched. Read from a save copied out of the machine',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. The clock set just before five in a saved Catamarca by an edit, so the hour turns as it loads. Sardis is saved at (23,15) and Darius at (22,16), and the two are drawn in a chair each, against both saved at (22,16) and one figure drawn there unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Sardis is saved at (23,15) and Darius at (22,16), against both at (22,16) unpatched. Read from a save copied out of the machine',
     dataEdits: [
       { what: 'the chair', resid: 0xF00B, fn: (b) => {
           const S = (() => { const t = []; let p = 512; for (let i = 0; i < 256; i++) { const len = u16be(b, i * 2); const segs = []; for (let k = 0; k < len; k++, p += 8) segs.push(p); t.push(segs); } return t; })();
@@ -1195,7 +1194,7 @@ const DATA_FIXES = [
   // maintainer, 9 November 2026: "Opheltius position make it separate
   // patch").
   { id: 'opheltius-chair', group: 'world', stage: 'bugfix', title: 'Opheltius sits in the chair beside Thuria at one o\u2019clock, instead of on the courtyard railing',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. In Cademia with the clock set to 12:59 and the hero at (100,95), thirty turns passed and the game saved at 13:02. Opheltius is saved in the chair at (100,93) at aspect 3, seated facing north, against (99,97) at aspect 5, standing short of the chair, on the shipped file',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. In Cademia with the clock set to 12:59 and the hero at (100,95), thirty turns passed and then a save at 13:02. Opheltius is saved in the chair at (100,93) at aspect 3, seated facing north, against (99,97) at aspect 5, standing short of the chair, on the shipped file',
     dataEdits: [dataFixMovePost('the chair', 51, 8, 99, 92, 13, 100, 93)] },
   /* The Seldane asleep (the maintainer, 10 November 2026). Unhayt (122,
      type 85), Seqedher (123) and Uset (124, both type 86) each have one
@@ -1206,7 +1205,7 @@ const DATA_FIXES = [
      swaps a sleeper for type 264, "person sleeping", only beside a bed
      (type 14), so the three stand on their pallets. Type 209, "sleeping
      seldane", is eight tiles (base 1416) of the pallet's frame with a
-     Seldane under a sheet, and no script names it: aspects 0 to 3 a man
+     Seldane under a sheet, not named in any script: aspects 0 to 3 a man
      with short hair, 4 to 7 a woman with her hair spread (Unhayt's portrait
      is a man's, Seqedher's and Uset's women's), each four the head half and
      the sheet half of a pallet laid north to south, then east to west
@@ -1320,7 +1319,7 @@ const DATA_FIXES = [
   // The eleventh To Do line, the one AddQuest shows at ten, reads "All ten of
   // the Sapphire Books of Wisdom have been retrieved".
   { id: 'books-of-wisdom', group: 'quests', stage: 'further', title: 'The Books of Wisdom task now comes off the To Do list at ten books, instead of five',
-    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie: five Sapphire Books handed to Selinus leave "Retrieve Books of Wisdom (5/10)" unticked, and ten tick it at (10/10), against ticked at (5/10) unpatched. The books were put in the hero’s pack by an edit. Not played in the fork',
+    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie. Five Sapphire Books handed to Selinus leave "Retrieve Books of Wisdom (5/10)" unticked, and ten tick it at (10/10), against ticked at (5/10) unpatched. The books were put in the hero’s pack by an edit. Not played in the fork',
     plan: (s) => ({ edits: [
       dataFixReplaceOp(s, 'the Books of Wisdom struck at ten', 0x1851,
         ['if_not', 'sys GetState', 'byte 0x05', 'end', 'byte 0x05', 'eq', 'then ->', 'sys CompleteQuest', 'byte 0x12'], 4, 'byte 0x0A'),
@@ -1330,7 +1329,7 @@ const DATA_FIXES = [
   // "two Book" [sic]. Seen in the fork on 30 September 2026, handing in two.
   // The test is greater than 1.
   { id: 'books-plural', group: 'talk', stage: 'further', title: 'Selinus now thanks the party for \u201ctwo Books\u201d instead of \u201ctwo Book\u201d',
-    played: 'fork, PowerPC, 30 September 2026: two books handed in; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: two books handed in, "I see you found two Books - this is good.", against "two Book" unpatched',
+    played: 'fork, PowerPC, 30 September 2026. Two books handed in. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Two books handed in, "I see you found two Books - this is good.", against "two Book" unpatched',
     plan: (s) => ({ edits: [
       dataFixReplaceOp(s, 'the Books of Wisdom counted as more than one', 0x1851,
         ['string(implicit) " Book"', 'if_not', 'local Var00', 'byte 0x02', 'gt', 'then ->'], 3, 'byte 0x01'),
@@ -1340,7 +1339,7 @@ const DATA_FIXES = [
   // Timon's flag 1 on meeting him ("It is a living Seldane!"), and Timon's
   // own talk with Larisa reads it for "meeting a real Seldane".
   { id: 'timon-seldane', group: 'talk', stage: 'further', title: 'Timon now remembers if he\u2019s met a Seldane',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Timon’s flag 1 and quest value 2 set by edits, "meti" to him at the ruins, "Of course you all know that, we’ve met them, haven’t we...", against "I’d really like to find them someday..." unpatched; with his flag clear, that line on both; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "Of course you all know that, we’ve met them, haven’t we..."; the unpatched line was not reached there',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Timon’s flag 1 and quest value 2 set by edits, "meti" to him at the ruins, "Of course you all know that, we’ve met them, haven’t we...", against "I’d really like to find them someday..." unpatched. With his flag clear, that line on both. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "Of course you all know that, we’ve met them, haven’t we...". The unpatched line was not reached there',
     plan: (s) => {
       const what = 'Timon has met the Seldane', p = dataPatchPlace(s, what, 0x184A,
         ['if_not', 'sys GetStateFlag', 'byte 0x02', 'end', 'then ->', 'string(implicit) "\\"Of course you all know that']);
@@ -1349,15 +1348,15 @@ const DATA_FIXES = [
   // Timon fretting about Larisa (the room, 0x1C2D): the second branch tests
   // his flag 3 and set flag 2, so he fretted on every entry; it sets flag 3.
   { id: 'timon-frets', group: 'talk', stage: 'further', title: 'Timon now frets about Larisa once instead of every time he comes in',
-    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie: Timon in the party by an edit, quest value 7 at 3, the hero walked into Larisa’s dwelling in Kosha twice; "Hm - Larisa should be back by now." on the first entry only, against on both unpatched. Not played in the fork',
+    played: 'Mac OS 8.5, 11 October 2026, the fix alone and “All Fixes”, each installed by Magpie. Timon in the party by an edit, quest value 7 at 3, the hero walked into Larisa’s dwelling in Kosha twice. "Hm - Larisa should be back by now." on the first entry only, against on both unpatched. Not played in the fork',
     plan: (s) => ({ edits: [
       dataFixReplaceOp(s, 'Timon frets once', 0x1C2D, ['call_resource SetCharacterFlag', 'short 0x004A', 'byte 0x02', 'end', 'return'], 2, 'byte 0x03'),
     ] }) },
-  // Halos's "stop by my office" (0x183E's helper): `behaviour != 144 and
-  // behaviour == 138` is redundant as written, and the line fits only away
+  // Halos's "stop by my office" (0x183E's helper): `behavior != 144 and
+  // behavior == 138` is redundant as written, and the line fits only away
   // from the office; the second test is `!=`.
   { id: 'halos-office', group: 'talk', stage: 'further', title: 'Halos invites the hero to stop by his office when he\u2019s away from it',
-    played: 'fork, 68K, 9 October 2026, alone and on “All Fixes”: at eleven, when his schedule has taken him from his desk, "ake" to Halos once Ake has sent the hero drew "Lady Ake sent you?" and then "But now is not a good time to talk - please, stop by my office during working hours.", against "So, you came all this way to talk" and no such line unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "ake" to Halos at eleven drew "But now is not a good time to talk - please, stop by my office during working hours."',
+    played: 'fork, 68K, 9 October 2026, alone and on “All Fixes”. At eleven, when his schedule has taken him from his desk, "ake" to Halos once Ake has sent the hero drew "Lady Ake sent you?" and then "But now is not a good time to talk - please, stop by my office during working hours.", against "So, you came all this way to talk" and no such line unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "ake" to Halos at eleven drew "But now is not a good time to talk - please, stop by my office during working hours."',
     plan: (s) => ({ edits: [
       dataFixReplaceOp(s, 'Halos away from his office', 0x183E,
         ['arg Arg00', 'get_field behavior', 'word 144', 'ne', 'arg Arg00', 'get_field behavior', 'word 138', 'eq', 'and', 'sys GetSkill'], 7, 'ne'),
@@ -1366,9 +1365,9 @@ const DATA_FIXES = [
   // *Found outside the compendium's bug section*, from 453@t2044): the 20
   // experience is guarded by `not SetCharacterFlag(Halos, 3)` and then sets
   // flag 3, so the guard is meant to test whether the flag is set already.
-  // SetCharacterFlag (0xF00) answers 0 whatever it did, so the guard passed
-  // every time and the topic gave 20 more on each visit. 0xF02 beside it is
-  // the test, the call every other guard in the scripts makes; this is the
+  // SetCharacterFlag (0xF00) answers 0 whatever it did, so the guard was
+  // always true and the topic gave 20 more on each visit. 0xF02 beside it
+  // is the test, the call in every other guard in the scripts; this is the
   // one place a setter stands in a guard.
   { id: 'halos-kidnapping', group: 'talk', stage: 'further', title: 'Halos gives experience for his account of the kidnapping once, instead of on every telling',
     played: 'fork, 68K, 22 October 2026, alone and on “All Fixes”. Quest value 1 set and the flags of Halos (1) and Mantinea (1) by edits, the clock at eleven, and "kidn" to Halos twice in one conversation leave the hero’s experience at 20, against 40 unpatched. Both tellings print in full on all three. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the same staging and words, the hero’s experience 20 with the fix against 40 on the shipped file',
@@ -1377,12 +1376,13 @@ const DATA_FIXES = [
         ['if_not', 'call_resource SetCharacterFlag', 'arg Arg00', 'byte 0x03', 'end', 'not', 'then ->', 'call_resource GainExp'], 1, 'call_resource 0xF02'),
     ] }) },
   // Neoptolemus (0x1821; bugs.md, the same section, from Buzzzzy@t1617):
-  // his greeting chooses between his yard (behaviour 146), "Get off my
+  // his greeting chooses between his yard (behavior 146), "Get off my
   // yard!", and anywhere else, where he is "busy eating". Local 0 is the
   // closed conversation, where every topic draws "None of your business!"
-  // or the like until "demo" sets his flag 7 and opens it. The yard opens
-  // it only with flag 7 set ("Oh, it's you."); the eating branch opened it
-  // with no test, so away from his yard every topic of his was open without
+  // or something similar until "demo" sets his flag 7 and opens it. The
+  // yard opens it only with flag 7 set ("Oh, it's you."); the eating branch
+  // opened it with no test, so away from his yard every topic of his was
+  // open without
   // the Demodocus keyword. The eating branch is given the yard's test.
   { id: 'neoptolemus-eating', group: 'talk', stage: 'further', title: 'Neoptolemus stays closed while eating until the hero mentions Demodocus, as he does in his yard',
     played: 'fork, 68K, 22 October 2026, alone and on “All Fixes”. At six in the evening, at his table at (44,101), "name" drew "None of your business!", then "neop" and "demo" opened him and "name" drew "Neoptolemus - and show a little respect to your elders!", against that line at the first "name" unpatched. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the same words while he ate. The first "name" drew "None of your business!" with the fix and his name on the shipped file',
@@ -1397,14 +1397,14 @@ const DATA_FIXES = [
   // Thoas's "Please come again" (0x1844): the local it waits on is set once
   // his shop has been opened.
   { id: 'thoas-farewell', group: 'talk', stage: 'further', title: 'Thoas now says \u201cPlease come again\u201d after the hero has shopped with him',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: "buy", Done, "bye" to Thoas, "Farewell.  Please come again.", against "Farewell." unpatched; with no "buy", "Farewell." on both; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "Farewell.  Please come again." after his shop is closed; the unpatched line was not replayed there',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. "buy", Done, "bye" to Thoas, "Farewell.  Please come again.", against "Farewell." unpatched. With no "buy", "Farewell." on both. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "Farewell.  Please come again." after his shop is closed. The unpatched line was not replayed there',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'Thoas after his shop', 0x1844, ['conversation_response "buy" ->', 'set_field 0x27'], 1, 'set_local 0x00\nword True\nend'),
     ] }) },
   // Paris and Parium (the family group, 0x0805): "pari" took Parium's answer
   // first, so Paris's could not be given; Parium's is keyed "pariu".
   { id: 'paris-parium', group: 'talk', stage: 'further', title: 'The game no longer mistakes Paris for Parium when the hero asks about him',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”, the person brought to the hero by the in-party bit: "paris" to Apis drew "Paris is married to my cousin Helen.", against "My cousin Parium runs the Green Goat Tavern and Inn in Catamarca - fine place." unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "paris" to Apis drew "Paris is married to my cousin Helen."',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”, the person brought to the hero by the in-party bit. "paris" to Apis drew "Paris is married to my cousin Helen.", against "My cousin Parium runs the Green Goat Tavern and Inn in Catamarca - fine place." unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "paris" to Apis drew "Paris is married to my cousin Helen."',
     plan: (s) => ({ edits: [
       dataFixRekey(s, 'Parium keyed apart from Paris', 0x0805, 'pari', 'pariu', ['string(implicit) "\\"My cousin Parium']),
     ] }) },
@@ -1414,7 +1414,7 @@ const DATA_FIXES = [
   // spoke of them as of someone else, Helen of "my cousin Helen". Each
   // name now reaches the answer they give to "name"; no line is new.
   { id: 'self-names', group: 'talk', stage: 'further', title: 'Eight people now respond to their name as themselves instead of as someone else',
-    played: 'In the fork on 3 October 2026, "Milcom" to Milcom drew "I am Milcom, technically head of House Atussa." and "Halos" to Halos "I am Halos", against "Milcom was the head of the former House Atussa." and "Halos represents House Strymon in Cademia." unpatched. On Mac OS 8.5 on 10 October 2026, with “All Fixes” installed by Magpie, the same two lines came. In the fork on 68K on 1 December 2026, alone and on “All Fixes”, "philinus" to Philinus drew "Why I am Philinus.", against "Elder Philinus is the head of House Nicander.", "propontis" to Propontis "Propontis, Elder of House Strymon, ruling House of Catamarca.", against "Elder Propontis runs House Strymon.", and "helen" to Helen "I am Helen, wife of Paris.", against "My cousin Helen runs the Study Hall in Pnyx." unpatched. On Mac OS 8.5 in SheepShaver on 6 December 2026, alone and with “All Fixes”, each held on their square by Wait and met by the cheat jump, "helen" to Helen drew "I am Helen, wife of Paris.", "philinus" to Philinus "Why I am Philinus.  Don’t you remember rescuing my wife Ariadne?" and "sabinate" to Sabinate "We are Sabinate, heir of the Seldane.", against "My cousin Helen runs the Study Hall in Pnyx.", "Elder Philinus is the head of House Nicander." and "Sabinate is our leader." on the shipped file. Propontis answered "You need search elsewhere." on all three files there. On Mac OS 8.5 in SheepShaver on 6 December 2026, each on the square his schedule gives for 9:00 and held there by Wait, with `lines-run-on` beside the fix and with “All Fixes”, "eioneus" to Eioneus drew "As I’ve mentioned before, my name is Eioneus." and "charax" to Charax (his flag 7 set, so he talks) "I am Charax - I thought you said you knew that?", against "Eioneus is a Freemage working on magical enhancement of weapons, but nobody’s seen him recently..." and "Charax is a Freemage." on the shipped file. On Mac OS 8.5 in SheepShaver on 7 December 2026, with `lines-run-on` beside the fix and with “All Fixes”, Propontis, lucid with quest value 2 at 10, answered "propontis" with "Propontis, Elder of House Strymon, ruling House of Catamarca.", against "Elder Propontis runs House Strymon." on the shipped file',
+    played: 'In the fork on 3 October 2026, "Milcom" to Milcom drew "I am Milcom, technically head of House Atussa." and "Halos" to Halos "I am Halos", against "Milcom was the head of the former House Atussa." and "Halos represents House Strymon in Cademia." unpatched. On Mac OS 8.5 on 10 October 2026, with “All Fixes” installed by Magpie, the two lines were the same. In the fork on 68K on 1 December 2026, alone and on “All Fixes”, "philinus" to Philinus drew "Why I am Philinus.", against "Elder Philinus is the head of House Nicander.", "propontis" to Propontis "Propontis, Elder of House Strymon, ruling House of Catamarca.", against "Elder Propontis runs House Strymon.", and "helen" to Helen "I am Helen, wife of Paris.", against "My cousin Helen runs the Study Hall in Pnyx." unpatched. On Mac OS 8.5 in SheepShaver on 6 December 2026, alone and with “All Fixes”, each held on their square by Wait and met by the cheat jump, "helen" to Helen drew "I am Helen, wife of Paris.", "philinus" to Philinus "Why I am Philinus.  Don’t you remember rescuing my wife Ariadne?" and "sabinate" to Sabinate "We are Sabinate, heir of the Seldane.", against "My cousin Helen runs the Study Hall in Pnyx.", "Elder Philinus is the head of House Nicander." and "Sabinate is our leader." on the shipped file. Propontis answered "You need search elsewhere." on all three files there. On Mac OS 8.5 in SheepShaver on 6 December 2026, each on the square his schedule gives for 9:00 and held there by Wait, with `lines-run-on` beside the fix and with “All Fixes”, "eioneus" to Eioneus drew "As I’ve mentioned before, my name is Eioneus." and "charax" to Charax (his flag 7 set, so he talks) "I am Charax - I thought you said you knew that?", against "Eioneus is a Freemage working on magical enhancement of weapons, but nobody’s seen him recently..." and "Charax is a Freemage." on the shipped file. On Mac OS 8.5 in SheepShaver on 7 December 2026, with `lines-run-on` beside the fix and with “All Fixes”, Propontis, lucid with quest value 2 at 10, answered "propontis" with "Propontis, Elder of House Strymon, ruling House of Catamarca.", against "Elder Propontis runs House Strymon." on the shipped file',
     plan: (s) => ({ edits: [
       ['Milcom', 0x181E, 'name', 'milc', 'I am Milcom'],
       ['Eioneus', 0x1827, 'name', 'eion', 'As I\'ve mentioned before'],
@@ -1440,7 +1440,7 @@ const DATA_FIXES = [
   // gives the party a set ("pipe", 0x1832), so the offer may be a path left
   // when the pipes moved to his old friend rather than a slip.
   { id: 'tlepolemus-pipes', group: 'design', stage: 'further', title: 'Tlepolemus now says he stopped playing the pan pipes, instead of offering a set he never sells',
-    played: 'fork, 3 October 2026: "pan" to Tlepolemus in Odemia drew "I use to play the pan pipes, but stopped a while back." and no question after it; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "pan" to Tlepolemus drew "I use to play the pan pipes, but stopped a while back." and no question',
+    played: 'fork, 3 October 2026. "pan" to Tlepolemus in Odemia drew his line on the pan pipes and no question after it. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "pan" to Tlepolemus drew his line on the pan pipes and no question',
     plan: (s) => {
       const p = dataPatchPlace(s, 'Tlepolemus\u2019s offer', 0x1837, ['conversation_prompt "yn"', 'conversation_response "y" ->', 'string(implicit) "\\"Stop by some evening', 'conversation_response "n" ->']);
       return {
@@ -1451,23 +1451,23 @@ const DATA_FIXES = [
   // Polydamas (0x185F) and Alcestris (0x1855) are hard of hearing: after
   // each word, before any keyword is tested, a roll (Random(0,4) == 0 for
   // him, Random(0,6) == 1 for her) answers "speak up" and goes back to wait
-  // for the next word. The conversation takes a word off its list of topics
-  // as soon as it is used, whatever the answer (TConversation::mygets calls
-  // RemoveAnswer before the script runs), so a misheard topic was gone and
-  // had to be typed, "Bye" among them [453@t1979]. The word used is string
-  // global 10: the `exit` statement reads into the buffer at toc -29472, and
-  // GetGlobStr(10) returns the same pointer, which is how Selinus prints the
-  // name typed after his `ask "*"` (`word 0x2000000A`). After the line,
-  // AddConversationKeyword puts it back, as the game's own scripts add
-  // "Train" and "Leave". A design change at the maintainer's word
-  // (1 November 2026): the mishearing is meant, and only its cost is
-  // changed. A typed word that was never a topic becomes one when misheard;
-  // the script cannot tell the two apart. The other "speak up" lines
-  // (0x180A, 0x1855's second, 0x185A) answer a word nobody knows, the "*"
-  // keyword, and are left alone.
+  // for the next word. A word is off the conversation's list of topics as
+  // soon as the player uses it, whatever the answer (RemoveAnswer comes
+  // before the script in TConversation::mygets), so a misheard topic was
+  // gone and had to be typed, "Bye" among them [453@t1979]. The word used is
+  // string global 10: the `exit` statement reads into the buffer at toc
+  // -29472, and GetGlobStr(10) returns the same pointer, which is how
+  // Selinus prints the name typed after his question (`word 0x2000000A`).
+  // After the line, AddConversationKeyword puts it back, the same call as
+  // for "Train" and "Leave" in the shipped scripts. A design change at the
+  // maintainer's word (1 November 2026): the mishearing is meant, and only
+  // its cost is changed. A typed word that was never a topic becomes one
+  // when misheard; the two cannot be distinguished from the script. The
+  // other "speak up" lines (0x180A, 0x1855's second, 0x185A) answer an
+  // unknown word, the "*" keyword. They are left alone.
   { id: 'misheard-topics', group: 'design', stage: 'further', title: 'A topic Polydamas or Alcestris mishears stays on the list, instead of disappearing',
     note: 'A word typed that was not on the list joins it when misheard.',
-    played: 'fork, PowerPC, 3 November 2026, Polydamas and Alcestris, alone and with every fix. A topic either mishears ("Eh?  Could you speak up a bit?", "Could you speak up a bit?  It\'s rude to speak so I can\'t hear you...") stays on the list until it is answered, where the stock game removes it. Alcestris misheard Job in three runs of each. A misheard word that was never a topic joins the list. Mac OS 8.5, 26 November 2026, Polydamas, the fix alone beside stock, sixteen topics typed in each run. Stock lost Citadel from the list both times he misheard it, and with the fix Citadel and Water stayed on the list when misheard. Mac OS 8.5, 5 December 2026, Alcestris, alone and with every fix beside stock. With the fix alone and with every fix she misheard the first Job typed with Job on the list, and Job stayed. On stock she misheard Bye with Bye on the list, and Bye left it',
+    played: 'fork, PowerPC, 3 November 2026, Polydamas and Alcestris, alone and with every fix. A topic either mishears ("Eh?  Could you speak up a bit?", "Could you speak up a bit?  It\'s rude to speak so I can\'t hear you...") stays on the list until it is answered. In the stock game it is gone from the list. Alcestris misheard Job in three runs of each. A misheard word that was never a topic joins the list. Mac OS 8.5, 26 November 2026, Polydamas, the fix alone beside stock, sixteen topics typed in each run. Stock lost Citadel from the list both times he misheard it, and with the fix Citadel and Water stayed on the list when misheard. Mac OS 8.5, 5 December 2026, Alcestris, alone and with every fix beside stock. With the fix alone and with every fix she misheard the first Job typed with Job on the list, and Job stayed. On stock she misheard Bye with Bye on the list, and Bye left it',
     plan: (s) => ({ edits: [
       ['Polydamas', 0x185F, 'byte 0x04', '"\\"Eh?  Could you speak up'],
       ['Alcestris', 0x1855, 'byte 0x06', '"\\"Could you speak up'],
@@ -1483,17 +1483,17 @@ const DATA_FIXES = [
   // lands on the other fire spirit's sheet and looks right by luck. Both
   // now request frame 0. Only a party that has forced them in shows it.
   { id: 'roster-figures', group: 'world', stage: 'further', title: 'Ur-Sylph is drawn in the party roster as herself, instead of as a short sword',
-    played: 'fork, 3 October 2026: Ur-Sylph forced into the party, drawn as her sylph, against a short sword unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Ur-Sylph forced into the party is drawn as her sylph',
+    played: 'fork, 3 October 2026. Ur-Sylph forced into the party, drawn as her sylph, against a short sword unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Ur-Sylph forced into the party is drawn as her sylph',
     dataEdits: [0x1124, 0x1122].map(resid => ({ what: 'the roster frame of 0x' + resid.toString(16).toUpperCase(), resid, fn: (b) => {
       if (b[2] !== 0x90 || b[3] !== 0x02 || b[8] || b[9] || b[10] || b[11] !== 4) throw new Error('0x' + resid.toString(16) + ' does not open with property 55 requesting frame 4');
       b[11] = 0;
-      return 'property 55, element 1: 4 to 0';
+      return 'property 55 element 1 from 4 to 0';
     } })) },
   // A highlighted word nobody answers (Loose ends): "Magisterium", in the
   // general group's (0x0801) answers about Pnyx and mages. It now reaches
   // the answer about mages, "Mages are trained at the Magisterium in Pnyx".
   { id: 'magisterium', group: 'talk', stage: 'further', title: '\u201cMagisterium\u201d now gets the answer about mages',
-    played: 'fork, 3 October 2026: "Magisterium" to Milcom drew "Mages are trained at the Magisterium in Pnyx", against "I\u2019m sorry, but I don\u2019t understand." unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "magisterium" to Milcom drew "Mages are trained at the Magisterium in Pnyx"',
+    played: 'fork, 3 October 2026. "Magisterium" to Milcom drew "Mages are trained at the Magisterium in Pnyx", against his line for an unknown word unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "magisterium" to Milcom drew "Mages are trained at the Magisterium in Pnyx"',
     plan: (s) => ({ edits: [
       dataFixRekey(s, 'the mages answer to "Magisterium"', 0x0801, 'mage', 'mage,magi', ['string(implicit) "\\"Mages are trained']),
     ] }) },
@@ -1501,7 +1501,7 @@ const DATA_FIXES = [
   // she has given the task, so hearing Amphidamas first no longer shuts it
   // out; her report greeting already has a line for that order.
   { id: 'thuria-mine', group: 'quests', stage: 'further', title: 'Thuria still gives the mine task after the hero has been to the mine, instead of never giving it',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: Amphidamas’s flag 1 set by an edit, "rumo" to Thuria, her offer, Yes, and the task saved in the To Do list, against "You’ve heard first hand of the issues involved at the mine." and no task unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: her offer, "Perhaps you might be interested investigating this matter more?", against "You’ve heard first hand of the issues involved at the mine." unpatched; Yes was not answered',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. Amphidamas’s flag 1 set by an edit, "rumo" to Thuria, her offer, Yes, and the task saved in the To Do list, against "You’ve heard first hand of the issues involved at the mine." and no task unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. Her offer, "Perhaps you might be interested investigating this matter more?", against "You’ve heard first hand of the issues involved at the mine." unpatched. Yes was not answered',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'Thuria gives the mine task', 0x1814,
         ['conversation_response "rumo" ->', 'if_not', 'call_resource 0xF02', 'short 0x0017', 'byte 0x01', 'end', 'then ->'], 6,
@@ -1511,25 +1511,26 @@ const DATA_FIXES = [
   // kills them and puts Pelagon in Magpie's figure waits for quest value 3 to
   // be 3, the visit on which Pelagon says "House Comana is no more".
   { id: 'comana-brothers', group: 'quests', stage: 'further', title: 'The hero now finds the Comana brothers dead only once someone tells of their end, instead of before',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: the hero put in the Kosha Grotto by an edit with quest value 3 at 0; quest flag 15, set as the signal that kills the brothers is sent, is saved clear, against set unpatched; with the value at 3 it is set on both. The brothers themselves were not looked at; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: the three brothers put in the Grotto by an edit with quest value 3 at 2, the hero loaded among them; all three are saved alive and flag 15 clear, against all three dead and the flag set unpatched. Read from a save copied out of the machine',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. The hero put in the Kosha Grotto by an edit with quest value 3 at 0. Quest flag 15, set as the signal that kills the brothers is sent, is saved clear, against set unpatched. With the value at 3 it is set on both. Nobody checked the brothers themselves. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. The three brothers put in the Grotto by an edit with quest value 3 at 2, the hero loaded among them. All three are saved alive and flag 15 clear, against all three dead and the flag set unpatched. Read from a save copied out of the machine',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'the Comana brothers’ signal', 0x1417,
         ['if_not', 'sys GetStateFlag', 'byte 0x0F', 'end', 'not', 'then ->', 'sys SetStateFlag', 'byte 0x0F'], 5,
         'sys GetState\nbyte 0x03\nend\nbyte 0x03\neq\nand'),
     ] }) },
-  // Lines that run on or flash past (grimoire's answersThatRunOn and
-  // linesReplacedAtOnce, which find every one). A return after the mage
-  // group's "history" (0x0808) and the House Atussa group's "atus" (0x0807),
-  // and a branch to the end after each of the wishing fountain's four wishes
-  // (0x1036), so "Your wish is found elsewhere..." no longer follows each.
-  // Antenor (0x1824) and Pheres (0x184E): a "no" that got its answer and
-  // then the answer to an earlier question's "no" gets only the first. The
-  // bartenders (0x0812): a hero with no oboloi is refused and no longer
-  // asked "Do you need instructions?" straight after. And a click after the
-  // line the next one replaced before it could be read: Ennomus, the
-  // bartenders, Ake, Parium, Crito (three), Apis (three), Paris, Niobe
-  // (two), Borus and Sabinate; a `*` after the closing quote, as the game's
-  // own lines wait ("Yes, I was a bit puzzled."*).
+  // Two answers in a row, or a line gone before it can be read (every one is
+  // found by grimoire's answersThatRunOn and linesReplacedAtOnce). A return
+  // after the mage group's "history" (0x0808) and the House Atussa group's
+  // "atus" (0x0807), and a branch to the end after each of the wishing
+  // fountain's four wishes (0x1036), so "Your wish is found elsewhere..." is
+  // not also after each. Antenor (0x1824) and Pheres (0x184E): a "no" that
+  // was followed by its answer and then the answer to an earlier question's
+  // "no" is now followed only by the first. The bartenders (0x0812): "Do you
+  // need instructions?" is not straight after the line to a hero with no
+  // oboloi. And there is a click after each line the next one replaced
+  // before it could be read: Ennomus, the bartenders, Ake, Parium, Crito
+  // (three), Apis (three), Paris, Niobe (two), Borus and Sabinate; a `*`
+  // after the closing quote, the same as in the shipped lines ("Yes, I was a
+  // bit puzzled."*).
   { id: 'lines-run-on', group: 'talk', stage: 'further', title: 'Answers to the hero’s questions in dialogue no longer disappear too fast to read or run into the next response',
     played: 'In the fork on 68K on 10 October 2026, alone and with “All Fixes”, "dice" to Apis with no oboloi drew the no-credit line alone, against that line and then "Do you need instructions?" unpatched. On Mac OS 8.5 on 10 October 2026, with “All Fixes” installed by Magpie, the same drew the no-credit line alone. On Mac OS 8.5 in SheepShaver on 6 December 2026, each person held on the square of their schedule by Wait and met by the cheat jump, with the fix alone (beside the self-names fix for Eioneus and Charax) and with “All Fixes”, "history" to Eioneus and to Charax drew the mage group’s answer naming Anisa, where the shipped file put each one’s catch-all over it, with Anisa added to the topics. Antenor’s "n" to the price of the building drew his line on prime real estate, which on the shipped file "Well, that’s probably for the best - it’s quite expensive.", his answer to the question before, covered (7 December 2026, with the answer typed as one key). Sabinate, his flags 1 and 2 set, opened with "...the @troubles of Alaric." until a click, where the shipped file went straight to "In due time have you come to us." with Troubles added to the topics. Ake’s answer to "more", Borus’s to "glaucus" and Paris’s line on his shop hours waited for a click, which on the shipped file showed each line beside the topics. On Mac OS 8.5 in SheepShaver on 7 December 2026, the same way, each yes or no typed as one key, these waited for a click with the fix alone and with “All Fixes”, and on the shipped file each went past unread or under the next line. Ennomus’s line on where the Tyrants lived came before "Built by the Tyrants, it was." Pheres’s request for a harpy egg stayed, where the shipped file put his answer to a "no" over it. Niobe’s first line came, then Helen’s "It’s OK, Niobe." with Helen in the party, where the shipped file opened on "I recognize you from my dream!" Crito’s and Apis’s reminder of the meal came after a "no" to it, and Crito’s Hebe question after that. Apis’s two answers on the wine contract, "y" and "n", waited, where the shipped file showed the topics beside each. "dice" to Crito with no oboloi drew the no-credit line alone, where the shipped file put "Do you need instructions?" after it. Parium’s and Crito’s "That’s better!" waited after a companion paid the tab, where the shipped file showed the topics with it immediately. Parium’s "Good - let’s get on with it then.", after a "y" to the dice game with 100 oboloi given, waited, where the shipped file went straight to the first throw. "atussa" to Propontis drew the House Atussa group’s "House Atussa is still a noble house, in my opinion.", where the shipped file put "House Atussa is the former ruling House of Odemia." over it. At the Pnyx fountain, given Data1 4 and its pool taken off the map for a click to reach it, "3" at the wish talk drew the fountain’s answer on three wishes until a click, where the shipped file put "Your wish is found elsewhere..." over it',
     plan: (s) => {
@@ -1579,7 +1580,8 @@ const DATA_FIXES = [
         dataFixClick('Helen to Niobe', 0x1859, '"It\'s OK, Niobe."'),
         dataFixClick('Borus', 0x1867, 'if you ask me."'),
         // Said twice in his script, and replaced only in the greeting, where
-        // the "In due time" line follows it; the answer's copy waits already.
+        // the "In due time" line comes after it; the answer's copy waits
+        // already.
         (() => { const line = 'the @troubles of Alaric."', p = dataPatchPlace(s, 'Sabinate', 0x1878, ['call_resource 0xF01', 'short 0x0078', 'byte 0x01', 'end', 'string(implicit)']);
                  const said = JSON.parse(p.text(4).slice('string(implicit) '.length));
                  return { what: 'Sabinate', resid: 0x1878, at: p.at(4) + said.indexOf(line), find: line, replace: line + '*' }; })(),
@@ -1589,23 +1591,24 @@ const DATA_FIXES = [
   // Lines that flash past, the opening descriptions (453). A character's
   // description is narration, and it is wiped when a `*` comes after the
   // speech that follows it: TConversation::myprintstr redraws the message
-  // line there before it waits. A first line that goes to its prompt with
-  // no `*` leaves the description up beside it. So a description is lost
+  // line there before it waits. With no `*` in the first line before its
+  // prompt, the description is left up beside it. So a description is lost
   // only where some first line pauses, which is so for eight of the
-  // twenty-three descriptions with no `*` in them, the four 453 named
-  // among them: on Mac OS 8.5 each of those four was up for about a quarter
-  // of a second (bugs.md, the same title). These get the mark Magpie's
-  // description has, a new line and the `*`; with the `*` straight after
-  // the full stop Mac OS 8.5 drew Demodocus's description without it
+  // twenty-three descriptions with no `*` in them, the four 453 named among
+  // them: on Mac OS 8.5 each of those four was up for about a quarter of a
+  // second (bugs.md, the same title). These get the same mark as Magpie's
+  // description, a new line and the `*`; with the `*` straight after the
+  // full stop Mac OS 8.5 drew Demodocus's description without it
   // (pause-keeps-letter, below). After either of Polydamas's second
-  // sentences. On a branch of theirs whose first line does not pause
-  // (Paris at his counter, Niobe to a stranger, a second meeting with Myus
-  // or Anisa) the fix adds one click. Left as shipped: the ten whose first
-  // lines never pause, each seen or read to keep its description (Laodice,
-  // Malis, Sardis, Dymas, Alcestris, Antiphus, Dryas, Borus, Briseis,
-  // Alcmena; and Ennomus, seen); Cybele, whose second clause branches into
-  // the string ".*" for its wait; Mantinea and Itanos, whose description
-  // nothing follows; Oeneus, whose one following line begins with a `*`.
+  // sentences. On a branch of theirs whose first line does not pause (Paris
+  // at his counter, Niobe to a stranger, a second meeting with Myus or
+  // Anisa) there is one more click with the fix. Left as shipped: the ten
+  // whose first lines never pause, each seen or read to keep its
+  // description (Laodice, Malis, Sardis, Dymas, Alcestris, Antiphus, Dryas,
+  // Borus, Briseis, Alcmena; and Ennomus, seen); Cybele, whose second
+  // clause branches into the string ".*" for its wait; Mantinea and Itanos,
+  // whose description nothing follows; Oeneus, with a `*` at the start of
+  // the one line after his.
   { id: 'descriptions-wait', group: 'talk', stage: 'further', title: 'Descriptions for 8 characters no longer disappear too fast to read',
     played: 'Mac OS 8.5, all eight. On 13 October 2026, installed by Magpie alone and as \u201cAll Fixes\u201d, Demodocus, Myus, Thersites and Polydamas met for the first time, each description staying with MORE until a click and the greeting following it, where unpatched from the same saves it was on screen 234 to 305 ms. On 5 December 2026, alone, Alastor and Anisa met for the first time, Paris out of hours with a hero who pleads, and Niobe with her dream line, each description waiting with MORE where unpatched the greeting comes with none. Paris in hours and Niobe to a stranger show the description unpatched too, and with the fix it waits for one click first. In the fork, 68K, 13 October 2026, alone and on \u201cAll Fixes\u201d, Demodocus, Alastor and Anisa, and Paris and Niobe on the branch where the description stays',
     textEdits: [
@@ -1627,12 +1630,13 @@ const DATA_FIXES = [
   // something else there:
   // "A vision appears before yo", "with a proud demeanor", and "..." as
   // "..". Seen on Mac OS 8.5 (bugs.md, *The character before a pause*). 126
-  // places in the shipped file, found here rather than listed: every `*` in
-  // a string that follows anything but a new line or a quotation mark is given
-  // the new line, but the one string that is ".*" alone (Cybele's), whose
-  // `*` a branch jumps to. A `*` after a closing quote is left: the routine has
-  // drawn the speech by then and reads nothing from it. Each place is found
-  // by as much of the text before it as makes it the only one, or the only
+  // places in the shipped file, found here rather than listed: every `*` in a
+  // string that follows anything but a new line or a quotation mark is given
+  // the new line, but the one string that is ".*" alone (Cybele's), whose `*`
+  // is the target of a branch. A `*` after a closing quote is left: the speech
+  // is drawn by then in the routine and nothing is read from it. Each place is
+  // found by as much of the text before it as makes it the only one, or the
+  // only ones, in its script.
   // ones, in its script.
   { id: 'pause-keeps-letter', group: 'text', stage: 'further', title: 'The game now draws the period or letter before a pause, instead of dropping it',
     played: 'in part, three places of 126, on Mac OS 8.5. On 13 October 2026, installed by Magpie alone and as \u201cAll Fixes\u201d, Hadrian met for the first time, "You see an older warrior, with a proud demeanor." with its full stop, and the same line from the same save unpatched without it. On 5 December 2026, alone, the flatbread dropped on the pedestal with Jhiaxus\u2019s flag 1 set, "A vision appears before you", where unpatched it ends "yo", and in a new game Omen\u2019s first vision, "...before you...", where unpatched it ends "you..". In the fork, 68K, 13 October 2026, alone and on \u201cAll Fixes\u201d, Hadrian\u2019s line with and without its full stop',
@@ -1657,16 +1661,16 @@ const DATA_FIXES = [
       }
       return { textEdits };
     } },
-  // The combat script (0xE87) prints a miss as "--^", the attacker,
-  // " missed ^", the target, and a parry as "--^", the defender,
-  // " parries ^", the attacker. "^" capitalises the article of the next name
-  // printed, which is right at the start of the line and wrong after the
-  // verb: "--Hector missed A [sic] ruffian.--", against the hit line's
-  // "--Hector hit a ruffian.--", which prints its target with no mark. Seen
-  // in the 2013 MyshPlays video and the 2025 StormThalion one (bugs.md,
-  // *Found checking the 2025 StormThalion video*). The two other "^" in the
-  // middle of a line (0x1856, 0x185B) come before the hero's name, which has
-  // no article, and are left.
+  // The combat script (0xE87) prints a miss as "--^", the attacker, " missed
+  // ^", the target, and a parry as "--^", the defender, " parries ^", the
+  // attacker. "^" capitalizes the article of the next name printed, which is
+  // right at the start of the line and wrong after the verb: "--Hector
+  // missed A [sic] ruffian.--", against the hit line's "--Hector hit a
+  // ruffian.--", which prints its target with no mark. Seen in the 2013
+  // MyshPlays video and the 2025 StormThalion one (bugs.md, *Found checking
+  // the 2025 StormThalion video*). The two other "^" in the middle of a line
+  // (0x1856, 0x185B) come before the hero's name, without an article. They
+  // are left.
   { id: 'missed-capital', group: 'text', stage: 'further', title: 'Misses and parries in combat now read “missed a ruffian”, instead of “missed A ruffian”',
     played: 'Mac OS 8.5 in SheepShaver, alone and with “All Fixes”. For a miss, on 2 December 2026, the hero attacking a ruffian in Cademia every turn printed “--Bellerophon missed a ruffian.--”, against “--Bellerophon missed A ruffian.--” on the shipped file. For a parry, on 5 December 2026, the hero with a full shield in a Ready slot and the Shield skill, beaten by two ruffians, printed “--Bellerophon parries a ruffian--”, against “--Bellerophon parries A ruffian--”',
     plan: () => ({ textEdits: [
@@ -1677,7 +1681,7 @@ const DATA_FIXES = [
   // "song,meti", whose "meti" the question itself matches first; it is keyed
   // "song,hear".
   { id: 'demodocus-song', group: 'talk', stage: 'further', title: 'Demodocus now sings the hero his song when the hero asks (nicely)',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: "hear" to Demodocus in Land King Hall, "Ah, you’d like to hear a song, then..." and the song, against "I think I once wrote a song about that..." unpatched; "song" sings on both; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "Ah, you’d like to hear a song, then..." and the song, against "I think I once wrote a song about that..." unpatched',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. "hear" to Demodocus in Land King Hall, "Ah, you’d like to hear a song, then..." and the song, against "I think I once wrote a song about that..." unpatched. "song" sings on both. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "Ah, you’d like to hear a song, then..." and the song, against "I think I once wrote a song about that..." unpatched',
     plan: (s) => ({ edits: [dataFixRekey(s, 'Demodocus’s song on "hear"', 0x186D, 'song,meti', 'song,hear')] }) },
   // A highlighted word nobody answers (Loose ends): Ake's "I buy my thread
   // directly from @Hebe" (0x1820). Neither Ake's script nor any group it
@@ -1685,31 +1689,27 @@ const DATA_FIXES = [
   // Antenor's is the only "hebe" answer in the game. The @ goes and the
   // name's letters stay.
   { id: 'ake-hebe', group: 'talk', stage: 'further', title: 'Ake no longer highlights “Hebe”, a name she has no answer for',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. Ake’s answer on thread, “Sorry, but I buy my thread directly from Hebe.”, is one plain run, where the shipped file draws “Hebe” as a highlighted word and adds Hebe to the topics',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. Ake’s answer on thread, “Sorry, but I buy my thread directly from Hebe.”, is one plain run, where on the shipped file “Hebe” is a highlighted word and a new topic',
     plan: () => ({ textEdits: [dataFixT('Ake on Hebe', 0x1820, 'directly from @Hebe.', 'directly from Hebe.', 1)] }) },
   // Glaucus's "North Shore @Vineyard" and the family group's answer are
   // keyed "viny", which "vineyard" can never match; "vine".
   { id: 'glaucus-vineyard', group: 'talk', stage: 'further', title: 'Glaucus the vintner and his family now answer when asked about \u201cvineyard\u201d',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: "vineyard" to Glaucus at his vineyard, "This years crop looks good, but I don’t know if I’ll be able to make...", against "Excuse me?" unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "This years crop looks good, but I don’t know if I’ll be able to make wine..."; the unpatched line was not replayed there',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. "vineyard" to Glaucus at his vineyard, "This years crop looks good, but I don’t know if I’ll be able to make...", against "Excuse me?" unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "This years crop looks good, but I don’t know if I’ll be able to make wine...". The unpatched line was not replayed there',
     plan: (s) => ({ edits: [
       dataFixRekey(s, 'Glaucus’s vineyard', 0x1866, 'viny', 'vine'),
       dataFixRekey(s, 'the family group’s vineyard', 0x0805, 'viny', 'vine'),
     ] }) },
-  // The Directed Nexus scroll (0x104B): the scroll's Use deleted the spell it
-  // cast and itself by number after the spell had moved the party to Land
-  // King Hall, where those numbers name two of the hall's things. It notes
-  // the zone and the spell first; if the zone, the spell's record or the
-  // scroll's record has changed, it deletes nothing by number and instead
-  // removes one scroll of that spell from the inventory it is in
-  // (RemoveItem, the call Selinus's script uses to remove a book). The
-  // scroll's record is checked as well because a scroll read inside the
-  // hall leaves the zone unchanged: the party's things leave and come back
-  // after the end, so the scroll's old number then goes to another of them (the copy, played 20 October 2026, or a companion's
-  // thing), while the copy's old slot, freed, still reads the spell's
-  // type. Directed Nexus is the one spell that changes zone. The scroll's
-  // Use, from the cast to its return, and two more locals.
+  // The Directed Nexus scroll (0x104B): the scroll's Use deleted the spell it cast and itself by number after
+  // the spell had moved the party to Land King Hall, where those numbers name two of the hall's things. It
+  // notes the zone and the spell first; if the zone, the spell's record or the scroll's record has changed,
+  // it deletes nothing by number and instead removes one scroll of that spell from the inventory it is in
+  // (RemoveItem, the call for removing a book in Selinus's script). The scroll's record is checked as well
+  // because a scroll read inside the hall leaves the zone unchanged: the party's things leave and come back
+  // after the end, so the scroll's old number then goes to another of them (the copy, played 20 October 2026,
+  // or a companion's thing), while the copy's old slot, freed, still reads the spell's type. Directed Nexus
+  // is the one spell that changes zone. The scroll's Use, from the cast to its return, and two more locals.
   { id: 'nexus-scroll', group: 'rules', stage: 'further', title: 'A Directed Nexus scroll now leaves Land King Hall\u2019s things alone, instead of destroying two of them',
-    played: 'fork, 68K, 20 October 2026, alone and on “All Fixes”: read after the party came from Omen’s Test, the hall untouched and the scroll used up, against a table and a passthrough deleted and the scroll kept unpatched; read inside Land King Hall, the hero alone and again with the party’s things there, the scroll used up and nothing else lost, against the scroll kept and, with the party, the hero’s Land King Amulet deleted unpatched. The Mac OS 8.5 pass of 10 October 2026 tested the version from before the patch also checked the scroll’s record',
+    played: 'fork, 68K, 20 October 2026, alone and on “All Fixes”. Read after the party came from Omen’s Test, the hall untouched and the scroll used up, against a table and a passthrough deleted and the scroll kept unpatched. Read inside Land King Hall, the hero alone and again with the party’s things there, the scroll used up and nothing else lost, against the scroll kept and, with the party, the hero’s Land King Amulet deleted unpatched. The Mac OS 8.5 pass of 10 October 2026 was with an earlier version without the check of the scroll’s record',
     plan: (s) => {
       const what = 'the scroll deletes nothing it has left behind', p = dataPatchPlace(s, what, 0x104B,
         ['set_local 0x01', 'method Use (0x9)', 'local Var00', 'end', 'end', 'sys Delete', 'local Var00', 'end',
@@ -1733,15 +1733,14 @@ const DATA_FIXES = [
       return { edits: [edit], dataEdits: [dataFixLocals(s, 'the scroll’s Use has two more locals', 0x104B, edit.at, 2, 4)] };
     } },
   // Detect Traps (0x1A04) and Deactivate Trap (0x1AF2) look inside each thing
-  // they pass, one level, with the ContainerIterator the bash helper
-  // (0x0E49) uses to spring a container's trap: all five poison traps and
+  // they pass, one level, with the same ContainerIterator that springs a
+  // container's trap in the bash helper (0x0E49): all five poison traps and
   // both blast traps in the game are inside crates and chests. Detect Traps
-  // also finds an armed fine wire, as Deactivate Trap and Detect Secrets
-  // already do. One level inside each thing, in a pair of locals the
-  // function did not have (item, then the iterator's slot), which the
-  // header is given.
-  { id: 'traps', group: 'rules', stage: 'further', title: 'Detect Traps and Deactivate Trap now find traps inside chests, and armed wires, instead of missing them',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: a crate with a poison trap inside, Detect Traps cast beside it, "You detect poison trap!", against "You fail to detect anything." unpatched, and Deactivate Trap performed on it, "Poison trap destroyed.", against "There was nothing to deactivate."; a blast trap and a fine wire were not tried; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: Detect Traps beside a crate holding a poison trap, "You detect poison trap!", and Deactivate Trap on it, "Poison trap destroyed."',
+  // also finds an armed fine wire, like Deactivate Trap and Detect Secrets.
+  // One level inside each thing, in a pair of new locals (item, then the
+  // iterator's slot), which the header is given.
+  { id: 'traps', group: 'rules', stage: 'further', title: 'Detect Traps and Deactivate Trap now find armed wires and the traps inside chests instead of missing them',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. A crate with a poison trap inside, Detect Traps cast beside it, "You detect poison trap!", against "You fail to detect anything." unpatched, and Deactivate Trap performed on it, "Poison trap destroyed.", against "There was nothing to deactivate.". A blast trap and a fine wire were not tried. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. Detect Traps beside a crate holding a poison trap, "You detect poison trap!", and Deactivate Trap on it, "Poison trap destroyed."',
     plan: (s) => {
       const TRAP_TEST = v => ['short 0x0160', 'short 0x0161', 'short 0x0163', 'short 0x00E6']
         .map((t, k) => ['local ' + v, 'get_field obj_type (0x4)', t, 'eq'].concat(k ? ['or'] : [])).flat();
@@ -1770,8 +1769,8 @@ const DATA_FIXES = [
             'string(implicit) "^"', 'print', 'local Var08', 'end', 'string(implicit) " destroyed.\\n"',
             'sys Delete', 'local Var08', 'end'])),
       ];
-      // The builder found each function by the first of its edits after
-      // sorting, the highest offset; both of Detect Traps' are in one.
+      // Each function is found by the first of its edits after sorting,
+      // the highest offset; both of Detect Traps' are in one.
       const last = resid => edits.filter(e => e.resid === resid).sort((a, b) => b.at - a.at)[0].at;
       return { edits, dataEdits: [
         dataFixLocals(s, 'Detect Traps has two more locals', 0x1A04, last(0x1A04), 6, 8),
@@ -1779,13 +1778,13 @@ const DATA_FIXES = [
       ] };
     } },
   // Detect Secrets (0x1AF3), the Do menu's command, passes over the same
-  // traps: its loop tests only a thing whose flags have no bit above 0x03,
-  // and a thing inside another has flag 0x08. It now looks one level inside
-  // each thing it passes, as `traps` does for Detect Traps, and reports a
-  // poison trap, a blast trap, type 0x163 or a fine wire with the command's
-  // usual line ("^poison trap detected!") and the glow on the chest or
-  // crate the trap is in. Item and iterator slot are two locals the
-  // function did not have, 7 and 8.
+  // traps: in its loop a thing is tested only when its flags have no bit
+  // above 0x03, and a thing inside another has flag 0x08. It now looks one
+  // level inside each thing it passes, the same as `traps` for Detect
+  // Traps, and reports a poison trap, a blast trap, type 0x163 or a fine
+  // wire with the command's usual line ("^poison trap detected!") and the
+  // glow on the chest or crate the trap is in. Item and iterator slot are
+  // two new locals, 7 and 8.
   { id: 'secrets-traps', group: 'rules', stage: 'further', title: 'Detect Secrets now finds traps inside chests and crates, instead of missing them',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. Detect Secrets performed beside a crate with a poison trap inside it printed “Poison trap detected!”, against “Nothing detected.” on the shipped file',
     plan: (s) => {
@@ -1833,7 +1832,7 @@ const DATA_FIXES = [
   // the highest offset down. Stage `found`, anchored by offset; `traps`
   // and `secrets-traps` find their places in 0x1AF2 by instruction later.
   { id: 'dart-wire', group: 'rules', stage: 'found', title: 'Stepping on a hidden fine wire in the Sewers now sets off the dart trap it is joined to, instead of never',
-    played: 'in part, Mac OS 8.5, 18 November 2026, alone. The hero jumped to (49,41) of the Sewers and stepped east onto the wire at (50,41). The fix printed "Click!" and "You’ve stepped on a fine wire that runs across the floor.", and the shipped file "You step carefully over a fine wire running across the floor." Deactivate Trap on a wire is unplayed',
+    played: 'in part, Mac OS 8.5, 18 November 2026, alone. The hero jumped to (49,41) of the Sewers and stepped east onto the wire at (50,41). With the fix the lines were "Click!" and "You’ve stepped on a fine wire that runs across the floor.", and with the shipped file "You step carefully over a fine wire running across the floor." Deactivate Trap on a wire is unplayed',
     edits: [
       { what: 'the wire’s y branch marks each wire spent', resid: 0x1165, at: 0x00D4, shiftAt: true,
         expect: { 0x00D2: 'bitwise_and', 0x00D3: 'end', 0x00D4: 'set_local 0x00' }, code: 'set_field data2 (0x7)\nlocal Var00\nend\nbyte 0x01\nend' },
@@ -1843,13 +1842,13 @@ const DATA_FIXES = [
         expect: { 0x000E: 'arg Arg00', 0x000F: 'get_field flags (0x0)', 0x0011: 'byte 0x02', 0x0013: 'bitwise_and' }, code: 'get_field data2 (0x7)\nbyte 0x00\neq' },
       { what: 'Deactivate Trap’s y branch marks each wire spent', resid: 0x1AF2, at: 0x01B7, shiftAt: true,
         expect: { 0x01B5: 'bitwise_and', 0x01B6: 'end', 0x01B7: 'set_local 0x05' }, code: 'set_field data2 (0x7)\nlocal Var05\nend\nbyte 0x01\nend' },
-      { what: 'Deactivate Trap’s line compares the wire found', resid: 0x1AF2, at: 0x019F, replaceOp: true,
+      { what: 'the wire comparison in Deactivate Trap’s line', resid: 0x1AF2, at: 0x019F, replaceOp: true,
         expect: { 0x019E: 'if_not', 0x019F: 'arg Arg00', 0x01A0: 'get_field y (0x2)' }, code: 'local Var01' },
       { what: 'Deactivate Trap’s x branch marks each wire spent', resid: 0x1AF2, at: 0x019B, shiftAt: true,
         expect: { 0x0199: 'bitwise_and', 0x019A: 'end' }, code: 'set_field data2 (0x7)\nlocal Var05\nend\nbyte 0x01\nend' },
       ...[[0x0183, 'get_field x (0x1)'], [0x017C, 'get_field rotate (0xD)'], [0x0170, 'get_field data1 (0x6)'],
           [0x0168, 'get_field rotate (0xD)'], [0x0161, 'get_field obj_type (0x4)']].map(([at, next]) => (
-        { what: 'Deactivate Trap’s line compares the wire found', resid: 0x1AF2, at, replaceOp: true,
+        { what: 'the wire comparison in Deactivate Trap’s line', resid: 0x1AF2, at, replaceOp: true,
           expect: { [at]: 'arg Arg00', [at + 1]: next }, code: 'local Var01' })),
     ] },
   // A falling rock and the helmet (bugs.md, *A helmet does not soften a
@@ -1893,7 +1892,7 @@ const DATA_FIXES = [
           col.set(tr(tile(1)), 13 * 1024);
           const out = encodeDCGLiterals(col);
           const back = decompressDCG(out, 32, 512);
-          for (let i = 0; i < col.length; i++) if (back[i] !== col[i]) throw new Error('the sheet does not decode back');
+          for (let i = 0; i < col.length; i++) if (back[i] !== col[i]) throw new Error('the encoded sheet is not the same when decoded');
           return out;
       } },
     ] },
@@ -1909,7 +1908,7 @@ const DATA_FIXES = [
   // places or makes a type-213 thing, so with this the mushroom steak cannot
   // be had (the maintainer's choice, 27 September 2026).
   { id: 'divide-food', group: 'rules', stage: 'further', title: 'Divide Food now leaves Lock Picking alone, instead of eating it (which was the only way to a mushroom steak)',
-    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”: the hero with Lock Picking and a flatbread, Aethon in the party, Divide Food cast; the hero keeps Lock Picking, where unpatched the skill is deleted and Aethon is dealt a thing of its type; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: Aethon in the party, Divide Food cast, and the hero’s Abilities still list Lock Picking',
+    played: 'fork, 68K, 8 October 2026, alone and on “All Fixes”. The hero with Lock Picking and a flatbread, Aethon in the party, Divide Food cast. The hero keeps Lock Picking, where unpatched the skill is deleted and Aethon is dealt a thing of its type. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. Aethon in the party, Divide Food cast, and the hero’s Abilities still list Lock Picking',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'Divide Food leaves skills alone', 0x1AFB,
         ['if_not', 'local Var04', 'get_field obj_type (0x4)', 'short 0x0045', 'eq', 'local Var04', 'get_field obj_type (0x4)', 'short 0x00E7', 'eq', 'or',
@@ -1918,23 +1917,22 @@ const DATA_FIXES = [
     ] }) },
   // The last save's gender (2 October 2026, the maintainer's word: it was
   // marked left as shipped on 27 September, which was not his choice).
-  // Creating the hero (0x1801) writes the choice into word 0x10 of resource
-  // 0x0500 with write_far_word, and 25 scripts read it back there wherever
-  // they pick a word by gender ("ma'am" or "sir", "heroine" or "hero"). That
-  // word lands in a file the scenario opening adds, which outlives every
-  // game, and no save has resource 0x0500, so a loaded game reads whatever
-  // the last hero created wrote (the workbench's executable-fixes.md, *The
-  // last save's gender*). The creation also writes the choice into the
-  // hero's figure, field 0x25: 33 for a heroine, 32 for a hero. The
-  // character record travels with the save. Field 0x25 is written by no
-  // other script: a character asleep in a bed (0x3020) changes 0x24 and the type,
-  // and 0x3020 puts them back from 0x25. So each read becomes
-  // `PlayerCharacter.0x25 == 33`. The fix leaves two places alone: the
-  // creation's write, which nothing reads once this applies, and the
-  // creation's read just after it, which comes before field 0x25 has
-  // anything.
+  // In the creation of the hero (0x1801) the choice is written into word 0x10 of
+  // resource 0x0500 with write_far_word, and it is read back there in 25 scripts
+  // wherever a word depends on gender ("ma'am" or "sir", "heroine" or "hero").
+  // That word lands in a file added when the scenario is opened, which outlives
+  // every game, and there is no resource 0x0500 in any save, so in a loaded game
+  // it is whatever the last hero created wrote (the workbench's
+  // executable-fixes.md, *The last save's gender*). The creation also writes the
+  // choice into the hero's figure, field 0x25: 33 for a heroine, 32 for a hero.
+  // The character record travels with the save. Field 0x25 is written by no other
+  // script: a character asleep in a bed (0x3020) changes 0x24 and the type, and
+  // 0x3020 puts them back from 0x25. So each read becomes `PlayerCharacter.0x25
+  // == 33`. Two places are left alone: the creation's write, which nothing reads
+  // once this applies, and the creation's read just after it, which comes before
+  // field 0x25 has anything.
   { id: 'gender', group: 'talk', stage: 'further', title: 'Characters no longer address the hero by the gender of a hero made in an earlier game',
-    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”: a heroine (the hero’s figure 33) loaded where no hero had been created, "bye" to Hebe, "Ma’am, one last thing...", against "Sir, one last thing..." unpatched; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: "Ma’am, one last thing...", against "Sir, one last thing..." unpatched',
+    played: 'fork, 68K, 10 October 2026, alone and on “All Fixes”. A heroine (the hero’s figure 33) loaded where no hero had been created, "bye" to Hebe, "Ma’am, one last thing...", against "Sir, one last thing..." unpatched. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. "Ma’am, one last thing...", against "Sir, one last thing..." unpatched',
     plan: (s) => {
       const edits = [];
       for (const resid of dataPatchScriptResids(s.spec)) {
@@ -1972,7 +1970,7 @@ const DATA_FIXES = [
   // to the end of the line, ".  What can I do for you?" in the greeting and
   // "." in the farewell, as "citizen" does. Each branch's target is the
   // target of "citizen"'s branch as the file stood before the edit, and the
-  // relink moves both past the three bytes put in ahead of them; the
+  // relink moves both past the three new bytes ahead of them; the
   // farewell's, put in first (the stage sorts from the highest offset
   // down), is moved by the greeting's too.
   { id: 'opheltius-friend', group: 'talk', stage: 'further', title: 'Opheltius addresses the hero as \u201cfriend\u201d, instead of \u201cfriendcitizen\u201d or \u201cfriendstranger\u201d',
@@ -2020,7 +2018,7 @@ const DATA_FIXES = [
   // and returns false for one it cannot pay, but a Monster with SpellsKnown
   // casts free, its magic and timing untouched. So a cast is paid when the
   // caster's magic went down or the caster casts free: the magic is stored
-  // in a fifth local before Use, and the line prints only for a paid cast.
+  // in a fifth local before Use, and there is a line only for a paid cast.
   // A spell paid for that fails its roll still prints its line.
   // The AI chose the unpaid cast again because the task ended (0xC4C
   // answers True) with no time passed: a task's helper is done when it
@@ -2030,7 +2028,7 @@ const DATA_FIXES = [
   // Healer's rules make below 10 magic. The companion loses that turn, as
   // a companion who passes does, and the fight goes on.
   { id: 'unpaid-cast-line', group: 'rules', stage: 'further', title: 'A companion who cannot pay for a spell loses the turn, instead of printing “casts” lines for it again and again with no time passing',
-    played: 'fork, 68K, 30 November 2026, alone. Aethon in the party on the Healer strategy, with Healing and 2 of 30 magic, beside a hero at 30 health and a ruffian. The shipped file printed “a man casts Healing on Bellerophon.” 46 times. The fixed file printed no such line, and a copy marking each wait showed 8 unpaid tries, each a lost turn, while the ruffian fought on. With 30 magic both files printed the line five times and healed the hero to 58, and the marked copy waited no times. Mac OS 8.5, 30 November 2026, alone, the same staging. With 2 magic the shipped file filled the pane with the line and the fixed file printed none. With 30 magic both spent 28 magic on seven casts, and the shipped file went on printing the line at 2 magic, where the fixed file stopped at seven',
+    played: 'fork, 68K, 30 November 2026, alone. Aethon in the party on the Healer strategy, with Healing and 2 of 30 magic, beside a hero at 30 health and a ruffian. With the shipped file there were 46 lines of “a man casts Healing on Bellerophon.” With the fixed file there were none, and in a copy with a mark at each wait there were 8 unpaid tries, each a lost turn, while the ruffian fought on. With 30 magic there were five of the lines on both files and the hero was healed to 58, with no waits in the marked copy. Mac OS 8.5, 30 November 2026, alone, the same staging. With 2 magic the pane was full of the line on the shipped file and there were none on the fixed file. With 30 magic it was 28 magic for seven casts on both, and at 2 magic there were still more of the lines on the shipped file, against seven in all on the fixed file',
     plan: (s) => {
       const R = 0x0C4C;
       const said = dataPatchPlace(s, 'the cast line’s test', R, ['if_not', 'call_resource 0xF13', 'arg Arg00', 'end', 'then ->', 'print', 'arg Arg00']);
@@ -2046,7 +2044,7 @@ const DATA_FIXES = [
           { what: 'an unpaid cast uses the time of a pass', resid: R, at: after.at(0), expect: after.expect,
             code: ['if_not', ...paid, 'not', 'then -> paid', 'set_field timing (0x23)', 'arg Arg00', 'end',
               'arg Arg00', 'get_field timing (0x23)', 'byte 0x0A', 'add', 'end', 'paid:'].join('\n') },
-          { what: 'the line prints only for a paid cast', resid: R, at: said.at(4), expect: said.expect,
+          { what: 'a line only for a paid cast', resid: R, at: said.at(4), expect: said.expect,
             code: [...paid, 'and'].join('\n') },
           { what: 'the caster’s magic before Use', resid: R, at: use.at(0), expect: use.expect,
             code: ['set_local 0x04', 'arg Arg00', 'get_field magic (0x1E)', 'end'].join('\n') },
@@ -2054,17 +2052,15 @@ const DATA_FIXES = [
         dataEdits: [dataFixLocals(s, 'the cast task has a fifth local', R, use.at(0), 4, 5)],
       };
     } },
-  // Try All Keys with no key (0x1AFA, the Do menu's `k`): the use prints
-  // "Try keys on what?" before the search for a key, and both the line for
-  // no key and the line after a key is found reach `return 32769`. The
-  // program shows the target cursor for a use that returns a plain number
-  // (TGameSys::PostUse), so the cursor comes up with no key to try. The
-  // question now follows the search, and no key prints its line and
-  // returns 0, as Divide Food does with no food (0x1AFB). Until 27 December
-  // 2026 a missing `not` made the test the wrong way round: the question and
-  // the cursor came up with no key, and the line for no key with one. The jumps to the
-  // test after the search land on the new code, which starts at the same
-  // place.
+  // Try All Keys with no key (0x1AFA, the Do menu's `k`): the use prints "Try keys on
+  // what?" before the search for a key, and both the line for no key and the line
+  // after a key is found reach `return 32769`. For a use that returns a plain number
+  // the target cursor comes up (TGameSys::PostUse), so it comes up with no key to try.
+  // The question now follows the search, and no key prints its line and returns 0, as
+  // Divide Food does with no food (0x1AFB). The `not` in the test is needed: without
+  // it the question and the cursor came up with no key, and the line for no key with
+  // one (27 December 2026). The jumps to the test after the search land on the new
+  // code, which starts at the same place.
   { id: 'keys-none', group: 'rules', stage: 'further', title: 'Try All Keys with no key in the party prints that there are none and stops, instead of showing the question and the target cursor',
     played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. In Land King Hall with no key in the party, K prints "You don’t have any keys to use..." alone, against "Try keys on what?" and then that line on the shipped file. With a key in the hero’s pack, K prints "Try keys on what?" and a click on the scale answers "It isn’t locked...", as on the shipped file',
     plan: (s) => {
@@ -2096,9 +2092,9 @@ const DATA_FIXES = [
   // each is at 1 again or a member is at any other behavior (a fight).
   // FindFirstStep never returns in the shipped program, on PowerPC and on
   // 68K (a compare of a sign-extended byte with 255), and DoMove's case for
-  // 17 is its one caller. The program fix walk-to corrects the compare, so
-  // this fix needs it (needsApp): with the shipped program a Regroup with a
-  // member in reach of a path hangs the game.
+  // 17 is its one caller. The compare is corrected in the program fix
+  // walk-to, so this one depends on it (needsApp): with the shipped program
+  // a Regroup with a member in reach of a path hangs the game.
   // The first form (9 to 27 December 2026) changed the 17 alone, and any
   // Regroup with it was a wait without end, with the interface locked.
   // DoMove returns before its test for arrival when the member is on their
@@ -2131,12 +2127,12 @@ const DATA_FIXES = [
           'out:'].join('\n')),
       ], dataEdits: [dataFixLocals(s, 'Regroup has one more local', R, w.at(0), 6, 7)] };
     } },
-  // Three lines that print a name and end without a full stop, the last
+  // Three lines with a name in them and no full stop at the end, the last
   // part a separate string: Selinus's line with the hero's name in it, and
   // a computer character's cast with no target, "X casts Y" (0xC4B,
   // 0xEA3), where the cast with a target (0xC4C) has one.
   { id: 'printed-name-stops', group: 'text', stage: 'further', title: 'Three lines that end on a name or a spell end with a period, and a potion\u2019s line ends with a line break',
-    played: 'Mac OS 8.5 in SheepShaver, alone and with \u201cAll Fixes\u201d, for Selinus\u2019s line and the potion on 2 December 2026 and a companion\u2019s cast with no target on 5 December. Given the name \u201cbob\u201d, Selinus\u2019s answer ends \u201cthat, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. After the hero drinks a Mage\u2019s Friend Potion, \u201cNothing seems to happen.\u201d ends its line, where on the shipped file the next line, a Look, runs on after it. Hector, on a combat AI that casts Mass Terrorisation, printed “Hector casts Mass Terrorisation.”, against the same line with no full stop on the shipped file. The other cast line is for a creature whose class has SpellsKnown, and no class in the shipped game has it',
+    played: 'Mac OS 8.5 in SheepShaver, alone and with \u201cAll Fixes\u201d, for Selinus\u2019s line and the potion on 2 December 2026 and a companion\u2019s cast with no target on 5 December. Given the name \u201cbob\u201d, Selinus\u2019s answer ends \u201cthat, Bob.\u201d, against \u201cthat, Bob\u201d on the shipped file. After the hero drinks a Mage\u2019s Friend Potion, \u201cNothing seems to happen.\u201d ends its line, where on the shipped file the next line, a Look, runs on after it. Hector, on a combat AI that casts Mass Terrorisation, printed “Hector casts Mass Terrorisation.”, against the same line with no full stop on the shipped file. The other cast line is for a creature with SpellsKnown, and in the shipped game there is none',
     plan: (s) => ({ edits: [
       // The Mage's Friend Potion's first "Nothing seems to happen." ends
       // without the line break its second has, so the next message runs on
@@ -2150,13 +2146,14 @@ const DATA_FIXES = [
   // for 2 twice. Data3 is Data1 times 256 plus Data2, so it is 2 only with
   // Data1 0, which the first test has taken: the last two lines can never
   // print. The seventeen busts placed have Data2 0 and Data1 0, 1 or 2, so
-  // the twelve with 1 or 2 printed nothing. The four tests read Data1 for 0,
-  // 1, 2 and 3. Which line was meant for which number is not in the file:
+  // the twelve with 1 or 2 printed nothing. The four tests are now of Data1,
+  // for 0, 1, 2 and 3. Which line was meant for which number is not in the
+  // file:
   // this is a reading, which is why it is a design change. Data1 is 3 on
   // no bust, so the inscription stays unseen.
   { id: 'bust-subjects', group: 'design', stage: 'further', title: 'Every bust has a line when examined, instead of twelve of the seventeen showing nothing',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. A Look at the bust at (21,33) of Cademia (Data1 2) added “It is a bust of Alaric.”, and a Look at the bust at (19,14) of Catamarca (Data1 1) added “The craftsmanship isn’t very good, and you don’t recognize the subject.” The shipped file printed only “Look - you see bust.” for both',
-    note: 'The busts with Data1 1 get the line about poor craftsmanship, and those with Data1 2 the line about Alaric. The file does not say which line goes with which bust, so the fix works it out from the busts placed.',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with “All Fixes”. A Look at the bust at (21,33) of Cademia (Data1 2) added “It is a bust of Alaric.”, and a Look at the bust at (19,14) of Catamarca (Data1 1) added “The craftsmanship isn’t very good, and you don’t recognize the subject.” On the shipped file it was only “Look - you see bust.” for both',
+    note: 'The busts with Data1 1 get the line about poor craftsmanship, and those with Data1 2 the line about Alaric. There is nothing in the file about the bust for each line, so this is worked out from the busts placed.',
     plan: (s) => {
       const what = 'the bust’s tests', seq = ['if_not', 'arg Arg00', 'get_field data2', 'byte 0x01', 'eq', 'then ->', 'string(implicit) "The craftsmanship isn\'t very good',
         'branch', 'if_not', 'arg Arg00', 'get_field data3', 'byte 0x02', 'eq', 'then ->', 'string(implicit) "It is a bust of Alaric',
@@ -2169,19 +2166,19 @@ const DATA_FIXES = [
   /* ---- Maps (the stage "map"; map_fixes_patch.mjs, "Cythera Map Fixes")
      The two faults in the scenario's maps that the board reported and this
      project confirmed (26 September 2026, the Citadel's at the maintainer's
-     choice). A map square is two bytes, and writeDelverMapTiles changes
-     those and nothing else in the resource. Each edit reads the square and
-     its neighbour first and stops the build if either is not the tile the
-     reading found. */
+     choice). A map square is two bytes, and only those are changed in the
+     resource (writeDelverMapTiles). Each edit reads the square and its
+     neighbor first and stops the build if either is not the tile in the
+     reading. */
 
   // The Hall of Truth's last pattern button (22 October 2026; the
   // maintainer's report, bugs.md, *Found outside the compendium's bug
   // section*). Button 160 at (35,37) of zone 19, the one record of its class
   // (0x1107), sends signal 206, which opens the door on to the riddles; it is
   // meant to be pressed from the room past the fifth pattern door, east of
-  // it. It stands in wall tile 225, whose attributes have 0x4000, and the
-  // program reads that bit as "what is in this wall can be reached from the
-  // west": TDroppableWindow::CanSearch for a click, TDroppableWindow::
+  // it. It stands in wall tile 225, whose attributes have 0x4000, the bit
+  // for "what is in this wall can be reached from the west":
+  // TDroppableWindow::CanSearch for a click, TDroppableWindow::
   // XDirection for a key, stop a thing in a wall square to the east only
   // when the square lacks it. West is the corridor at x 32 to 34, open once
   // its force walls are broken with the Crolna, so the button could be
@@ -2189,10 +2186,10 @@ const DATA_FIXES = [
   // changed for one square without changing every wall drawn with it, so
   // with the fix the button's Use does nothing when whoever uses it stands
   // west of it.
-  { id: 'hall-button-side', group: 'world', stage: 'found', title: 'The Hall of Truth’s last pattern button works only from the room it faces, instead of also from the corridor behind its wall',
-    played: 'fork, 22 October 2026, alone, the hero put in zone 19, on the 68K and PowerPC slices. From the corridor at (34,37), U and the right arrow, or U and a click on the button, leave the door at (28,56) shut, where unpatched both open it. From the room at (36,37), U and the left arrow, or U and a click, open it patched and unpatched. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the hero put there by the cheat jump and a turn passed, then U and the arrow. From the corridor the door stays shut with the fix and opens unpatched, and from the room it opens on both. With no turn passed after the jump, the fixed button does nothing from either side',
+  { id: 'hall-button-side', group: 'world', stage: 'found', title: 'The hero can use the Hall of Truth’s last pattern button only from the room it faces instead of also from the corridor behind its wall',
+    played: 'fork, 22 October 2026, alone, the hero put in zone 19, on the 68K and PowerPC slices. From the corridor at (34,37), U and the right arrow, or U and a click on the button, leave the door at (28,56) shut, where unpatched both open it. From the room at (36,37), U and the left arrow, or U and a click, open it patched and unpatched. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the hero put there by the cheat jump and a turn passed, then U and the arrow. From the corridor the door stays shut with the fix and opens unpatched, and from the room it opens on both. With no turn passed after the jump, there is nothing from the fixed button on either side',
     edits: [
-      { what: 'the button looks at who presses it', resid: 0x1107, at: 0x003E,
+      { what: 'a check of who presses the button', resid: 0x1107, at: 0x003E,
         expect: { 0x003E: 'if_not', 0x003F: 'arg Arg00', 0x0040: 'get_field data1' },
         code: [
           'if_not', 'global CurrentCharacter', 'get_field x (0x1)', 'arg Arg00', 'get_field x (0x1)', 'lt', 'then -> pressed',
@@ -2212,7 +2209,7 @@ const DATA_FIXES = [
   // spent or whole by how long the test had run. It is given 0, as the
   // others have.
   { id: 'omens-torch', newGame: [40], group: 'items', stage: 'found', title: 'The torch in the crate at the end of Omen’s Test is no longer spent before the hero finds it',
-    played: 'fork, 68K, 22 October 2026, the torch in a save from Omen’s Test. With the torch’s Data1 3, as shipped, 110 passed turns leave it saved spent, aspect 2, still unlit in its crate, and with Data1 0 set by an edit it is saved whole. A save made inside the test already has the zone’s list, so the patched file changes the torch only for a new game. Mac OS 8.5, 26 November 2026, a new game on the fix alone beside one on the shipped file, through Alaric’s talk and Magpie’s tour, then 110 turns, in which Omen’s vision sent the hero into the test. The torch was saved whole, aspect 0, with the fix, and spent, aspect 2, on the shipped file',
+    played: 'fork, 68K, 22 October 2026, the torch in a save from Omen’s Test. With the torch’s Data1 3, as shipped, 110 passed turns leave it saved spent, aspect 2, still unlit in its crate, and with Data1 0 set by an edit it is saved whole. In a save made inside the test the zone’s list is there already, so the torch is different only in a new game. Mac OS 8.5, 26 November 2026, a new game on the fix alone beside one on the shipped file, through Alaric’s talk and Magpie’s tour, then 110 turns, in which Omen’s vision sent the hero into the test. The torch was saved whole, aspect 0, with the fix, and spent, aspect 2, on the shipped file',
     dataEdits: [
       { what: 'the torch in Omen’s crate', resid: 0x8128, fn: (b) => {
           const r = b.subarray(97 * 16, 97 * 16 + 16);
@@ -2226,7 +2223,7 @@ const DATA_FIXES = [
   // else. The square is given the floor tile of the door beside it at (20,18),
   // 210.
   { id: 'stronghold-door', group: 'world', stage: 'map', title: 'The first Stronghold\u2019s kitchen door now opens onto floor, instead of wall',
-    played: 'fork, 26 September 2026: through the door into the kitchen; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: through the metal door at (22,18) into the kitchen',
+    played: 'fork, 26 September 2026. Through the door into the kitchen. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. Through the metal door at (22,18) into the kitchen',
     dataEdits: [
       { what: 'the Stronghold’s kitchen door', resid: 0x801F, fn: (b) => {
           const m = parseDelverMap(b); m.raw = b;
@@ -2241,11 +2238,11 @@ const DATA_FIXES = [
   // (25,53), stands on embankment tile 100, which blocks, so the party cannot
   // step onto it. Of the game's three secret passages it is the only one on
   // a blocking tile, and every embankment tile blocks, so the square is given
-  // the grass of its neighbour to the north at (25,52), 52. That reads as a
+  // the grass of its neighbor to the north at (25,52), 52. That reads as a
   // notch in the embankment. It opens no other way: (25,52) has a tree,
   // which blocks, so the notch leads only onto the passage.
   { id: 'citadel-passage', group: 'world', stage: 'map', title: 'The hero can now step on the secret passage on the shore under the Citadel, instead of it blocking',
-    played: 'fork, 26 September 2026: a step north reaches the Underground; Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie: a step north from (25,54) reaches the Underground',
+    played: 'fork, 26 September 2026. A step north reaches the Underground. Mac OS 8.5, 10 October 2026, “All Fixes” installed by Magpie. A step north from (25,54) reaches the Underground',
     dataEdits: [
       { what: 'the passage under the Citadel', resid: 0x8006, fn: (b) => {
           const m = parseDelverMap(b); m.raw = b;
@@ -2259,14 +2256,14 @@ const DATA_FIXES = [
      text_fixes_patch.mjs, "Cythera Text Fixes", and
      community_text_patch.mjs, "Cythera Community Text Fixes") --------------
      One fix with options, at the maintainer's word of 28 September 2026:
-     the misspellings and slips this project found and he reviewed, and the
-     typos the community marked in its dialogue collection, together; the
-     spelling as the game has it, American or British; and apart, the
-     corrections someone could fairly disagree with. The lists are below the
-     fixes (DATA_FIX_TEXT, DATA_FIX_COMMUNITY_TYPOS). */
+     the misspellings and slips found in this project and reviewed by the
+     maintainer, and the typos the community marked in its dialogue
+     collection, together; the spelling, American or British; and apart, the
+     debatable corrections. The lists are below the fixes (DATA_FIX_TEXT,
+     DATA_FIX_COMMUNITY_TYPOS). */
 
   { id: 'text', group: 'text', title: 'Misspellings and typos in the text, with the community\u2019s list',
-    played: 'in part: the maintainer, some lines in Land King Hall; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Aethon, "a short, rat-faced man with a mischievous grin", and the lines each choice below names',
+    played: 'in part. The maintainer, some lines in Land King Hall. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Aethon, "a short, rat-faced man with a mischievous grin", and the lines each choice below names',
     parts: [
       { stage: 'text', plan: (s, ctx) => ({ textEdits: dataFixTextEdits(ctx.chosen) }) },
       { stage: 'community-text', plan: (s, ctx) => !ctx.chosen.has('text') ? {} : ({ textEdits: dataFixCommunityTypoEdits(dataPatchTexts(s), ctx.communityTypos || DATA_FIX_COMMUNITY_TYPOS,
@@ -2274,19 +2271,19 @@ const DATA_FIXES = [
       { stage: 'spelling', plan: (s, ctx) => ({ textEdits: dataFixSpellingEdits(ctx.chosen) }) },
       { stage: 'text', plan: (s, ctx) => ({ dataEdits: dataFixArchetypeMind(s, ctx.chosen) }) },
     ] },
-  { id: 'spelling-us', parent: 'text', choice: 'spelling', group: 'text', short: 'US spellings', title: 'Standardize to US spellings', played: 'fork, 68K, 10 October 2026, with the text fix: "musi" to Thoas, "the famous traveling bard.", against "travelling" unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Thoas, "the famous traveling bard."' },
-  { id: 'spelling-uk', parent: 'text', choice: 'spelling', group: 'text', short: 'UK spellings', title: 'Standardize to UK spellings', played: 'fork, 68K, 10 October 2026, with the text fix: "iron" to Thuria, "despite rumours of troubles", against "rumors" unpatched; Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie: Thoas, "the famous travelling bard."' },
+  { id: 'spelling-us', parent: 'text', choice: 'spelling', group: 'text', short: 'US spellings', title: 'Standardize to US spellings', played: 'fork, 68K, 10 October 2026, with the text fix. "musi" to Thoas, "the famous traveling bard.", against the British spelling unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Thoas, "the famous traveling bard."' },
+  { id: 'spelling-uk', parent: 'text', choice: 'spelling', group: 'text', short: 'UK spellings', title: 'Standardize to UK spellings', played: 'fork, 68K, 10 October 2026, with the text fix. "iron" to Thuria, "despite rumours of troubles", against "rumors" unpatched. Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie. Thoas’s line on the famous bard is in the British spelling' },
   /* The four that follow each go one way or the other, or neither (the
      maintainer, 1 October 2026): a pair shares a choice, drawn as a row of
      buttons with "don't" as the third, and the first of each pair, the
-     maintainer's preference, is chosen when the page opens. */
-  { id: 'text-two-taled', parent: 'text', choice: 'two-taled', group: 'text', short: '\u201cTwo-Taled Rat\u201d, as on its sign', title: 'Standardize to \u201cTwo-Taled Rat\u201d, as on its sign', played: 'fork, 68K, 10 October 2026, with the text fix: Thoas’s directions, "The Two-Taled Rat is at the edge of the Maze", against "The Two Tailed Rat" unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Thoas’s list and answer read "Two-Taled Rat"' },
-  { id: 'text-two-tailed', parent: 'text', choice: 'two-taled', group: 'text', short: '\u201cTwo-Tailed Rat\u201d', title: 'Standardize to \u201cTwo-Tailed Rat\u201d', played: 'fork, 68K, 10 October 2026, with the text fix: Thoas’s directions, "The Two-Tailed Rat is at the edge of the Maze", against "The Two Tailed Rat" unpatched; Apis’s "job", "the Two-Tailed Rat.", against "Two-Taled"; Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie: Thoas’s list and answer read "Two-Tailed Rat"' },
-  { id: 'text-land-king', parent: 'text', choice: 'land-king', group: 'text', short: '\u201cLand King\u201d, as in the manuals', title: 'Standardize to \u201cLand King\u201d, as in the manuals', played: 'fork, 68K, 10 October 2026, with the text fix: "alar" to Thoas, "Alaric is the Land King", against "LandKing" unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Thoas, "Alaric is the Land King"' },
-  { id: 'text-landking', parent: 'text', choice: 'land-king', group: 'text', short: '\u201cLandKing\u201d', title: 'Standardize to \u201cLandKing\u201d', played: 'fork, 68K, 10 October 2026, with the text fix: "work" to Hector, "the meals for folks in the LandKing Hall", against "Land King Hall" unpatched; Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie: Thoas, "Alaric is the LandKing", and the zone’s title "LandKing Hall"' },
-  { id: 'text-areithous', parent: 'text', choice: 'areithous', group: 'text', short: '\u201cAreithous\u201d, as in the Hintbook', title: 'Standardize to \u201cAreithous\u201d, as in the Hintbook', played: 'fork, 68K, 10 October 2026, with the text fix: "cook" to Laodice, "the reasons Areithous and I are so well suited.", against "Ariethous" unpatched; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: the Kosha innkeeper, "I’m called Areithous"' },
-  { id: 'text-ariethous', parent: 'text', choice: 'areithous', group: 'text', short: '\u201cAriethous\u201d', title: 'Standardize to \u201cAriethous\u201d', played: 'fork, 68K, 10 October 2026, with the text fix: "name" to the innkeeper of Kosha, "I’m called Ariethous", against "Areithous" unpatched; Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie: the Kosha innkeeper, "I’m called Ariethous"' },
-  { id: 'text-hyphens', parent: 'text', choice: 'hyphens', group: 'text', short: 'hyphenated, \u201ckind-looking\u201d', title: 'Standardize to hyphenated: \u201ckind-looking\u201d, \u201cdour-faced\u201d and the like', played: 'fork, 68K, 10 October 2026, with the text fix: Thetis, "You see a dour-faced older woman", against "dour faced" unpatched; Bryaxis, "kind-looking", against "kind looking"; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: Thetis, "You see a dour-faced older woman"' },
+     maintainer's preference, is chosen at the start. */
+  { id: 'text-two-taled', parent: 'text', choice: 'two-taled', group: 'text', short: '\u201cTwo-Taled Rat\u201d, as on its sign', title: 'Standardize to \u201cTwo-Taled Rat\u201d, as on its sign', played: 'fork, 68K, 10 October 2026, with the text fix. Thoas’s directions, "The Two-Taled Rat is at the edge of the Maze", against "The Two Tailed Rat" unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Thoas’s list and answer read "Two-Taled Rat"' },
+  { id: 'text-two-tailed', parent: 'text', choice: 'two-taled', group: 'text', short: '\u201cTwo-Tailed Rat\u201d', title: 'Standardize to \u201cTwo-Tailed Rat\u201d', played: 'fork, 68K, 10 October 2026, with the text fix. Thoas’s directions, "The Two-Tailed Rat is at the edge of the Maze", against "The Two Tailed Rat" unpatched. Apis’s "job", "the Two-Tailed Rat.", against "Two-Taled". Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie. Thoas’s list and answer read "Two-Tailed Rat"' },
+  { id: 'text-land-king', parent: 'text', choice: 'land-king', group: 'text', short: '\u201cLand King\u201d, as in the manuals', title: 'Standardize to \u201cLand King\u201d, as in the manuals', played: 'fork, 68K, 10 October 2026, with the text fix. "alar" to Thoas, "Alaric is the Land King", against "LandKing" unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Thoas, "Alaric is the Land King"' },
+  { id: 'text-landking', parent: 'text', choice: 'land-king', group: 'text', short: '\u201cLandKing\u201d', title: 'Standardize to \u201cLandKing\u201d', played: 'fork, 68K, 10 October 2026, with the text fix. "work" to Hector, "the meals for folks in the LandKing Hall", against "Land King Hall" unpatched. Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie. Thoas, "Alaric is the LandKing", and the zone’s title "LandKing Hall"' },
+  { id: 'text-areithous', parent: 'text', choice: 'areithous', group: 'text', short: '\u201cAreithous\u201d, as in the Hintbook', title: 'Standardize to \u201cAreithous\u201d, as in the Hintbook', played: 'fork, 68K, 10 October 2026, with the text fix. "cook" to Laodice, "the reasons Areithous and I are so well suited.", against "Ariethous" unpatched. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. The Kosha innkeeper, "I’m called Areithous"' },
+  { id: 'text-ariethous', parent: 'text', choice: 'areithous', group: 'text', short: '\u201cAriethous\u201d', title: 'Standardize to \u201cAriethous\u201d', played: 'fork, 68K, 10 October 2026, with the text fix. "name" to the innkeeper of Kosha, "I’m called Ariethous", against "Areithous" unpatched. Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie. The Kosha innkeeper, "I’m called Ariethous"' },
+  { id: 'text-hyphens', parent: 'text', choice: 'hyphens', group: 'text', short: 'hyphenated, \u201ckind-looking\u201d', title: 'Standardize to hyphenated: \u201ckind-looking\u201d, \u201cdour-faced\u201d and similar words', played: 'fork, 68K, 10 October 2026, with the text fix. Thetis, "You see a dour-faced older woman", against "dour faced" unpatched. Bryaxis, "kind-looking", against "kind looking". Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. Thetis, "You see a dour-faced older woman"' },
   /* The Beserker's [sic] mind (8 October 2026; bugs.md, *A figure the
      creation dialog states and the game does not give*). The dialog's text
      reads 6 and the table the creation script reads has 12. The first
@@ -2297,10 +2294,10 @@ const DATA_FIXES = [
      in the fork: the dialog reading "Mind: 12", and a hero made with mind
      6. */
   { id: 'beserker-text', parent: 'text', choice: 'beserker', group: 'text', short: 'the screen shows 12, as the hero has', title: 'The creation screen gives the Berserker\u2019s mind as 12, which is what the hero has',
-    played: 'the creation dialog, PowerPC, 8 October 2026; Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie: the dialog reads "Mind: 12"' },
+    played: 'the creation dialog, PowerPC, 8 October 2026. Mac OS 8.5, 11 October 2026, “All Fixes” installed by Magpie. The number for Mind is 12 on the dialog' },
   { id: 'beserker-table', parent: 'text', choice: 'beserker', group: 'text', short: 'the hero has 6, as the screen shows', title: 'A Berserker starts with mind 6, as the creation screen shows',
-    played: 'a new game, PowerPC, 8 October 2026; Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie: a new Berserker has Mind 6' },
-  { id: 'text-no-hyphens', parent: 'text', choice: 'hyphens', group: 'text', short: 'unhyphenated, \u201ckind hearted\u201d', title: 'Standardize to unhyphenated: \u201ckind-hearted\u201d, \u201crat-faced\u201d and the like lose theirs', played: 'fork, 68K, 10 October 2026, with the text fix: Stentor, "You see a wide eyed man", against "wide-eyed" unpatched; Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie: Stentor, "You see a wide eyed man"' },
+    played: 'a new game, PowerPC, 8 October 2026. Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie. A new Berserker has Mind 6' },
+  { id: 'text-no-hyphens', parent: 'text', choice: 'hyphens', group: 'text', short: 'unhyphenated, \u201ckind hearted\u201d', title: 'Standardize to unhyphenated: \u201ckind-hearted\u201d, \u201crat-faced\u201d and similar words without theirs', played: 'fork, 68K, 10 October 2026, with the text fix. Stentor, "You see a wide eyed man", against "wide-eyed" unpatched. Mac OS 8.5, 11 October 2026, with the text fix installed by Magpie. Stentor, "You see a wide eyed man"' },
   { id: 'text-sapphire-knowledge', parent: 'text', choice: 'sapphire', group: 'text', short: '“Sapphire Books of Knowledge”', title: 'Standardize to “Sapphire Books of Knowledge”, which leaves “Wisdom” to the second book' },
   { id: 'text-sapphire-wisdom', parent: 'text', choice: 'sapphire', group: 'text', short: '“Sapphire Books of Wisdom”, as in the To Do list', title: 'Standardize to “Sapphire Books of Wisdom”, as in the To Do list' },
   { id: 'text-oxford', parent: 'text', choice: 'oxford', group: 'text', short: 'Use them: “bread, and meat”', title: 'Standardize lists to a comma before the last “and” or “or”' },
@@ -2347,7 +2344,7 @@ const DATA_FIXES = [
      resurrection_patch.mjs, peirithous_patch.mjs) --------------------------
      Each a separate patch at the maintainer's word, and kept out of "All
      Fixes", since each is a design call rather than a slip anyone can point
-     to. Each touches one resource no other fix does. */
+     out. Each touches one resource apart from every other fix. */
 
   // Killing a townsperson costs karma (0xE8D; 27 September 2026, "Cythera
   // Karma Fix"). THE SHIPPED RULE: the kill helper adds [+1, +4, -10, 0] to
@@ -2371,7 +2368,7 @@ const DATA_FIXES = [
   // helper already reads its square. So a hatched guard, being a person,
   // costs karma too, and a hatched chicken costs none.
   { id: 'karma', group: 'design', stage: 'apart', title: 'Killing a townsperson now costs one karma, instead of adding one',
-    played: 'fork, 68K, 10 October 2026, alone: Apis, her health set to 1 by an edit, killed by the hero in Cademia; karma saved as 54 from 55, against 56 unpatched; Mac OS 8.5, 11 October 2026, the fix’s patch installed by Magpie over “All Fixes”: Apis killed, karma saved as 54 from 55, against 56 unpatched. Read from a save copied out of the machine',
+    played: 'fork, 68K, 10 October 2026, alone. Apis, her health set to 1 by an edit, killed by the hero in Cademia. Karma saved as 54 from 55, against 56 unpatched. Mac OS 8.5, 11 October 2026, the fix’s patch installed by Magpie over “All Fixes”. Apis killed, karma saved as 54 from 55, against 56 unpatched. Read from a save copied out of the machine',
     edits: (() => {
       const NOT_PEOPLE = ['byte 0x59', 'byte 0x5A', 'short 0x00E4', 'short 0x0121', 'short 0x0122', 'short 0x0124'];
       return [{
@@ -2389,29 +2386,28 @@ const DATA_FIXES = [
           'done:']).join('\n'),
       }];
     })() },
-  // A curse that weakened armour by 1 to 4, the reverse of Resist Blows,
-  // was offered here on 1 October 2026 and withdrawn the same day at the
-  // maintainer's word, since nothing in the game gives a curse (commit
-  // c5b25b9 has the edit to 0xE81; what flag 19 is and what reads it is
-  // in SYSTEMLESS-NOTES.md under systemless/alaric-flag-0k92h2).
-  // Resurrection (0x1A2F's UseOn; 27 September 2026, "Cythera Resurrection
-  // Fix"; bugs.md, *Resurrected characters vanish or reappear at home*).
-  // THE SHIPPED SPELL: on a corpse whose Data1 points at a character it sets the
-  // alive bit, a quarter of full health plus one, gives the character every
-  // record inside the corpse at any depth with flags 16, and deletes the
-  // corpse. Death (TActiveMonster::Die) had taken them out of the party, and
-  // the spell does not put them back. The spell's write of the alive bit
-  // goes through SetField, which hatches the person (HatchEgg) on the square
-  // in their character record, in the hero's zone (bugs.md, the raise's
-  // correction of 3 November 2026). In play that square is the corpse's,
-  // since a creature's every step is written into its record
-  // (TActiveMonster::HandleMove); after a death staged by an edit it can be
-  // elsewhere. And since death put only
-  // what they held directly into the corpse, a sack went in with its
-  // contents inside it, and the walk to any depth brings the sack back empty
-  // and its contents loose. THE CHANGE, three parts, all in UseOn: 1. The
-  // corpse is walked one level (ContainerIterator for
-  // RecursiveContainerIterator), so a sack comes back with what is in it.
+  // A curse that weakened armor by 1 to 4, the reverse of Resist Blows, was
+  // offered here on 1 October 2026 and withdrawn the same day at the
+  // maintainer's word, since there is no curse in the game (commit c5b25b9 has
+  // the edit to 0xE81; what flag 19 is and what reads it is in
+  // SYSTEMLESS-NOTES.md under systemless/alaric-flag-0k92h2). Resurrection
+  // (0x1A2F's UseOn; 27 September 2026, "Cythera Resurrection Fix"; bugs.md,
+  // *Resurrected characters vanish or reappear at home*). THE SHIPPED SPELL: on
+  // a corpse whose Data1 points at a character it sets the alive bit, a quarter
+  // of full health plus one, gives the character every record inside the corpse
+  // at any depth with flags 16, and deletes the corpse. Death
+  // (TActiveMonster::Die) had taken them out of the party, and the spell does
+  // not put them back. The spell's write of the alive bit goes through SetField,
+  // which hatches the person (HatchEgg) on the square in their character record,
+  // in the hero's zone (bugs.md, the raise's correction of 3 November 2026). In
+  // play that square is the corpse's, since a creature's every step is written
+  // into its record (TActiveMonster::HandleMove); after a death staged by an
+  // edit it can be elsewhere. And since death put only what they held directly
+  // into the corpse, a sack went in with its contents inside it, and the walk to
+  // any depth brings the sack back empty and its contents loose. THE CHANGE,
+  // three parts, all in UseOn: 1. The corpse is walked one level
+  // (ContainerIterator for RecursiveContainerIterator), so a sack comes back
+  // with what is in it.
   // 2. The person's map record, the prop of their number, is put on the
   // corpse's square with flags 66, and their character record's square set
   // to match. In play that square is the corpse's already; after a staged
@@ -2431,57 +2427,56 @@ const DATA_FIXES = [
   // immediately. Die clears the party bit (byte 8, 0x40) before it makes
   // the corpse, so the program fix party-at-death writes the corpse's Data2,
   // which Die otherwise leaves 0: 2 for a character in the party, 1 for a
-  // character outside it. The test reads that Data2, and with Data2 0, a
-  // corpse made without that program fix, it reads the behavior at death
-  // instead, 1 to 13 counting as a party one. The behavior test is wrong
-  // for a joiner killed in a fight outside the party. The hero's attacks
-  // set Aethon's to 8, and the amulet with this fix took him into a party
-  // he had never been in (the workbench's log, 3 November 2026). Death does
-  // not touch the behavior
-  // byte (neither Die nor CharEntry::DeathRites writes it), and with no
-  // creature on the map the `behavior` field reads it straight from the
+  // character outside it. The test is of that Data2, and with Data2 0, a
+  // corpse made without that program fix, of the behavior at death instead,
+  // 1 to 13 counting as a party one. The behavior test is wrong for a joiner
+  // killed in a fight outside the party. The hero's attacks set Aethon's to
+  // 8, and the amulet with this fix took him into a party he had never been
+  // in (the workbench's log, 3 November 2026). Death does not touch the
+  // behavior byte (neither Die nor CharEntry::DeathRites writes it), and
+  // with no creature on the map the `behavior` field is straight from the
   // record. The party writes 1 (following) and 2 (leading) when it rebuilds,
   // the Attack-target and Regroup commands 13, 1 and 2, and the combat AI's
   // tasks others below 14; leaving the party writes 143, being told to wait
   // 112, and the schedules use 0, 12, 15, 16 and 134 to 150. So a companion
   // dismissed or told to wait before they died is not taken back in, and one
-  // killed in the party is. The one overlap: Dryas has a post at behaviour
+  // killed in the party is. The one overlap: Dryas has a post at behavior
   // 12, so Dryas killed while standing at it would rejoin. JoinParty rejects
   // a ninth member; then the person stands where the corpse lay, out of the
   // party, until the hour sends them home. THE AMULET: the Land King Amulet
   // used on a corpse (0x10F4) runs the same code, and has the same change,
   // at the maintainer's word of 3 November 2026 that the two behave alike.
-  // NOT CHANGED: the hero's return to Land King Hall when the amulet is
-  // worn at death (0x1801), left as shipped at the maintainer's word. What
-  // was worn at death is worn again by the program fix worn-at-death, which
-  // both scripts reach as shipped. The map record needs a fifth local; a
-  // function's locals are the third byte of its header, and UseOn's header
-  // is at 0xA0 in the spell and 0x15A in the amulet.
-  // The radio button (tile 0x1AC, sheet 0x8E1A, tile 12 of it): DrawCheck
-  // in the program shows the tile's top-left quarter for a button not
-  // chosen and its top-right for the chosen one, and the art has a dark,
-  // empty socket at the top-left and a lit stone at the top-right. So the
-  // chosen sex in the character maker is the light one, where a Mac's
-  // chosen radio button is the filled, dark one; the maintainer found it
-  // read backwards (3 October 2026). Probably drawn so on purpose, a stone
-  // set in its socket, hence a design change. The two top quarters swap;
-  // the dimmed and pressed quarters below them stay. The check box beside
-  // it (tile 0x1AB) is drawn the usual way round and is left alone.
+  // NOT CHANGED: the hero's return to Land King Hall when the amulet is worn
+  // at death (0x1801), left as shipped at the maintainer's word. What was
+  // worn at death is worn again by the program fix worn-at-death, which both
+  // scripts reach as shipped. There has to be a fifth local for the map
+  // record; a function's locals are the third byte of its header, and
+  // UseOn's header is at 0xA0 in the spell and 0x15A in the amulet. The
+  // radio button (tile 0x1AC, sheet 0x8E1A, tile 12 of it): in DrawCheck the
+  // tile's top-left quarter is for a button not chosen and its top-right for
+  // the chosen one, and the art has a dark, empty socket at the top-left and
+  // a lit stone at the top-right. So the chosen sex in the character maker
+  // is the light one, where a Mac's chosen radio button is the filled, dark
+  // one; the maintainer found it read backwards (3 October 2026). Probably
+  // drawn so on purpose, a stone set in its socket, hence a design change.
+  // The two top quarters swap; the dimmed and pressed quarters below them
+  // stay. The check box beside it (tile 0x1AB) is drawn the usual way round
+  // and is left alone.
   { id: 'radio-buttons', group: 'design', stage: 'apart', title: 'The chosen radio button is now the dark one, as on a Mac, instead of the light one',
-    played: 'fork, PowerPC, 10 October 2026, alone: a new game’s Character Archetype dialog, Male chosen, draws Male dark and Female light, against Male light and Female dark unpatched; Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”: the Character Archetype dialog draws Male, chosen, dark and Female light',
+    played: 'fork, PowerPC, 10 October 2026, alone. A new game’s Character Archetype dialog, Male chosen, draws Male dark and Female light, against Male light and Female dark unpatched. Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”. The Character Archetype dialog draws Male, chosen, dark and Female light',
     dataEdits: [
       { what: 'the radio button’s two top quarters', resid: 0x8E1A, fn: (b) => {
           const col = decompressDCG(b, 32, 512), base = 12 * 1024;
           const lum = i => { const c = PALETTE[col[i]] || '000000'; return 0.3 * parseInt(c.slice(0, 2), 16) + 0.59 * parseInt(c.slice(2, 4), 16) + 0.11 * parseInt(c.slice(4, 6), 16); };
           let left = 0, right = 0;
           for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { left += lum(base + y * 32 + x); right += lum(base + y * 32 + 16 + x); }
-          if (!(left < right)) throw new Error('the radio button’s top-left quarter is not the darker one; it may be swapped already');
+          if (!(left < right)) throw new Error('the radio button’s top-left quarter is not the darker one. It may be swapped already');
           for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
             const a = base + y * 32 + x, c = a + 16, t = col[a]; col[a] = col[c]; col[c] = t;
           }
           const out = encodeDCGLiterals(col);
           const back = decompressDCG(out, 32, 512);
-          for (let i = 0; i < col.length; i++) if (back[i] !== col[i]) throw new Error('the sheet does not decode back');
+          for (let i = 0; i < col.length; i++) if (back[i] !== col[i]) throw new Error('the encoded sheet is not the same when decoded');
           return out;
       } },
     ] },
@@ -2516,23 +2511,23 @@ const DATA_FIXES = [
   // Alive). ScheduleTime schedules the living only, so he is never placed,
   // and in a save his map record lies empty at (0,0) of whatever zone the
   // party is in, which is the body the board calls "Nothing" (bugs.md, the
-  // "Nothing" entry: a Look there in the fork opened a window named Nothing
-  // wearing his portrait). Of the scenario's placed characters only he and
-  // the empty character 0 start without the bit; the unused slots have it
-  // set. Every release from 1.0.1 is the same. THE CHANGE: the one bit, set.
-  // A saved game has a separate character table, so this reaches new games
-  // only.
+  // "Nothing" entry: for a Look there in the fork the window was named
+  // Nothing, with his portrait). Of the scenario's placed characters only he
+  // and the empty character 0 start without the bit; the unused slots have
+  // it set. Every release from 1.0.1 is the same. THE CHANGE: the one bit,
+  // set. The character table of a saved game is separate, so this is for new
+  // games only.
   { id: 'peirithous', newGame: true, group: 'design', stage: 'apart', title: 'Peirithous, Judge Sacas\u2019s majordomo, is now alive in a new game, instead of dead',
-    played: 'fork, 10 October 2026, alone: a new game on the PowerPC slice saves character 96 alive in Odemia at (55,40), against dead at (0,0) unpatched; that record put into a saved Odemia by an edit and placed, on the 68K slice, he stands at his post and answers "I am called Peirithous." and "I am the majordomo of Judge Sacas.". He was not met in the new game itself; Mac OS 8.5, 11 October 2026, the fix’s patch installed by Magpie: a new game saves him alive in Odemia at (55,40). Read from a save copied out of the machine; he was not met',
+    played: 'fork, 10 October 2026, alone. A new game on the PowerPC slice saves character 96 alive in Odemia at (55,40), against dead at (0,0) unpatched. That record put into a saved Odemia by an edit and placed, on the 68K slice, he stands at his post and answers "I am called Peirithous." and "I am the majordomo of Judge Sacas.". He was not met in the new game itself. Mac OS 8.5, 11 October 2026, the fix’s patch installed by Magpie. A new game saves him alive in Odemia at (55,40). Read from a save copied out of the machine. He was not met',
     dataEdits: [
       { what: 'Peirithous alive', resid: 0xF009, fn: (b) => {
           const p = 96 * 32;
           // Zone 2 (Odemia), a man (prop type 82) at aspect 9, the status word 0.
           const zone = b[p], look = (b[p + 4] << 8) | b[p + 5];
           if (zone !== 2 || (look & 0x3FF) !== 82 || (look >> 10) !== 9 || b[p + 6] !== 0 || b[p + 7] !== 0)
-            throw new Error('record 96 is not the dead Peirithous in Odemia this fix expects');
+            throw new Error('record 96 is not the dead Peirithous in Odemia');
           b[p + 7] |= 1;
-          return 'record 96, byte 7: the Alive bit set';
+          return 'the Alive bit in byte 7 of record 96';
       } },
     ] },
   // The Abydos ghost (0x1121), the vision the flatbread offering calls up
@@ -2547,28 +2542,28 @@ const DATA_FIXES = [
   // are empty, prop type 0, whose tile is "Nothing". The Degree Hall door
   // (190, 0x1114) has the flag and the name "Door", and was always right.
   // So is the wishing fountain (189, 0x1036): its record is empty too, but
-  // its script calls SetCharacterFlag(189, 7) before each of its two
-  // speeches (0x0156 and 0x02D7), so the box reads "Fountain". It was in
-  // this fix until 25 November 2026, when that call was read; the flag the
-  // fix set on it changed nothing shown. Omen's record has prop type 0 too;
-  // his conversation (0x1801) sets his flag 7 at 0x0639, after his first
-  // speech, which ends "I am Omen", so that one box is headed "Nothing".
-  // THE CHANGE: tile 0, the first entry of 0xF004, renamed "???", the name
-  // table's word for these speakers (entries 187, 188 and 191), which the
-  // maintainer chose to keep (19 October 2026). The tile names are read
-  // from Cythera Data and not the save, so it reaches saved games and new
-  // ones alike, and Omen's first box reads "???" too. Once the corner body
-  // is gone (the program's fix corner-body), nothing else a player can Look
-  // at shows tile 0's name. The table is four bytes shorter; this comes
-  // after hydra-name, whose place it finds by offset, in the stage order.
-  // Until 25 November 2026 the fix also set flag 7 on 187, 188, 189 and
-  // 191 (they were two fixes, nobody-speakers and blank-name, made one on
-  // 20 October), for new games only, since a save has a separate character
-  // table. With the tile renamed, the flag gave the same "???" from the
-  // name table, and its one visible effect, "Fountain", the fountain's
-  // script gives already. So it went, and the fix reaches saved games in
-  // full. Omen was never given the flag, which would name him ahead of his
-  // introduction.
+  // there is a SetCharacterFlag(189, 7) call in its script before each of
+  // its two speeches (0x0156 and 0x02D7), so the box reads "Fountain". It
+  // was in this fix until 25 November 2026, when that call was read; the
+  // flag the fix set on it changed nothing shown. Omen's record has prop
+  // type 0 too; his conversation (0x1801) sets his flag 7 at 0x0639, after
+  // his first speech, which ends "I am Omen", so that one box is headed
+  // "Nothing". THE CHANGE: tile 0, the first entry of 0xF004, renamed
+  // "???", the name table's word for these speakers (entries 187, 188 and
+  // 191), which the maintainer chose to keep (19 October 2026). The tile
+  // names are read from Cythera Data and not the save, so it reaches saved
+  // games and new ones alike, and Omen's first box reads "???" too. Once
+  // the corner body is gone (the program's fix corner-body), nothing else a
+  // player can Look at shows tile 0's name. The table is four bytes
+  // shorter; this comes after hydra-name, whose place it finds by offset,
+  // in the stage order. Until 25 November 2026 the fix also set flag 7 on
+  // 187, 188, 189 and 191 (they were two fixes, nobody-speakers and
+  // blank-name, made one on 20 October), for new games only, since a save
+  // has a separate character table. With the tile renamed, the flag gave
+  // the same "???" from the name table, and its one visible effect,
+  // "Fountain", the fountain's script gives already. So it went, and the
+  // fix reaches saved games in full. Omen was never given the flag, which
+  // would name him ahead of his introduction.
   { id: 'nobody-speakers', group: 'talk', stage: 'apart', title: 'The Abydos ghost, the vision, the riddle switch and Omen are no longer called \u201cNothing\u201d when they speak',
     played: 'Fork, 25 November 2026, alone and with every fix the Patches section has on by default, each box headed \u201c???\u201d against \u201cNothing\u201d on the shipped file. PowerPC, a new game played through Alaric\u2019s talk, \u201cbye\u201d and Magpie\u2019s tour to Omen\u2019s first vision. The riddle switch in the Hall of Truth used, on PowerPC in a new game reached by the cheat jump and on 68K in a saved game. On 68K in saved games, a ghost of Abydos talked to at night, and hand-baked bread dragged onto Jinrai\u2019s pedestal in the volcano for the vision. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the riddle switch in a saved game reached by the cheat jump, its box headed “???” against “Nothing” on the shipped file',
     dataEdits: [
@@ -2590,9 +2585,9 @@ const DATA_FIXES = [
   // (12 October 2026): the manuscript calls it a rumour and "nonsense", so
   // the wrong letters may have been meant.
   { id: 'semius-notes', group: 'design', stage: 'apart', title: 'The manuscript on Semius the Golem Hunter now gives the notes that open the door, PMG, instead of SGD',
-    played: 'Mac OS 8.5, 12 October 2026, the change alone, installed by Magpie: the bookshelf at (22,42) of Catamarca used and the manuscript scrolled to its end, "the \u2018key to opening being PMG\u2019", against "SGD" unpatched. The door was not played with it; PMG opening it is the board\u2019s and the lock\u2019s constant. Not played in the fork, where the scroll\u2019s window did not scroll',
+    played: 'Mac OS 8.5, 12 October 2026, the change alone, installed by Magpie. The bookshelf at (22,42) of Catamarca used and the manuscript scrolled to its end, "the \u2018key to opening being PMG\u2019", against "SGD" unpatched. The door was not played with it. PMG opening it is the board\u2019s and the lock\u2019s constant. Not played in the fork, where the scroll\u2019s window did not scroll',
     textEdits: [dataFixT('the Golem Hunter\u2019s notes', 0x021D, "'key to opening being SGD'", "'key to opening being PMG'", 1)] },
-  // Thread and cloth colours differ (bugs.md): spinning makes yellow
+  // Thread and cloth colors differ (bugs.md): spinning makes yellow
   // thread, the loom retains the thread's aspect and changes its type, and the
   // cloth tiles after the thread's on sheet 0x8E2B are blue, red and green
   // where the thread's are yellow, blue and green. The cloth is redrawn to
@@ -2601,14 +2596,14 @@ const DATA_FIXES = [
   // is given aspect 0, and Ake's sale list is renamed to match. Red cloth
   // leaves the game.
   { id: 'cloth-colours', group: 'design', stage: 'apart', title: 'Thread is now woven into cloth of the thread\u2019s color, yellow, blue or green, instead of blue, red or green',
-    played: 'fork, 68K, 10 October 2026, alone: cloth of aspects 0, 1 and 2 laid on a floor by an edit draws yellow, blue and green, against blue, red and green unpatched; fork, 68K, 16 October 2026, alone and with the other design changes: yellow thread used on a loom by a hero given the weaving skill makes cloth drawn yellow, against blue unpatched, and blue thread cloth drawn blue, against red; Ake, at her shop at noon, sells “Yellow Cloth”, “Blue Cloth” and “Green Cloth” with yellow, blue and green pictures, against “Blue Cloth”, “Red Cloth” and “Green Cloth” unpatched; Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”: cloth of aspects 0, 1 and 2 on a floor draws yellow, blue and green, against blue, red and green unpatched. The loom and Ake’s list were not seen on Mac OS',
+    played: 'fork, 68K, 10 October 2026, alone. Cloth of aspects 0, 1 and 2 laid on a floor by an edit draws yellow, blue and green, against blue, red and green unpatched. Fork, 68K, 16 October 2026, alone and with the other design changes. Yellow thread used on a loom by a hero given the weaving skill makes cloth drawn yellow, against blue unpatched, and blue thread cloth drawn blue, against red. Among Ake’s wares at her shop at noon are “Yellow Cloth”, “Blue Cloth” and “Green Cloth” with yellow, blue and green pictures, against “Blue Cloth”, “Red Cloth” and “Green Cloth” unpatched. Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”. Cloth of aspects 0, 1 and 2 on a floor draws yellow, blue and green, against blue, red and green unpatched. The loom and Ake’s list were not seen on Mac OS',
     dataEdits: [
       { what: 'the cloth redrawn', resid: 0x8E2B, fn: (b) => {
           const col = decompressDCG(b, 32, 512), BLUE = 8 * 1024, RED = 9 * 1024;
           const count = (base, set) => { let n = 0; for (let i = 0; i < 1024; i++) if (set.includes(col[base + i])) n++; return n; };
-          if (count(BLUE, [119, 120, 123]) < 50 || count(RED, [38, 40, 44, 45]) < 50) throw new Error('the cloth tiles are not the blue and red cloth this fix expects; it may be applied already');
+          if (count(BLUE, [119, 120, 123]) < 50 || count(RED, [38, 40, 44, 45]) < 50) throw new Error('the cloth tiles are not the shipped blue and red cloth. The fix may be applied already');
           // The red cloth's reds and oranges, light to dark, to the palette's
-          // yellow run, which the yellow thread is drawn from.
+          // yellow run, the colors of the yellow thread.
           const YELLOW = { 34: 51, 35: 53, 38: 54, 40: 55, 4: 56, 43: 57, 44: 58, 45: 59 };
           for (let i = 0; i < 1024; i++) {
             const red = col[RED + i];
@@ -2617,7 +2612,7 @@ const DATA_FIXES = [
           }
           const out = encodeDCGLiterals(col);
           const back = decompressDCG(out, 32, 512);
-          for (let i = 0; i < col.length; i++) if (back[i] !== col[i]) throw new Error('the sheet does not decode back');
+          for (let i = 0; i < col.length; i++) if (back[i] !== col[i]) throw new Error('the encoded sheet is not the same when decoded');
           return out;
       } },
     ],
@@ -2633,7 +2628,7 @@ const DATA_FIXES = [
   // change at the maintainer's word, since the files do not say which was
   // meant.
   { id: 'demodocus-bridge', group: 'design', stage: 'apart', title: 'Demodocus now goes to Cademia when his trail ends there, instead of staying at the Bridge until the hero returns to it',
-    played: 'fork, 68K, 10 October 2026, alone: quest value 9 at 2 and value 4 at 5 set by edits in a saved Land King Hall, the clock just before noon so the hour turns as it loads; Demodocus is saved in Cademia at (18,101), against at the Bridge unpatched. With value 4 alone he is in Cademia on both. Read from the save, not seen on a screen; Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”: he is saved in Cademia at (18,101), against zone 38 at (11,9) unpatched. Read from a save copied out of the machine',
+    played: 'fork, 68K, 10 October 2026, alone. Quest value 9 at 2 and value 4 at 5 set by edits in a saved Land King Hall, the clock just before noon so the hour turns as it loads. Demodocus is saved in Cademia at (18,101), against at the Bridge unpatched. With value 4 alone he is in Cademia on both. Read from the save, not seen on a screen. Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”. He is saved in Cademia at (18,101), against zone 38 at (11,9) unpatched. Read from a save copied out of the machine',
     dataEdits: [
       { what: 'Demodocus’s schedule', resid: 0xF00B, fn: (b) => {
           let p = 512;
@@ -2641,7 +2636,7 @@ const DATA_FIXES = [
           const n = u16be(b, 109 * 2), seg = k => Array.from(b.subarray(p + 8 * k, p + 8 * k + 8));
           const conds = [...Array(n)].map((_, k) => b[p + 8 * k + 2] + ':' + b[p + 8 * k + 3]).join(' ');
           if (conds !== '132:0 1:0 137:2 1:0 132:5 132:5 132:5 132:5 132:5 132:5 132:5 1:0 0:0')
-            throw new Error('Demodocus’s schedule is not the one this fix expects: ' + conds);
+            throw new Error('Unexpected schedule: ' + conds);
           const order = [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 2, 3, 12], segs = order.map(seg);
           segs.forEach((s, k) => b.set(s, p + 8 * k));
           return 'the Cademia posts moved ahead of the Bridge';
@@ -2668,12 +2663,12 @@ const DATA_FIXES = [
      the timing and rolls the failure; a targeted spell's Use then prompts "on
      whom?" or "where?" and answers its targeting word, and its target
      method (the class's fourth function: UseOn, or the square method of the
-     runes and Fireball) does the spell. So a cancelled, rejected or mistaken
-     target cost the magic. Now Use prompts without the call, and the target
-     method begins with it, the same three arguments, returning 0 when it
-     answers false: the "more power" message comes after the target, which
-     is the maintainer's choice of the two (a check that does not deduct was
-     the other, and needed a new helper).
+     runes and Fireball) does the spell. So a canceled, rejected or mistaken
+     target cost the magic. Now Use prompts without the call, and it is the
+     first call of the target method, with the same three arguments,
+     returning 0 for an answer of false: the "more power" message comes
+     after the target, which is the maintainer's choice of the two (a check
+     that does not deduct was the other, with a new helper for it).
 
      The 33 are found, not listed: every spell (0x1A00 to 0x1A3F) whose Use
      answers something besides 0. The untargeted spells keep the call where
@@ -2700,16 +2695,16 @@ const DATA_FIXES = [
   // more above it). The apple (0x1159) sets 255, "suddenly feeling sated",
   // which is why 255 is the ceiling: an inn meal after the apple wrapped
   // to 0. The fountain (0x1036) and Nutrient (0x1A11) add only below 100
-  // and cannot pass 255. This fix skips them by that test (`byte 0x64`,
-  // `lt` on nutrition earlier in the function).
-  // Each add becomes: if the sum is above 255, store 255, and otherwise
-  // store the sum as the shipped script does. The sum is worked out twice,
-  // which needs no new local; none of its parts has a side effect. GetField
-  // reads the byte unsigned (lbz, 0x0924BC), so the test sees the whole sum.
-  // Stage `cost`, after `apart`: eat-to-heal replaces the three foods'
-  // adds by their offsets, so this edit, put first, would move them. Found
-  // by instructions, it then finds only the inn meals' adds. Not `further`,
-  // which comes before `apart` for the same reason.
+  // and cannot pass 255. Here they are skipped by that test (`byte 0x64`,
+  // `lt` on nutrition earlier in the function). Each add becomes: if the sum
+  // is above 255, store 255, and otherwise store the sum, the same as in the
+  // shipped script. The sum is worked out twice, which needs no new local;
+  // none of its parts has a side effect. GetField reads the byte unsigned
+  // (lbz, 0x0924BC), so the test is of the whole sum. Stage `cost`, after
+  // `apart`: eat-to-heal replaces the three foods' adds by their offsets, so
+  // this edit, put first, would move them. Found by instructions, it then
+  // finds only the inn meals' adds. Not `further`, which comes before
+  // `apart` for the same reason.
   { id: 'nutrition-cap', group: 'items', stage: 'cost', title: 'Food and inn meals now stop at full, instead of a character who eats past it ending up almost starving',
     played: 'in part. Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. The hero ate a pomegranate at nutrition 254 and was at 255, against 2 unpatched. In the fork on 23 November, at 100 one pomegranate gave 104 either way. The inn meals, the hand-baked bread and the mushroom steak were not played',
     plan: (s) => {
@@ -2736,7 +2731,8 @@ const DATA_FIXES = [
             code: ['if_not', ...sum, 'word 0x00FF', 'gt', 'then -> sum', t(0), t(1), 'end', 'word 0x00FF', 'end', 'branch done', 'sum:', ...kept, 'done:'].join('\n') });
         });
       }
-      // Higher offsets first within a resource, as applyDataEdits needs.
+      // Higher offsets first within a resource, the necessary order for
+      // applyDataEdits.
       edits.sort((a, b) => a.resid - b.resid || b.at - a.at);
       return { edits };
     } },
@@ -2748,7 +2744,8 @@ const DATA_FIXES = [
   // nothing, and at full health it answers "You aren't hungry." and leaves
   // the food. The shipped foods prompt "Feed to whom?" and add to the eater's
   // nutrition instead. This gives the helper its callers, the minimal way:
-  //   - the three foods' Use eats at once, through their UseOn with the
+  //    - the three foods' Use eats immediately, through their UseOn
+  //   with the
   //     player, and their UseOn calls the helper;
   //   - the default EveryTurn (0x3020) never finds a member of the party
   //     hungry, so nobody eats from the pack or complains of hunger (the
@@ -2765,10 +2762,10 @@ const DATA_FIXES = [
   // steak's three 5, 4 and 3. Quality: 1 for a worth of 8 or more and 2
   // below it, so the jitter stays among the lines 0 to 3 and never reaches
   // the one step better than 0, which has no line; the mushroom steak's
-  // three take the verdicts their script gives them as talk balloons,
+  // three have the same verdicts as in their script's talk balloons,
   // "Not very good" 3, "Yetch!" 4 and "Not bad" 2.
   { id: 'eat-to-heal', group: 'design', stage: 'apart', title: 'The hero eats food immediately and it restores health, with a line on how it tasted, instead of feeding someone to stave off hunger, and nobody in the party goes hungry',
-    played: 'fork, 68K, 9 October 2026, alone and with every other fix: a hero at 10 of 28 health uses a stack of steak, "That was very good." and "That was tasty." and then "You aren\u2019t hungry." at full health with the rest of the stack kept, against "Feed to whom?" unpatched; a pomegranate, hand-baked bread, a mushroom steak and a dried jellyfish ("Yuck, that wasn\u2019t very good.", worth nothing) were eaten the same way; a starving Aethon with five flatbreads ate none and said nothing of hunger in five hundred turns, where unpatched he ate one within sixty; the steak run repeated on PowerPC; Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”: a hero at 10 of 28 uses a stack of six steaks four times, a line on the taste and then "You aren’t hungry." twice, 28 of 28 and four steaks left',
+    played: 'fork, 68K, 9 October 2026, alone and with every other fix. A hero at 10 of 28 health uses a stack of steak, "That was very good." and "That was tasty." and then "You aren\u2019t hungry." at full health with the rest of the stack kept, against "Feed to whom?" unpatched. A pomegranate, hand-baked bread, a mushroom steak and a dried jellyfish ("Yuck, that wasn\u2019t very good.", worth nothing) were eaten the same way. A starving Aethon with five flatbreads ate none and said nothing of hunger in five hundred turns, where unpatched he ate one within sixty. The steak run repeated on PowerPC. Mac OS 8.5, 11 October 2026, a patch of the design changes installed by Magpie over “All Fixes”. A hero at 10 of 28 uses a stack of six steaks four times, a line on the taste and then "You aren’t hungry." twice, 28 of 28 and four steaks left',
     edits: (() => {
       const eat = (worth, quality) => ['call_resource 0xE46', 'arg Arg00', ...worth, quality, 'end'].join('\n');
       const use = 'method UseOn (0xA)\narg Arg00\nglobal PlayerCharacter (0x5)\nend';
@@ -2840,14 +2837,14 @@ const DATA_FIXES = [
   // third aspects it is passed and the second and fourth: 1 and 5, 3 and 7.
   // The unlocking helper 0xE44 leaves a door at the third or fourth, 5 or 7,
   // so those are closed and 1 and 3 open. The password door (0x1114, the
-  // Degree Hall's) passes 1, 3, 13 and 15, and both copies on the maps start
-  // at 13 and 15, closed; it plays sound 1 in two places. So a door used at
-  // an aspect below 5 is open and closes, and plays sound 32 here, a short
-  // impact nothing else plays, which the maintainer heard as a door closing;
-  // any other unlocked door opens and still plays sound 1. Each call to
-  // PlaySound is replaced by the choice of the two, the rest of Use as it was.
-  // The calls are found by their instructions, not given by offset: with
-  // every fix chosen, an earlier stage moves the password door's.
+  // Degree Hall's) passes 1, 3, 13 and 15, and the first aspects of both
+  // copies on the maps are 13 and 15, closed; it plays sound 1 in two places.
+  // So a door used at an aspect below 5 is open and closes, and plays sound 32
+  // here, a short impact nothing else plays, which the maintainer heard as a
+  // door closing; any other unlocked door opens and still plays sound 1. Each
+  // call to PlaySound is replaced by the choice of the two, the rest of Use as
+  // it was. The calls are found by their instructions, not given by offset:
+  // with every fix chosen, an earlier stage moves the password door's.
   // workbench doc/bugs.md, *Found tracing the missile sounds*.
   { id: 'door-close-sound', group: 'design', stage: 'apart', title: 'A door now makes a closing sound when it closes, instead of its opening sound',
     played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix, with the sound recorded, in Land King Hall. The metal door was opened and closed twice, a windowed door and an oak door were each opened and closed, and a password door was closed. Each opening is sound 1 and each closing sound 32, against sound 1 for all of them on the shipped file',
@@ -2872,33 +2869,32 @@ const DATA_FIXES = [
   // sittable in the same way as beds"). It lies as a bed does, a record
   // with a piece to the west (aspect 1) or to the north (aspect 3), so
   // seat-pieces seats a person on either half, facing east on the north
-  // half of one laid north to south. Its table has three slots, and key
-  // 34's probe reaches slot 1, which is empty. Nobody is seated on
-  // a pallet by a schedule. A Seldane asleep on one is type 209 (seldane-asleep), which
-  // has no class and so no four-way sprite. So a sleeper is never seated.
+  // half of one laid north to south. There are three slots in its table, and key 34's
+  // probe reaches slot 1, which is empty. Nobody is seated on a pallet by a schedule. A
+  // Seldane asleep on one is type 209 (seldane-asleep), which has no class and so no
+  // four-way sprite. So a sleeper is never seated.
   { id: 'bed-chest-seats', group: 'design', stage: 'apart', title: 'Beds, pallets and chests are seats, so the people scheduled to sit on them sit, on a bed or a pallet facing south',
     played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, with the program change seat-pieces. From 7:59 with thirty turns passed, Deiphobus in Cademia and Paris in Pnyx are saved seated facing south on the left half of their beds at 8:03, against standing on the stock program and file, and the game opens and saves with the file. The fork runs of 9 and 10 November 2026 follow, on the same program. Antiphus is saved seated on the stock file too (his record is the seated frame), and no chest seat was played. Pallets, 10 November 2026, the same program, with two pallets put in Pnyx by an edit, the hero moved onto each half of each and one turn passed. On one laid north to south the hero is saved at aspect 11 (south) on the south half and 7 (east) on the north half, and on one laid east to west at 11 on both, against aspect 5, standing, on all four on the stock program and file. Deiphobus and the north half were played again with the seat entries laid out before each class table',
     dataEdits: [dataFixSeatClass('the bed', 0x100E, 3), dataFixSeatClass('the pallet', 0x10B0, 3), dataFixSeatClass('the chest', 0x108D, 0)] },
-  // A thrown or shot missile's flight sound is one the archive lacks (25
-  // October 2026). The ranged attack (0x3042) gives the missile a thrown
-  // weapon's Thrown element 3 or the ammunition's Ammunition element 1 as
-  // the sound that follows it in stereo (ShootEffect, TGameViewer::DoMissile,
-  // a TSoundTracker), and the small hole (0x1163) shoots two missiles with
-  // sound 13. That is 13 for the arrow, the magic arrow, the sling stone, the
-  // spear and the mystic spear, and 14 for the dagger and the cleaver, and
-  // 0x910D and 0x910E are not in the archive, so all of them fly in silence.
-  // The numbers follow how the missile flies: Thrown element 2, True for the
-  // dagger, the cleaver and the rolling pin, makes 0x3042 pass 1 as
-  // ShootEffect's sixth value, which cbMissileFX gives DoMissile and which
-  // there builds a TMissileSpinner (cmpwi 0, 1 at 0x05F2F0) rather than a
-  // straight TMissileThrower. So 13 is the straight fliers' sound, 14 the
-  // spinning blades' and 15, the one the archive has, the rolling pin's spin.
-  // The straight fliers take sound 34 (0x9122), which nothing plays, a
-  // whoosh that swells to its middle (work/sfx-guides/missiles.py in the
-  // workbench); the dagger and the cleaver take 15, the spinning sound, at
-  // the maintainer's word. workbench doc/bugs.md, *Found tracing the missile sounds*.
-  // On the shipped program the rate of every flight sound is 0, so this fix is
-  // heard only with the program fix flight-sound (needsApp, 27 December 2026).
+  // A thrown or shot missile's flight sound is not in the archive (25 October 2026).
+  // The ranged attack (0x3042) gives the missile a thrown weapon's Thrown element 3
+  // or the ammunition's Ammunition element 1 as the sound that follows it in stereo
+  // (ShootEffect, TGameViewer::DoMissile, a TSoundTracker), and the small hole
+  // (0x1163) shoots two missiles with sound 13. That is 13 for the arrow, the magic
+  // arrow, the sling stone, the spear and the mystic spear, and 14 for the dagger and
+  // the cleaver, and 0x910D and 0x910E are not in the archive, so all of them fly in
+  // silence. The numbers follow how the missile flies: Thrown element 2, True for the
+  // dagger, the cleaver and the rolling pin, makes 0x3042 pass 1 as ShootEffect's
+  // sixth value, which goes through cbMissileFX to DoMissile and there builds a
+  // TMissileSpinner (cmpwi 0, 1 at 0x05F2F0) rather than a straight TMissileThrower.
+  // So 13 is the straight fliers' sound, 14 the spinning blades' and 15, the one in
+  // the archive, the rolling pin's spin. The straight fliers take sound 34 (0x9122),
+  // which nothing plays, a whoosh that swells to its middle
+  // (work/sfx-guides/missiles.py in the workbench); the dagger and the cleaver take
+  // 15, the spinning sound, at the maintainer's word. workbench doc/bugs.md, *Found
+  // tracing the missile sounds*. On the shipped program the rate of every flight
+  // sound is 0, so this fix is heard only with the program fix flight-sound
+  // (needsApp, 27 December 2026).
   { id: 'missile-flight-sound', group: 'design', stage: 'apart', title: 'Arrows, sling stones and spears now whoosh as they fly, and daggers and cleavers whir as they spin, instead of flying in silence',
     needsApp: ['flight-sound'],
     played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, with the program change flight-sound and the sound recorded, in Land King Hall with chickens as targets. A whoosh is heard after the bow for an arrow and a magic arrow and before a thrown spear lands, and a whir for a thrown dagger and cleaver, against no flight sound on the shipped program and file. With this fix alone on the shipped program the arrow and the dagger were silent too. The sling stone and the small hole were not looked at',
@@ -2913,18 +2909,17 @@ const DATA_FIXES = [
   // the painting's run (prop type 344, base tile 0x88C), so a painting at
   // aspect 6 or 7 shows the gong. Sound 43 (0x912B), delvmod's "Gong", is
   // played by nothing. The placed paintings are never at aspect 6 or 7 and paintings have
-  // no class, so nothing in the shipped game changes: a Hidden Bug, at the
-  // maintainer's word. The fix makes the painting a class (0x1158), the
-  // bell's class (0x10C1) copied: its table's two far addresses renamed to
-  // the new resource, its ClassFlags entry made None so paintings keep the
-  // flags they had (none), and its Use, which rings the bell and swings it
-  // through eight aspects, replaced by one that plays sound 43 where the
-  // painting stands when it shows the gong and otherwise answers as the
-  // default Use (0x3009) does for a prop without a class, as every painting
-  // did. 0x3009 is the default for method 9, Use, by delvmod's numbering,
-  // which the defaults bear out (0x3020 EveryTurn, 0x3041 TakeDamage); the
-  // archive's symbol for it, "CanWear", is from a numbering the scripts do
-  // not use. workbench doc/bugs.md, *Found tracing the missile sounds*.
+  // no class, so there is no difference in the shipped game: a Hidden Bug, at the
+  // maintainer's word. In the fix there is a class for the painting (0x1158), the bell's
+  // class (0x10C1) copied: its table's two far addresses renamed to the new resource, its
+  // ClassFlags entry made None so paintings keep the flags they had (none), and its Use,
+  // which rings the bell and swings it through eight aspects, replaced by one that plays
+  // sound 43 where the painting stands when it shows the gong and otherwise answers as
+  // the default Use (0x3009) does for a prop without a class, as every painting did.
+  // 0x3009 is the default for method 9, Use, by delvmod's numbering, which the defaults
+  // bear out (0x3020 EveryTurn, 0x3041 TakeDamage); the archive's symbol for it,
+  // "CanWear", is from a numbering that is not in any script. workbench doc/bugs.md,
+  // *Found tracing the missile sounds*.
   { id: 'gong-sound', group: 'hidden', title: 'A painting that shows the gong’s picture now sounds the gong when used, instead of doing nothing',
     played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix, with the sound recorded. A painting at aspect 6 was put in Land King Hall and used twice. The gong is heard each time, against no sound on the shipped file',
     parts: [
@@ -2940,14 +2935,14 @@ const DATA_FIXES = [
     ] },
 
   /* ---- Utility mods (the stage "mods", the list Utility Mods) --------------
-     Four mods to play with part of the game left out, named by the
-     maintainer on 31 October 2026. None mends anything, so none is in a
-     preset. They run after the text, since the first replaces a passage of
-     Alaric's talk that a text fix may have reworded. */
+     Four mods to play without part of the game, named by the maintainer on
+     31 October 2026. None mends anything, so none is in a preset. They run
+     after the text, since the first replaces a passage of Alaric's talk
+     that a text fix may have reworded. */
 
   // The start of a new game. The hero is made, then Alaric's Talk (0x1802)
-  // runs at once, with the hero on the conjurer's triangle at (19,23). On the
-  // first talk it gives the archetype's things, sets state flag 0 and
+  // runs immediately, with the hero on the conjurer's triangle at (19,23). On
+  // the first talk it gives the archetype's things, sets state flag 0 and
   // Alaric's flag 7, recites the story (one string, 0x07A8 to 0x0C3A) and adds
   // the quest "Cure Alaric". On "bye" it makes the amulet (type 244, ten
   // charges), adds "Learn Magic at Magisterium" for a hero with the Magic
@@ -2956,16 +2951,16 @@ const DATA_FIXES = [
   // and sends the hero into Omen's Test (zone 40); the closing speech in the
   // test's last room (0x1CC3) makes the map (type 378), switches the automap
   // on and sends the hero back to the hall. A save made after all of it
-  // differs from the new game's in quest flag 31 (the automap), the To Do
-  // list and the rooms entered (playthrough kit, cp0 against cp6, read with
+  // differs from the new game's in quest flag 31 (the automap), the To Do list
+  // and the rooms entered (playthrough kit, cp0 against cp6, read with
   // tools/savediff). This replaces the story with those effects and nothing
-  // else: the quest, the amulet, the Magic quest, Omen's flag, the map and
-  // the automap. The hero stays on the triangle, where a new game puts them,
-  // and the talk ends. An egg is never made, so no vision comes; Omen's later
-  // visions are other eggs, which other scripts make.
+  // else: the quest, the amulet, the Magic quest, Omen's flag, the map and the
+  // automap. The hero stays on the triangle, their place in a new game, and
+  // the talk ends. An egg is never made, so no vision comes; Omen's later
+  // visions are other eggs, made in other scripts.
   { id: 'skip-intro', group: 'mods', stage: 'mods', name: 'No time to waste',
     played: 'fork, PowerPC, 31 October 2026, a new game with all four mods and one without, each saved immediately. The two saves differ in quest flag 31, the To Do list (the same two entries that change after Omen’s Test in the playthrough kit), Omen’s flag 7, and the amulet, the map and the starting things in the hero’s pack, with the hero on the triangle at (19,23). Mac OS 8.5, 26 November 2026, a new game with the four mods beside one on the shipped file, saved after Alaric’s talk. The mods’ hero stood on the triangle at (19,23) with the amulet and the map, and the shipped file’s at (18,38) after Magpie’s tour with the amulet alone',
-    title: 'A new game now starts with Alaric’s briefing, Magpie’s tour and Omen’s Test already done and the amulet in the hero’s pack, instead of playing through them',
+    title: 'The hero now starts a new game with Alaric’s briefing and Magpie’s tour and Omen’s Test already done and the amulet in their pack instead of playing through them',
     plan: (s) => {
       const what = 'Alaric’s first talk', p = dataPatchPlace(s, what, 0x1802, [
         'call_resource SetCharacterFlag', 'arg Arg00', 'byte 0x07', 'end', 'string(implicit) "\\"Ah - good, you are about',
@@ -3012,17 +3007,17 @@ const DATA_FIXES = [
     ] }) },
 
   // The default TakeDamage (0x3041) is what every blow, missile, spell and
-  // trap reaches for a character whose class has no TakeDamage (the classes
-  // with one are creatures; the hero's prop type, 33 or 32, has none).
-  // The blow (0xE87), the missile (0xE89), the spell helper (0xEB8) and the
-  // traps all end in it, and nothing else subtracts from the hero's health
-  // except the spell that trades health for magic (0xA02). The early return
-  // goes after the character is found and before the flash, the sound and the
-  // wound, so a blow that lands prints its line and does nothing.
+  // trap reaches for a character without a TakeDamage in their class (the
+  // classes with one are creatures; the hero's prop type, 33 or 32, has
+  // none). The blow (0xE87), the missile (0xE89), the spell helper (0xEB8)
+  // and the traps all end in it, and nothing else subtracts from the hero's
+  // health except the spell that trades health for magic (0xA02). The early
+  // return goes after the character is found and before the flash, the sound
+  // and the wound, so a blow that lands prints its line and does nothing.
   // Companions as well as the hero, the maintainer's choice of 12 December
-  // 2026 ("Companions too"). The party is walked with PartyIterator, the
-  // walk of level-up-line, with the hero among them (CountMoneyInParty's
-  // walk counts the hero's money). The walk's loop variable is Var04 and the
+  // 2026 ("Companions too"). The party is walked with PartyIterator, the walk
+  // of level-up-line, with the hero among them (CountMoneyInParty's walk
+  // counts the hero's money). The walk's loop variable is Var04 and the
   // iterator's position the slot after it, so the function's four locals
   // become six.
   { id: 'cant-touch-this', group: 'mods', stage: 'mods', name: 'Can’t touch this',
@@ -3063,7 +3058,7 @@ const DATA_FIXES = [
   // leaves room for all of it. Ruffians and the flax trade pay without
   // limit, so a long enough game can still pass the limit.
   { id: 'richie-rich', group: 'mods', stage: 'mods', name: 'Richie rich',
-    title: 'A new game now starts with 20,000 oboloi, which weigh nothing, instead of none',
+    title: 'The hero now starts a new game with 20,000 weightless oboloi instead of none',
     played: 'Mac OS 8.5, 26 November 2026, a new game with the four mods, saved after Alaric’s talk with a stack of 20,000 oboloi in the hero’s pack. From that save, 100 oboloi and a sword laid beside the hero were picked up. The 100 joined the stack, making 20,100, and the sword went into the pack. The same save on the shipped file, where the oboloi weigh 1 each, answered "There isn\'t room." to both',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'the starting oboloi', 0x1802, ['sys SetStateFlag', 'byte 0x00', 'word True', 'end', 'set_local 0x04', 'word True'], 0,
@@ -3071,33 +3066,32 @@ const DATA_FIXES = [
     ], dataEdits: [dataFixClassElement('the oboloi’s weight', 0x1082, 0x24, 0, 1, 0)] }) },
 
   // A line in the message pane when the hero or a companion gains a level,
-  // at the maintainer's request of 4 December 2026. The shipped game prints
-  // nothing: no script has a level-up line, the program's one "Level:" is
-  // the cheat jump's prompt, and no tab of the character window shows the
-  // level, so a level-up was seen only as health and magic going up.
-  // Every level-up goes through GainExp (0xE8B), which adds the experience
-  // (capped at 65,535) and calls AdjCharLevel (0xE86) with 1 when it passes
-  // 100 x 2^(level - 1). The other three callers of AdjCharLevel (0xEAF
-  // twice, the trainers, and Alaric's talk 0x1802) pass 0, which only works
-  // out full health and magic again, so this one place is every level-up
-  // and nothing else. The line goes before the call, with the level the
-  // call is about to give, so that it is printed even when the level-up
+  // at the maintainer's request of 4 December 2026. In the shipped game
+  // there is nothing: there is no level-up line in any script, the program's
+  // one "Level:" is the cheat jump's prompt, and no tab of the character
+  // window shows the level, so a level-up was seen only as health and magic
+  // going up. Every level-up goes through GainExp (0xE8B), which adds the
+  // experience (capped at 65,535) and calls AdjCharLevel (0xE86) with 1 when
+  // it passes 100 x 2^(level - 1). The other three callers of AdjCharLevel
+  // (0xEAF twice, the trainers, and Alaric's talk 0x1802) pass 0, which only
+  // works out full health and magic again, so this one place is every
+  // level-up and nothing else. The line goes before the call, with the level
+  // the call is about to give, so that it is printed even when the level-up
   // kills (a full health past 255 stored as a byte; doc/bugs.md in the
-  // workbench, the belt and death).
-  // GainExp is called for whoever lands a blow, missile or spell (0xE87,
-  // 0xE89, 0xEB8), creatures and people outside the party among them, and
-  // by the talk and quest scripts for the hero. The line is printed only
-  // when the one who levels is found walking the party with PartyIterator,
-  // the same walk CountMoneyInParty (0xD04) makes, which counts the hero's
-  // money, so the hero is among them. "IsInParty" would read as the shorter
-  // test and is not one: its syscall (0xBC) is the program's cbnearby. The
-  // walk needs a loop variable and the iterator's position in the slot after
-  // it, so the function's locals go from 1 to 3 (as `strange-device` does).
-  // "--^" opens the line as the blow lines do; the mark capitalises an
-  // article, which a party member's name does not have. print of a number
-  // prints its digits, as 0xE47's "It is 9 in the morning." does. A level-up
-  // in a talk prints into the conversation, since print goes where the
-  // script's text is going.
+  // workbench, the belt and death). GainExp is called for whoever lands a
+  // blow, missile or spell (0xE87, 0xE89, 0xEB8), creatures and people
+  // outside the party among them, and by the talk and quest scripts for the
+  // hero. The line is printed only when the one who levels is found walking
+  // the party with PartyIterator, the same walk CountMoneyInParty (0xD04)
+  // makes, which counts the hero's money, so the hero is among them.
+  // "IsInParty" would read as the shorter test and is not one: its syscall
+  // (0xBC) is the program's cbnearby. The walk needs a loop variable and the
+  // iterator's position in the slot after it, so the function's locals go
+  // from 1 to 3 (as `strange-device` does). "--^" opens the line as the blow
+  // lines do; the mark capitalises an article, which a party member's name
+  // does not have. print of a number prints its digits, as 0xE47's "It is 9
+  // in the morning." does. A level-up in a talk prints into the
+  // conversation, since print goes where the script's text is going.
   { id: 'level-up-line', group: 'mods', stage: 'mods', name: 'Level Up',
     played: 'fork, 68K, 4 December 2026, the mod alone. With the hero staged at level 3 one point short of the next, a hostile ratlizard beside him, Option and the right arrow gave "--Bellerophon hit a ratlizard.--", then "--Bellerophon has reached level 4.--". With Meleager at level 10 one point short and ordered to attack a ratlizard, the pane had "--Meleager grazed a ratlizard.--", then "--Meleager has reached level 11.--", before the level-up kills him. With the shipped file there is no line at either. Mac OS 8.5 in SheepShaver, 20 December 2026, the mod alone. The hero alone in Cademia one point short, his blows on a ruffian gave "--Bellerophon has reached level 2.--", and Hector in the party one point short gave "--Hector has reached level 6.--" after his blow. In a test file where Alaric’s answer "very easy" also gives the hero 30,000 experience, "--Bellerophon has reached level 2.--" was in the conversation, run on from Alaric’s line. Hector out of the party, given 200 experience by a test gremlin, went from level 3 to 4 with no line',
     title: 'The message pane now prints a line when the hero or a companion reaches a new level, instead of the level changing without a word',
@@ -3126,7 +3120,7 @@ const DATA_FIXES = [
   // and put here on the 31st. js/delv-halloween.js has every edit and why.
   // Its conversation colors are the program's change 'halloween-colors'.
   { id: 'halloween', newGame: true, group: 'mods', stage: 'mods', name: 'Halloween',
-    played: 'in part, SheepShaver, Mac OS 8.5, 31 October 2026, the same patched file, byte for byte, installed through Magpie. A new game shows the one slide, skeletons with skull portraits, the rattling opening scene, Magpie’s cracked face and his heap of bones, and the gray windows over the spiderwebs. Nobody has judged the waltz by ear in the game, and the rest of the game is unplayed with character 206 alive',
+    played: 'in part, SheepShaver, Mac OS 8.5, 31 October 2026, the same patched file, byte for byte, installed through Magpie. In a new game there is the one slide, skeletons with skull portraits, the rattling opening scene, Magpie’s cracked face and his heap of bones, and the gray windows over the spiderwebs. Nobody has judged the waltz by ear in the game, and the rest of the game is unplayed with character 206 alive',
     title: 'Every person is a skeleton with a skull portrait, Alaric and Magpie rattle through the opening scene, Land King Hall plays a spooky waltz, and the windows are gray over a desktop of spiderwebs',
     plan: (s, ctx) => halloweenPlan(s, ctx) },
 
@@ -3139,11 +3133,12 @@ const DATA_FIXES = [
   // flag 100 and a jump into his ordinary conversation, which already has
   // lines for after the cure ("keeper of the land of Cythera, thanks to
   // you"). With the flag set, a later talk skips the vision and the
-  // slideshow and goes straight to that conversation. Flag 100 is free: the
-  // scripts use 0 to 4, 15 to 17, 64 to 66 and 253 to 255, the schedules 0,
-  // and the conditional eggs 64 to 66. The dark ending still ends the game.
+  // slideshow and goes straight to that conversation. Flag 100 is free: 0
+  // to 4, 15 to 17, 64 to 66 and 253 to 255 are in use in the scripts, 0 in
+  // the schedules, and 64 to 66 in the conditional eggs. The dark ending
+  // still ends the game.
   { id: 'play-on', group: 'mods', stage: 'mods', name: 'Victory Lap',
-    title: 'After Alaric is cured and the ending is shown, the game now goes on, instead of closing',
+    title: 'The hero now plays on after Alaric is cured and the ending is shown instead of the game closing',
     plan: (s) => {
       // Both jumps go to the branch after the uncured greeting, which leads
       // into the conversation. It lies above both edits, so no splice moves
@@ -3174,7 +3169,7 @@ const DATA_FIXES = [
 // so an entry that stops applying fails the suite while it waits here. To
 // put one back, move its entry into DATA_FIXES at the place its comment
 // there names, move the pinned "every fix" line in utilities/check_all.mjs
-// to what the check then prints, and raise the version.
+// to the check's new output, and raise the version.
 //
 // Until 7 December 2026 a shelved fix was kept as a branch of one commit on
 // top of its removal (`shelved-castoffs`). A branch falls behind main and
@@ -3195,8 +3190,8 @@ const SHELVED_DATA_FIXES = [
   // finds is in the Caves and the spear in the Cove), and in the north-west
   // corner four standing stones, four force walls and a pedestal. Each
   // record is freed, flags 0xFF, as the list's free records are;
-  // ChainFreeProps links them when the zone is loaded. A game already
-  // begun retains the lists it has.
+  // ChainFreeProps links them when the zone is loaded. In a game
+  // already begun the lists are the old ones.
   //
   // The rock outcropping at (39,96) of the Underground (record 849) was left
   // out at first, because its Data2 is 182, the zoneport of the rope up at
@@ -3206,8 +3201,8 @@ const SHELVED_DATA_FIXES = [
   // the square the rope up already leads to; the Sewers' anchor at (17,46)
   // is the other end of that rope. All nine squares from (38,95) to (40,97)
   // are tile 0, so the party never stands beside it to tie a rope, and it is
-  // freed with the rest. It was not looked at in the game, so the fix reads
-  // "in part".
+  // freed with the rest. Nobody has seen it in the game, so the fix is
+  // marked "in part".
   { id: 'castoffs', newGame: [3, 9], group: 'hidden', stage: 'community', title: 'Fifteen things left outside the walls of Land King Hall and the Underground are now gone, instead of standing where nobody can go',
     played: 'in part. In the fork on 68K, 13 October 2026, alone and on “All Fixes”, with the hero on the void beside each group of the Underground, the pedestal, armor and spear at (34,57) and the standing stones, force walls and pedestal of the north-west corner are drawn unpatched and gone with the fix. In the fork on PowerPC with the fix alone, a new game, saved, has Land King Hall’s dresser and crystal ball as free records, against both on the floor unpatched. Nobody looked at Land King Hall on “All Fixes”, nor at any of it on Mac OS, nor at the rock outcropping at (39,96), which joined the fix on 28 October 2026',
     dataEdits: [
@@ -3263,7 +3258,7 @@ function dataFixGongClass(b, bellBytes) {
   return bell;
 }
 // The sound of a door used: 32 when its aspect is below 5 (open, so it
-// closes), 1 otherwise, in place of each call that played 1 alone and is
+// closes), 1 otherwise, in place of each call with 1 alone that is
 // followed by the door's turn (0xE40) or the jump past the locked sound. A
 // door has `n` of them; any other count stops the build. Highest first, so
 // each edit's offsets are still as found.
@@ -3283,7 +3278,8 @@ function dataFixDoorSounds(s, resid, n) {
 }
 // One schedule post of character `ch` moved (0xF00B): the entry at level
 // `lv`, square (x, y) and `hour`, to (nx, ny). Bytes 5 to 7 of an entry are
-// x << 12 | y. Exactly one such entry, or the build stops.
+// x << 12 | y. With any other number of such entries the build is
+// stopped.
 function dataFixMovePost(what, ch, lv, x, y, hour, nx, ny) {
   return { what, resid: 0xF00B, fn: b => {
     let p = 512, found = [];
@@ -3301,26 +3297,26 @@ function dataFixMovePost(what, ch, lv, x, y, hour, nx, ny) {
     return 'character ' + ch + '’s ' + hour + ':00 post moved from (' + x + ',' + y + ') to (' + nx + ',' + ny + ')';
   } };
 }
-// A class made a seat: its Chair entry (key 34, 0x22) points at a one-word
-// array holding `word`, 0 to seat a person at the seat's aspect and 1 to 4
-// at north, east, south or west (TViewer::InteractProps, exeSeatRule). The
-// array goes after the table, which a class resource's first halfword
-// locates, so nothing before it moves.
+// To make a class into a seat: its Chair entry (key 34, 0x22) points at a
+// one-word array holding `word`, 0 to seat a person at the seat's aspect
+// and 1 to 4 at north, east, south or west (TViewer::InteractProps,
+// exeSeatRule). The array goes after the table, which a class resource's
+// first halfword locates, so nothing before it moves.
 //
-// THE TABLE IS A HASH TABLE, and its size cannot change. The program finds
-// a member as THeapDict::lookup does (0x0AA560): from slot key mod size,
+// THE TABLE IS A HASH TABLE, and its size cannot change. A member is found
+// the way it is in THeapDict::lookup (0x0AA560): from slot key mod size,
 // stepping by (3 key + 1, the 3x+1 repeated while it is a multiple of the
 // size) mod size, until the key or an empty entry, whose value is None.
 // That is why a chest's table has keys out of order and None entries with
 // stray keys. A first version added a fourteenth entry to the chest's
 // table of thirteen: every lookup in it then probed the wrong slots, and
-// the game stopped black at start-up, after the title, in the fork
-// (9 November 2026). So the entry goes in the slot key 34's probe reaches
-// first that is empty or is key 34: the None entry the bed already has
-// for key 34 (slot 1 of 3), and the chest's None at slot 7 of 13 (34 mod
-// 13 is 8, key 8; the step is 103 mod 13, 12). A lookup that stopped at
-// that empty slot before goes on to the next empty one, and a table of a
-// prime size is probed whole.
+// the game stopped black at start-up, after the title, in the fork (9
+// November 2026). So the entry goes in the first slot in key 34's probe
+// that is empty or is key 34: the None entry the bed already has for key
+// 34 (slot 1 of 3), and the chest's None at slot 7 of 13 (34 mod 13 is 8,
+// key 8; the step is 103 mod 13, 12). A lookup that stopped at that empty
+// slot before goes on to the next empty one, and a table of a prime size
+// is probed whole.
 function dataFixSeatClass(what, resid, word) {
   return { what, resid, fn: b => {
     const toff = u16be(b, 0), size = u16be(b, toff) & 0x0FFF;
@@ -3335,12 +3331,12 @@ function dataFixSeatClass(what, resid, word) {
       if (v === 0x5000FFFF) { slot = p; break; }
     }
     if (slot < 0) throw new Error('no empty slot on key 34’s probe in 0x' + resid.toString(16).toUpperCase());
-    // The one-word array goes just before the table, which stays last, as
-    // the shipped classes have it: after the table, the page's reader of a
-    // resource's parts (dvmExtents) took the table for code, and a text
-    // edit of the pallet's class (0x10B0, the spelling fixes) then failed
-    // to read back (10 November 2026). The splice moves the header's
-    // pointer to the table with it (shiftAt).
+    // The one-word array goes just before the table, which stays last, the
+    // same as in the shipped classes: after the table, the page's reader
+    // of a resource's parts (dvmExtents) took the table for code, and a
+    // text edit of the pallet's class (0x10B0, the spelling fixes) then
+    // failed to read back (10 November 2026). The splice moves the
+    // header's pointer to the table with it (shiftAt).
     const arr = toff, ref = (0x80000000 | (resid << 16) | arr) >>> 0;
     const out = dvmRelink(b, resid, toff, 0, [0x90, 0x01, (word >>> 24) & 0xFF, (word >>> 16) & 0xFF, (word >>> 8) & 0xFF, word & 0xFF], { shiftAt: true }).bytes;
     if (u16be(out, 0) !== toff + 6) throw new Error('the header does not point at the moved table');
@@ -3390,12 +3386,12 @@ const DATA_FIX_TEXT = [
   dataFixT('Helen, "Yery"', 0x1858, 'Yery well', 'Very well', 1),
   dataFixT('Helen, "daugther"', 0x1858, 'daugther', 'daughter', 1),
   dataFixT('Alaric, "discoved"', 0x1802, 'discoved', 'discovered', 1),
-  // Five spoken lines break the line inside their closing quote, so the quote
-  // stands alone on the next line of the conversation box. There is no other spoken
-  // line with a break inside its quotes (they end `."`, the narration with
-  // the break after the text), each of the five is the last thing printed,
-  // and 0x187A's farewell, the same shape, has none: a slip (29 September
-  // 2026, found in the Spanish, whose five lines close the quote too).
+  // In five spoken lines there is a line break inside the closing quote, so the
+  // quote stands alone on the next line of the conversation box. There is no other
+  // spoken line with a break inside its quotes (they end `."`, the narration with
+  // the break after the text), each of the five is the last thing printed, and
+  // 0x187A's farewell, the same shape, has none: a slip (29 September 2026, found
+  // in the Spanish, where the quote is closed in all five lines).
   dataFixT('Alaric, the quote alone on a line', 0x1802, 'how rude of me.\n"', 'how rude of me."', 1),
   ...[0x1878, 0x187A, 0x187B, 0x187C].map(r => dataFixT('the Seldane’s "Be gone.", the quote alone on a line', r, 'Be gone.\n"', 'Be gone."', 1)),
   dataFixT('Meleager, "disrepest"', 0x1822, 'disrepest', 'disrespect', 1),
@@ -3440,7 +3436,7 @@ const DATA_FIX_TEXT = [
   dataFixT('Philinus, "some where"', 0x1832, 'around here some where', 'around here somewhere', 1),
   dataFixT('Ascalon, "no where"', 0x1834, 'no where near', 'nowhere near', 1),
   dataFixT('Ascalon, "distain"', 0x1834, 'You have my distain', 'You have my disdain', 1),
-  // The community's list makes it "beserk" [sic]; this comes first.
+  // In the community's list it is "beserk" [sic]; this comes first.
   dataFixT('Halos, "bezerk"', 0x183E, 'gone bezerk', 'gone berserk', 1),
   dataFixT('Periphas, "nerotic"', 0x1841, 'a nerotic man', 'a neurotic man', 1),
   dataFixT('the golems, "is was"', 0x0808, 'at one time is was common', 'at one time it was common', 1),
@@ -3592,8 +3588,8 @@ const DATA_FIX_TEXT = [
   // Helen's "wearly looking": the misspelling is a fix, the hyphen an option.
   dataFixT('Helen, "wearly"', 0x1858, 'wearly looking', 'weary looking', 1),
   // The hyphen finds "weary looking" only once the text's "wearly" is mended;
-  // chosen without the text it hyphenates the line as the game has it
-  // (3 October 2026: chosen alone it stopped the build, "found 0 times").
+  // chosen without the text it hyphenates the shipped line (3 October 2026:
+  // chosen alone it stopped the build, "found 0 times").
   Object.assign(dataFixT('Helen, "weary looking"', 0x1858, 'weary looking', 'weary-looking', 1), { opt: 'text-hyphens', withText: true }),
   Object.assign(dataFixT('Helen, "wearly looking"', 0x1858, 'wearly looking', 'wearly-looking', 1), { opt: 'text-hyphens', withText: false }),
   // Two keywords that matched only the misspelling they answered: Sardis's
@@ -3616,11 +3612,11 @@ const DATA_FIX_TEXT = [
      every resource for it on the day. "Two-Tailed" covers both the sign's
      "Two-Taled" and the directions' "Two Tailed". "LandKing" leaves the
      LandKing Amulet, a thing's name, as "Land King" does. "Ariethous"
-     brings the four keyword lists that answer to "arei" with it, as
+     brings the four keyword lists with "arei" in them along, as
      Sardis's "attu" follows his spelling above, so a highlighted
-     @Ariethous still answers; the name table has "Ariethous" already.
-     Unhyphenated covers the five compounds the game hyphenated itself,
-     which the hyphenated option leaves. */
+     @Ariethous still answers; it is already "Ariethous" in the name
+     table. Unhyphenated covers the five compounds the game hyphenated
+     itself, which the hyphenated option leaves. */
   ...[[0x0218, 1], [0x021A, 3], [0x0805, 1], [0x182A, 2]]
     .map(([r, n]) => Object.assign(dataFixT('"Two-Taled Rat"', r, 'Two-Taled Rat', 'Two-Tailed Rat', n), { opt: 'text-two-tailed' })),
   Object.assign(dataFixT('Cademia, "Two Tailed Rat"', 0x080E, 'Two Tailed Rat', 'Two-Tailed Rat', 3), { opt: 'text-two-tailed' }),
@@ -3637,9 +3633,9 @@ const DATA_FIX_TEXT = [
      2026; workbench doc/text-read-2026-10.md, by resource). After the
      options above in the list, and each found by words none of them
      changes, so that "Two-Taled", "LandKing" and the hyphens can go either
-     way under them. Left as the game has them: a question ended with a
-     full stop for its tone, a capital that may be emphasis, a character's
-     dialect, and lines whose fix would need new code. */
+     way under them. Left unchanged: a question ended with a full stop for
+     its tone, a capital that may be emphasis, a character's dialect, and
+     lines whose fix would need new code. */
   // the To Do lines and the general topics
   dataFixT('To Do, Charax’s book', 0x021A, 'saw in the library at the Magisterium', 'saw in the library at the Magisterium.', 1),
   dataFixT('To Do, "a miner has"', 0x021A, 'Atymnius, a miner has', 'Atymnius, a miner, has', 1),
@@ -3671,9 +3667,10 @@ const DATA_FIX_TEXT = [
   dataFixT('a door, "It is locked"', 0x102B, 'It is locked\n', 'It is locked.\n', 1),
   dataFixT('a door, "It is magically locked"', 0x102B, 'It is magically locked\n', 'It is magically locked.\n', 2),
   dataFixT('the fountain, "Name your wish"', 0x1036, '"Name your wish"', '"Name your wish."', 1),
-  // The quote is closed before the pause, as the game's other lines have
-  // it. After the further stage's fix for the letter before a pause, a new
-  // line stands before the pause, which a pause after a quote does not need.
+  // The quote is closed before the pause, the same as in the game's other
+  // lines. After the further stage's fix for the letter before a pause, a
+  // new line stands before the pause, which a pause after a quote does not
+  // need.
   Object.assign(dataFixT('the fountain, the quote after the pause', 0x1036, 'No exceptions.*"', 'No exceptions."*', 1), { optional: true }),
   Object.assign(dataFixT('the fountain, the quote after the pause', 0x1036, 'No exceptions.\n*"', 'No exceptions."*', 1), { optional: true }),
   dataFixT('the dagger, "small, weapon"', 0x105F, 'a nice, small, weapon', 'a nice, small weapon', 1),
@@ -3838,9 +3835,9 @@ const DATA_FIX_TEXT = [
   dataFixT('Eumelus, "from wine"', 0x185D, 'from @wine"', 'from @wine."', 1),
   dataFixT('Eumelus, "wasn\'t I"', 0x185D, "wasn't I\"", "wasn't I?\"", 1),
   dataFixT('Eumelus, "too sober"', 0x185D, 'too sober"', 'too sober."', 1),
-  // The community's list makes "spasm" "spasms" and leaves the verb, from
-  // a collection that has "wrack"; both here, which the list then finds
-  // mended.
+  // In the community's list "spasm" is "spasms" and the verb is left,
+  // from a collection with "wrack"; both are mended here, before the
+  // list.
   dataFixT('Polydamas, "spasms wracks"', 0x185F, 'Coughing spasm wracks', 'Coughing spasms wrack', 1),
   dataFixT('Polydamas, "didn\'t it"', 0x185F, "dicey there, didn't it\"", "dicey there, didn't it?\"", 1),
   dataFixT('Aethon, "a friend of mine"', 0x1861, 'a friend of mine"', 'a friend of mine."', 1),
@@ -3861,8 +3858,8 @@ const DATA_FIX_TEXT = [
   dataFixT('Demodocus, "village of Odemia"', 0x186D, 'village of Odemia"', 'village of Odemia."', 1),
   dataFixT('Demodocus, "The metics"', 0x186D, '"The metics', '"The Metics', 1),
   dataFixT('Semele, "that lead to"', 0x1875, 'mountains that lead to', 'mountains that led to', 1),
-  // The Seldane's word order stays as the game has it; their "less" for
-  // "lest" is a misspelling.
+  // The Seldane's word order is unchanged; their "less" for "lest" is a
+  // misspelling.
   dataFixT('Sabinate, "less"', 0x1878, 'use it, less you', 'use it, lest you', 1),
   dataFixT('Sabinate, "less"', 0x1878, 'we did, less corruption', 'we did, lest corruption', 1),
   dataFixT('Unhayt, "We are Unhayt"', 0x187A, 'We are Unhayt"', 'We are Unhayt."', 1),
@@ -3881,8 +3878,9 @@ const DATA_FIX_TEXT = [
   dataFixT('Mass Confusion, "to among"', 0x1A2C, 'confusion to among', 'confusion among', 1),
   dataFixT('Remove Mage Lock, "no no"', 0x1A30, 'is no no longer', 'is no longer', 1),
   ...[0x1AC2, 0x1AC3].map(r => dataFixT('training, "in basics"', r, 'trained in basics', 'trained in the basics', 1)),
-  // Awareness: the aptitude's line goes on from just past this word, so
-  // its replacement is of the same length ("This skill enables one to").
+  // Awareness: there is more of the aptitude's line just past this word,
+  // so its replacement is of the same length ("This skill enables one
+  // to").
   dataFixT('Awareness, "This skill ability"', 0x1ACD, 'ability', 'enables', 1),
   dataFixT('Fishing, "less talking"', 0x1ACE, 'less talking"', 'less talking."', 1),
   dataFixT('Thievery, the closing quote', 0x1AD6, 'need it)."', 'need it).', 1),
@@ -3905,7 +3903,7 @@ const DATA_FIX_TEXT = [
   ...[[0x104E, 'one sided', 'one-sided'], [0x1B0F, 'recent cave in', 'recent cave-in'], [0x1B5D, 'low ceilinged', 'low-ceilinged'], [0x1B7B, 'well kept', 'well-kept']]
     .map(([r, a, b]) => Object.assign(dataFixT('"' + a + '"', r, a, b, 1), { opt: 'text-hyphens' })),
   // The compounds a scan of 12 November 2026 found still open: LanguageTool's
-  // tagger over every line of the file with every fix applied, each run of an
+  // tagger over every line of the text after every fix, each run of an
   // adjective or a noun, then an adjective or a participle, then a noun, read
   // by hand. Joppa's line had been hyphenated at "narrow-eyed" and left at
   // "wide faced" and "middle aged" beside it. "Sort of man shaped" (0x1817)
@@ -3934,8 +3932,8 @@ const DATA_FIX_TEXT = [
   /* Oxford commas, either way (DATA_FIX_CHOICES): every list of three or
      more found on the day with a comma before its last "and" or "or", and
      every list that has none there. A run of clauses ("Go out the exit,
-     past Odemia, and continue") is not a list, and the books' lists stay
-     as their writers have them. */
+     past Odemia, and continue") is not a list, and the books' lists are
+     left with their writers' commas. */
   ...[[0x1036, 'license, dealer-prep or options'], [0x1802, 'Hall and all humanity'], [0x1849, 'divination and some sort'], [0x184F, 'Time and Change'],
       [0x1B03, 'papers and scrolls'], [0x1B9A, 'office and storeroom'], [0x1BCA, 'metalwork and sweat']]
     .map(([r, a]) => Object.assign(dataFixT('"' + a + '"', r, a, a.replace(/ (and|or) /, ', $1 '), 1), { opt: 'text-oxford' })),
@@ -3995,11 +3993,11 @@ const DATA_FIX_WRITINGS = [
 
 /* The spelling. British spellings in a game whose text, and whose Hintbook
    ("traveling", "Terrorization"), are otherwise American: changed to
-   American, leaving the quoted passages in the books ("many colours", "shall
+   American, leaving the quoted passages in the books ("many colors", "shall
    be burnt") as their authors wrote them. Or, at the maintainer's word of 24
    September 2026 (the "UK English" variant), the game's American forms made
-   British throughout, stem by stem over every script: honour, colour,
-   centre, -ise, Paralyse, mummy, with Niobe's keywords following. */
+   British throughout, stem by stem over every script: honor, color,
+   center, -ise, Paralyse, mummy, with Niobe's keywords following. */
 const DATA_FIX_TEXT_AMERICAN = [
   dataFixT('"travelling"', 0x0801, 'travelling', 'traveling', 1),
   dataFixT('"travelling"', 0x1805, 'travelling', 'traveling', 1),
@@ -4014,7 +4012,7 @@ const DATA_FIX_TEXT_AMERICAN = [
   dataFixT('"saviour"', 0x1864, 'saviour', 'savior', 1),
   dataFixT('"Terrorisation"', 0x1A0E, 'Terrorisation', 'Terrorization', 1),
   dataFixT('"Mass Terrorisation"', 0x1A26, 'Terrorisation', 'Terrorization', 1),
-  dataFixT('"grey slime"', 0x021D, 'grey slime', 'gray slime', 1),
+  dataFixT('"gray slime"', 0x021D, 'gray slime', 'gray slime', 1),
   // As Alaric's cook has "specialty" and the Lost Cult of Scylla "worshiped" (the maintainer, 20 October 2026).
   dataFixT('"speciality"', 0x184A, 'speciality', 'specialty', 1),
   dataFixT('"worshipping"', 0x187F, 'worshipping', 'worshiping', 1),
@@ -4059,7 +4057,7 @@ function dataFixTextEdits(chosen) {
    figures differ is mended one way or the other, which in the shipped file
    is the one row. The text is an array of pointers to strings laid end to
    end, so a figure of another length moves every string after it and its
-   pointer with it; the array comes back laid out afresh. */
+   pointer with it; the array comes back with a new layout. */
 function dataFixArchetypeMind(s, chosen) {
   const toText = chosen.has('beserker-text'), toTable = chosen.has('beserker-table');
   if (!toText && !toTable) return [];
@@ -4080,7 +4078,7 @@ function dataFixArchetypeMind(s, chosen) {
     for (const o of odd) { b[o.at] = 0; b[o.at + 1] = 0; b[o.at + 2] = (o.printedNumber >> 8) & 0xFF; b[o.at + 3] = o.printedNumber & 0xFF; }
     return odd.map(o => 'row ' + o.i + ', ' + o.table + ' to ' + o.printedNumber).join('; ');
   } }];
-  return [{ what: 'an archetype’s mind, as the table gives it', resid: 0x0205, fn: b => {
+  return [{ what: 'an archetype’s mind from the table', resid: 0x0205, fn: b => {
     let out = b;
     // Last first, so an earlier figure's place is still where it was read.
     for (const o of odd.slice().sort((x, y) => y.digits - x.digits)) {
@@ -4112,28 +4110,28 @@ function dataFixSpellingEdits(chosen) {
    wording, and looks for those words in the game's text as it stands with
    the collection's markup allowed between them -- the game's strings have
    quotes, the click marks (*) and the @ of a highlighted word, and the
-   collection's have none of these. A pair found once, or the same number of times as the
-   game has the phrase, is an edit; one found nowhere is tried with fewer
-   words around it, then with the misspelt word alone when the game has it
-   in exactly one place; what is still not found is reported and left. Found with the
-   corrected wording in the same place instead, it is the collection's own
-   slip in transcribing, and the game is right already. So the edits are the
-   collection's, found in the file, not typed in here; and since they are
-   found in the text as the earlier stages left it, they follow whatever
+   collection's have none of these. A pair found once, or as many times as the phrase is
+   in the game, is an edit; one found nowhere is tried with fewer words around it, then
+   with the misspelled word alone when it is in exactly one place in the game; what is
+   still not found is reported and left. Found with the corrected wording in the same
+   place instead, it is the collection's own slip in transcribing, and the game is right
+   already. So the edits are the collection's, found in the file, not typed in here; and
+   since they are found in the text as the earlier stages left it, they follow whatever
    options were chosen.
 
    Left out on purpose (LEAVE): the collection's own slips that the search
    would not catch (bugs.md, *The community's list, checked*); "travelling",
    a spelling and not a typo; "Two-Taled Rat", which the maintainer confirms
    is the inn's name; "Ariethous", an option of the text's; and the pairs
-   this project's list already applies, so that the two do not both claim a
+   already in this project's list, so that the two do not both claim a
    change. */
 function dataFixCommunityTypoEdits(texts, typos, spelling) {
   const LEAVE = new Set(['travelling', '@travelling', 'Two-Taled', 'Ariethous',
     // applied by this project's list
     'Halso', 'Opheltuis', 'Jhaixus', 'Atusa', 'Eigth', 'knowlege', 'enscription', 'embarassed',
     'Catamarca', 'east', 'northwest', 'eastern', 'Your', 'wearly']);
-  // One place this project's list already changes, under a word other places need.
+  // One place already changed in this project's list, under a word that is right
+  // for other places.
   const LEAVE_IN = new Set(['Its|Emesa', 'Its|Generic Land King Hall', "He's|Generic Iron Mine", "He's|Eurybates"]);
   // Where the collection's fix is itself wrong: "Perhaps I'm not strong
   // enough" is the device, so "it's", not the collection's "its". And its
@@ -4532,22 +4530,22 @@ const DATA_FIX_COMMUNITY_TYPOS = [
    misspelt there, and the game's text has each right -- the sign
    (0x218) and the innkeepers (0x805, 0x813) say "North Shore Vineyard" and
    "Southland Vineyard", and map 31 beside it is "Inner Brotherhood Hall".
-   A Magpie patch changes only the data fork, so these are written into a
-   whole copy of the file, as the Spanish one is. Each edit gives the
-   string as the file has it, numbered from 1, and the build stops if it
-   finds anything else, so a file that has it right already, or another
-   list in that place, is rejected rather than overwritten. */
+   A Magpie patch is for the data fork only, so these are written into a
+   whole copy of the file, as the Spanish one is. In each edit is the
+   shipped string, numbered from 1, and the build is stopped by anything
+   else in its place, so a file with it right already, or another list in
+   that place, is rejected rather than overwritten. */
 const DATA_RSRC_FIXES = [
   { id: 'editor-map-names', group: 'hidden', title: 'The Map Editor’s Names',
-    note: 'Three of the map editor’s names for the maps are misspelled. The signs and characters in the game have them right. The game never shows the editor’s names, so a player sees no change.',
+    note: 'Three of the map editor’s names for the maps are misspelled. They are right on the signs and in the characters’ words. The editor’s names are nowhere in the game, so a player sees no change.',
     rsrc: [
       { type: 'STR#', id: 135, index: 18, was: 'North Short Vinyard', now: 'North Shore Vineyard' },
       { type: 'STR#', id: 135, index: 20, was: 'Southland Vinyard', now: 'Southland Vineyard' },
       { type: 'STR#', id: 135, index: 33, was: 'Inner Broutherhood Dungeon', now: 'Inner Brotherhood Dungeon' }
     ] }
 ];
-// The resource fork with the chosen fixes applied: { rsrc, log }. Throws,
-// naming the fix and the string, when a string is not what the fix expects.
+// The resource fork after the chosen fixes: { rsrc, log }. Throws, naming
+// the fix and the string, when a string is not the expected one.
 function applyDataRsrcFixes(rsrc, ids) {
   if (!rsrc || !rsrc.length) throw new Error('This copy has no resource fork.');
   const spec = resourceForkSpec(openResourceFork(rsrc));
@@ -4555,7 +4553,7 @@ function applyDataRsrcFixes(rsrc, ids) {
   for (const fix of DATA_RSRC_FIXES.filter(f => ids.includes(f.id))) {
     for (const e of fix.rsrc) {
       const r = spec.resources.find(x => x.type === e.type && x.id === e.id);
-      if (!r) throw new Error(fix.title + ': this file has no ' + e.type + ' ' + e.id + '.');
+      if (!r) throw new Error(fix.title + ': there is no ' + e.type + ' ' + e.id + ' in this file.');
       const list = appStrList(r.data);
       const actual = list[e.index - 1] ? decodeMacRoman(list[e.index - 1]) : null;
       if (actual !== e.was) throw new Error(fix.title + ': ' + e.type + ' ' + e.id + ' string ' + e.index + ' is “' + actual + '”, not “' + e.was + '”.');

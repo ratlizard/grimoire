@@ -1,19 +1,19 @@
 /* delv-mechanics.js — Cythera's rules as models: the arithmetic of the game,
    worked out exactly rather than described.
 
-   WHAT THIS IS. The Mechanics sheet reads Cythera's rules off the archive's
-   own scripts and states them in prose: the dice game pays this, a blow lands
-   when that, a lock opens when the other. Prose is where a rule can be read;
+   WHAT THIS IS. The Mechanics sheet is Cythera's rules, read off the
+   archive's scripts, in prose: the pay of the dice game, the odds of a blow,
+   the odds with a lock. Prose is where a rule can be read;
    it is not where a rule can be *seen*. "Reflex plus a roll of 0 to 29, minus
    the defender's reflex plus a roll of 0 to 29" gives a reader no sense of
    how often a blow lands against an even opponent, and the answer -- a shade
    under half, with a long tail either way -- is the interesting part. Every
-   function here turns one of those sentences into numbers a picture can be
-   drawn from.
+   function here turns one of those sentences into the numbers for a
+   picture.
 
    WHY IT IS A SEPARATE FILE, AND WHY IT HAS NO MARKUP. The rule in
-   CLAUDE.md is that the line is the DOM: bytes to bytes goes in js/, bytes to
-   something on screen stays in the page. These are numbers to numbers, so they
+   CLAUDE.md is that the line is the DOM: js/ is for bytes to bytes, the page
+   for bytes to something on screen. These are numbers to numbers, so they
    are here; the figures that draw them are in index.html beside the sheet that
    shows them, because a chart is presentation and its class names are the
    page's. Nothing in this file touches the document, reads the open archive,
@@ -41,13 +41,13 @@
    a .. b-1 -- `b - a` equally likely values, the top one short of b. That is
    not inferred from the scripts: `cbrnd` in the PowerPC binary is
    `a + (rand mod (b - a))`, returning a unchanged when a >= b. Four things in
-   the archive match it, the plainest being the 31 places a script writes
-   `Random(0, len(array))` and uses the result as an index into that array.
+   the archive match it, the plainest being the 31 places in scripts with
+   `Random(0, len(array))` and the result as an index into that array.
    So the combat routines' operand of 30 is a roll of 0 to 29, the lock
-   helper's 19 is a roll of 0 to 18, and a script that needed an inclusive top
-   wrote the `+ 1` itself -- as the resolver does for the shield's block and
-   for the damage. Every roll below follows that reading, and where a script
-   adds its 1 this file adds it in the same place.
+   helper's 19 is a roll of 0 to 18, and for an inclusive top the `+ 1` is in
+   the script itself -- as in the resolver for the shield's block and for the
+   damage. Every roll below is by that reading, and where there is a 1 added
+   in a script there is one in the same place here.
 
    Distributions are `Map`s from an integer outcome to its probability. They
    are small -- a few dozen entries -- so nothing here is clever about them,
@@ -92,11 +92,11 @@ function mechDistWeight(d, pred) { let s = 0; for (const [v, p] of d) if (pred(v
    throw, and because the page's version returns only the totals. */
 /* The numbers are the script's and nothing here stands in for them: six
    faces on each die, a match paying 2 and the skill's roll of 0..5 are each
-   one byte of 0x812, which the page reads (diceGame) and hands over, so an
+   one byte of 0x812, read on the page (diceGame) and handed over, so an
    edited archive plays here as it would at the inn. Until 11 September 2026
    this function supplied the shipped figures when a caller gave none, which
    is a second copy of the file's bytes that an edited file contradicts
-   without a word; the check passes them explicitly now. `opts.faces` is
+   without a word; in the check they are explicit now. `opts.faces` is
    [innkeeper's first, yours, second]; `skillFaces` is the range of the
    skill's roll, null where the script has none; `skillAlways` is the branch
    target rewritten so the fix-up runs whatever that roll was. */
@@ -116,8 +116,8 @@ function mechDicePayout(a, b, c, matchPay) {
 function mechDiceNet(payout) { return payout === 0 ? -1 : payout - 1; }
 
 // One game, played. `gambling` gives your die the skill's one-in-six chance
-// of being set to the innkeeper's first when the two differed, which is what
-// the script does; `roll` is a function returning a face 0..5 so the caller
+// of being set to the innkeeper's first when the two differed, the same as
+// in the script; `roll` is a function returning a face 0..5 so the caller
 // owns the randomness and a test can replay a game.
 function mechDicePlay(roll, opts) {
   const o = mechDiceOpts(opts);
@@ -255,11 +255,12 @@ function mechCombatExact(p, words, last) {
   //
   // The figure is not the weapon's alone. The attack routine (0x3042) hands
   // the resolver the weapon's damage plus Random(0, bodyRoll), bodyRoll being
-  // (body - 12) / 4 + 1 as the page reads it off 0xE90 and 0x3042, so the
+  // (body - 12) / 4 + 1 as read off 0xE90 and 0x3042 on the page, so the
   // damage is a mixture: one uniform for each value that roll can take, each
   // as likely as the next. A bodyRoll of 1 or less, or none, is the weapon's
-  // figure as it stands. Left out until 27 September 2026, when 496 blows
-  // counted in the fork printed "crushed very hard" one time in thirteen for
+  // figure as it stands. Left out until 27 September 2026, when in 496 blows
+  // counted in the fork there was "crushed very hard" one time in thirteen
+  // for
   // a short sword (15) held by a body of 25, which no roll under 15 can name
   // (cythera-workbench/doc/combat-arithmetic.md, section 11).
   const widths = Math.max(1, Math.trunc(p.bodyRoll || 0));
@@ -294,10 +295,10 @@ function mechCombatExact(p, words, last) {
    15 and a parameter of 20 are the same lock, and a hundred lock-picking
    difficulties in the archive collapse to a dozen distinct locks.
 
-   `lk` is the helper's numbers as the page reads them off 0xE43, the same
+   `lk` is the helper's numbers as read off 0xE43 on the page, with the same
    names as there: `pickRoll` and `lockRoll` the two Random operands (19 and
-   19), `base` the 20, `addend` the 19 added to data1, `per` the 20 it is
-   divided by and `step` the 5 it is multiplied by. */
+   19), `base` the 20, `addend` the 19 added to data1, `per` the divisor,
+   20, and `step` the factor, 5. */
 function mechLockThreshold(difficulty, lk) { return lk.base + lk.step * Math.floor((Math.max(0, difficulty) + lk.addend) / lk.per); }
 function mechLockChance(reflex, difficulty, lk) {
   const diff = mechConvolve(mechUniformDist(0, Math.max(0, lk.pickRoll - 1)), mechNegateDist(mechUniformDist(0, Math.max(0, lk.lockRoll - 1))));
@@ -325,17 +326,18 @@ function mechCastFailure(casting, level) {
    The level rises when experience passes 100 x 2^(level-1), so the thresholds
    double: 100, 200, 400, 800, and a level costs as much as everything before
    it put together. Experience is capped at 65,535, which the chart's last
-   step runs into -- there is a level nothing in the game can reach. `base`
+   step runs into -- there is a level that is impossible in the game.
+   `base`
    is GainExp's 100 and the cap its 65535, both read by the page off 0xE8B;
    the cap was a function here returning the number until 11 September 2026. */
 function mechLevelThreshold(level, base) { return base * Math.pow(2, Math.max(1, level) - 1); }
 // The last level experience reaches: the first whose threshold is above the
 // cap. In Cythera that is the eleventh, and no character gains a level past it.
 function mechLastLevel(base, cap) { let l = 1; while (l < 40 && mechLevelThreshold(l, base) <= cap) l++; return l; }
-// Full health and full magic were modelled here too, with the helper's 2, 5
+// Full health and full magic were modeled here too, with the helper's 2, 5
 // and 15 written in, and nothing called either; they went on 11 September
-// 2026 with the other copies of script numbers. The sheet reads the formula
-// off 0xE82 (experienceRules in the page).
+// 2026 with the other copies of script numbers. On the sheet the formula is
+// read off 0xE82 (experienceRules in the page).
 
 /* ---- the clock, hunger, healing and a night's sleep ---------------------
    The engine's side, traced out of the executable rather than read from the
@@ -357,8 +359,8 @@ function mechLastLevel(base, cap) { let l = 1; while (l < 40 && mechLevelThresho
    These rates are why the 2012 bed measurements come out: they are the only
    arithmetic in the sleep rule that is not in the script.
 
-   THE NUMBERS ARE THE PROGRAM'S, HANDED IN. `clock` is what the page reads
-   out of TGameViewer::DoTicks (exeClockRules): `unitsPerHour` from the shift
+   THE NUMBERS ARE THE PROGRAM'S, HANDED IN. `clock` is the page's reading of
+   TGameViewer::DoTicks (exeClockRules): `unitsPerHour` from the shift
    that makes the hour (1 << 12), `periods` the routine's table of seven,
    `levelShift` and `levelCap` the healing's min(level >> 1, 4) that picks a
    period by level, `hungerIndex` and `poisonIndex` the periods the fall of
@@ -368,7 +370,7 @@ function mechLastLevel(base, cap) { let l = 1; while (l < 40 && mechLevelThresho
    11 September 2026 every one of those was a literal in this section, 4096
    and the table 60/30/20/15/12 and ten an hour among them. */
 // A period of the table, in minutes. Stated as a period rather than a rate
-// because that is what the tick routine tests, and in minutes because the
+// because that is the test in the tick routine, and in minutes because the
 // table's 1365 (twenty minutes) and 819 (twelve) are 4096ths of an hour
 // rounded: a loop over clock units would have to invent a rounding the rule
 // does not give, and minutes divide 60, 30, 20, 15, 12 and 6 exactly. The
@@ -418,8 +420,8 @@ function mechHungerRun(p) {
    times the quality over two -- so the total is the engine's healing times
    (1 + quality/2), and the player's own bed at quality 4 is three times the
    rate. The five figures a player measured in March 2012 are exactly this;
-   utilities/mech_check.mjs requires them, which is the closest thing this
-   rule has to an oracle and is worth more than any amount of re-reading.
+   utilities/mech_check.mjs requires them, the closest thing to an oracle
+   for this rule and worth more than any amount of re-reading.
    `div` is the helper's divisor of the quality, the 2 the page reads off
    0xE93. */
 function mechSleepGain(p) {

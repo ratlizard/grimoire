@@ -3,10 +3,11 @@
 //
 //   node utilities/ppc_check.mjs js/mac-ppc.js js/mac-pef.js <llvm-mc> [Cythera.data]
 //
-// WHY. The Mechanics sheet reads the game's clock, its healing, the talk
-// balloon and the enemy table out of the application's PowerPC code, so a
-// decoder that misreads a field puts a wrong number on the page with a link
-// that seems to vouch for it. The decoder was written from the architecture's
+// WHY. The game's clock, its healing, the talk balloon and the enemy table on
+// the Mechanics sheet are read out of the application's PowerPC code, so
+// after a decoder's misreading of a field there is a wrong number on the page
+// with a link that seems to vouch for it. The decoder was written from the
+// architecture's
 // field layouts; LLVM's (`llvm-mc --disassemble --triple=powerpc`) was
 // written from LLVM's instruction tables, by other people, for other
 // reasons. Two readings that match on every word are evidence; one reading
@@ -15,20 +16,22 @@
 // WHAT IS COMPARED. Three sets of words, each handed to both:
 //
 //   - every word of the application's code section, when the data fork is
-//     given -- about 210,000, the only words the site reads in earnest;
+//     given -- about 210,000, the only words read in earnest on the
+//     site;
 //   - every branch-field combination (BO x BI x AA x LK over bc, bclr and
 //     bcctr, and the BH field), every special-purpose register both ways and
 //     every trap condition: the spellings with the most aliases, swept whole
-//     rather than sampled, because the code section uses a handful of them;
+//     rather than sampled, because only a handful of them are in the code
+//     section;
 //   - 300,000 words from a fixed-seed generator, half anything at all and
-//     half aimed at the opcodes the decoder reads, so the fields' edges and
+//     half aimed at the decoder's opcodes, so the fields' edges and
 //     the reserved bits are reached.
 //
 // THE RULE, and it is three-sided on purpose. A word both read must read the
 // same, mnemonic and operands (whitespace aside). A word LLVM rejects must be
-// rejected here. A word LLVM reads and this does not is allowed and counted
-// by mnemonic: the decoder reads the 32-bit instructions a classic Mac
-// application's compiler emits, and LLVM covers every PowerPC there has been
+// rejected here. A word read by LLVM and not here is allowed and counted by
+// mnemonic: in the decoder are the 32-bit instructions from a classic Mac
+// application's compiler, and in LLVM is every PowerPC there has been
 // (64-bit, vector, VSX, decimal floating point, the embedded cores), so the
 // count is the size of what is deliberately unread. Then, over the code
 // section, every word of every routine's body -- from its entry to its
@@ -42,8 +45,9 @@
 // in both directions.
 //
 // NEGATIVE CONTROL. The comparison is run a second time through a decoder
-// that spells one common instruction wrongly (addi as addic), and must then
-// report exactly as many differences as there are addi words among those
+// with a wrong spelling for one common instruction (addi as addic). It must
+// then report exactly as many differences as there are addi words among
+// those
 // both read. A comparison that cannot see a wrong spelling would pass
 // anything.
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -154,23 +158,23 @@ for (const set of sets) {
   if (r.differ.length) fail(`${set.name}: ${r.differ.length} word(s) read differently, e.g. ` + r.differ.slice(0, 4).map(([w, L, J]) => `${w8(w)} LLVM "${L}" here "${J}"`).join('; '));
   if (r.onlyDecoded.length) fail(`${set.name}: ${r.onlyDecoded.length} word(s) LLVM rejects read here, e.g. ` + r.onlyDecoded.slice(0, 4).map(w => w8(w) + ' "' + ctx.ppcDecode(w).text + '"').join('; '));
   if (set.name === 'code section') {
-    // Every word of every routine's body is an instruction, and is read.
+    // Every word of every routine's body is an instruction to be read.
     let unread = [];
     for (const rt of routines) for (let a = rt.offset; a < rt.offset + rt.length; a += 4) { bodyWords++; if (!ctx.ppcDecode(set.words[a / 4])) unread.push(rt.name + '+0x' + (a - rt.offset).toString(16)); }
     if (unread.length) fail(`${unread.length} word(s) inside routines not read, e.g. ${unread.slice(0, 4).join(', ')}`);
-    // The negative control, on the words the site reads.
+    // The negative control, on the site's words.
     const wrong = w => { const d = ctx.ppcDecode(w); return d && d.mn === 'addi' ? Object.assign({}, d, { text: d.text.replace(/^addi/, 'addic') }) : d; };
     const addi = set.words.filter((w, i) => referenceLines[i] !== null && (ctx.ppcDecode(w) || {}).mn === 'addi').length;
     const c = compare(set.words, referenceLines, wrong);
     if (!addi || c.differ.length !== addi) fail(`the negative control: addi misspelt ${addi} times, ${c.differ.length} difference(s) reported`);
-    else control = `; misspelling addi is caught ${addi.toLocaleString()} times out of ${addi.toLocaleString()}`;
+    else control = `. Misspelling addi is caught ${addi.toLocaleString()} times out of ${addi.toLocaleString()}`;
   }
 }
 rmSync(dir, { recursive: true, force: true });
 
 const alone = [...llvmAlone.values()].reduce((a, b) => a + b, 0);
 const top = [...llvmAlone.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([m, n]) => m + ' ' + n).join(', ');
-console.log(`${compared.toLocaleString()} words read the same by LLVM and here, none differently; ${alone.toLocaleString()} read by LLVM alone (${top}, ...)` +
-  (code ? `; all ${bodyWords.toLocaleString()} words of ${routines.length.toLocaleString()} routines read` : '; no code section given') + control);
+console.log(`${compared.toLocaleString()} words read the same by LLVM and here, none differently. ${alone.toLocaleString()} read by LLVM alone (${top}, ...)` +
+  (code ? `. The code was all ${bodyWords.toLocaleString()} words of ${routines.length.toLocaleString()} routines` : '. There is no code section') + control);
 if (failed) { console.log(`FAIL — ${failed} problem(s)`); process.exit(1); }
 console.log('ppc: clean');

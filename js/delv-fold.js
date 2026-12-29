@@ -13,8 +13,9 @@
  * LOAD ORDER: after js/delv-script.js, whose dvmDisassemble, dvmExtents and
  * DVM_SYM this uses.
  *
- * WHAT FOLDING IS. The listing is already a tree -- dvmDisassemble gives each
- * op the number of expression frames it opens, and the 0x40 that closes one.
+ * WHAT FOLDING IS. The listing is already a tree: in dvmDisassemble there is,
+ * for each op, the number of expression frames it opens, and the 0x40 that
+ * closes one.
  * But inside a frame the stream is POSTFIX: `add` does not include its operands,
  * it consumes the two values before it. So
  *
@@ -26,7 +27,8 @@
  *     end
  *
  * Note what that means and what it does not mean: `get_field` CONSUMES the Arg00
- * before it, so the call has three arguments and not four. Read the other way
+ * before it, so there are three arguments in the call and not four. Read the
+ * other way
  * it would be four, and the fold would be asserting something about CastSpell
  * that the bytes do not say.
  *
@@ -37,7 +39,8 @@
  * WHICH OPS CONSUME VALUES IS THE ONE THING NOT WRITTEN DOWN ANYWHERE.
  * delvmod's ddasm emits postfix, so it never needs arity; its rdasm is a flat
  * one-mnemonic-one-byte assembler and has none either. The wiki's RDASM
- * Opcodes page gives the semantics in words -- "Push an immediate signed byte
+ * Opcodes page is where the semantics are in words -- "Push an immediate
+ * signed byte
  * onto the evaluation stack", "The usual arithmetic operation", "length of
  * object on top of stack" -- which settles what each op MEANS without ever
  * stating a number. So DVM_POPS below is read off those descriptions, and it
@@ -72,47 +75,46 @@ const DVM_POPS = {
 };
 
 /* How each of those reads once folded. A binary entry is infix, a unary one is
-   a prefix symbol unless it is spelt as a call. */
+   a prefix symbol unless it is written as a call. */
 const DVM_INFIX = {
   0x4A: '+', 0x4B: '-', 0x4C: '*', 0x4D: '/', 0x4E: '%',
   0x4F: '<', 0x50: '<=', 0x51: '>', 0x52: '>=', 0x53: '!=', 0x54: '==',
   0x56: '&', 0x57: '|', 0x58: '^', 0x5A: '<<', 0x5B: '>>',
   // The VM's logical `and` and `or` consume two values already computed, so
-  // both sides have run. They are spelt as words, not `&&` and `||`, because a
-  // reader takes those to stop at the first side that settles it -- which is
-  // what a merged condition (dvmMergeConditions) does and these opcodes never
-  // do.
+  // both sides have run. They are written as words, not `&&` and `||`, because
+  // a reader takes those to stop at the first side that settles it. That is
+  // true of a merged condition (dvmMergeConditions) and never of these
+  // opcodes.
   0x5C: 'and', 0x5D: 'or',
 };
 const DVM_PREFIX = { 0x55: '-', 0x59: '~', 0x5E: '!' };
 
-/* A symbol's name without the code the listing prints beside it: the raw
-   listing reads `get_field container (0xB)` so that the number is never hidden,
-   and folded text reads `.container`, the number being one tap away in the raw
-   view. An operand with no name stays as the listing gave it. */
+/* A symbol's name without the code printed beside it in the listing: the raw
+   line is `get_field container (0xB)` so that the number is never hidden, and
+   the folded text is `.container`, the number being one tap away in the raw
+   view. An operand with no name stays as it is in the listing. */
 function dvmPlainName(arg) {
   const m = /^(.*?)\s*\((0x[0-9A-Fa-f]+)\)\s*$/.exec(arg || '');
   return m ? m[1] : (arg || '');
 }
 
 /* The first token of an operand, dropping the `// note` the listing appends.
-   `dvmAnnotateInt` writes those notes and they are worth reading, but they are
-   sentences and go in the raw view. */
+   The notes from `dvmAnnotateInt` are worth reading, but they are sentences
+   and are only in the raw view. */
 function dvmBareOperand(arg) {
   const s = String(arg || '').split('  //')[0].trim();
   return s;
 }
 
-/* Every offset in this resource that the dispatch table names, and what it
- * names it. The table is at the offset the first word gives, and each entry is
- * six bytes: a dref as a big-endian long, then the key as a word. A dref with
- * the top bit set and this resource's id in bits 16..30 points at an object
- * here; 0x5000FFFF is the table's marker for an empty slot.
+/* Every offset in this resource with a name in the dispatch table, and that
+ * name. The table is at the offset in the first word, and each entry is six
+ * bytes: a dref as a big-endian long, then the key as a word. A dref with the
+ * top bit set and this resource's id in bits 16..30 points at an object here,
+ * and 0x5000FFFF is the table's marker for an empty slot.
  *
- * This is what turns `function obj_0061(1 args, 0 locals)` into
- * `function Use(Arg00)`. delvmod's ddasm has named functions this way since it
- * was written and this page never did, which is the single largest difference
- * between the two listings for a reader.
+ * This is what turns `function obj_0061(1 args, 0 locals)` into `function
+ * Use(Arg00)`, as in delvmod's ddasm. The names are the single largest
+ * difference between the two listings for a reader.
  */
 function dvmSlotNames(b, resid) {
   const names = new Map();
@@ -134,9 +136,9 @@ function dvmSlotNames(b, resid) {
                  (DVM_SYM.field && DVM_SYM.field[String(key)]) ||
                  ('Slot' + key.toString(16).toUpperCase().padStart(4, '0'));
     // A slot already named retains its first name: two keys can point at one
-    // object (0x1A28 has two slots on 0x5000FFFF and the shipped archive has
-    // objects shared between a method and a field), and the first is the one
-    // the table lists.
+    // object (0x1A28 has two slots on 0x5000FFFF, and some objects in the
+    // shipped archive are shared between a method and a field), and the
+    // first is the one listed in the table.
     if (!names.has(off)) names.set(off, name);
   }
   return names;
@@ -158,7 +160,7 @@ function dvmForest(ops) {
     if (delta === -1) {
       // Close the innermost frame, the frame of the owner beside it.
       const owner = owners[owners.length - 1];
-      if (owner === root) continue;          // a stray 0x40; the raw view shows it
+      if (owner === root) continue;          // a stray 0x40; it is in the raw view
       owner.close.push({ at, mn, arg });
       owner.pending--;
       stack.pop(); owners.pop();
@@ -186,8 +188,8 @@ function dvmForest(ops) {
 /* ---- rendering a frame ----------------------------------------------------
  * The postfix half. Walk a frame's nodes, pushing values and applying the ops
  * that consume them; the result should be one value. `left` is what the frame
- * had left over, and the check reads it: anything but exactly one means the
- * arity table is wrong for something in here.
+ * had left over, for the check: anything but exactly one means the arity
+ * table is wrong for something in here.
  */
 function dvmReduceFrame(nodes, ctx) {
   const st = [];
@@ -227,17 +229,17 @@ function dvmFoldValue(n, ctx) {
     case 'local': case 'arg': return bare;
     case 'byte': case 'short': case 'word': {
       /* The raw listing's note after an operand: a signed reading where a
-         byte or short is negative (`byte 0xFB  // -5`), then whatever
-         dvmAnnotateInt reads the number to mean. The signed reading IS the
-         value -- 0xFB as 251 reads every dark zone's light level backwards --
-         so it replaces the number. The rest of the note is not carried: its
-         names are tables typed into this page from the board and the wiki,
-         and a name in these listings is one computed from the game's files
+         byte or short is negative (`byte 0xFB  // -5`), then the meaning of
+         the number from dvmAnnotateInt. The signed reading IS the value --
+         0xFB as 251 reads every dark zone's light level backwards -- so it
+         replaces the number. The rest of the note is not here: its names are
+         tables typed into this page from the board and the wiki, and a name
+         in these listings is one computed from the game's files
          (dvmFoldCallNotes). */
       const note = String(n.arg || '').split('  //')[1];
       const neg = note && /^\s*(-\d+)(?:,|$)/.exec(note);
       /* delvmod's `&Var2` addresses slot 3, Var03 (the raw listing's note,
-         dvmDisasm); this view gives the slot's name, as it does `Arg01`. */
+         dvmDisasm). Here it is the slot's name, as with `Arg01`. */
       const ref = n.mn === 'word' && note && /^\s*(Var[0-9A-F]{2})$/.exec(note);
       return neg ? neg[1] : ref && /^&Var\d+$/.test(bare) ? '&' + ref[1] : dvmFoldNumber(bare);
     }
@@ -257,13 +259,12 @@ function dvmFoldValue(n, ctx) {
   }
 }
 
-/* An operand as a number. The raw listing prints a byte and a short in hex and
-   a word already decimal, which reads as two conventions in one line --
+/* An operand as a number. In the raw listing a byte and a short are in hex and
+   a word is already decimal, which reads as two conventions in one line --
    `PlaySound(0x30, ...)` beside `MagicAuraEffect(..., 240)`. Decimal throughout
-   here; the raw view retains its spelling, which is a separate open question
-   and not one this view has to wait for. A value that is not a plain number
-   (a dref, an object reference, a name the word decoder resolved) is left
-   exactly as the decoder wrote it. */
+   here. The spelling in the raw view is a separate open question. A value that
+   is not a plain number (a dref, an object reference, a name the word decoder
+   resolved) is left exactly as it is in the decoder's output. */
 function dvmFoldNumber(bare) {
   const m = /^0x([0-9A-Fa-f]+)$/.exec(bare);
   if (m) return String(parseInt(m[1], 16));
@@ -313,8 +314,9 @@ function dvmFoldCall(n, ctx) {
   }
   switch (n.mn) {
     case 'call_resource': case 'call_subroutine': {
-      // A resource the raw listing leaves as its id may have a name the page
-      // reads off its bytecode (dvmFoldResourceName); the call shows it.
+      // There may be a name, read off its bytecode (dvmFoldResourceName),
+      // for a resource whose id is all there is in the raw listing. The name
+      // is then in the call.
       const id = n.mn === 'call_resource' && /^0x([0-9A-F]+)$/i.exec(bare);
       return (id ? dvmFoldResourceName(parseInt(id[1], 16)) : bare) + '(' + dvmArgList(n.groups[0], ctx) + ')';
     }
@@ -345,26 +347,23 @@ function dvmFoldCall(n, ctx) {
  * The number stays in the code, where it is what the bytes say.
  *
  * ONLY WHAT THE FILES SAY. The maintainer's rule of 22 September 2026: a name
- * here is computed from the game's data or code, never typed in. The page
- * carried hand-made tables beside the file's names -- the Ambrosia board's
- * status flag names, the wiki's sound labels and prop types, which went on
- * 23 September 2026 -- and still has helper names that an earlier session
- * wrote after reading their bytecode (DVM_SCRIPT_NAMES); none of them is
- * used for these listings. The first version of this, the same day, used
- * several, and was taken out. What is used:
+ * here is computed from the game's data or code, never typed in. Not used for
+ * these listings: the helper names in DVM_SCRIPT_NAMES, written in an earlier
+ * session from reading their bytecode, and any list from the Ambrosia board
+ * or the wiki. What is used:
  *   - a To Do line: AddQuest's text reference read in the array it points
  *     into, and CompleteQuest's slot read in the same array, which is the
  *     page's convention for the slot a line is struck from (todoRules);
- *   - a sound, the number every sound call adds to 0x9100: its id, as a link,
- *     and a name only where the archive's symbol table has one;
- *   - a zoneport: the zone the 0xF00C entry sends to, named by the title its
- *     own entry script sets (loadZoneports, zoneNameFor);
+ *   - a sound, the number added to 0x9100 in every sound call: its id, as a
+ *     link, and a name only where there is one in the archive's symbol table;
+ *     - a zoneport: the zone the 0xF00C entry sends to, named by the title in
+ *     its entry script (loadZoneports, zoneNameFor);
  *   - the prop type Create and New make: named by the file's name for its
  *     base tile (0xF004, terrainNameFor), not by the wiki's list.
- * delvmod's symbol tables -- the syscall, method and field names that the whole
- * listing is spelt in -- are the one outside source kept, as they are
- * everywhere else on the site. `ctx.notes` collects the notes while a
- * statement folds; the renderer reads them when it prints the line. */
+ * delvmod's symbol tables -- the syscall, method and field names throughout the
+ * listing -- are the one outside source here, as they are everywhere else on
+ * the site. `ctx.notes` collects the notes while a statement folds, for the
+ * renderer when it prints the line. */
 // A slot of opcode 0x82, as `local` and `arg` spell it: below 0x30 VarNN,
 // 0x30 to 0x3F ArgNN (TInterp::DoInterpAt stores the second kind in the
 // arguments at the slot minus 0x30). Null for anything else.
@@ -376,8 +375,8 @@ function dvmSlotName(bare) {
 function dvmFoldNote(ctx, text) {
   if (ctx && ctx.notes && text && ctx.notes.indexOf(text) < 0) ctx.notes.push(text);
 }
-// Which argument of a sound call is the sound (SOUND_CALLS in the page has
-// the same, and why ShootEffect's is its eighth).
+// Which argument of a sound call is the sound (the same as SOUND_CALLS in
+// the page, with the reason ShootEffect's is its eighth).
 const DVM_SOUND_ARG = { PlaySound: 0, UnknownD4: 0, PlayAmbientSound: 0, ShootEffect: 7 };
 // A syscall's opcode by its delvmod name, or null.
 let _dvmSyscallOps = null;
@@ -385,8 +384,8 @@ function dvmSyscallOp(name) {
   if (!_dvmSyscallOps) _dvmSyscallOps = new Map(Object.entries(DVM_SYM.syscall || {}).map(([op, n]) => [n, +op]));
   return _dvmSyscallOps.has(name) ? _dvmSyscallOps.get(name) : null;
 }
-// Page readers of the file, called only where the page has them and the
-// archive being rendered is the one they read.
+// The page's readers of the file, called only where they exist and only
+// for the archive being rendered.
 function dvmFoldPage(ctx, f) {
   try { return (typeof ARCHIVE !== 'undefined' && ARCHIVE && ctx && ctx.arc === ARCHIVE) ? f() : null; }
   catch (e) { quiet(e); return null; }
@@ -411,10 +410,11 @@ function dvmFoldCallNotes(name, vals, ctx) {
     const n = Math.abs(+vals[0]);
     dvmFoldNote(ctx, 'landscape strip ' + n + (+vals[0] < 0 ? ', no sky' : '') + ' (0x' + (0x8400 + n).toString(16).toUpperCase() + ')');
   }
-  // A number that picks which code the handler runs, as ScreenFX's effect
-  // does (exeSyscallCase): the handler's note about that code, and the
-  // code's address, which renderLinked links. An iterator's step number is
-  // left out, since the folded views print those loops as `for` (dvmForEach).
+  // A number whose meaning is a branch of the handler's code, as with
+  // ScreenFX's effect (exeSyscallCase): the handler's note about that branch,
+  // and its address, which is a link in renderLinked. An iterator's step
+  // number is left out, since those loops are `for` in the folded views
+  // (dvmForEach).
   const op = /Iterator$/.test(name) ? null : dvmSyscallOp(name);
   if (op !== null) vals.forEach((x, k) => {
     if (!/^-?\d+$/.test(x || '')) return;
@@ -452,22 +452,25 @@ function dvmFoldCallNotes(name, vals, ctx) {
    is, "how 240 is which color when used as input in SpellFX"). Each is
    read from the program or the file. A number with no reading has no
    comment.
-   - A character, in the arguments the program shows take one
-     (exeSyscallCharacterArgs). The Read view puts the name in the call.
-   - A quest state read with GetState, with every script that sets it
-     (dvmProseStateNote), as the Read view gives it.
-   - A character flag (SetFlag, ClearFlag, TestFlag, and StatusEffect,
-     whose cbTempAbility sets the flag as TSpellFX::AddAbility does), by
-     the program's names (dvmFlagName, dvmBitFlagName below 8).
+   - A character, in the arguments that take one in the program
+     (exeSyscallCharacterArgs). In the Read view the name is in the
+     call.
+     - A quest state read with GetState, with every script in which it
+     is set (dvmProseStateNote), as in the Read view.
+     - A character flag (SetFlag, ClearFlag, TestFlag, and StatusEffect,
+     where the flag is set in cbTempAbility the same way as in
+     TSpellFX::AddAbility), by the program's names (dvmFlagName,
+     dvmBitFlagName below 8).
    - SpellFX's color: TGameViewer::ShowMagic draws the prop's outline in
      the low byte of it, a palette index. 0xE0 to 0xFB are the palette's
-     moving colors (PALETTE_CYCLES). The note gives the run such a color
-     moves through. renderLinked draws the swatches.
-   - MissileFX's tile (its fifth argument, cbMissileFX's "picture or tile
-     number"), linked to its tile sheet, 0x8E00 plus the tile over 16, as
-     resolveTileImage reads it.
-   - Slideshow's picture: cbScrollText draws PICT n with GetPicture, and
-     Cythera Data's resource fork has the PICTs the scripts pass. */
+     moving colors (PALETTE_CYCLES). In the note is the run such a color
+     moves through. The swatches are drawn in renderLinked.
+     - MissileFX's tile (its fifth argument, cbMissileFX's "picture or
+     tile number"), linked to its tile sheet, 0x8E00 plus the tile over
+     16, as in resolveTileImage.
+     - Slideshow's picture: PICT n, drawn with GetPicture in
+     cbScrollText. The PICTs in the scripts are in Cythera Data's
+     resource fork. */
 function dvmFoldArgNotes(name, vals, ctx) {
   const num = k => /^-?\d+$/.test(vals[k] || '') ? +vals[k] : null;
   const op = dvmSyscallOp(name);
@@ -480,10 +483,10 @@ function dvmFoldArgNotes(name, vals, ctx) {
     }
     if ((name === 'GetState' || name === 'GetStateFlag') && num(0) !== null && num(0) >= 0 && ctx.arc) dvmProseStateNote(ctx, name, num(0));
   }
-  // A skill: cbGetSkill finds the character's prop of that type
+  // A skill: in cbGetSkill it is the character's prop of that type
   // (FindSkill), and a skill's type n is its class script, 0x1A00 + n, as
-  // the Skills sheet reads it (skillCatalog). The prop list's tile for 207
-  // is a land jellyfish's, so the tile's name is wrong for a skill.
+  // on the Skills sheet (skillCatalog). The prop list's tile for 207 is a
+  // land jellyfish's, so the tile's name is wrong for a skill.
   if (name === 'GetSkill' && num(1) !== null && num(1) > 0 && num(1) < 0x100) {
     const rid = 0x1A00 | num(1), nm = dvmFoldPage(ctx, () => selfNameFor(rid));
     if (nm) dvmFoldNote(ctx, 'skill ' + num(1) + ': ' + nm + ' (0x' + rid.toString(16).toUpperCase() + ')');
@@ -501,13 +504,13 @@ function dvmFoldArgNotes(name, vals, ctx) {
     const t = num(4), nm = dvmFoldPage(ctx, () => terrainNameFor(t));
     dvmFoldNote(ctx, 'tile ' + t + (nm ? ': ' + nm : '') + ' (0x' + (0x8E00 + (t >> 4)).toString(16).toUpperCase() + ')');
   }
-  /* MissileFX's bits, its sixth argument, split as cbMissileFX reads them.
-     Low four bits of 15 draw no missile and walk no line. Otherwise the low
-     three are TGameViewer::DoMissile's kind, and bit 0x8 skips the walk of
-     the line that marks the characters on it. The bits above the low four
-     are TGameViewer::DoBurst's type, drawn when the seventh argument, the
-     radius, is not 0. What each kind and type draws is in those routines'
-     notes, which renderLinked links. */
+  /* MissileFX's bits, its sixth argument, split as in cbMissileFX. Low four
+     bits of 15 draw no missile and walk no line. Otherwise the low three
+     are TGameViewer::DoMissile's kind, and with bit 0x8 there is no walk of
+     the line to mark the characters on it. The bits above the low four are
+     TGameViewer::DoBurst's type, drawn when the seventh argument, the
+     radius, is not 0. The picture for each kind and type is in those
+     routines' notes, with links in renderLinked. */
   if (name === 'ShootEffect' && num(5) !== null && num(5) >= 0) {
     const v = num(5), parts = [];
     if ((v & 15) === 15) parts.push('no missile and no line walk');
@@ -515,11 +518,11 @@ function dvmFoldArgNotes(name, vals, ctx) {
     if (num(6) !== 0) parts.push('burst type ' + (v >> 4) + ' (TGameViewer::DoBurst)');
     dvmFoldNote(ctx, 'bits 0x' + v.toString(16).toUpperCase() + ': ' + parts.join(', '));
   }
-  /* SetBackgroundColor's color. cbSetBackgroundColor passes the word to
-     TViewer::SetEraseColor, which stores its low byte at +185.
-     With +184 not 0, TViewer::Render fills the frame's rows with that byte
-     (`memset`) before it draws the sprites and tiles, so the byte is a pixel
-     of the frame, a palette index. renderLinked draws the swatch. */
+  /* SetBackgroundColor's color. The word goes from cbSetBackgroundColor to
+     TViewer::SetEraseColor, where its low byte is stored at +185. With +184
+     not 0, the frame's rows are filled with that byte (`memset`) in
+     TViewer::Render before the sprites and tiles, so the byte is a pixel of
+     the frame, a palette index. The swatch is drawn in renderLinked. */
   if (name === 'SetBackgroundColor' && num(0) !== null && num(0) >= 0)
     dvmFoldNote(ctx, 'background palette color ' + (num(0) & 0xFF));
   // AddTask's task is a behavior (cbQueueAction, exeBehaviorCase).
@@ -559,12 +562,13 @@ function dvmFoldArgNotes(name, vals, ctx) {
 /* A behavior, queued by AddTask or written into the `behavior` field (byte
    22, which TActiveMonster::DoMove reads with an empty queue): the case of
    DoMove it picks (exeBehaviorCase), with the program's note for that code.
-   A behavior with no case runs the method the program names there
-   (exeBehaviorMethod, 33), which no class in the shipped file defines, so
-   the default script runs, 0x3000 plus the method (TInterp::DoInterp,
-   0x082C4C). 0x3021 calls the script at a base plus its second argument,
-   the queued kind, and the base is read from its first `call_index` with
-   `arg Arg01` after it (0x0C00). renderLinked links both scripts. */
+   A behavior with no case runs the method named there in the program
+   (exeBehaviorMethod, 33). That method is not in any class of the shipped
+   file, so the default script is run, 0x3000 plus the method
+   (TInterp::DoInterp, 0x082C4C). 0x3021 calls the script at a base plus
+   its second argument, the queued kind, and the base is read from its
+   first `call_index` with `arg Arg01` after it (0x0C00). Both scripts are
+   links in renderLinked. */
 function dvmBehaviorNote(ctx, b) {
   const c = dvmFoldPage(ctx, () => exeBehaviorCase(b));
   if (!c) return;
@@ -584,8 +588,8 @@ function dvmBehaviorNote(ctx, b) {
   dvmFoldNote(ctx, 'behavior ' + b + ': no case in DoMove, so method ' + m.v + ' runs' + at +
     (task !== null ? ', by default script ' + hex(def) + ', which calls script ' + hex(task) : ''));
 }
-// The scripts whose dispatch table has a function under a method's key, as
-// dvmSlotNames reads the table. Outside the default scripts (0x30xx).
+// The scripts with a function under a method's key in their dispatch
+// table, read as in dvmSlotNames. Outside the default scripts (0x30xx).
 function dvmMethodDefiners(arc, key) {
   return derivedTable(arc, 'methodDefiners' + key, () => {
     const out = [];
@@ -613,7 +617,7 @@ function dvmMethodDefiners(arc, key) {
   });
 }
 // A text array's entries by the index field in each, which is not their
-// position beyond entry 37 of 0x021A (todoRules notes the same).
+// position beyond entry 37 of 0x021A (the same as in todoRules).
 function dvmFoldTextArray(arc, resid) {
   return derivedTable(arc, 'foldText' + resid, () => {
     try {
@@ -622,10 +626,10 @@ function dvmFoldTextArray(arc, resid) {
     } catch (e) { quiet(e); return null; }
   });
 }
-/* The array CompleteQuest's slot is read in: whichever one the archive's
-   AddQuest calls point into. Found once per archive by walking every function
-   for an AddQuest, which is the only place the file has it; a CompleteQuest
-   has no reference to it. */
+/* The array CompleteQuest's slot is read in: the one in the archive's
+   AddQuest calls. Found once per archive by walking every function to an
+   AddQuest, the only place in the file with a reference to it. There is none
+   in a CompleteQuest. */
 function dvmTodoTextResid(arc) {
   return derivedTable(arc, 'foldTodoResid', () => {
     for (let subn = 0; subn < 256; subn++) {
@@ -657,14 +661,13 @@ function dvmArgList(nodes, ctx) {
   return dvmReduceFrame(nodes || [], ctx).join(', ');
 }
 
-/* What a resource is called in the folded listings, at a call to it and at the
-   head of the function that is the whole of it. The raw listing's order --
-   the archive's symbol table, then delvmod's short list -- and then the
-   AI's tests and actions by the application's string lists (aiHookName),
-   when the application is open, which the raw listing does not print. Not
-   DVM_SCRIPT_NAMES: those helper names were written by a session reading
-   the bytecode, not read out of a file (dvmFoldNote explains why that matters). With none, the id as a call site spells it, `0x904`, so the
-   head of 0x904's listing reads `function 0x904(...)`, as its callers do.
+/* What a resource is called in the folded listings, at a call to it and at the head of the function that is
+   the whole of it. The raw listing's order -- the archive's symbol table, then delvmod's short list -- and
+   then the AI's tests and actions by the application's string lists (aiHookName) when the application is
+   open, which are not in the raw listing. Not DVM_SCRIPT_NAMES: those helper names were written by a session
+   reading the bytecode, not read out of a file (dvmFoldNote explains why that matters). With none, the id as
+   a call site spells it, `0x904`, so the head of 0x904's listing is `function 0x904(...)`, the same as at its
+   callers.
    It was `function obj_0000(...)` until 22 September 2026: the object at
    offset 0 of a resource that is one function, named by nothing because the
    dispatch table with the others' names is not there. */
@@ -675,9 +678,9 @@ function dvmFoldResourceName(rid) {
         (DVM_SYM.resource && DVM_SYM.resource[String(rid)]) ||
         (typeof aiHookName === 'function' && aiHookName(rid));
   } catch (e) { quiet(e); }
-  // The AI's list writes each name with the argument kinds the rule
-  // language accepts, "UsingMeleeWeapon(@)"; a listing calls it with the
-  // script's arguments, so the name is printed without them.
+  // In the AI's list each name is followed by the argument kinds of the
+  // rule language, "UsingMeleeWeapon(@)". In a listing the script's
+  // arguments are there instead, so the name is printed without them.
   if (n) n = String(n).replace(/\(.*\)$/, '');
   return n || ('0x' + rid.toString(16).toUpperCase().padStart(2, '0'));
 }
@@ -685,8 +688,8 @@ function dvmFoldResourceName(rid) {
 /* ---- statements -----------------------------------------------------------
  * The top level of a function body, and of any frame that contains statements
  * rather than one value. A statement retains its offset, because the offset is
- * the join to Edit Bytes: js/page-rules.js maps a listed operand to its place
- * in the plaintext and the raw view shows it.
+ * the join to Edit Bytes: a listed operand is mapped to its place in the
+ * plaintext in js/page-rules.js, and that place is in the raw view.
  */
 function dvmFoldStatement(n, ctx) {
   const bare = dvmPlainName(dvmBareOperand(n.arg));
@@ -771,11 +774,12 @@ function dvmFoldRender(arc, b, resid) {
       if (ph && ph.bare) { lines.push('', name + ' = ' + JSON.stringify(str(ph.head))); folded++; continue; }
       const r = dvmDisassembleFolded(seg, st);
       /* A branch target is an offset into the RESOURCE, and an op's `at` is an
-         offset into the function -- 0x0061 + 0x2F is the 0x0090 that `if_not`
-         jumps to. The raw listing prints the relative one and leaves the reader
-         to do that sum, which is why no label could be put anywhere. Everything
-         below is absolute: the gutter, the labels and the object names then all
-         mean the same thing, and it is the thing Edit Bytes shows. */
+         offset into the function -- 0x0061 + 0x2F is 0x0090, the target of
+         `if_not`. With the relative one alone, as in the raw listing, the
+         reader has to do that sum and there is nowhere to put a label.
+         Everything below is absolute: the gutter, the labels and the object
+         names then all mean the same thing, and it is the offset in Edit Bytes
+         too. */
       const targets = dvmBranchTargets(r.ops);
       const ctx = { label: t => 'L' + String(t).replace(/^0x/i, '').toUpperCase().padStart(4, '0'), arc, resid, notes: [] };
       const args = [];
@@ -813,18 +817,18 @@ function dvmFoldRender(arc, b, resid) {
 }
 
 /* ---- two versions of a script, line by line ----------------------------------
-   The patches section and the comparison showed which scripts a patch changes
-   and by how many bytes, and nothing of what: the maintainer asked for the
-   exact difference (27 September 2026), and nearly all of what the fix
-   patches change is scripts, the dialogue among them.
+   The exact difference between two versions of a script. The maintainer asked
+   for it (27 September 2026) in place of only which scripts are different and
+   by how many bytes, and nearly all of what is in the fix patches is scripts,
+   the dialogue among them.
 
    The two sides are read in the folded view, one statement a line, rather
    than the structured one: a conversation there is a loop a keyword deep,
    sixteen levels of indentation on a phone, where folded it is flat. A line
    is compared with its offsets masked -- the gutter, the labels, an answer's
    target, an unnamed object's name -- because one inserted instruction moves
-   every offset after it, and unmasked every later line would differ. What is
-   shown is each side's line without its gutter.
+   every offset after it, and every later line would differ without the mask.
+   What is on screen is each side's line without its gutter.
 
    diffSequences is Myers's difference over two arrays, the common head and
    tail taken off first; it gives up past MAX_DIFF_EDITS and reports the rest
@@ -877,22 +881,22 @@ function diffSequences(a, b) {
 }
 
 /* The script diff itself: the two folded renders compared a line at a time,
-   in hunks with `context` unchanged lines round each change. Where a hunk
-   removes and adds lines, they are paired in order and compared a word
-   at a time, so a changed word in a long line of dialogue can be picked out
-   (`parts`, [text, changed]). Either side may be null, for a script only one
-   file has.
+   in hunks with `context` unchanged lines around each change. Where a hunk
+   removes and adds lines, they are paired in order and compared a word at a
+   time, so a changed word in a long line of dialogue can be picked out
+   (`parts`, [text, changed]). Either side may be null, for a script in only
+   one of the files.
 
-   The listing does not show everything in a script: an array of names
-   is `<array>` there, and a block of data inside a function is `<data <N
-   bytes>>`. The text patches' first run had two changes with no line to
-   show them, a character's name in gCharNames and "obolio" in a notice's
-   data. So the text in those places is read as well -- every run of
-   printable characters that reads as words, in the objects that are not
+   Not everything in a script is in the listing: an array of names is
+   `<array>` there, and a block of data inside a function is `<data <N
+   bytes>>`. In the text patches' first run there were two changes without
+   a line for them, a character's name in gCharNames and "obolio" in a
+   notice's data. So the text in those places is read as well -- every run
+   of printable characters that reads as words, in the objects that are not
    functions and the data blocks of those that are -- and compared the same
-   way, as `text`. The whole resource's text was tried first and gave
-   hundreds of false changes: a string beside code has the code's
-   offsets as stray characters, and they move when the code does. */
+   way, as `text`. The whole resource's text gives hundreds of false
+   changes: beside code the code's offsets are stray characters in a
+   string, and they move with it. */
 function dvmDiffHunks(A, B, keys, context, tokenKey) {
   const C = context === undefined ? 2 : context;
   const ops = diffSequences(keys ? A.map(keys) : A, keys ? B.map(keys) : B);
@@ -984,10 +988,11 @@ function dvmScriptDiff(arc, resid, aData, bData, context) {
 }
 
 /* ---- the round trip ------------------------------------------------------
- * Re-emit the flat op sequence a tree came from. utilities/fold_check.mjs
- * compares this with dvmDisassemble's output for every function in the
- * archive: equal means the tree lost nothing and invented nothing, which is
- * the half of the proof that the frame-balance count does not cover.
+ * The flat op sequence a tree is built from, written out again. In
+ * utilities/fold_check.mjs it is compared with dvmDisassemble's output for
+ * every function in the archive: equal means nothing was lost and nothing
+ * invented in the tree, which is the half of the proof that the
+ * frame-balance count does not cover.
  */
 function dvmExpandForest(forest) {
   const out = [];
@@ -1009,11 +1014,11 @@ function dvmExpandForest(forest) {
  * Structure recovery: the jumps as blocks.
  * ===========================================================================
  *
- * The folded view above leaves control flow exactly as the bytes have it --
- * `if (!(C)) goto L0094` and a label at 0x0094 -- because every line of it is a
- * local reorganisation of ops that are there, and three assertions in
- * utilities/fold_check.mjs hold it to that. This half is different in kind, and the
- * difference is the whole reason it is separate:
+ * The control flow in the folded view above is exactly that of the bytes -- `if
+ * (!(C)) goto L0094` and a label at 0x0094 -- because every line of it is a local
+ * reorganization of ops that are there, under three assertions in
+ * utilities/fold_check.mjs. This half is different in kind, and the difference is
+ * the whole reason it is separate:
  *
  *   A MISREAD JUMP RENDERS A WRONG PROGRAM THAT LOOKS RIGHT.
  *
@@ -1027,9 +1032,9 @@ function dvmExpandForest(forest) {
  * when the region it would build is closed -- nothing outside it jumps into its
  * middle, and nothing inside it leaves except to the one place control is meant
  * to continue. A jump that fits no pattern stays a `goto` with its label, which
- * is the honest rendering and is what the folded view already gives. A function
- * can come out wholly structured, partly, or not at all, and the header line
- * shows which.
+ * is the honest rendering and the same as in the folded view. A function can
+ * come out wholly structured, partly, or not at all, and which it is is on the
+ * header line.
  *
  * SECOND, THE CONTROL-FLOW GRAPH HAS TO SURVIVE IT. Every statement has
  * successors that the flat listing fixes: a conditional goes to its target and
@@ -1053,15 +1058,15 @@ function dvmExpandForest(forest) {
  * of strings: 0xE91 prints "You don't have enough money." on one path and `"` +
  * name + " doesn't have enough money." on the other, and both end by printing
  * `"*`, so the first path's `branch` lands two bytes from the end of the
- * second's text run. A label inside a run has no line, the goto that names it
- * stays a goto, and the block round it cannot close: 117 gotos on 24 September
- * 2026, the largest class left once jumps to a return were folded. So the fold
- * tier -- the folded, structured and Read views and their checks -- splits a
- * text run at every jump target inside it, into two runs of the same bytes,
- * which is exact: direct text is printed byte by byte and a run's boundary
- * means nothing to the machine. The raw listing retains delvmod's one run,
- * since that is what the oracle reads. `segStart` is the function's offset in
- * the resource, which is what the targets count from.
+ * second's text run. A label inside a run has no line, so its goto stays a
+ * goto and the block around it cannot close: 117 gotos on 24 September 2026,
+ * the largest class left once jumps to a return were folded. So the fold tier
+ * -- the folded, structured and Read views and their checks -- splits a text
+ * run at every jump target inside it, into two runs of the same bytes, which
+ * is exact: direct text is printed byte by byte and a run's boundary means
+ * nothing to the machine. The raw listing retains delvmod's one run, for
+ * comparison with the oracle. The targets are offsets in the resource, and
+ * `segStart` is the function's offset there.
  */
 function dvmSplitTextAtTargets(ops, segStart) {
   const targets = new Set();
@@ -1148,7 +1153,7 @@ function dvmFlatEdges(stmts) {
   return { edges, offEnd };
 }
 
-/* Is [lo, hi) a region a block can be built from? Two conditions, and stopping
+/* Can a block be built on the region [lo, hi)? Two conditions, and stopping
  * when either fails is the whole of what makes this half trustworthy:
  *
  *   nothing outside the range jumps into its MIDDLE -- an entry past `lo` means
@@ -1192,7 +1197,7 @@ function dvmRegionClosed(stmts, index, lo, hi, allowed, sources) {
  *     ...                             }
  *   L0094:
  *
- * which is what a compiler emits for `if (A && B)`, and also for `if (A) { if
+ * which is what a compiler emits both for `if (A && B)` and for `if (A) { if
  * (B) { ... } }`. The two are the same program, so the merged spelling costs
  * nothing when the nesting was already recoverable -- and where it was not, the
  * merged spelling is the only one that can express it: `if (A && B) { .. } else { .. }` shares its
@@ -1210,7 +1215,7 @@ function dvmRegionClosed(stmts, index, lo, hi, allowed, sources) {
  *
  * A pair of `if`s (jump when true) would merge the same way into `if (A || B)
  * goto L`; the archive has none, and a mixed pair is left alone rather than
- * spelt with a negation inside a conjunction.
+ * written with a negation inside a conjunction.
  *
  * THE SPELLING. The VM also has `and` and `or` opcodes (0x5C, 0x5D; 245 uses in
  * the archive). They are not the same thing: an opcode consumes two values
@@ -1222,7 +1227,7 @@ function dvmRegionClosed(stmts, index, lo, hi, allowed, sources) {
  *
  * utilities/structure_check.mjs tests each merged condition against the flat
  * listing for every truth assignment of its parts, reading the text the listing
- * prints; the edge check sees the pair as one node.
+ * prints; in the edge check the pair is one node.
  */
 function dvmMergeConditions(stmts) {
   const jumpedTo = new Set();
@@ -1322,13 +1327,13 @@ function dvmRecoverStructure(flat) {
   const absorbed = new Set();
 
   const closed = (lo, hi, allowed) => dvmRegionClosed(stmts, index, lo, hi, allowed, sources);
-  /* A jump may only be absorbed if nothing else jumps TO it. The check found
-     this: 0x1804's function at +0x2 has `goto 0x57B` at 0x40F, and 0x57B is
-     itself the `goto` closing a loop. Absorbing 0x57B left 0x40F pointing at a
-     label that no longer existed -- a dangling `goto L057B` for a reader, and an
-     edge to a node that is not in the tree for the graph. Not absorbing it
-     leaves the label, which is the same rule as everywhere else here: when the
-     structure cannot account for something, leave it as the bytes have it. */
+  /* A jump may only be absorbed if nothing else jumps TO it. The example is
+     0x1804's function at +0x2, with `goto 0x57B` at 0x40F, where 0x57B is itself
+     the `goto` closing a loop. With 0x57B absorbed, 0x40F points at a missing
+     label -- a dangling `goto L057B` for a reader, and an edge to a node that is
+     not in the tree for the graph. Not absorbing it leaves the label, which is
+     the same rule as everywhere else here: when something does not fit the
+     structure, leave it as it is in the bytes. */
   const absorbable = i => !sources[i] || sources[i].length === 0;
   /* Since 25 September 2026 a jump to the goto a block absorbs is allowed
      from INSIDE the block: the dice game's inner if-else ends its then-branch
@@ -1394,8 +1399,8 @@ function dvmRecoverStructure(flat) {
               let endIdx = index.get(beforeElse.targets[0]);
               if (follow !== null && beforeElse.targets[0] === follow && endIdx !== undefined && endIdx > hi && tIdx < hi) endIdx = hi;
               // A then-branch that is only the goto is an if-else with an
-              // empty then, which is `if (!C) { else }`: the renderers print
-              // the condition in its taken sense over the else alone.
+              // empty then, which is `if (!C) { else }`: the condition is
+              // printed in its taken sense over the else alone.
               const lend = beforeElse.targets[0], emptyThen = tIdx - 1 === i + 1;
               // An else that is empty -- the then-branch's closing goto lands
               // on the statement the test jumps to -- is a plain if whose last
@@ -1522,8 +1527,9 @@ function dvmRecoverStructure(flat) {
     const fold = dvmEndJumps(stmts, index, left);
     if (!fold.length) break;
     for (const i of fold) {
-      // A jump to a jump already folded lands on the return that one goes
-      // to: `ended` records the return, and the check follows the chain.
+      // A jump to a jump already folded lands on the return at the end of
+      // that one: `ended` is the record of the return, for following the
+      // chain in the check.
       const s = stmts[i], t = stmts[index.get(s.targets[0])], end = t.ended || t.abs;
       ended.set(s.abs, end);
       stmts[i] = { abs: s.abs, node: t.node, kind: 'end', targets: [], negated: false, ended: end, jump: s };
@@ -1553,8 +1559,8 @@ function dvmTakeBack(out, abs) {
   return out.splice(i, out.length - i);
 }
 
-/* The first statement offset a node reaches, which is what an edge into it
-   points at. */
+/* The first statement offset a node reaches, which is the target of an
+   edge into it. */
 function dvmFirstAbs(node) {
   switch (node.kind) {
     case 'stmt': return node.stmt.abs;
@@ -1631,9 +1637,9 @@ function dvmStructureEdges(tree, follow) {
  *
  * A merged condition (dvmMergeConditions) joins its parts: two `if_not`s fall
  * through when both are true, so `A && B`, and jump when that fails; two `if`s
- * jump when either is true, so `A || B`. `ctx.leaf`, when given, spells a part
- * -- utilities/structure_check.mjs names each one `c0`, `c1`, ... and evaluates
- * the result, which is how the joined text is held to the flat listing.
+ * jump when either is true, so `A || B`. `ctx.leaf`, when given, spells a part.
+ * In utilities/structure_check.mjs each one is `c0`, `c1`, ... and the result
+ * is evaluated, which is how the joined text is held to the flat listing.
  */
 function dvmCondJoined(s, ctx) {
   const leaf = p => (ctx && ctx.leaf) ? ctx.leaf(p) : dvmFoldFrame(p.node.groups[0] || [], ctx);
@@ -1663,8 +1669,8 @@ function dvmCondOperand(e) {
 }
 
 /* ---- for-each, break and continue ------------------------------------------
- * The engine's iterators are one syscall called three ways, and the compiler
- * lays a loop over one out the same way every time:
+ * The engine's iterators are one syscall with three kinds of call, and the
+ * compiler lays a loop over one out the same way every time:
  *
  *     Var01 = EquipmentIterator(&Var02, 0, Arg01)     the first item
  *     while (!(EquipmentIterator(&Var02, 1))) {        not yet finished
@@ -1680,14 +1686,14 @@ function dvmCondOperand(e) {
  *
  * The state word (`&Var02`, delvmod's `&Var1`) is not printed on the `for`
  * line: it is the iterator's bookkeeping, in the slot after the loop variable,
- * and the raw and folded listings still show it. The iterator retains its name
- * as the listing gives it rather than losing the `Iterator`, so it can be
- * searched for.
+ * and is still in the raw and folded listings. The iterator retains its name
+ * from the listing rather than losing the `Iterator`, so a search for it is
+ * possible.
  *
- * The step moves to the loop's closing brace, which has its offset in the
- * gutter so that a ring on the step lands on the brace rather than on the
- * statement before it; the `for` line has the start's, and the test, between
- * the two, rings the `for` line.
+ * The step moves to the loop's closing brace, with its offset in the gutter
+ * so that a ring on the step lands on the brace rather than on the statement
+ * before it. The start's offset is on the `for` line, and a ring on the
+ * test, between the two, lands on the `for` line.
  *
  * What makes it safe to print, beyond the three calls matching on the name, the
  * state word and the loop variable:
@@ -1699,9 +1705,9 @@ function dvmCondOperand(e) {
  *   every goto to the STEP can be printed without a label: a `continue` of
  *   this loop, or a `break` out of a loop nested in it whose exit is the step.
  *   Four jumps in three functions (0xEA3, 0xEB7, 0x1827) are the second kind,
- *   an inner loop left for the outer one's step, and read as the `break` they
- *   are. A goto to the step that is neither would leave the loop a `while`;
- *   the archive has none.
+ *   out of an inner loop to the outer one's step, and read as the `break`
+ *   they are. A goto to the step that is neither would leave the loop a
+ *   `while`, and there are none in the archive.
  *
  * `continue` and `break` are printed for every kind of loop, and only for a
  * jump whose innermost enclosing loop is the one it continues or leaves -- the
@@ -1712,17 +1718,18 @@ function dvmCondOperand(e) {
  * or exit.
  */
 
-/* The three calls, read off the ops rather than the text. Returns what the
-   `for` line needs, or null. `prev` is the node before the `while`. */
+/* The three calls, read off the ops rather than the text. Returns the
+   parts of the `for` line, or null. `prev` is the node before the `while`. */
 function dvmForEach(prev, w, ctxIn) {
-  // A separate list of notes, since this folds before anything is printed;
-  // the `for` line reads them when it is.
+  // A separate list of notes, since this folds before anything is printed,
+  // for the `for` line when it is.
   const ctx = Object.assign({}, ctxIn, { notes: [] });
   if (!prev || prev.kind !== 'stmt' || w.kind !== 'while' || !w.body.length) return null;
   const last = w.body[w.body.length - 1];
   if (last.kind !== 'stmt' || last.stmt.parts || w.cond.parts || w.cond.node.mn !== 'if') return null;
-  // `Var = Name(args)` with Name an iterator syscall; the values its frame
-  // folds to, which are exactly the arguments the folded listing prints.
+  // `Var = Name(args)` with Name an iterator syscall: the values from
+  // folding its frame, which are exactly the arguments in the folded
+  // listing.
   const call = n => {
     const g = n.groups[0] || [];
     if (g.length !== 1 || !/^sys \w*Iterator$/.test(g[0].mn) || g[0].expect !== 1) return null;
@@ -1810,9 +1817,9 @@ function dvmLoopExits(tree, ctx) {
   return { fors, exits };
 }
 
-/* Which offsets a goto still points at once the structure is recovered, so a
-   label is printed only where one is needed. A jump printed as `break` or
-   `continue` needs none. */
+/* The offsets with a goto still aimed at them after the structure is
+   recovered, so a label is printed only where one is needed. A jump printed
+   as `break` or `continue` needs none. */
 function dvmRemainingLabels(tree, exits) {
   const out = new Set();
   const walk = list => {
@@ -1827,11 +1834,10 @@ function dvmRemainingLabels(tree, exits) {
 
 /* The listing, from the recovered tree. `loops` is dvmLoopExits' reading.
  *
- * A label goes on the line of whatever node begins at its offset. Until
- * 22 September 2026 only a plain statement took one, so a goto into the head
- * of an `if` or a `while` named a label that was printed nowhere -- 94 of
- * them across the archive. (Another 116 aim inside a run of text, where no
- * statement starts, and have no line a label could go on; that is the
+ * A label goes on the line of whatever node begins at its offset, not only on
+ * a plain statement: 94 gotos across the archive are into the head of an `if`
+ * or a `while`. (Another 116 aim inside a run of text. A statement never
+ * starts there, so there is no line for a label to go on, and that is the
  * disassembler's question.) A `do` and a `loop` have no line to themselves at
  * their first offset, so theirs is left to the first node of the body, which
  * does.
@@ -1843,7 +1849,8 @@ function dvmRemainingLabels(tree, exits) {
 function dvmRenderStructured(tree, ctx, labels, indent, lines, loops) {
   const pad = '    '.repeat(indent);
   const hex4 = v => v.toString(16).toUpperCase().padStart(4, '0');
-  // A line reads the notes its text gathered as it folded (dvmFoldNote).
+  // The notes for a line are the ones its text gathered as it folded
+  // (dvmFoldNote).
   const line = (at, text) => {
     const notes = ctx.notes ? ctx.notes.splice(0) : [];
     lines.push('    ' + (at === null ? '    ' : hex4(at)) + pad + '  ' + text + (notes.length ? '   // ' + notes.join('; ') : ''));
@@ -1912,9 +1919,9 @@ function dvmRenderStructured(tree, ctx, labels, indent, lines, loops) {
 
 /* The third state of the script view's toggle. Same decode and same fold as
    dvmFoldRender; the difference is that the jumps become blocks where a block
-   can be proven, and stay gotos where one cannot. The header line shows how many
-   of each, because a reader is entitled to know whether they are looking at
-   recovered structure or at the same gotos with extra indentation. */
+   can be proven, and stay gotos where one cannot. How many of each there are is
+   on the header line, so that recovered structure is distinct from the same
+   gotos with extra indentation. */
 function dvmStructureRender(arc, b, resid, out) {
   dvmContextResid = (typeof resid === 'number') ? resid : null;
   const objs = dvmExtents(b, resid);
@@ -1981,11 +1988,11 @@ function dvmStructureRender(arc, b, resid, out) {
 }
 
 /* Every block in a recovered tree, with the statement control reaches when the
- * block ends. utilities/structure_check.mjs walks these to re-derive, from the
- * tree alone, that each is a region with one way in and one way out -- the
- * property dvmRegionClosed enforces while building, and which has to be checked
- * from the outside or the check only compares the recovery
- * with itself.
+ * block ends. With these in utilities/structure_check.mjs it is derived again,
+ * from the tree alone, that each is a region with one way in and one way out.
+ * That is the property dvmRegionClosed enforces while building, and it has to
+ * be tested from the outside, or else the recovery is only being compared with
+ * itself.
  */
 function dvmBlocksOf(tree, follow) {
   const out = [];
@@ -1996,12 +2003,12 @@ function dvmBlocksOf(tree, follow) {
     for (let i = 0; i < list.length; i++) {
       const n = list[i];
       const after = (i + 1 < list.length) ? dvmFirstAbs(list[i + 1]) : cont;
-      /* `exits` is every place a block may legitimately be left for. An if or
-         else block has one: the statement after it. A LOOP body has two, and the
-         second is a break -- a jump straight out to the statement after the loop,
-         which real code here does (20 while bodies in the archive) and which is
-         rendered as the `goto` it is. Two named exits is still a region; a jump
-         to a third place is not, and that is what the check is for. */
+      /* `exits` is every legitimate place after a block. An if or else block has
+         one: the statement after it. A LOOP body has two, and the second is a
+         break -- a jump straight out to the statement after the loop, which real
+         code here does (20 while bodies in the archive) and which is rendered as
+         the `goto` it is. Two named exits is still a region. A jump to a third
+         place is not, and that is the fault this check is a guard against. */
       switch (n.kind) {
         case 'if':
           out.push({ kind: 'if', body: n.then, exits: [after].concat(loops) });
@@ -2034,20 +2041,21 @@ function dvmBlocksOf(tree, follow) {
 }
 
 /* ---- the code read as sentences ---------------------------------------------
- * The maintainer's "functions read in full" (23 September 2026): each part of
- * a function as a plain sentence, derived from the code wherever it can be.
- * This walks the same recovered tree the structured listing prints
+ * For the maintainer's request to have functions "read in full" (23 September
+ * 2026): each part of a function as a plain sentence, derived from the code
+ * wherever it can be.
+ * This walks the same recovered tree as in the structured listing
  * (dvmRecoverStructure, dvmLoopExits) and puts each statement into words, with
  * the conditions as clauses and the blocks nested under them.
  *
  * NO VOCABULARY IS TYPED IN. A call's words are its name taken apart --
  * PlaySound is "play sound", ClearFlag "clear flag", a field talk_balloon
- * "talk balloon" -- so what a sentence states a call does is exactly what the
- * name means and no more; the names are delvmod's symbols, the one outside
- * source the listings already use, and the file-derived notes the fold makes
- * (a sound's id, a zoneport's zone, a To Do line, a prop type's name) come
- * along in brackets. The only words this adds are the language's: if,
- * otherwise, for each, repeat, set, print, return, and the comparisons.
+ * "talk balloon" -- so the words for a call are exactly what the name means
+ * and no more. The names are delvmod's symbols, the same one outside source
+ * as in the listings, and the file-derived notes from the fold (a sound's id,
+ * a zoneport's zone, a To Do line, a prop type's name) come along in
+ * brackets. The only words this adds are the language's: if, otherwise, for
+ * each, repeat, set, print, return, and the comparisons.
  * Unknowns stay numbers, as in the listings: a flag with no name in the
  * program is its number.
  *
@@ -2071,8 +2079,8 @@ function dvmProseOperator(n, args, ctx) {
   const infix = DVM_INFIX[n.op];
   if (infix) {
     /* A bit test reads as the bit: `X & 64` is "X has bit 6", `X & (1 << n)`
-       "X has bit n" -- the numbering SetCharacterFlag and the other setters
-       use -- and such a test compared with 0 is the test itself. */
+       "X has bit n" -- the numbering in SetCharacterFlag and the other
+       setters -- and a comparison of such a test with 0 is the test itself. */
     if (infix === '&') {
       const m = /^\(1 << (\w+)\)$/.exec(args[1]), v = /^\d+$/.test(args[1]) ? +args[1] : 0;
       // A bit of the bit flags the program names is written with its word.
@@ -2151,7 +2159,7 @@ function dvmProseOperator(n, args, ctx) {
     default: return dvmProseName(n.mn) + ' ' + args.join(', ');
   }
 }
-// A class member's name as the Read view writes it: "MeleeWeapon" is
+// A class member's name in the Read view's form: "MeleeWeapon" is
 // "Melee Weapon", in quotation marks.
 function dvmProseMember(name) {
   return '"' + dvmProseName(name).split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') + '"';
@@ -2171,7 +2179,7 @@ function dvmProseUnbracket(s) {
 }
 // Whose: "its" for the receiver, "X's" for anything else.
 function dvmProseOwner(x) {
-  // A cast changes what the engine checks, not whose field it is.
+  // A cast is about the engine's check, not about whose field it is.
   const y = String(x).replace(/ as [a-z ]+$/, '');
   return y === 'it' ? 'its ' : /^\w+$|^the (target|signal|wearer|item)$|^the (?:(?:first|second|third|fourth|fifth|sixth) )?input (?:character|prop)$|^input \d+$|^the [a-z]+(?: [a-z]+)?$|^[A-Z][\w' -]* \(\d+\)$/.test(y) ? y + '’s ' : '(' + y + ')’s ';
 }
@@ -2285,9 +2293,9 @@ function dvmProseCharacter(ctx, owner) {
   return null;
 }
 /* Where a game state is set, written beside a read of it: every SetState and
-   SetStateFlag call with numbers for both arguments, in every script, by
-   the resource that makes it. The state's meaning is in no file; where it
-   changes is, and that is what a reader follows. */
+   SetStateFlag call with numbers for both arguments, in every script, by its
+   resource. The state's meaning is in no file. The places where it changes
+   are, and those are what a reader follows. */
 function dvmProseStateNote(ctx, name, k) {
   const table = derivedTable(ctx.arc, 'stateSetters', () => {
     const m = new Map();
@@ -2340,11 +2348,12 @@ function dvmProseStateNote(ctx, name, k) {
 /* A far word, `word@0x05000010`, is word 0x10 of resource 0x0500: the
    interpreter reads it out of that resource and a write_far_word stores it
    back there (doc/executable-fixes.md in the workbench, *The last save's
-   gender*). The Read view gives it in those terms, so the resource is a
-   link (renderLinked) and the offset a number, and beside a read it notes
-   every script that writes the word, which is where its meaning is. The
-   hero's gender is the one most read: the hero's creation (0x1801) writes
-   it and 30 reads in 25 scripts choose "hero" or "heroine" by it. */
+   gender*). It is in those terms in the Read view, so the resource is a
+   link (renderLinked) and the offset a number, and beside a read there is
+   a note of every script with a write to the word, which is where its
+   meaning is. The hero's gender is the one most read: the hero's creation
+   (0x1801) writes it, and in 25 scripts there are 30 reads for "hero" or
+   "heroine". */
 function dvmFarWordName(bare) {
   const v = parseInt(bare, 16);
   if (!/^0x[0-9A-Fa-f]{5,8}$/.test(bare) || !(v > 0xFFFF)) return 'word@' + bare;
@@ -2384,15 +2393,16 @@ function dvmProseFarWordNote(ctx, bare) {
   };
   dvmFoldNote(ctx, row && row.length
     ? row.slice(0, 3).map(who).join(', ') + (row.length > 3 ? ' and ' + (row.length - 3) + ' more' : '') + (row.length === 1 ? ' sets it' : ' set it')
-    : 'no script sets it');
+    : 'it is set in 0 scripts');
 }
-/* A behaviour number written with the word the game's text gives it. The
-   game names some behaviours where it describes a person: a script that
-   tests `X.behavior == N` and at once prints a word (the Look helper,
-   0x3007: 144 "working", 145 "sleeping", 147 "eating", 148 "farming", 146
-   "sitting") and one that tests a range and prints (134 to 137 "standing
-   still"). Those pairs are read out of every script by that shape
-   (dvmBehaviorWords), so the word is the game's and nothing is typed. */
+/* A behavior number written with its word in the game's text. The game
+   names some behaviors where it describes a person: in one script there
+   is a test for `X.behavior == N` with a printed word straight after it
+   (the Look helper, 0x3007: 144 "working", 145 "sleeping", 147 "eating",
+   148 "farming", 146 "sitting") and in one a test for a range (134 to 137
+   "standing still"). Those pairs are read out of every script by that
+   shape (dvmBehaviorWords), so the word is the game's and nothing is
+   typed. */
 function dvmProseBehavior(field, value, ctx) {
   if (field !== 'behavior' || !/^\d+$/.test(value) || !ctx || !ctx.arc) return value;
   const w = dvmBehaviorWords(ctx.arc).get(+value);
@@ -2457,9 +2467,9 @@ function dvmProseCall(n, ctx) {
     const name = n.mn.slice(4), v = vals(n.groups[0]);
     const before = ctx.notes ? ctx.notes.length : 0;
     dvmFoldCallNotes(name, v, ctx);
-    // A number its note puts a name to (dvmFoldArgNotes) reads as the name,
+    // A number with a name in its note (dvmFoldArgNotes) reads as the name,
     // with the number in brackets, and the note goes: "Lava Proof (flag 23)"
-    // where the listing has 23 and a comment.
+    // for 23 and a comment in the listing.
     if (ctx.notes) for (let i = ctx.notes.length - 1; i >= before; i--) {
       const m = /^(flag|skill|prop type) (\d+): ([^;]+?)(?: \(0x[0-9A-F]+\))?$/.exec(ctx.notes[i]);
       const k = m ? v.indexOf(m[2]) : -1;
@@ -2475,8 +2485,9 @@ function dvmProseCall(n, ctx) {
       return '(a random number from ' + dvmProseUnbracket(v[0]) + ' to ' + dvmProseUnbracket(v[1]) + ' minus 1)';
     }
     if ((name === 'GetState' || name === 'GetStateFlag') && /^\d+$/.test(v[0] || '') && ctx.arc) dvmProseStateNote(ctx, name, +v[0]);
-    // A character given by number to a syscall that accepts one (the program
-    // shows which: exeSyscallCharacterArgs), named from the character table.
+    // A character given by number to a syscall for one
+    // (exeSyscallCharacterArgs, read from the program), named from the
+    // character table.
     const chars = dvmFoldPage(ctx, () => typeof exeSyscallCharacterArgs === 'function' ? exeSyscallCharacterArgs() : null);
     const which = chars && chars.get(n.op);
     if (which) for (const k of which) if (/^\d+$/.test(v[k] || '')) {
@@ -2890,9 +2901,9 @@ function dvmArgKinds(forest, slots, ctx) {
         continue;
       }
       const ops = st.splice(Math.max(0, st.length - pops), pops);
-      // A cast, and not an `is` test. The test checks what the argument is,
-      // so a name taken from it reads as circular: "if the prop is a prop"
-      // in 0xEB6 (the maintainer, 9 November 2026).
+      // A cast, and not an `is` test. An `is` test is about what the
+      // argument is, so a name taken from it reads as circular: "if the
+      // prop is a prop" in 0xEB6 (the maintainer, 9 November 2026).
       if (n.op === 0x63 && /^Character$/i.test(plain(n))) { mark(ops[0], 'character'); st.push({ kind: 'character' }); continue; }
       if (n.op === 0x63 && /^Prop$/i.test(plain(n))) { st.push({ kind: 'prop' }); continue; }
       if (n.op === 0x62) { owner(ops[0], plain(n)); st.push({ kind: DVM_FIELD_MEANS[plain(n)] || null, field: plain(n) }); continue; }
@@ -2928,14 +2939,14 @@ function dvmArgKinds(forest, slots, ctx) {
    - Into a method: an argument passed to a method is of the method input's
      kind, when that is one kind over all the classes. The default script of
      method n, 0x3000 plus n, is counted among the classes.
-   - Back from the callers: a helper's input is of a kind when every call
-     in the file passes something of that one kind. One call that passes a
-     number, or something of no shown kind, leaves the input unnamed, so a
-     helper called with a character and with a count is named for neither.
-   The kinds are only added, so an input with signs of two kinds stays
-   unnamed, as dvmProseArgNames has it. With the program open the table
-   also has its character arguments, so a table built with the program
-   and one built without it are kept apart. Built once per archive. */
+   - Back from the callers: a helper's input is of a kind when the
+     argument is of that one kind in every call in the file. One call with
+     a number, or with something of unknown kind, leaves the input
+     unnamed, so a helper called with a character and with a count is
+     named for neither. The kinds are only added, so an input with signs
+     of two kinds stays unnamed, as in dvmProseArgNames. With the program
+     open its character arguments are in the table too, so there is one
+     table for an open program and one without it. Built once per archive. */
 function dvmArgKindTable(arc) {
   const chars = typeof exeSyscallCharacterArgs === 'function' ? (function () { try { return exeSyscallCharacterArgs(); } catch (e) { quiet(e); return null; } })() : null;
   return derivedTable(arc, 'argKinds' + (chars ? ' with the program' : ''), () => {
@@ -2948,12 +2959,12 @@ function dvmArgKindTable(arc) {
         let b, objs, named;
         try { const raw = getResourceBytes(arc, resid); if (!raw || !raw.length) continue; b = smartDecrypt(raw, resid).data; objs = dvmExtents(b, resid); named = dvmSlotNames(b, resid); } catch (e) { continue; }
         /* A method's first argument is the object it is called on (dvmReadRender's
-           "it"), so its kind is the class's and not its uses'. A character's
-           script reads the fields of the character's prop record, and a
-           character passed on from there was named a prop (0xC81, a task,
-           from 0x1829). The classes of prop type n are 0x1000 + n, and a
-           character's script is 0x1800 + its number. Any other method's
-           first argument has no kind. */
+           "it"), so its kind is the class's and not its uses'. In a character's
+           script the fields read are those of the character's prop record, and by
+           its uses a character passed on from there would be named a prop (0xC81,
+           a task, from 0x1829). The classes of prop type n are 0x1000 + n, and a
+           character's script is 0x1800 + its number. Any other method's first
+           argument has no kind. */
         const self = resid >= 0x1000 && resid < 0x1400 ? 'prop' : resid >= 0x1800 && resid < 0x1900 ? 'character' : null;
         for (const [st, en, kind] of objs) {
           if (kind !== 'function') continue;
@@ -3013,10 +3024,10 @@ function dvmArgKindTable(arc) {
     return fns;
   });
 }
-/* Names for a function's arguments, by what the function does with each
-   (the maintainer, 8 November 2026: "Why does it have to be Arg00? That
-   strikes me as not very readable"). The file gives an argument no name,
-   so the name is the kind of thing the code treats it as:
+/* Names for a function's arguments, by their uses in it (the maintainer,
+   8 November 2026: "Why does it have to be Arg00? That strikes me as not
+   very readable"). There is no name for an argument in the file, so the
+   name is the kind of thing it is in the code:
    - a character when it goes into an argument the program reads as a
      character (exeSyscallCharacterArgs), is cast to Character, or is
      compared with PlayerCharacter or CurrentCharacter;
@@ -3099,16 +3110,18 @@ function dvmReadRender(arc, b, resid, opts) {
                  summary: clauses ? 'answers ' + answers + ' prompt' + (answers === 1 ? '' : 's') : '', self: !!self, bad: r.bad || 0, ops: r.ops });
       continue;
     }
-    /* A method is reached through its class's table, and the engine calls it
-       with the object it is called on first: TInterp::DoInterp pushes its
-       first address as the first argument and DoInterp0 finds the method
-       by that address's class. So in a method Arg00 is "it". A resource
-       that is one function is a helper, called with whatever it is given. */
+    /* A method is reached through its class's table, and its first argument
+       in the engine's call is the object it is called on: the first address
+       in TInterp::DoInterp is pushed as the first argument, and the method
+       is found by that address's class in DoInterp0. So in a method Arg00 is
+       "it". A resource that is one function is a helper, called with
+       whatever it is given. */
     const self = slots.has(st) && args.length ? 'Arg00' : null;
-    /* A method's second argument is named where the engine's calls show
-       what it is, and nowhere else. Method 10, UseOn: TGameSys::UseOnCommand
-       (thing, target) calls DoInterp(10, thing, 0x40000000 | target), the
-       second a prop the player chose -- "the target". Method 21, GetMessage:
+    /* A method's second argument is named where its meaning is clear from
+       the engine's calls, and nowhere else. Method 10, UseOn: in
+       TGameSys::UseOnCommand (thing, target) the call is DoInterp(10, thing,
+       0x40000000 | target), the second a prop the player chose -- "the
+       target". Method 21, GetMessage:
        every caller is a signal's sender -- TGameSys::SendSignal passes the
        signal it was given, TGameViewer::DoTicks, TSpellFX::PassTime and
        RemoveAllAbility pass 32 and 64, TGremlin::OnSignal passes the one it

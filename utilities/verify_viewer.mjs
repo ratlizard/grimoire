@@ -9,7 +9,7 @@
 //   node utilities/verify_viewer.mjs index.html
 //   node utilities/verify_viewer.mjs --baseline .backups/x.html index.html
 //
-// Exits non-zero if a hard check fails (syntax, missing handler, missing id).
+// Exits non-zero on a hard failure (syntax, missing handler, missing id).
 
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -52,8 +52,8 @@ const HOST_GLOBALS = new Set([
   'Int32Array', 'Uint32Array', 'Float32Array', 'Float64Array', 'BigInt64Array',
 ]);
 
-// stripJsText and isRegexStart moved to page_scripts.mjs on 14 September 2026,
-// when reach_check.mjs needed them too. See the note there for why they could
+// stripJsText and isRegexStart are in page_scripts.mjs since 14 September
+// 2026, for reach_check.mjs too. See the note there for why they could
 // not simply be imported from this file.
 
 function analyze(path) {
@@ -62,8 +62,8 @@ function analyze(path) {
 
   // ---- extract the script body -------------------------------------------
   // Both the inline block and every <script src> the page pulls in, in
-  // document order. A page whose shared modules failed to load would otherwise
-  // pass this check while being completely broken in a browser -- and
+  // document order. Without its shared modules a page would otherwise be clean
+  // here while completely broken in a browser -- and
   // collectPageScripts is also what rejects a `type="module"`, which would not
   // load at all from file://.
   let collected;
@@ -95,7 +95,7 @@ function analyze(path) {
       if (have.has(m[1])) continue;
       have.add(m[1]);
       try { expectedJs += '\n;\n' + readFileSync(base + m[1], 'utf8'); }
-      catch (e) { r.errors.push('the page loads ' + m[1] + ', which is not here'); }
+      catch (e) { r.errors.push('missing here is ' + m[1] + ', a script of the page'); }
     }
   }
   r.stats.htmlBytes = html.length;
@@ -106,7 +106,7 @@ function analyze(path) {
     try {
       new vm.Script(scripts[i], { filename: scriptNames[i] || `${path}#script${i}` });
     } catch (e) {
-      r.errors.push(`script #${i} syntax error: ${e.message}`);
+      r.errors.push(`script #${i} syntax error. The error was ${e.message}`);
     }
   }
 
@@ -123,7 +123,7 @@ function analyze(path) {
     const m = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.exec(scripts[i]);
     if (m) {
       const line = scripts[i].slice(0, m.index).split('\n').length;
-      r.errors.push(`${scriptNames[i] || 'script #' + i} has a raw control character (0x${m[0].charCodeAt(0).toString(16).padStart(2, '0')}) at line ${line}: write it as an escape, or grep reads the file as binary and skips it`);
+      r.errors.push(`${scriptNames[i] || 'script #' + i} has a raw control character (0x${m[0].charCodeAt(0).toString(16).padStart(2, '0')}) at line ${line}. Write it as an escape, or the file is binary to grep and skipped`);
     }
   }
 
@@ -166,7 +166,7 @@ function analyze(path) {
   r.stats.inlineHandlerFns = handlers.size;
   for (const [name] of handlers) {
     if (!declared.has(name) && !HOST_GLOBALS.has(name)) {
-      r.errors.push(`inline handler calls "${name}()" but no such function is declared`);
+      r.errors.push(`there is a call of "${name}()" in an inline handler and no such function is declared`);
     }
   }
 
@@ -174,8 +174,8 @@ function analyze(path) {
   // Check 4 only looks at inline HTML handlers, and that is how setStatus() went
   // missing for several sessions: it is called seven times from the JS and never
   // from markup, so deleting it by accident (it sat inside a block that was cut
-  // during the js/ extraction) produced a page that threw on every archive load
-  // while every check still passed.
+  // during the js/ extraction) led to an exception on every archive load, with
+  // no failure in any check.
   //
   // Names bound anywhere in the file -- by any syntax -- are treated as fine.
   // That is deliberately conservative: it will not catch a name that exists but
@@ -202,8 +202,8 @@ function analyze(path) {
     for (const m of src.matchAll(/([A-Za-z_$][\w$]*)\s*=>/g)) add(m[1]);
     // Object-literal properties, and method shorthand. The second pattern
     // requires a `{` body: written as `name\s*\(` it matched every call site
-    // in the file, so every called name counted as bound and this whole check
-    // silently passed on the very bug it was written for.
+    // in the file, so every called name counted as bound and there was
+    // silently no failure here on the very bug behind this check.
     for (const m of src.matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) add(m[1]);
     for (const m of src.matchAll(/([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/g)) add(m[1]);
 
@@ -225,11 +225,12 @@ function analyze(path) {
   // The other side of 4b. Classic scripts share one global scope, and a
   // function declaration is a global binding, so two files declaring the
   // same name do not collide loudly: the later file is used and the earlier
-  // function is dead, whatever its callers expected. When the resource
-  // browser's decoders came into js/ two names collided that way
+  // function is dead, whatever its callers expected. With the resource
+  // browser's decoders in js/ two names collided that way
   // (samplesToWav, hexDump) and were renamed by hand; encodeGIF collided the
-  // same way on 16 September 2026 and sat shadowed until this check found it
-  // on 18 September. reach_check cannot see it, since the name is reached.
+  // same way on 16 September 2026 and sat shadowed until it was found by
+  // this check on 18 September. reach_check cannot see it, since the name is
+  // reached.
   // Top-level declarations only: a name declared inside two functions is
   // two locals. Counted per script file, and twice in one file counts too.
   {
@@ -244,7 +245,7 @@ function analyze(path) {
     let twice = 0;
     for (const [name, files] of where) if (files.length > 1) {
       twice++;
-      r.errors.push(`function "${name}" is declared ${files.length}x (${files.join(', ')}); the last one is used and the others are dead`);
+      r.errors.push(`function "${name}" is declared ${files.length}x (${files.join(', ')}). The last one is used and the others are dead`);
     }
     r.stats.topLevelFunctions = where.size;
     r.stats.declaredTwice = twice;

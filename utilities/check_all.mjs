@@ -7,22 +7,24 @@
 //   node utilities/check_all.mjs 'in the game'   (one check by its name, its whole output after the table)
 //   CHECK_JOBS=1 node utilities/check_all.mjs   (one at a time, as it ran until 18 September 2026)
 //   CHECK_SHARD=2/4 node utilities/check_all.mjs   (the second of four shares of the checks)
-//   node utilities/check_all.mjs --shard-plan=4    (which check goes in which share, and the weights)
+//   node utilities/check_all.mjs --shard-plan=4 (the checks in each share, and the weights)
 //
 // Shares let GitHub run the suite on several machines at the same time. Each
-// check goes to the share with the least weight so far, heaviest first, by the
+// check is put in the share with the least weight so far, heaviest first, by
+// the
 // seconds in check_weights.json (taken from a run on GitHub, and a check
 // missing from it counts as three seconds). A check named in another's `after`
-// runs in the share of every check that names it, since each machine unpacks
-// for itself. The longest check sets the floor, because no number of shares
-// brings the run below it. On 28 October 2026 that was `scenario links`, at
+// is run in the share of every check with its name there, since each machine
+// unpacks for itself. The longest check is the floor, because no number of
+// shares brings the run below it. On 28 October 2026 that was `scenario
+// links`, at
 // 150 seconds.
 //
 // The checks run several at a time, up to CHECK_JOBS of them (four unless
 // set otherwise: each is a Node process holding the whole page, and this
 // is an 8 GB machine). Every check is a separate process writing to a separate
 // temp directory, so the only order that matters is written down as `after`
-// on the checks that read what another one unpacks; the table is printed in
+// on the readers of another one's unpacked files; the table is printed in
 // the list's order whatever order they finished in.
 //
 // There are fifteen harnesses across three pages, each with a separate argument
@@ -31,8 +33,9 @@
 // unnoticed because a change was verified with the two checks that seemed
 // relevant rather than with everything.
 //
-// This also does the setup. The forks have to be extracted from the .hqx files
-// before most checks can run, and that is the step most likely to be forgotten.
+// This also does the setup. Before most of the checks the forks must be
+// extracted from the .hqx files, and that is the step most likely to be
+// forgotten.
 
 import {execFile, execFileSync, execSync} from 'node:child_process';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -62,7 +65,7 @@ const APP_RSRC = `${TMP}/Cythera.rsrc`;
 //
 // reference/ is NOT in the repository -- it is the game, and the game is
 // not ours to publish. A fresh checkout has to be given a copy of Cythera
-// before any of this runs; without one, the checks that need it skip.
+// before any of this runs; without one, the checks of it skip.
 function firstExisting(...paths) {
   for (const p of paths) if (p && existsSync(resolve(ROOT, p))) return p;
   return paths[paths.length - 1];   // report the conventional name when nothing is there
@@ -70,8 +73,8 @@ function firstExisting(...paths) {
 
 // The three reference checkouts are identified by a file INSIDE them, not by
 // the directory being there, and the difference is not pedantry: `git clone`
-// without --recurse-submodules leaves delvmod/ present and empty, a
-// directory test picks it, and the two checks that read it fail with
+// without --recurse-submodules leaves delvmod/ present and empty, it is
+// there by a directory test, and the two readers of it fail with
 // `ENOENT ... delvmod/delv/archive.py` -- which reads like a regression in
 // the viewer and is not one. (That is exactly what a Claude Code session
 // sees, since the web sessions clone each repository flat and the forks
@@ -93,7 +96,8 @@ const HQX = firstExisting('reference/game/Cythera Data.hqx',
   'reference/Cythera Data.hqx', 'sources/Cythera Data.hqx');
 const APP_HQX = firstExisting('reference/game/Cythera.hqx',
   'reference/Cythera.hqx', 'sources/Cythera.hqx');
-// With neither .hqx the forks come from the installer, through fetch_game.mjs:
+// With neither .hqx the source of the forks is the installer, through
+// fetch_game.mjs:
 // a different copy of the same game, which one pinned value distinguishes
 // (`expectFetched` below).
 const FETCHED_FORKS = !existsSync(resolve(ROOT, HQX)) && !existsSync(resolve(ROOT, APP_HQX));
@@ -101,7 +105,8 @@ const FETCHED_FORKS = !existsSync(resolve(ROOT, HQX)) && !existsSync(resolve(ROO
 // a MacBinary of the Installer VISE application: what index.html now
 // fetches by default, and what vise_check.mjs opens.
 // The last candidate is where fetch_game.mjs caches the archive it downloads,
-// so a checkout without the game runs this check too rather than skipping it:
+// so in a checkout without the game this check is run too rather than
+// skipped:
 // vise_check.mjs accepts a .sit as readily as a .bin, since sniffViseInstaller
 // opens both. It resolves to that path whether or not the file is there yet --
 // `requiredInputs` is tested after the setup step has had its chance to create it.
@@ -109,8 +114,8 @@ const VISE_BIN = firstExisting('reference/game/installers/Cythera.bin',
   'reference/original_installers/Cythera.bin', 'reference/Cythera.bin',
   `${TMP}/Cythera installers (archive.org).sit`);
 // archive.org's four-in-one StuffIt archive of the installers, the page's
-// first default; the UI smoke drives the version switch with it and falls
-// back to the .bin when it is not there.
+// first default; in the UI smoke it is for the version switch, with the
+// .bin when it is not there.
 const VISE_ALL = firstExisting('reference/game/installers/Cythera installers (archive.org).sit',
   'reference/original_installers/Cythera installers (archive.org).sit', VISE_BIN);
 const APP_DATA = `${TMP}/Cythera.data`;
@@ -119,9 +124,10 @@ const APP_DATA = `${TMP}/Cythera.data`;
    walk in js/mac-stuffit.js. Optional, like everything under reference/. */
 const INSTALLED_SIT = 'reference/game/installed-folders/Cythera Installed Folder with Preferences & License.sit';
 
-// delvmod is the reference implementation this project's knowledge of the
-// archive came from, and two checks read its Python to catch the copies here
-// drifting from it. It is a submodule at delvmod, so a checkout that
+// delvmod is the reference implementation, the source of this project's
+// knowledge of the archive, and in two checks its Python is read to catch
+// the copies here drifting from it. It is a submodule at delvmod, so a
+// checkout that
 // ran `git submodule update --init` has it; a clone of the fork kept beside
 // this repository is found too, $DELVMOD overrides for one kept anywhere
 // else, and the old sources/ location still works.
@@ -133,9 +139,10 @@ const DELV = firstHolding('delv/archive.py', process.env.DELVMOD, 'delvmod',
 // runs its structural half, which is most of it.
 const PEF_SYMBOLS = firstHolding('cythera_symbols.txt', process.env.WORKBENCH, '../cythera-workbench', 'cythera-workbench') + '/cythera_symbols.txt';
 // The reader was src/disk_image/hfs.rs until upstream's refactor of
-// 27 September 2026 moved it under src/systems/macintosh/. This line looked
-// for the old path alone, so from the fork's next rebase until 13 October the
-// suite found no checkout, hfs_check ran its structural half and printed "0
+// 27 September 2026 moved it under src/systems/macintosh/. This line was for
+// the old path alone, so from the fork's next rebase until 13 October there
+// was no checkout for the suite, hfs_check ran its structural half and
+// printed "0
 // round-tripped", and the row read ok: it had no expected line to miss. Both
 // paths are looked for now, and the round trip is a separate row with an
 // expected line, skipped by name when the fork's example is not there.
@@ -169,8 +176,8 @@ function findResourceDasm() {
     '../../../resource_dasm-bin/release-macos/resource_dasm');
 }
 const RESOURCE_DASM = findResourceDasm();
-// A Chrome or Chromium, for browser_check.mjs: the one check that runs the
-// page in a browser rather than in node:vm. $CHROME, the PATH, then the
+// A Chrome or Chromium, for browser_check.mjs: the one check with the page
+// in a browser rather than in node:vm. $CHROME, the PATH, then the
 // Mac's Applications folder; without one that row skips and states it.
 function findChrome() {
   if (process.env.CHROME && existsSync(process.env.CHROME)) return process.env.CHROME;
@@ -191,10 +198,10 @@ const ADDONS = firstExisting('reference/community/addons', 'reference/user_addon
 // when it is here.
 const COLLECTION = 'reference/community/guides-site/dialogue/Dialogue';
 // A Cythera saved game, for the smoke test's saved-game section. It is the
-// one complete player file in the add-ons, and addons_check.mjs unpacks it
-// here on its run, which the three checks that read it wait for (`after`);
-// without unar, or without the add-ons, the section notes the absence and
-// the rest of the smoke test runs unchanged.
+// one complete player file in the add-ons, unpacked here in the run of
+// addons_check.mjs, which the three readers of it wait for (`after`);
+// without unar, or without the add-ons, there is a note of that in the
+// section and the rest of the smoke test runs unchanged.
 const SAVE = `${TMP}/cythera_addons/606_CheaterSavedGame/I.M.Cheater`;
 const GFX_REF = `${TMP}/gfx_ref.json`;
 // QuickTime 3's Windows installer, which contains the instruments the tunes
@@ -227,7 +234,7 @@ function writeLine(s) { process.stdout.write(s + '\n'); }
 // the installer from archive.org and reading it with the page's two
 // tiers -- see utilities/fetch_game.mjs for why, and for what that does and
 // does not prove. $NO_FETCH skips the fallback for anyone who wants the old
-// behaviour of skipping instead.
+// behavior of skipping instead.
 async function ensureForks() {
   const extractions = [[HQX, DATA], [APP_HQX, APP_RSRC]];
   let missing = false;
@@ -239,13 +246,13 @@ async function ensureForks() {
   }
   if (!missing) return;
   if (process.env.NO_FETCH) {
-    writeLine('  ! the game is not in reference/ and $NO_FETCH is set; some checks will be skipped');
+    writeLine('  ! the game is not in reference/ and $NO_FETCH is set. Some checks will be skipped');
     return;
   }
   writeLine('  ! the game is not in reference/ — fetching it instead');
   const {fetchGame} = await import('./fetch_game.mjs');
   if (!await fetchGame(TMP, writeLine))
-    writeLine('  ! could not get the game; some checks will be skipped');
+    writeLine('  ! could not get the game. Some checks will be skipped');
 }
 
 // The Dungeon Crawl Stone Soup tiles, CC0, for artpack_check.mjs: the pack
@@ -257,7 +264,7 @@ async function ensureArtPack() {
     const res = await fetch(ART_PACK_URL);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     writeFileSync(ART_PACK, new Uint8Array(await res.arrayBuffer()));
-  } catch (e) { writeLine('  ! could not: ' + e.message + '; the art pack check will be skipped'); }
+  } catch (e) { writeLine('  ! the art pack check will be skipped. The error was ' + e.message + '.'); }
 }
 
 async function ensureQuickTime() {
@@ -267,7 +274,7 @@ async function ensureQuickTime() {
     const res = await fetch(QT_URL);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     writeFileSync(QT_EXE, new Uint8Array(await res.arrayBuffer()));
-  } catch (e) { writeLine('  ! could not: ' + e.message + '; the QuickTime check will be skipped'); }
+  } catch (e) { writeLine('  ! the QuickTime check will be skipped. The error was ' + e.message + '.'); }
 }
 
 function ensureGraphicsRef() {
@@ -278,7 +285,7 @@ function ensureGraphicsRef() {
       {maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore']});
     execSync(`cat > "${GFX_REF}"`, {input: json});
   } catch (e) {
-    writeLine('  ! could not build it: ' + (e.message || '').split('\n')[0]);
+    writeLine('  ! could not build it. The error was ' + (e.message || '').split('\n')[0]);
   }
 }
 
@@ -295,13 +302,14 @@ const CHECKS = [
   /* Is every function the page declares reached by anything? `static` tests the
      opposite question -- whether every name the JS calls is declared -- and a
      feature shipped on 14 September 2026 that did not run, because its reader
-     was written and never called. Every check passed. This one would not have.
+     was written and never called. There was no failure in any check. In this
+     one there would be.
      It has a baseline of the twenty-two already unreached, which cannot
      rot, and a negative control on every run. */
   {page: 'viewer', name: 'unreached code',
    cmd: ['utilities/reach_check.mjs', 'index.html'],
    grep: /\d+ functions declared[^\n]*/},
-  /* Is every class the page puts on an element styled? Deleting the old
+  /* Is every class on an element of the page styled? Deleting the old
      World renderer took the atlas panel's stylesheet with it and nothing
      here noticed: markup intact, ids resolved, functions declared. Pinned
      baseline of the hooks nothing styles, in reach_check's manner. */
@@ -356,15 +364,15 @@ const CHECKS = [
    grep: /\d+ functions compared[^\n]*/},
   // The conversation extractor against the community's verified dialogue
   // collection (cytheraguides.com, gathered in play). The oracle directory
-  // is gitignored -- when it is absent the harness still runs its
-  // structural half against the archive and passes on that alone.
+  // is gitignored -- without it there is still the harness's structural
+  // half against the archive, and that alone is enough to pass.
   {page: 'viewer', name: 'dialogue vs guides', requiredInputs: [DATA],
    cmd: ['utilities/dialogue_check.mjs', 'index.html', DATA],
    grep: /\d+ characters, [\d,]+ topics.*/},
   {page: 'viewer', name: 'archive loading', requiredInputs: [HQX, DATA, DATA_RSRC, APP_HQX],
    cmd: ['utilities/loader_test.mjs', 'index.html', HQX, DATA, DATA_RSRC, APP_HQX, VISE_BIN]},
   // The installer: js/mac-vise.js against the catalog's CRC for every
-  // file, and against the BinHex copies for the two files the suite has.
+  // file, and against the BinHex copies for the two files in the suite.
   {page: 'viewer', name: 'installer', requiredInputs: [VISE_BIN],
    cmd: ['utilities/vise_check.mjs', VISE_BIN, DATA, DATA_RSRC, APP_DATA, APP_RSRC, INSTALLED_SIT],
    grep: /\d+ files, \d+ extracted, \d+ CRC mismatches/},
@@ -373,8 +381,8 @@ const CHECKS = [
   // archives here that nobody in this project made.
   /* Is the folded script view a faithful reorganisation of the disassembly?
      It rests on an arity table that is written down in no source anywhere --
-     not delvmod, not the wiki -- so the check measures it three ways and has
-     a separate control. See the harness header. */
+     not delvmod, not the wiki -- so here it is measured three ways, with a
+     separate control. See the harness header. */
   /* Can the page write what it reads? js/delv-asm.js assembles one
      instruction a line and relinks a resource around a splice; the check
      assembles every instruction in the archive back to its bytes, relinks
@@ -415,30 +423,32 @@ const CHECKS = [
      re-serializes the whole 5.6 MB archive, so what this asserts is that
      nothing moved except the resources the patch names; the writer itself has
      a separate oracle in delv_write_check.mjs. It once skipped without `unar`,
-     which extracted the patch out of its StuffIt archive; the page does that
-     itself since method 13 landed, so getting the patch out of the .hqx is
+     which extracted the patch out of its StuffIt archive; that is done on
+     the page itself since method 13 landed, so getting the patch out of the
+     .hqx is
      part of what this proves now. */
   {page: 'viewer', name: 'magpie patch', requiredInputs: [DATA], after: ['addons + heuristic'],
    cmd: ['utilities/patch_check.mjs', 'index.html', DATA, ADDONS],
    grep: /\d+ of [\d,]+ resources replaced, [\d,]+ bytes out(?:; \d+ tiles of \d+ redrawn across \d+ sheets)?/},
-  /* The game's fixes (js/delv-datafixes.js, js/delv-datapatch.js), which the
-     Patches section offers one by one: every fix alone, the text with each
+  /* The game's fixes (js/delv-datafixes.js, js/delv-datapatch.js), offered
+     one by one in the Patches section: every fix alone, the text with each
      option and each spelling, every fix together in both spellings, a fix
      applied twice rejected by name, and the community's typo list against
      the collection it was read out of, when the collection is here. The
-     patched file with every fix is pinned: a change to any fix moves it, and
-     the value moves in the same commit. `--full` adds each fix left out,
-     about a minute, and is run when a fix is added. */
+     patched file with every fix is pinned: after a change to any fix it is
+     another one, and the value moves in the same commit. `--full` is for the
+     file without each fix in turn too, about a minute. Run it when a fix is
+     added. */
   /* In three parts (--part=i/n), which deal out the builds and the sections
-     that follow them. The pinned line comes from the section of every fix
-     together, which the first part runs, so the other two have nothing to pin. */
+     that follow them. The pinned line is the one from the section of every fix
+     together, in the first part, so the other two have nothing to pin. */
   ...[1, 2, 3].map(part => ({page: 'viewer', name: `game fixes ${part}`, requiredInputs: [DATA],
    cmd: ['utilities/data_fix_check.mjs', 'index.html', DATA, COLLECTION, `--part=${part}/3`],
    ...(part === 1 ? {grep: /every fix: [^\n]*/, expect: 'every fix: changes to 542 resources, patched file 30e3c8fe08a8d159'} : {grep: /alone: [^\n]*/})})),
   /* Cythera Data in Spanish (js/delv-translate.js with the table
-     js/delv-es.js), both forks: the table covers every piece and has no
-     stale entry, every script still disassembles, the keyword lists are the
-     ones the table requested, and every highlighted word, clicked, reaches
+     js/delv-es.js), both forks: every piece is in the table and no entry is
+     stale, every script still disassembles, the keyword lists are the
+     table's, and every highlighted word, clicked, reaches
      the answer its English word did; Argos's family widths have the added
      letters, the Geneva strikes measure as Geneva does; and the program in
      Spanish: every load of its strings reaching the Spanish, its resources'
@@ -464,9 +474,9 @@ const CHECKS = [
    grep: /\d+ of \d+ compressed fork\(s\) in \d+ archive\(s\)[^\n]*/},
   /* StuffIt X (js/mac-stuffitx.js), a port of The Unarchiver's: every fork
      of the three add-ons that are StuffIt X against `unar`, which is its
-     source, so the archive's CRC-32s are what is independent; the
-     English dictionary against the CRC-32 and count XADMaster states; the
-     three saved games opened through extractDelverArchive; and a byte
+     source, so the archive's CRC-32s are what is independent; the English
+     dictionary against XADMaster's CRC-32 and count; three saved games
+     through extractDelverArchive; and a byte
      changed and a method not read, rejected. Without `unar` or the add-ons
      the archive parts skip. */
   {page: 'viewer', name: 'stuffit x',
@@ -475,7 +485,8 @@ const CHECKS = [
   /* Compact Pro (js/mac-compactpro.js), a port of The Unarchiver's: every
      fork of the Cythera Makeover kit, the one add-on that is Compact Pro,
      against `unar`, and the archive's CRC-32s; extractDelverArchive
-     reading it; a byte changed in a fork and in the catalog, rejected.
+     reading it; a change to a byte in a fork and in the catalog,
+     rejected.
      Without `unar` or the add-on the archive parts skip. */
   {page: 'viewer', name: 'compact pro',
    cmd: ['utilities/cpt_check.mjs', 'index.html', 'reference'],
@@ -488,12 +499,12 @@ const CHECKS = [
    grep: /\d+ zip entries read back byte identical/},
   /* What Ambrosia changed between the four releases, which is only askable
      since all four installers open. A finding rather than a property, so it
-     is pinned: 1.0.3 and 1.0.4 have the same data file byte for byte, and a
-     decoder change that altered what counts as the same resource would move
-     these numbers without moving any snapshot. */
+     is pinned: 1.0.3 and 1.0.4 have the same data file byte for byte, and
+     after a decoder change to what counts as the same resource these
+     numbers would be others, with every snapshot the same. */
   {page: 'viewer', name: 'between releases', requiredInputs: [VISE_ALL],
    cmd: ['utilities/releases_check.mjs', 'index.html', VISE_ALL ? dirname(VISE_ALL) : 'reference/game/installers'],
-   grep: /[^\n]*resources changed/},
+   grep: /[^\n]*changed resources/},
   /* The undither, scored against a known original. It needs no archive: the
      sources are synthetic and the forward process is the page's
      ditherizer, so this is the one check here that measures a decoder against
@@ -502,7 +513,8 @@ const CHECKS = [
   {page: 'viewer', name: 'undither vs truth',
    cmd: ['utilities/undither_check.mjs', 'index.html'],
    grep: /measured is [\d.]+% better overall for [\d.]+% at edges/},
-  /* ...and the half that check cannot see. Its sources are synthetic and
+  /* ...and the other half, invisible to that check. Its sources are
+     synthetic and
      entirely dithered, so it shows nothing about a picture that is dither in
      one part and pixel art in another -- which is every portrait in the game.
      This one checks the frame exactly and requires the face inside it to still
@@ -535,8 +547,8 @@ const CHECKS = [
    cmd: ['utilities/pef_check.mjs', 'js/mac-pef.js', APP_DATA, PEF_SYMBOLS],
    grep: /\d+ routines named[^\n]*/},
   /* A routine's pseudo-code over the whole program: each routine's argument
-     count held to its demangled name, and the lines it prints. The control
-     counts every import at eight, which the rule must catch. */
+     count held to its demangled name, and the lines it prints. In the
+     control every import counts at eight, to be caught by the rule. */
   {page: 'viewer', name: 'pseudo-code', requiredInputs: [APP_DATA],
    cmd: ['utilities/pseudo_check.mjs', 'index.html', APP_DATA], grep: /PSEUDO [^\n]*/,
    expect: 'PSEUDO 1664 checked, 0 over, 66921 lines, 17500 register lines, 39 at eight'},
@@ -607,9 +619,9 @@ const CHECKS = [
    cmd: ['utilities/version_merge_check.mjs'],
    grep: /version merge [^\n]*/},
   /* The page in a real browser, over HTTP on a loopback port: index.html
-     loads with no console error and the last script ran (a load-order fault
-     is what stops it, and the node:vm harnesses run the scripts as one
-     string, so none of them can see one); the archive opens through the
+     loads with no console error through to the last script (stopped by a
+     load-order fault, invisible in the node:vm harnesses, where the scripts
+     are one string); the archive is opened through the
      page's ?src= path and the world comes up; canvas.html loads clean,
      which is that page's only check. Quiet failures are counted from the
      console (?loud=1). Skips without a Chrome. */
@@ -617,7 +629,8 @@ const CHECKS = [
    cmd: ['utilities/browser_check.mjs', 'index.html', 'canvas.html', HQX],
    grep: /browser: [^\n]*/},
   /* The UI smoke, in ten rows that each start from a fresh boot and run
-     at once (viewer_smoke.mjs with no part named is the whole drive in one
+     together (viewer_smoke.mjs with no part named is the whole drive in
+     one
      process). The galleries loop is halved across two rows, since it was
      most of the drive's time, and the rules and the edits are two slices each
      (`rules@1-2`, the blocks of the part dealt by smoke_weights.json), since
@@ -626,13 +639,15 @@ const CHECKS = [
     page: 'viewer', name: 'smoke ' + part, requiredInputs: [DATA], slow: true, after: ['addons + heuristic'],
     cmd: ['utilities/viewer_smoke.mjs', 'index.html', DATA, '', VISE_ALL, SAVE, part],
     grep: part.startsWith('galleries') ? /\d+ galleries, [\d,]+ tiles[^\n]*/ : /clean in [\d.]+ s/})),
-  /* Where the Scenario tab's links lead (link_census.mjs): every page of it
-     and every character, unit, item and prop type page, each link followed.
+  /* The targets of the Scenario tab's links (link_census.mjs): every page
+     of it and every character, unit, item and prop type page, with a click
+     on each link.
      Fails on one that goes from a Scenario page straight to the data file's
      bytes, skipping the component they are part of, and on a component page
      it lands on with no link on down to the bytes -- the maintainer's
-     Scenario, Components, Data. Before 16 October 2026 a dossier's Record
-     chip and a unit's Stats table chip did the first, 253 links, and every
+     Scenario, Components, Data. Before 16 October 2026 the first was so
+     for a dossier's Record chip and a unit's Stats table chip, 253 links,
+     and every
      script, picture and sound page the second; those runs are the controls.
      About a minute. */
   /* In three parts (--part=i/n after smoke_boot's five positional arguments).
@@ -650,10 +665,11 @@ const CHECKS = [
    cmd: ['utilities/fuzz_check.mjs', 'index.html', DATA, DATA_RSRC, HQX, VISE_BIN, VISE_ALL,
          firstExisting('reference/community/addons/616_Rocky_the_Flying_Chicken.zip')],
    grep: /fuzz: [^\n]*/},
-  /* The game accepts what the site writes: a save edited through the page's
-     own writer is seeded as the player file, the fork runs Cythera headless
-     to open it and save it again, and the file the game wrote must have
-     the edit; the unedited seed is the control. The one oracle the writers
+  /* The site's files are good in the game: a save edited through the page's
+     writer is seeded as the player file, Cythera is run headless in the
+     fork to open it and save it again, and in the file from the game must
+     be the edit; the unedited seed is the control. The one oracle the
+     writers
      had lacked -- delvmod is not the game. About forty seconds. */
   {page: 'viewer', name: 'in the game', requiredInputs: [KIT, GAME_BIN, LICENSE], slow: true, alone: true,
    cmd: ['utilities/game_check.mjs', 'index.html', KIT, GAME_BIN, LICENSE, DATA, APP_DATA, APP_RSRC],
@@ -669,7 +685,7 @@ const CHECKS = [
   // was lost on the way; the two UI checks it had are now the fork sections
   // of viewer_smoke.mjs.
   /* The bitmap-font writer against the two strikes Ambrosia shipped. The
-     reader walks past the two tables that follow the bit image, so rendering a
+     reader walks past the two tables after the bit image, so rendering a
      font correctly proves nothing about them; writing the shipped bytes back
      exactly does. Then the other direction, nfntToTrueType: the outlines it
      writes are read back out of the glyf table and filled by winding number
@@ -699,13 +715,13 @@ const CHECKS = [
    // 2559b8843847 until 28 October 2026, when every envelope stage became 1.451 times as long (QT_ENV_STRETCH),
    // and f94e4e0de430 until later that day, when a sample's loop stopped short of loopEnd.
    expect: 'QuickTime 3: 21 files unpacked and the controls caught. 235 instruments, 1544 key ranges, every sample found. Every part of 11 tunes has an instrument, the theme 98.1 s, TUNE 5a31226bc465'},
-  /* A tune written and a MIDI file made into one (qtmaWrite, midiToQtma),
+  /* A tune written and one from a MIDI file (qtmaWrite, midiToQtma),
      held to the shipped tunes: their headers rebuilt byte for byte, and
      each back from its MIDI file. The harness's header has the rest. */
   {page: 'viewer', name: 'midi import', requiredInputs: [DATA],
    cmd: ['utilities/midi_import_check.mjs', 'index.html', DATA],
    grep: /midi import: [^\n]*/,
-   expect: 'midi import: 11 shipped headers rebuilt byte for byte; 13401 notes and 7835 controllers back from MIDI where they were (a controller\'s value within 89 of 65536); the controls caught'},
+   expect: 'midi import: 11 shipped headers rebuilt byte for byte. 13401 notes and 7835 controllers back from MIDI where they were (a controller\'s value within 89 of 65536) and the controls caught'},
   {page: 'viewer', name: 'resource snapshot', requiredInputs: [APP_RSRC, DATA_RSRC],
    cmd: ['utilities/rsrc_snapshot.mjs', 'index.html', APP_RSRC, DATA_RSRC],
    grep: /SNAPSHOT \w+/, expect: 'SNAPSHOT 94ec0e39d0ef'},   // 28 December 2026: "1 entry" in CODE 0, the line of CODE alone moved. 07516f7c5d57 on 27 December 2026: the 68K note and the empty help page reworded (1.429.2, the lines of CODE, CDEF, LDEF, MDEF, WDEF and Page alone moved). 17 December 2026: PORT 0 and PORT 1 described by facts only (1.419.4, the PORT line alone moved). 16 December 2026: the mac-* readers reworded (1.419.1), and the lines of CODE, CDEF, LDEF, MDEF, WDEF, Page and LINF alone moved, for the 68K note, the empty help page and the LINF note. 8 December 2026: PORT 1 read as a PowerPC stack, then its reading given the frame count and the longest chain (its line alone moved both times). 2 December 2026: PORT 0 drawn and PORT 1 read as memory (the data file's line alone moved). 25 October 2026: mctb read as menu color entries (ea7b0c7651d2, its line alone moved), then MAC_4BIT_PAL as high bytes (icl4's line alone, ics4 using none of the five entries)
@@ -720,8 +736,8 @@ const CHECKS = [
      other's files mid-run (ENOTEMPTY, 5 November 2026). */
   {page: 'viewer', name: 'resource_dasm', requiredInputs: [RESOURCE_DASM, APP_RSRC, DATA_RSRC],
    cmd: ['utilities/dasm_check.mjs', 'index.html', RESOURCE_DASM, `${TMP}/dasm_check`, APP_RSRC, DATA_RSRC],
-   grep: /resource_dasm: \d+ resources[^\n]*/,
-   expect: 'resource_dasm: 199 resources compared, 197 match, 2 known differences, 0 other differences, 1420 channels one step apart'},
+   grep: /resource_dasm: \d+ compared resources[^\n]*/,
+   expect: 'resource_dasm: 199 compared resources, 197 match, 2 known differences, 0 other differences, 1420 channels one step apart'},
   {page: 'viewer', name: 'resource_dasm control', requiredInputs: [RESOURCE_DASM, APP_RSRC, DATA_RSRC],
    cmd: ['utilities/dasm_check.mjs', '--control', 'index.html', RESOURCE_DASM, `${TMP}/dasm_check_control`, APP_RSRC, DATA_RSRC],
    grep: /resource_dasm control: [^\n]*/, expect: 'resource_dasm control: every change caught'},   // the Mac readers' text in plain US English, 22 October 2026: the text of DATA, FOND, LINF, styl, TILE and TxSt moved, no pixels; then CODE's text lost its dash (the old hash came back with the two dashes put back alone)
@@ -821,7 +837,8 @@ function judge(check, ok, out, secs) {
   if (check.grep) { const m = check.grep.exec(out); if (m) note = m[0].trim(); }
   /* A SNAPSHOT THAT MOVES MUST MOVE ITS RECORDED VALUE WITH IT.
    *
-   * The two snapshot checks report a hash rather than a verdict, so that a
+   * For the two snapshot checks there is a hash rather than a verdict, so
+   * that a
    * deliberate change to what a decoder outputs can be distinguished from an accident.
    * That only works if somebody reads the number, and on 15 September 2026
    * nobody did: the signed-byte fix to the zone lighting moved the decoder
@@ -841,7 +858,8 @@ function judge(check, ok, out, secs) {
    * it is needed. The guide points at this line instead. */
   /* The installer's copy of the game, which fetch_game.mjs reads when
      reference/ has no .hqx, has the same data forks as reference/'s copy and
-     different resource forks (the .hqx files came from an installed copy).
+     different resource forks (the source of the .hqx files is an installed
+     copy).
      A check whose pinned value covers the resource forks whole, as the Spanish
      translation's hash does, has a second value for that copy. */
   const expected = (FETCHED_FORKS && check.expectFetched) || check.expect;
@@ -851,7 +869,7 @@ function judge(check, ok, out, secs) {
        what to do about it, so the name is left out -- the row already has
        it -- and both hashes and the instruction fit. */
     const actual = (note || '(nothing)').replace(/^SNAPSHOT /, ''), expectedSnapshot = expected.replace(/^SNAPSHOT /, '');
-    out += `\nFAIL: the output is ${actual} and the check expects ${expectedSnapshot}; if deliberate, move it in check_all.mjs`;
+    out += `\nFAIL: the output is ${actual} and not ${expectedSnapshot}. If deliberate, move it in check_all.mjs`;
   }
   if (!ok) {
     failed++;
@@ -881,13 +899,15 @@ function runCheck(check, i) {
   });
 }
 
-// The pool: up to JOBS checks at once, taken in the list's order, a check
+// The pool: up to JOBS checks at a time, taken in the list's order, a
+// check
 // waiting for the ones it names in `after` to be done (finished, failed or
-// skipped alike). Rows land at the check's index, so the table reads in
-// the list's order whatever order the processes finished in; one line per
+// skipped alike). Rows land at the check's index, so the table is in the
+// list's order whatever order the processes finished in; one line per
 // finish shows which are still running when the table is a while coming.
 //
-// A check marked `alone` starts only when nothing else is running, and
+// A check with the mark `alone` starts only when nothing else is
+// running, and
 // nothing else starts while it runs. The game check is the one: it runs the
 // fork headless with a time limit on each launch, and on 15 October 2026,
 // four at a time on this 8 GB machine with its swap nearly full, a launch
@@ -911,7 +931,7 @@ for (let i = 0; i < CHECKS.length; i++) {
 /* The checks start heaviest first, by the seconds in check_weights.json, so that
    a long check does not start last and leave the other workers idle while it
    finishes. A check that others wait on (`after`) counts as the heaviest of
-   them, since they cannot start without it. The table still prints in the
+   them, since they cannot start without it. The table is still in the
    list's order. */
 {
   const seconds = check => WEIGHTS[check.name] ?? 3;
@@ -951,7 +971,7 @@ for (const [page, name, status, note] of rows) {
 }
 
 const ran = rows.length - skipped;
-writeLine(`\n  ${ran} checks run, ${failed} failed, ${skipped} skipped, ${wall}s wall clock with ${JOBS} at a time`);
+writeLine(`\n  ${ran} checks, ${failed} failed, ${skipped} skipped, ${wall}s wall clock with ${JOBS} at a time`);
 // CLAUDE.md used to state the clean-run figure in prose, and it went stale
 // four times -- each time on the day a check was added, silently, while the
 // file still read as authoritative. The fifth time, on 8 September 2026, the
@@ -965,7 +985,7 @@ if (byName) {
   const i = CHECKS.findIndex(c => c.name === only);
   if (outputs[i] != null) writeLine('\n' + outputs[i].trimEnd());
 } else if (failed) {
-  writeLine('  Re-run a failing one alone to see its full output:');
+  writeLine('  For its full output re-run a failing one alone');
   for (const r of rows) if (r[2] === 'FAIL') writeLine(`    node utilities/check_all.mjs '${r[1]}'`);
 }
 process.exit(failed ? 1 : 0);

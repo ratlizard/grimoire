@@ -3,10 +3,11 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -40,9 +41,9 @@ function getPropTileList() {
   _propTileListCache = arr;
   return arr;
 }
-/* Where a prop type's base tile was read from: 0xF000 is one halfword a
-   prop type, so the figure opens that prop type's two bytes. Every page that
-   prints a base tile uses this. */
+/* Where a prop type's base tile was read from: 0xF000 is one halfword a prop
+   type, so the number opens that prop type's two bytes. For every page with
+   a base tile on it. */
 function propTileSrc(pt) { return { resid: 0xF000, byte: pt * 2, stride: 2, what: 'the base tile of prop type ' + pt }; }
 function getPropOffsets() {
   if (_propOffXCache && _propOffYCache) return [_propOffXCache, _propOffYCache];
@@ -51,16 +52,16 @@ function getPropOffsets() {
   return [_propOffXCache, _propOffYCache];
 }
 // A prop's draw offset, in source pixels, ready to be SUBTRACTED from the
-// square's top-left corner -- which is what delvmod's draw_tile() does
-// (`x*32-xo, y*32-yo`). This viewer used to add it, so the eight offset
-// statues, the candlestands and Land King Hall's rope all sat 8-13px down and
-// right of where the game puts them. When the record's rotate bit is set the
-// pair is transposed with the image (delvmod: `offset[::-1] if rotated`).
+// square's top-left corner, as in delvmod's draw_tile() (`x*32-xo, y*32-yo`).
+// Added instead, it would put the eight offset statues, the candlestands and
+// Land King Hall's rope all 8-13px down and right of their places in the
+// game. When the record's rotate bit is set the pair is transposed with the
+// image (delvmod: `offset[::-1] if rotated`).
 //
 // The bytes are read UNSIGNED, as delvmod's store.ByteList does. Exactly one
 // of the 32768 entries exceeds 127 -- prop type 381 ("cavern") aspect 13, at
-// 232 -- and it is reachable by nothing: no prop record, no faux prop on any
-// map's terrain and no character record uses that type-and-aspect pair. So
+// 232 -- and it is reachable by nothing: that type-and-aspect pair is in no
+// prop record, no faux prop on any map's terrain and no character record. So
 // whether it means 232 or -24 is unobservable in this archive, and matching
 // the reference implementation is safer than an assumption.
 function propOffsetFor(proptype, aspect, rotated) {
@@ -88,7 +89,8 @@ function propRecordLift(r) {
 // 0xF010 gives every TILE an optional prop to draw on top of it: one uint16
 // per tile holding proptype (0x3FF), aspect (bits 10-14) and a rotate bit.
 // delvmod's draw_tile() draws it straight after the tile itself, so it sits
-// under anything the prop list places on the same square. 114 tiles have one.
+// under any prop from the list on the same square. There are 114 tiles with
+// one.
 // This is not decoration that could be left out: Land King Hall's cave mouths
 // are terrain tiles whose faux prop is the "cavern" sprite, so without this
 // the caves had no walls at all, and the world map's trees, shrubs, mountains
@@ -104,7 +106,7 @@ let _fauxPropCache = null;
       1    & 0x9E == 0             & 0x100210 == 0x200
       2    1 & 1 == 0, never
       3    & 0x9E == 0             & 0x100210 == 0
-      4    & 0x44 == 4             anything                 the people, flagged 4, and records flagged 4 or 0x24
+      4    & 0x44 == 4             anything                 the people (4), and the records with 4 or 0x24
       5    & 0x9E == 0             & 0x10 == 0x10           arches, walls, the tall
 
    so a pass is a layer over the whole map. The attributes are tested a
@@ -112,14 +114,13 @@ let _fauxPropCache = null;
    squares can be in two passes: a pillar's foot blocks and its top is tall
    (propPieceList). Within a pass Render walks its list from the end, and the
    list is the faux props then the records in the file's order, so the
-   records go LAST FIRST and the faux props after them, row by row (23
-   September 2026; until then the page drew each prop whole in its corner's
-   pass and the records first first, which put Cademia's pool at (61,58)
-   over its pillar). This page drew the records in list order
-   and the terrain's props after them all, which put a carpet over the
-   arch it runs under in Land King Hall (42,18) and the world's mountains
-   over the arch into it at (163,20) (the maintainer, 22 September 2026).
-   A flat tile with 0x10 is drawn in pass 0 and again in 5, which comes to
+   drawing order is the records LAST FIRST and the faux props after them,
+   row by row. With each prop drawn whole in its corner's pass and the
+   records first first, Cademia's pool at (61,58) is over its pillar. With
+   the terrain's props after all the records, a carpet is over the arch it
+   runs under in Land King Hall (42,18) and the world's mountains are over
+   the arch into it at (163,20) (the maintainer, 22 September 2026). A flat
+   tile with 0x10 is drawn in pass 0 and again in 5, which comes to
    the same pixels as drawing it once in 5. Pass 2 draws nothing: its
    second test is 1 & 1 == 0, the 1 a constant (`li 14,1` at 0x067A4C, the
    slot's only store). The people are in pass 4 (30 November 2026): the
@@ -127,14 +128,13 @@ let _fauxPropCache = null;
    out (4 & 0x9E is not 0), and pass 4 tests no tile bits. So a person is
    drawn over a chair, a table or a bed (pass 3) and under an archway or a
    doorway's top (pass 5), as frames of the fork show for the hero on a
-   chair at Land King Hall (38,12) and in its archway at (44,33). They were
-   in pass 2 here until then, under the chairs. The scheduled people are
-   drawn on the character layer, above the map, and drawOverPeople draws
-   pass 5 over them. TViewer::SetStage also gives every prop a
-   layer from the class's flags (the table FillIntfCache builds), and that
-   is not a draw order: it picks the one prop a square answers with to a
-   look, a search, a use or a click (GetBestProp, GetBestTile), and Render
-   never reads it. */
+   chair at Land King Hall (38,12) and in its archway at (44,33). The
+   scheduled people are drawn on the character layer, above the map, and
+   pass 5 is drawn over them in drawOverPeople. Every prop is also given a
+   layer from the class's flags in TViewer::SetStage (the table
+   FillIntfCache builds), and that is not a draw order: it picks the one
+   prop a square answers with to a look, a search, a use or a click
+   (GetBestProp, GetBestTile), and is never read in Render. */
 function enginePass(tileId, flags, living) {
   if ((flags & 0x44) === 4) return 4;
   if (living) return 4;
@@ -209,10 +209,10 @@ function resolveTileImage(tileId) {
 }
 
 // Cache of per-tile offscreen canvases. Using drawImage (rather than
-// putImageData) matters for two reasons: putImageData ignores any scaling,
-// and it *overwrites* the destination pixels including their alpha, so a
-// prop's transparent pixels used to erase the terrain tile underneath
-// instead of letting it show through.
+// putImageData) matters for two reasons: with putImageData there is no
+// scaling, and it *overwrites* the destination pixels including their
+// alpha, so a prop's transparent pixels would erase the terrain tile
+// underneath instead of letting it show through.
 const tileCanvasCache = derivedMap('tileCanvasCache');
 // Which tiles contain palette-animated indices (0xE0-0xFB). Cached per tile.
 const tileAnimCache = derivedMap('tileAnimCache');
@@ -255,8 +255,8 @@ function tileAnimTable() {
   } catch (e) { quiet(e, 'the tile animation table'); }
   return (DERIVED.TILE_ANIM = out);
 }
-// The picture a tile shows at a phase of the clock. A draw with no phase --
-// a gallery, a still render -- is the tile's art.
+// A tile's picture at a phase of the clock. A draw with no phase -- a
+// gallery, a still render -- is the tile's art.
 function animatedTile(tileId, frame) {
   if (!frame) return tileId;
   const a = tileAnimTable().get(tileId);
@@ -364,8 +364,9 @@ function multiTilePieces(tileId, rotated) {
     {dx:-1, dy:0,  tile:tileId-1}
   ];
 }
-/* A prop as the engine draws it: square by square, the corner first and
-   then the pieces from the tile before it backwards (TViewer::Render). Each
+/* A prop in the engine's drawing order: square by square, the corner first
+   and then the pieces from the tile before it backwards (TViewer::Render).
+   Each
    square goes in the pass of that square's tile, so a pillar's foot is drawn
    with the things that block and its top with the tall, over a pool beside it
    whatever the order of the two records (the maintainer, 23 September 2026).
@@ -404,10 +405,10 @@ function loadSchedules() {
     const entries = [];
     for (let k = 0; k < len && p + 8 <= raw.length; k++) {
       const xy = (raw[p+5] << 16) | u16be(raw, p+6);
-      // `at` is where the entry sits in 0xF00B, so a figure read off it
-      // can open the bytes it came from.
-      // Bytes 2 and 3 are a condition and its argument (scheduleCondition);
-      // `script` has the two as one word, for the code that reads them that way.
+      // `at` is where the entry sits in 0xF00B, so a number read off it can open
+      // its bytes. Bytes 2 and 3 are a condition and its argument
+      // (scheduleCondition); `script` has the two as one word, for the readers
+      // of the word.
       entries.push({ hour: raw[p], mode: raw[p+1],
                      script: u16be(raw, p+2), cond: raw[p+2], arg: raw[p+3], level: raw[p+4],
                      x: xy >> 12, y: xy & 0xFFF, at: p });
@@ -418,25 +419,24 @@ function loadSchedules() {
   return (DERIVED.SCHEDULES = all);
 }
 
-/* A character's day as the game would walk it from the start of a new
-   game (24 September 2026). A schedule is a program (scheduleCondition in
-   js/page-rules.js has the format): ScheduleOne uses the segments whose
-   conditions are true, in the file's order, and a stop ends the walk once one
-   has been taken. So the posts drawn on the map are those, under a new
-   game's state: every quest value 0 and quest flag clear, and each
-   character's flags as their record in 0xF009 starts them -- the table the
-   application schedules from is those records, 32 bytes each, the flags in
-   byte 8 (0 to 7), the halfword at 6 (8 to 23) and byte 26 (24 to 31). A
-   roll counts as holding when at least half the numbers it can come up
-   pass, so the picture does not change from one drawing to the next. A
-   schedule with no conditions is just its posts. */
+/* A character's day from the start of a new game (24 September 2026). A
+   schedule is a program (its format is at scheduleCondition in
+   js/page-rules.js): ScheduleOne uses the segments whose conditions are true,
+   in the file's order, and a stop ends the walk once one has been taken. So
+   the posts drawn on the map are those, under a new game's state: every quest
+   value 0 and quest flag clear, and each character's flags as they start in
+   their record in 0xF009 -- the table the application schedules from is those
+   records, 32 bytes each, the flags in byte 8 (0 to 7), the halfword at 6 (8
+   to 23) and byte 26 (24 to 31). A roll counts as holding when at least half
+   of its possible numbers pass, so the picture is the same from one drawing
+   to the next. A schedule with no conditions is just its posts. */
 /* A save's quest state, read out of its 0x0400 segment: the stream's first
    block is tagged Char, and from the tag the 32 quest values are one byte
    each at +16 and the 256 quest flags eight big-endian longs at +48
    (save-format.md, *The Char block, in full*). With it, the save's
-   character table, whose records have the character flags a schedule may
-   test and the party, alive and waiting bytes the hour tests. Null when
-   the segment or the tag is not there. */
+   character table, for the character flags a schedule may test and the
+   party, alive and waiting bytes in the hour's tests. Null when the
+   segment or the tag is not there. */
 function saveQuestState(spec) {
   const seg = spec && spec.resources.find(r => r.resid === 0x0400);
   const b = seg && seg.data;
@@ -488,12 +488,12 @@ function scheduleHoldsAtStart(e, state) {
    counting a nested head up and a stop down, and walks into it when the
    condition is true. Philinus, Timon and Eudoxus open with one. */
 function scheduleIsHead(e) { return e.level === 0 && e.x === 0 && e.y === 0 && e.cond !== 1; }
-/* Why ScheduleTime would not schedule a character at all, from the record
-   as the file has it and the tests read off the routine (exeScheduleRules):
-   in the party, dead, or waiting. Null when the character is scheduled,
-   and null with no application open, since the tests are the program's
-   and the page states nothing of them without it. The fourth test, the
-   active monster's word, is the game's runtime and has no reading here. */
+/* Why ScheduleTime would not schedule a character at all, from their record
+   in the file and the tests read off the routine (exeScheduleRules): in the
+   party, dead, or waiting. Null when the character is scheduled, and null
+   with no application open, since the tests are the program's and nothing
+   is known of them here without it. The fourth test, the active monster's
+   word, is the game's runtime and has no reading here. */
 function scheduleSkipReason(i) {
   const state = scheduleState();
   const c = state && state.chars && state.chars[i] ? state.chars[i] : loadCharacterTable()[i];
@@ -509,8 +509,9 @@ function scheduleSkipReason(i) {
 
 function scheduleDay(i) {
   const segs = loadSchedules()[i] || [];
-  // A character the hour never schedules stands where the record puts them all
-  // day, as one whose segments are never true does; `why` records which.
+  // A character the hour never schedules stands at the place in their record
+  // all day, the same as one whose segments are never true; `why` is which of
+  // the two.
   const why = scheduleSkipReason(i);
   if (why) {
     const c = loadCharacterTable()[i];
@@ -532,7 +533,7 @@ function scheduleDay(i) {
     if (ok) out.push(e);
   }
   // When every segment is false ScheduleOne moves no one, so the character stands
-  // where the record puts them, which is a post in itself for all day.
+  // at the place in the record, which is a post in itself for all day.
   if (!out.length) {
     const c = loadCharacterTable()[i];
     if (c && c.zone) out.push({ hour: 0, mode: 0x86, cond: 0, arg: 0, script: 0, level: c.zone, x: c.x, y: c.y, at: null, fromRecord: true });
@@ -553,7 +554,7 @@ function characterProptypes() {
 /* The field map lives in `js/delv-archive.js` now, with the writer that is
    its exact inverse -- the records are what a saved game is made of, and
    editing one needs both halves (see parseDelverCharacterRecords). This is
-   the memoised read of the open archive's copy. It is deliberately NOT
+   the memoized read of the open archive's copy. It is deliberately NOT
    decrypted through smartDecrypt's fallback path: 0xF009 is in delvmod's
    known-clear table, so the verdict is a table lookup in both files that
    have one. */
@@ -575,10 +576,10 @@ function loadCharacterTable() {
    That test alone is too strict here: slots 189 and 190 are the Fountain and
    the Door, whom the hero talks to, with portraits and conversations and a
    name in 0x0201, and records of zeros because they never stand anywhere as
-   a figure. So a slot is somebody when its record is in use or the file
-   names it. Use this wherever the question is "is this a person", and the
-   bare table only where an empty slot is the point (the byte map, the record
-   editor, the Saved Game sheet's count of slots). */
+   a figure. So a slot is somebody when its record is in use or there is a
+   name for it in the file. Use this wherever the question is "is this a
+   person", and the bare table only where an empty slot is the point (the
+   byte map, the record editor, the Saved Game sheet's count of slots). */
 function characterRecord(i) {
   const c = loadCharacterTable()[i];
   if (!c) return null;
@@ -615,7 +616,7 @@ function buildCharacterLayer() {
   if (!ov) {
     ov = document.createElement('canvas');
     ov.id = 'charLayer';
-    ov.style.cssText = 'position:absolute; top:0; left:0; image-rendering:pixelated; pointer-events:none; z-index:2;';
+    ov.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:2;';
     wrap.appendChild(ov);
   } else if (ov.parentNode !== wrap) {
     wrap.appendChild(ov);
@@ -649,18 +650,18 @@ function deconflictPositions(people) {
   }
 }
 
-/* What the game draws over its people, drawn again over the character
-   layer's. TViewer::Render draws a person, a kind-4 entry, in pass 4, and
-   the pieces whose tile has 0x10 in pass 5, after them (enginePass): an
-   archway, a doorway's top, a wall's upper edge. A frame of the fork, the
-   hero standing in Land King Hall's archway at (44,33), shows the arch over
-   all of him but a few pixels of hair (GRIMOIRE-NOTES, 30 November 2026,
-   the seated figure). The page draws its people on a layer above the whole
-   map, so without this a person stood in front of the arch. Only the pieces
-   on a person's square and the eight around it are drawn again, since a
-   sprite overhangs its square by its offset and no farther; they go in the
-   render's order. `ops` is the render's overOps; ox and oy are where the
-   map's corner is on the canvas. */
+/* The things in front of people in the game, drawn again over the character
+   layer's. A person, a kind-4 entry, is drawn in pass 4 in TViewer::Render,
+   and the pieces with 0x10 on their tile in pass 5, after them
+   (enginePass): an archway, a doorway's top, a wall's upper edge. In a
+   frame of the fork, with the hero standing in Land King Hall's archway at
+   (44,33), the arch is over all of him but a few pixels of hair
+   (GRIMOIRE-NOTES, 30 November 2026, the seated figure). The people are on
+   a layer above the whole map here, so without this a person would stand in
+   front of the arch. Only the pieces on a person's square and the eight
+   around it are drawn again, since a sprite overhangs its square by its
+   offset and no farther, and they go in the render's order. `ops` is the
+   render's overOps; ox and oy are where the map's corner is on the canvas. */
 function drawOverPeople(ctx, TS, people, ops, ox = 0, oy = 0) {
   if (!ops || !ops.length || !people.length) return;
   const near = new Set();
@@ -715,11 +716,11 @@ function drawCharacterLayer(lensCtx, lensTS) {
     // author a multi-square character, but it is not why characters draw
     // correctly today.
     const nx = (c.nudgeX || 0) * TS, ny = (c.nudgeY || 0) * TS;
-    // Square-aligned, seated figures included. A seated figure was once pushed half
-    // a tile down on the theory that the sitting pose sat in the top half of
-    // its cell; it does not (Alaric's frame 0x713 inks rows 5-26 of 32), so
-    // the shift put Magpie in the square BELOW her chair. The pose already
-    // shows the legs folded; the game draws it on the chair's square.
+    // Square-aligned, seated figures included. The sitting pose does not sit in the
+    // top half of its cell (Alaric's frame 0x713 inks rows 5-26 of 32), and a shift
+    // of half a tile down puts Magpie in the square BELOW her chair. The legs are
+    // already folded in the pose, and in the game it is drawn on the chair's
+    // square.
     const sy = 0;
     const extra = multiTilePieces(c.tile, 0);
     const cx = c.fx !== undefined ? c.fx : c.x, cy = c.fy !== undefined ? c.fy : c.y;
@@ -852,8 +853,8 @@ function animWindow(cm) {
   };
 }
 
-/* The point paintBackdrop measures the void's parallax from, in squares and
-   fractions of one.
+/* The point the void's parallax is measured from in paintBackdrop, in
+   squares and fractions of one.
 
    It is the middle of the screen, as the game's is the middle of its view,
    except through a zoom. A zoom anchored on the pointer moves the middle
@@ -914,12 +915,11 @@ function backdropView(cm) {
   return swirlAnchor(cm, { x: (vp.clientWidth / 2 - mapView.x) / spt, y: (vp.clientHeight / 2 - mapView.y) / spt }, mapView.scale,
     () => { scheduleBackdropPan(); repaintLensAnim(window.MAP_ANIM ? (mapAnimFrame || 8) : 0); });
 }
-/* A pan or zoom moves the view, and with it every swirl behind the void, so
-   the squares that show them are painted again, once a frame at most, at
-   the palette frame on screen (the resting colors with the animation off).
-   Only the squares on screen, as the animation loop does. The lens is
-   painted again by paintDetailLens, which scheduleLensPaint sets off on the
-   same pan. */
+/* Every swirl behind the void shifts with a pan or zoom, so the squares
+   with one are painted again, once a frame at most, at the palette frame on
+   screen (the resting colors with the animation off). Only the squares on
+   screen, the same as in the animation loop. The lens is painted again by
+   paintDetailLens, which scheduleLensPaint sets off on the same pan. */
 let backdropPanFrame = 0;
 function scheduleBackdropPan() {
   const cm = window.CUR_MAP;
@@ -933,12 +933,12 @@ function scheduleBackdropPan() {
   });
 }
 
-/* One palette frame onto a map's render, over the squares inWin passes:
-   the terrain that cycles or steps, the void's backdrop, then whatever
-   was drawn over them. It was the body of startMapAnimation's tick, and
-   is a function since 6 October 2026 so the World tab can run it on a
-   zone it draws from the zone's render (atlasAnimateRender), where
-   Land King Hall's water and fountains stood still. */
+/* One palette frame onto a map's render, over the squares for which
+   inWin is true: the terrain that cycles or steps, the void's backdrop,
+   then whatever was drawn over them. It is a function apart from
+   startMapAnimation's tick for the World tab too, for a zone drawn from
+   its render (atlasAnimateRender), such as Land King Hall with its
+   water and fountains. */
 function paintMapAnimFrame(ctx, cm, frame, inWin, view) {
   const TS = cm.TS;
   for (const [tx, ty, t] of (cm.animCells || [])) {
@@ -958,7 +958,7 @@ function paintMapAnimFrame(ctx, cm, frame, inWin, view) {
     }
   }
   // Put back whatever was drawn over the water (see animReplay above),
-  // at the same palette frame so shore art with animated colours cycles
+  // at the same palette frame so shore art with animated colors cycles
   // with the water instead of being erased by it.
   if (cm.animReplay)
     for (const [t, px, py, tr, sz, rot] of cm.animReplay) {
@@ -994,17 +994,17 @@ function startMapAnimation() {
       const TS = cm.TS;
       /* Only the squares on screen.
 
-         The world map has 41,631 animated tiles -- it is mostly sea -- and
-         this loop repainted every one of them seven times a second whether or
-         not it was anywhere near the viewport. At the budgeted TS=8 that is
-         41,631 blits a frame for a few hundred visible ones; at the native 32
-         it is 42 megapixels a frame, which is not affordable at all and is
-         what stood between full resolution and being usable.
+         There are 41,631 animated tiles on the world map -- it is mostly sea
+         -- so only the ones near the viewport are repainted, seven times a
+         second. At the budgeted TS=8 all of them would be 41,631 blits a
+         frame for a few hundred visible ones; at the native 32, 42 megapixels
+         a frame, which is not affordable at all and would make full
+         resolution unusable.
 
          A pan reveals squares that missed the last frame, and they are
          repainted on the next one 140ms later, which is not a thing anybody
          can see. Nothing else changes: the whole map is still animated, just
-         not the parts of it nobody is looking at. */
+         not the parts of it off the screen. */
       const win = animWindow(cm);
       const inWin = (tx, ty) => !win || (tx >= win.x0 && tx <= win.x1 && ty >= win.y0 && ty <= win.y1);
       paintMapAnimFrame(ctx, cm, mapAnimFrame || 8, inWin, backdropView(cm));
@@ -1083,8 +1083,8 @@ function buildLightSources(resid, m) {
   /* A square's light is its stage word's, as TViewer::CalcLighting reads
      it: the low two bits of word 0 are the level, and 0x10000 the flicker.
      The word is every attribute word on the square OR'd together (the
-     terrain tile, the faux prop its tile draws, and each prop the engine
-     stages there), which buildPropBlockers builds the same way for walking.
+     terrain tile, its faux prop, and each prop staged there by the engine),
+     built the same way for walking in buildPropBlockers.
 
      Until 9 November 2026 this took the terrain tile and every record in
      the prop list, each as a separate light. Eggs (flags 0x42) and roofs
@@ -1149,15 +1149,16 @@ function buildLightSources(resid, m) {
 
 /* How dark a zone is, read off the file and then measured in the game.
 
-   Each zone's entry script calls `sys SetAmbientLighting` once on arrival.
+   There is one `sys SetAmbientLighting` call on arrival, in each zone's
+   entry script.
    That number is the base light value of EVERY square of the level -- one
    number for the whole map, memset into the light buffer -- and
    `TViewer::ApplyLight` leaves a square at 32 completely undarkened and
    paints one at 0 black, so it is a 0..32 scale of how lit the place is.
 
-   The rule, read off the branches and then confirmed field by field in a
-   running game (six saves warped to chosen squares under the fork's headless
-   runner, the viewer's fields read out of a RAM dump):
+   The rule, from the branches, then confirmed field by field in a running
+   game (six saves warped to chosen squares under the fork's headless runner,
+   and the viewer's fields in a RAM dump):
 
      v    = value < 0 ? -value : max(value, daylight)
      v    = max(v, sum / 3)          sum = the light sources in the 11x11 view
@@ -1175,9 +1176,10 @@ function buildLightSources(resid, m) {
    darkening at all. Screenshots of exactly those four, taken on a real Mac,
    are what caught it.
 
-   Two departures, both deliberate. The page has no `GetBrightness`, so its
-   own clock stands in for the daylight term, which reaches 800 at noon and 0
-   at night as the routine's does. And the `sum` term is the viewer's, not the
+   Two departures, both deliberate. There is no `GetBrightness` on the page,
+   so its clock stands in for the daylight term, which reaches 800 at noon and
+   0 at night as the routine's does. And the `sum` term is the viewer's, not
+   the
    map's: it is computed from the eleven-by-eleven window around wherever the
    player is standing, so it has no value for a whole-map render and is left
    out of this layer. It is a figure of one square at a time, and the map
@@ -1227,15 +1229,15 @@ function ambientBase(level, hour, sum) {
    floor under the zone's number, so a bright thing near you lifts the
    base of the WHOLE level, not just the thing's surroundings.
 
-   Two things this cannot do, both stated rather than hidden. The engine tests a
-   per-square byte before counting a source, and that byte is state a running
-   game stores: of the 121 squares in view it passed 53 at one measured site
-   and 58 at another, it is not passability (the best fit over widths 8..40
-   and 600 offsets was 77.7%, at an offset that does not line up), and the
-   archive does not have it. So every lit square in the window is counted
-   here. And the window is centred on the player, so this is what a player
-   STANDING ON THIS SQUARE would see, which is why it is reported per square
-   and not painted over the map.
+   Two things this cannot do, both stated rather than hidden. In the engine a
+   per-square byte is tested before a source is counted, and that byte is state
+   of a running game: of the 121 squares in view it passed 53 at one measured
+   site and 58 at another, it is not passability (the best fit over widths 8..40
+   and 600 offsets was 77.7%, at an offset that does not line up), and it is not
+   in the archive. So every lit square in the window is counted here. And the
+   window is centered on the player, so this is what a player STANDING ON THIS
+   SQUARE would see, which is why it is reported per square and not painted over
+   the map.
 
    Measured against the engine at two sites in the Volcano: 96 against the
    game's 96, and 480 against its 512. Close, and not a bound in either
@@ -1266,14 +1268,13 @@ function nightAlpha(hour) {
 // --- Map markers -----------------------------------------------------------
 // Now that prop types have names, a prop list can be read as a list of THINGS
 // rather than numbers. Three overlays fall straight out of that:
-//   doors     -- the classes with ClassFlags 0x200, which is the bit the
-//                level loader tests to put a door's open or shut aspect back
-//                as the scenario has it when a zone is entered (its lock is
-//                left alone; corrected 1 October 2026, when a run showed a
-//                door left open shut again): the six doors, drawn
-//                with their lock state. A name test until 25 September 2026,
-//                which took the portcullis too; it has no bit and no
-//                lock, and is opened by its lever
+//     doors     -- the classes with ClassFlags 0x200, the bit tested in the
+//                level loader to put a door's open or shut aspect back to
+//                the scenario's when the hero enters a zone (its lock is
+//                left alone; in a run a door left open was shut again): the
+//                six doors, drawn with their lock state. The portcullis is
+//                not one of them, since it is without the bit and without a
+//                lock (it opens by its lever)
 //   secret    -- secret doors, and walls that do not block, which is what a
 //                hidden passage looks like from the tile attributes
 //   chest     -- containers, plus anything with a persistence StoreRef,
@@ -1287,11 +1288,11 @@ function toggleMapMarks(kind, on) { window.MAP_MARKS[kind] = on; drawMapMarks();
 // js/delv-mapview.js: MAP_PATH_CHARACTER, setMapPathCharacter, refreshPathPicker and
 // drawSchedulePath.
 
-// Prop types that are a way through something rather than a thing: the ones
-// the game hides, plus the ones it merely tucks behind other scenery. Matching
-// on /wall/ alone -- which is what this used to do -- caught "lit wall torch",
-// "wall shelf" and "wall hanging", so Land King Hall reported sixteen torches
-// as hidden passages. A wall is a name that ENDS in "wall".
+// Prop types that are a way through something rather than a thing: the hidden
+// ones in the game, plus the ones merely tucked behind other scenery. Matching
+// on /wall/ alone also catches "lit wall torch", "wall shelf" and "wall
+// hanging", which in Land King Hall made hidden passages of sixteen torches. A
+// wall is a name that ENDS in "wall".
 const PASSAGE_PROPS = /^(secret |tight )?(passage|door)$|passthrough|mousehole|trapdoor|mineshaft|^cave$|^hole$|small hole|loose board|loose dirt|^sewer$|^crack$|^ladder$/;
 function isWallProp(pt) {
   return /(^|\s)wall$/.test((propTypeName(pt) || '').toLowerCase());
@@ -1303,12 +1304,13 @@ function isWallProp(pt) {
 //     terrain tile itself, prop type "cavern", 277 squares of them -- so
 //     "hide the walls" left every wall on that map exactly where it was,
 //     which is the reported bug.
-//   * Odemia's and Cademia's city walls are the faux prop "crenellation"
-//     (226 and 106 squares). Their prop lists contain no wall records at all.
+//     * Odemia's and Cademia's city walls are the faux prop "crenellation"
+//     (226 and 106 squares). There are no wall records at all in their prop
+//     lists.
 //
 // Not everything solid is a wall: trees, fences, pillars, tables and urns all
 // block and all stay, because hiding them would not be lifting a wall, it
-// would be emptying the map. Terrain that is simply wall-coloured ground stays
+// would be emptying the map. Terrain that is simply wall-colored ground stays
 // too -- there is no floor underneath it to reveal.
 function isWallLikeProp(pt) {
   const nm = (propTypeName(pt) || '').toLowerCase();
@@ -1329,7 +1331,7 @@ function isWallLikeProp(pt) {
    A cave mouth answers yes to the first and no to the second, so it is marked
    as an exit and not as a hidden way, even where the only route to it is
    through a secret door. A tunnel with a crate standing over it answers yes to
-   both, and has both rings. Ravines ("crack") are in both lists as well: they
+   both, with both rings. Ravines ("crack") are in both lists as well: they
    go somewhere and they are not obvious, and some of them cannot be entered at
    all until a rope has been fixed to them -- which the archive records as a
    rope prop placed on the square, so those are called out separately.
@@ -1374,7 +1376,7 @@ function isExitProp(pt, mapResid) {
   return mapResid === undefined || mapResid === WORLD_MAP_RESID || !SETTLEMENT_PROPS.test((propTypeName(pt) || '').toLowerCase());
 }
 // Is this prop concealed by its nature (rather than by something drawn
-// over it, which drawMapMarks works out from the draw stack)?
+// over it, which is worked out from the draw stack in drawMapMarks)?
 function isConcealedProp(pt) { return HIDDEN_PROPS.test((propTypeName(pt) || '').toLowerCase()); }
 
 /* ---------------------------------------------------------------------------
@@ -1389,48 +1391,47 @@ function isConcealedProp(pt) { return HIDDEN_PROPS.test((propTypeName(pt) || '')
    Sitia bridge matching open water and grass. The zone maps are not embedded in the
    world map, and the pictograms are not their layouts.
 
-   What the archive does have, exactly, is which pictogram is which town. A
-   prop's data2 is a zoneport index (0xF00C), which resolves to a destination
-   map and the square you arrive on -- the same field the cave and mineshaft
-   props already used for `Leads to`. The settlement icons have it too, and
-   the reading round-trips: of the 26 gateways this finds on the world map,
-   19 have a destination whose own edge exits point back at a world zoneport
-   within a couple of squares of the icon. Cademia's icon at (171,96)..(173,98)
-   has data2 -> zoneport 19 -> Cademia (6,62), and Cademia's four edges ->
-   zoneport 18 -> world (169,97), one square from the icon. The other seven
-   are maps with sealed edges -- the caves, the Volcano, Land King Hall --
-   which are left by a zoneport rather than by walking off the side, so there
-   is nothing for them to round-trip against.
+   What is in the archive, exactly, is which pictogram is which town. A prop's
+   data2 is a zoneport index (0xF00C), which resolves to a destination map and
+   the hero's square there -- the same field as in the cave and mineshaft
+   props' `Leads to`. The settlement icons have it too, and the reading
+   round-trips: of the 26 gateways this finds on the world map, 19 have a
+   destination whose own edge exits point back at a world zoneport within a
+   couple of squares of the icon. Cademia's icon at (171,96)..(173,98) has
+   data2 -> zoneport 19 -> Cademia (6,62), and Cademia's four edges -> zoneport
+   18 -> world (169,97), one square from the icon. The other seven are maps
+   with sealed edges -- the caves, the Volcano, Land King Hall -- which the
+   hero leaves by a zoneport rather than by walking off the side, so there is
+   nothing for them to round-trip against.
 
    The settlement reading is scoped to the world map, and deliberately. A
    `large city` or `ruins` prop is also an ordinary building on nine other
    maps, where its data2 lands on an unrelated zone (Odemia's ruins claim the
-   Abandoned Farmhouse; the Dungeon's claims the Iron Mine) -- the field means
-   something else there, and a wrong `Leads to` is worse than none. `arch` is
+   Abandoned Farmhouse; the Dungeon's claims the Iron Mine) -- it is some
+   other field there, and a wrong `Leads to` is worse than none. `arch` is
    trusted everywhere because it pairs both ways with no help: the world's
    arch at (163,20) has data2 -> Land King Hall (62,32), and Land King Hall's
    arch at (63,32) has data2 -> world (164,20).
 --------------------------------------------------------------------------- */
 const WORLD_MAP_RESID = 0x8001;
-// The one name list left in this reading, and it scopes rather than
-// settles: the settlement classes are Portal classes like any other, but
-// a `ruins` or a `large city` standing on a town map is a building whose
-// Data2 is not a zoneport (see above), so their Data2 is read only on the
-// world map. Which classes are settlements is this page's word; the file
-// does not distinguish them from the other portals.
+// The one name list in this reading, and it scopes rather than settles:
+// the settlement classes are Portal classes like any other, but a `ruins`
+// or a `large city` standing on a town map is a building whose Data2 is
+// not a zoneport (see above), so their Data2 is read only on the world
+// map. Which classes are settlements is this page's word; there is no
+// difference between them and the other portals in the file.
 const SETTLEMENT_PROPS = /^(large city|small city|ruins)$/;
 
 // Where a prop record travels to, or null. mapResid is the map the record was
 // read from, which is what scopes the settlement icons.
 function propTravelsTo(rec, mapResid) {
   if (!rec || !rec.d2) return null;
-  // Since 19 September 2026 the class settles it: a Portal member (58), a
-  // script that calls ChangeZone, or a Dug class reading its Data3
-  // (classTravels), which is the set the application and the scripts
-  // actually read Data2 as a zoneport for. The passages the old list also
-  // named -- mousehole, crack, loose board -- have no class or no such
-  // member, and their zone change is an egg's. The settlement scoping
-  // above is the one judgement left.
+  // The class settles it: a Portal member (58), a ChangeZone call in the
+  // script, or a Dug class reading its Data3 (classTravels), which is the
+  // set whose Data2 is actually read as a zoneport by the application and
+  // the scripts. The passages -- mousehole, crack, loose board -- have no
+  // class or no such member, and their zone change is an egg's. The
+  // settlement scoping above is the one judgment here.
   const isZoneport = classTravels(rec.proptype) &&
                 (mapResid === WORLD_MAP_RESID || !SETTLEMENT_PROPS.test((propTypeName(rec.proptype) || '').toLowerCase()));
   return isZoneport ? zoneportInfo(rec.d2) : null;
@@ -1441,16 +1442,18 @@ function propTravelsTo(rec, mapResid) {
    Grouped by zoneport, then split into spatial clusters, because a zoneport
    is a destination and not a doorway: two mouths far apart leading to the
    same zone are two gateways, not one with a footprint spanning the ground
-   between them. The shipped archive has no such case -- every zoneport here
-   yields exactly one cluster -- so this is for a modded archive, and it is
-   four lines rather than an assumption that would be silently wrong. Four
-   squares is the reach, which groups Cademia's four adjacent icons.
+   between them. There is no such case in the shipped archive -- every
+   zoneport here yields exactly one cluster -- so this is for a modded
+   archive, and it is four lines rather than an assumption that would be
+   silently wrong. Four squares is the reach, which groups Cademia's four
+   adjacent icons.
 
    The footprint is the squares the icons actually cover, not the squares the
    records name: a multi-square sprite stores only its bottom-right corner
    (see multiTilePieces), so Cademia's four records at (171,96)..(173,98) draw
-   over (170,95)..(173,98). The World tab rings this rectangle, so a footprint
-   one square short would draw a ring through the middle of the pictogram. */
+   over (170,95)..(173,98). This rectangle is the one with a ring on the World
+   tab, so a footprint one square short would draw a ring through the middle
+   of the pictogram. */
 function worldGateways() {
   if (DERIVED.WORLD_GATEWAYS) return DERIVED.WORLD_GATEWAYS;
   const out = [];
@@ -1522,13 +1525,13 @@ function clusterRecords(recs, reach) {
 /* Is this map's edge closed?
 
    A map header's four edge fields are zoneport indices, and where one is set
-   you leave the map by walking far enough that way (see mapExitEdges). A map
-   with all four zero cannot be left that way at all, which is exactly the
-   difference between somewhere out in the world and somewhere inside
+   the hero leaves the map by walking far enough that way (see mapExitEdges).
+   A map with all four zero cannot be left that way at all, which is exactly
+   the difference between somewhere out in the world and somewhere inside
    something: 19 of the world map's 26 gateways lead to a map with open edges
    -- every town, farm, vineyard, ruin and stronghold -- and the other seven
-   are Land King Hall, the Volcano and the caves. The World tab uses that
-   split rather than a list of names, so a modded archive is read as its
+   are Land King Hall, the Volcano and the caves. The World tab is built on
+   that split rather than a list of names, so a modded archive is read as its
    headers specify.
 
    It is what settles whether a place is continuous with the world: an
@@ -1561,11 +1564,11 @@ function gatewayAtSquare(tx, ty) {
 /* ---------------------------------------------------------------------------
    Roofs
    ---------------------------------------------------------------------------
-   A roofed map has a second tile layer. The header declares its size (two
-   uint16 fields that are always equal, hence the sum-and-halve in
+   The second tile layer of a roofed map. Its size is declared in the header
+   (two uint16 fields that are always equal, hence the sum-and-halve in
    parseDelverMap), and the block itself is 0x40 words per unit -- 64 tiles,
-   which is an 8x8 square. The wiki's Map page goes this far and stops: "The
-   roofs appear to be stored in 8-tile strips. Much is yet to be elucidated."
+   an 8x8 square. The wiki's Map page stops there: "The roofs appear to be
+   stored in 8-tile strips. Much is yet to be elucidated."
 
    What was missing is where each square goes, and the answer is in the prop
    list. delvmod's proptypename_with_flags names flags 0x44 "ROOF" -- it
@@ -1613,8 +1616,9 @@ function mapRoofSections(mapResid) {
    those. They are capped instead: the canvas is smaller and the CSS box stays
    the base's, so the browser scales it. A sprite drawn at 16 and shown at 32
    is softer than one drawn at 32, and that is the right thing to give up
-   here -- the terrain under it is what full resolution is for. Below
-   the cap, which is every ordinary render, this is 1 and nothing changes. */
+   here, since full resolution is only important in the terrain under it.
+   Below the cap, which is every ordinary render, this is 1 and nothing
+   changes. */
 const LAYER_MAX_PX = 1.7e7;
 function layerGeom(cm) {
   const px = cm.width * cm.height;
@@ -1632,7 +1636,7 @@ function ensureRoofLayer() {
     rc.id = 'roofLayer';
     // Above the terrain and the props, below the marks and the characters: a
     // roof hides what is under it, which is the point of being able to lift it.
-    rc.style.cssText = 'position:absolute; top:0; left:0; image-rendering:pixelated; pointer-events:none; z-index:3;';
+    rc.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:3;';
     wrap.appendChild(rc);
   } else if (rc.parentNode !== wrap) wrap.appendChild(rc);
   return rc;
@@ -1670,12 +1674,10 @@ function drawRoofLayer(lensCtx, lensTS) {
 
 /* The roof blocks of a map, painted into any context at any tile size.
 
-   Split out of drawRoofLayer, which reads window.CUR_MAP: the World tab draws
-   the roofs of maps that are not the open one -- every town's miniature on
-   the world map is roofed, because a town seen from above is roofs -- and
-   there was no way to request that without pretending some other map was
-   current. Returns the number of tiles drawn, which is what the roof note
-   under the map reports. */
+   Split out of drawRoofLayer, which reads window.CUR_MAP, for the roofs on
+   the World tab: every town's miniature on the world map is roofed, because a
+   town seen from above is roofs, and those maps are not the open one. Returns
+   the number of tiles drawn, for the roof note under the map. */
 function paintRoofsInto(ctx, TS, m, sections) {
   if (!m || !m.raw || !sections) return 0;
   let drawn = 0;
@@ -1706,7 +1708,7 @@ function toggleRoofs(on) {
   const cm = window.CUR_MAP;
   if (note) {
     note.textContent = !cm || !cm.roofSections || !cm.roofSections.length
-      ? 'this map has no roof data'
+      ? 'roof data: none'
       : on ? (cm.roofSections.length + ' roof sections, ' + (cm.roofTilesDrawn || 0) + ' tiles')
            : (cm.roofSections.length + ' roof sections hidden');
   }
@@ -1755,7 +1757,7 @@ function ensureMarkLayer() {
   if (!mc) {
     mc = document.createElement('canvas');
     mc.id = 'markLayer';
-    mc.style.cssText = 'position:absolute; top:0; left:0; image-rendering:pixelated; pointer-events:none; z-index:4;';
+    mc.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:4;';
     wrap.appendChild(mc);
   } else if (mc.parentNode !== wrap) wrap.appendChild(mc);
   return mc;
@@ -1835,8 +1837,8 @@ function mapExitEdges(resid, m) {
 
 // Squares with a rope prop. In the shipped scenario there are four, two in
 // Cademia and two in Kosha, and every one of them sits on a ravine: the rope
-// is what makes that ravine enterable, so a ravine marked here is one you
-// cannot simply walk into.
+// is what makes that ravine enterable, so there is no simply walking into a
+// ravine marked here.
 function ropeSquares(resid) {
   const key = 'rope:' + resid;
   if (DERIVED.MAP_ROPES && DERIVED.MAP_ROPES.key === key) return DERIVED.MAP_ROPES.set;
@@ -1950,8 +1952,8 @@ function drawMapMarks(lensCtx, lensTS) {
      record sits on (eggRect). These were drawn on the World tab when the
      reading was new, which was the wrong place: the world is a picture of an
      island, and a score of outlines tiling a town is clutter at that scale.
-     Here one map fills the screen, the outline means something, and it is off
-     until switched on, like every other mark. */
+     Here one map is the whole screen, the outline means something, and it is
+     off until switched on, like every other mark. */
   let roomCount = 0;
   if (M.rooms) {
     ctx.save();
@@ -1988,9 +1990,9 @@ function drawMapMarks(lensCtx, lensTS) {
   /* The eggs of this map: every trigger that is not a room (rooms have their
      own mark and are rectangles), a dotted circle on its square with a
      letter for its kind, counted by kind in the legend. Eggs are drawn
-     nowhere else on a map; the square's panel shows what each does
-     (eggDetail). Off until switched on, like every mark (the maintainer,
-     22 September 2026). */
+     nowhere else on a map. What each does is in the square's panel
+     (eggDetail). Off until switched on, like every mark (the maintainer, 22
+     September 2026). */
   const eggCounts = new Map();
   if (M.eggs) {
     const LETTER = ['H', 'W', 'S', 'A', 'Z', 'M', 'S', 'N', 'R', '-', 'C'];
@@ -2055,13 +2057,14 @@ function drawMapMarks(lensCtx, lensTS) {
       const r = d.rec;
       let kind = classifyProp(r.proptype, d.tileId);
       // A wall that does not block is a way through it. Bit 0x02 of attribute
-      // byte 3 is the same blocking flag the map's walkability test reads.
+      // byte 3 is the same blocking flag as in the map's walkability test.
       if (!kind && isWallProp(r.proptype)) {
         if (!(((attrs[d.tileId] || 0) >> 8) & 0x02)) kind = 'secret';
       }
       if (!kind && r.storeref) kind = 'chest';
       // Something drawn over a passage hides it as surely as a secret door
-      // does, and unlike a secret door nothing in the record shows it.
+      // does, and unlike a secret door there is no sign of it in the
+      // record.
       let buried = false;
       if (kind === 'secret' || isExitProp(r.proptype, cm.resid)) {
         const later = (stack.get(r.y * 4096 + r.x) || []);
@@ -2079,10 +2082,10 @@ function drawMapMarks(lensCtx, lensTS) {
                                              isWallProp(r.proptype));
       const requiresRope = ropes_.has(r.x + ',' + r.y);
 
-      // One ring per square per kind, on the record's square only. A
-      // door is doorway + metal door stacked on one square, each spanning
-      // two cells: ringing every cell of every record drew four rings for
-      // one door, one of them a full square above the opening.
+      // One ring per square per kind, on the record's square only. A door
+      // is doorway + metal door stacked on one square, each spanning two
+      // cells: with a ring on every cell of every record there are four
+      // rings for one door, one of them a full square above the opening.
       const base = [[r.x, r.y]];
       const seen = (kind_) => {
         const k = kind_ + ':' + r.x + ',' + r.y;
@@ -2144,7 +2147,7 @@ function drawMapMarks(lensCtx, lensTS) {
   }
 
   // The ringed instances of one item, put there by showItemOnMap. Keyed to
-  // the map it was requested for, so navigating to another map drops it.
+  // the map it was requested for, so it is dropped on any other map.
   const spots = DERIVED.MAP_ITEM_SPOTS;
   let itemSpots = 0;
   if (spots && spots.resid === cm.resid && spots.cells.length) {
@@ -2162,11 +2165,11 @@ function drawMapMarks(lensCtx, lensTS) {
   /* A save beside the open file (SAVE_BESIDE, from the comparison), its
      records drawn over the scenario's list of this zone (25 September 2026,
      the drawing half of a save against the scenario). By index, as the
-     comparison reads them: a record only the save has is washed green and
-     ringed, one only the scenario has is ringed red and dashed, one that
-     moved is ringed at both squares with a line between, one changed where
-     it stands is ringed amber. The save's characters whose record puts them
-     in this zone are ringed blue at their square. */
+     comparison reads them: a record in the save alone is washed green and
+     ringed, one in the scenario alone is ringed red and dashed, one that
+     moved is ringed at both squares with a line between, and one changed in
+     its place is ringed amber. The save's characters with this zone in
+     their record are ringed blue at their square. */
   let saveLegend = null;
   if (M.save) {
     const sb = window.SAVE_BESIDE;
@@ -2178,21 +2181,20 @@ function drawMapMarks(lensCtx, lensTS) {
       try { const raw = getResourceBytes(ARCHIVE, listId); if (raw) A = parseDelverPropList(smartDecrypt(raw, listId).data); } catch (e) { quiet(e, 'the zone list under the save mark'); }
       try { if (sres) B = parseDelverPropList(sres.data); } catch (e) { quiet(e, 'the save’s zone list'); }
       /* Only what stands on the map is drawn. A record's location word is a
-         square only while the record is on the floor: carried (flags 0x10)
-         or inside another prop (0x08) it is the holder's number, and a
-         deleted record (0xFF) is nowhere (parseDelverPropList's onMap). Until
-         28 September 2026 this compared every record's x and y, and a saved
-         game writes everything its characters hold into the list of the zone
-         they are in, past the scenario's records; so a save's inventory
-         was washed green as "placed" at squares made of holder numbers,
-         along the map's top rows and off its edge. In the maintainer's own
-         save of August 2001 that was 234 records in the Seldane Maayti
-         Ruins, none of them on the ground. Now a record that left the floor
-         is gone from where it stood, one that reached the floor is placed
-         where it lies, and one off the floor in both files is not drawn and
-         is counted when it differs. A zone the save has no list of stays
-         as the scenario's, as the legend states, so nothing there differs;
-         before, the empty list read as every record gone. */
+         square only while the record is on the floor: carried (flags 0x10) or
+         inside another prop (0x08) it is the holder's number, and a deleted
+         record (0xFF) is nowhere (parseDelverPropList's onMap). In a saved
+         game everything the characters hold is written into the list of the
+         zone they are in, past the scenario's records. With every record's x
+         and y compared, a save's inventory was washed green as "placed" at
+         squares made of holder numbers, along the map's top rows and off its
+         edge. In a save the maintainer made in August 2001 that was 234
+         records in the Seldane Maayti Ruins, none of them on the ground. So a
+         record taken off the floor is gone from where it stood, one put on
+         the floor is placed where it lies, and one off the floor in both
+         files is not drawn and is counted when it differs. A zone without a
+         list in the save stays as the scenario's, as the legend states, so
+         nothing there differs. */
       if (!sres) B = A;
       const differs = (a, b) => a.flags !== b.flags || a.x !== b.x || a.y !== b.y || a.proptype !== b.proptype ||
                                 a.aspect !== b.aspect || a.d1 !== b.d1 || a.d2 !== b.d2;
@@ -2241,10 +2243,10 @@ function drawMapMarks(lensCtx, lensTS) {
 
   if (legend) {
     const parts = [];
-    /* The swatches are drawn rather than typed. They were a box, a dash and a
-       double dagger, and none of the page's three faces has the box or the
-       dagger, so they fell through to whatever the device had. The rope one
-       is the same three strokes ropeGlyph puts on the map. */
+    /* The swatches are drawn rather than typed. There is no box or double
+       dagger in any of the page's three faces, so typed ones fall through to
+       whatever is on the device. The rope one is the same three strokes as
+       ropeGlyph's on the map. */
     const BOX = '<span class="legendSwatch box"></span>';
     const LINE = '<span class="legendSwatch line"></span>';
     const ROPE = '<svg class="legendSwatch" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">' +
@@ -2277,7 +2279,7 @@ function drawMapMarks(lensCtx, lensTS) {
       svEsc(propDisplayName(spots.pt) || ('0x' + spots.pt.toString(16).toUpperCase())) + '</span>');
     if (saveLegend) parts.push('<span style="color:#a8e06a">' + BOX + 'save: ' + saveLegend + '</span>');
     legend.innerHTML = parts.length
-      ? parts.join(' &nbsp; ') + '. <span style="color:#dcd8cc">Doors are the classes whose open or shut state the game resets to the zone’s setting whenever the party enters the zone. ' +
+      ? parts.join(' &nbsp; ') + '. <span style="color:#dcd8cc">The doors are the classes whose open or shut state goes back to the zone’s setting whenever the party enters the zone. ' +
         'Containers are the classes with IsContainer. The page finds hidden ways by prop-type name. Zone exits are visible ways out (holes, stairs, and cave mouths) plus the map’s ' +
         'open edges (walking off at any row or column leaves the map). The page marks concealed passages as ' +
         'hidden ways instead.</span>'
@@ -2338,7 +2340,7 @@ function ensureLightLayer() {
   if (!lc) {
     lc = document.createElement('canvas');
     lc.id = 'lightLayer';
-    lc.style.cssText = 'position:absolute; top:0; left:0; image-rendering:pixelated; pointer-events:none; z-index:3;';
+    lc.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:3;';
     wrap.appendChild(lc);
   } else if (lc.parentNode !== wrap) {
     wrap.appendChild(lc);
@@ -2347,14 +2349,12 @@ function ensureLightLayer() {
 }
 /* The light cones, joined to the map (14 September 2026).
 
-   The 25 `Lite` resources in the application's fork have been drawn in the
-   fork gallery since v1.24.0 and used for nothing: the map drew a radial
-   separate gradient, because which cone a light uses was not read. It is
-   read now, out of TViewer::CalcLighting, and it is the light's level rather
+   The cone a light uses, from the 25 `Lite` resources in the application's
+   fork, read out of TViewer::CalcLighting. It is the light's level rather
    than its reach:
 
-     lha/clrlwi   the square's attribute byte, masked with 3 -- the same low
-                  two bits buildLightSources already reads
+       lha/clrlwi   the square's attribute byte, masked with 3 -- the same
+                  low two bits as in buildLightSources
      cmpwi 1      a level of 0 is not a light and is skipped
      slwi 31,31,1 the level doubled
      lis/addi     'Lite'
@@ -2380,17 +2380,17 @@ function ensureLightLayer() {
    A still picture cannot gutter, so this draws the smaller cone of each level
    -- the flag-0 one -- which is the light at its least generous.
 
-   What this changes on screen: the gradient was a radius of 1.1 + 0.85 per
-   level, so roughly 2, 3 and 3.6 squares, where the file gives 5, 7 and 9. The
-   falloff is the file's too -- one byte a square, 0 to 32 -- instead of a
-   three-stop gradient. With no application open there is no fork to read and
-   the gradient stays, which is also what a visitor who opened only the data
-   file sees. */
+   What this is on screen: 5, 7 and 9 squares, from the file, where a radial
+   gradient of 1.1 + 0.85 per level is roughly 2, 3 and 3.6. The falloff is the
+   file's too -- one byte a square, 0 to 32 -- instead of a three-stop
+   gradient. With no application open there is no fork to read and the gradient
+   stays, the same for a visitor with the data file alone. */
 function lightCone(lvl, variant) {
   const fork = window.APP_RSRC;
   if (!fork) return null;
-  // Keyed on the fork object itself, so opening, swapping or closing an
-  // application drops the cones with it and nothing else has to track it.
+  // Keyed on the fork object itself, so the cones are dropped whenever
+  // the visitor opens, swaps or closes an application and nothing else
+  // has to track it.
   if (!window.LIGHT_CONES || window.LIGHT_CONES.fork !== fork)
     window.LIGHT_CONES = { fork, by: {} };
   const by = window.LIGHT_CONES.by;
@@ -2411,7 +2411,7 @@ function lightCone(lvl, variant) {
         if (cx) {
           const im = cx.createImageData(n, n);
           // Alpha alone: the wash is punched out with destination-out, so the
-          // colour never shows and the brightness is the whole of the mask.
+          // color never shows and the brightness is the whole of the mask.
           for (let i = 0; i < n * n; i++) {
             const p = i * 4;
             im.data[p] = im.data[p + 1] = im.data[p + 2] = 0;
@@ -2450,8 +2450,8 @@ function drawLighting(lensCtx, lensTS, rect) {
     washX = 0; washY = 0; washW = lc.width; washH = lc.height;
   }
   const t = window.MAP_WALK ? window.MAP_TIME : window.MAP_HOUR;
-  // The zone's level where the file gives one, and the hand-written curve
-  // otherwise. 32 is the engine's "no darkening at all".
+  // The zone's level where there is one in the file, and the hand-written
+  // curve otherwise. 32 is the engine's "no darkening at all".
   const lvl = zoneAmbientLevel(cm.resid);
   const alpha = lvl === null ? nightAlpha(t) : (32 - ambientBase(lvl, t)) / 32;
   if (alpha <= 0.02) { if (!lensCtx) scheduleLensPaint(); return; }
@@ -2460,10 +2460,10 @@ function drawLighting(lensCtx, lensTS, rect) {
   ctx.fillRect(washX, washY, washW, washH);
   ctx.globalCompositeOperation = 'destination-out';
   for (const s of buildLightSources(cm.resid, cm.m)) {
-    /* The file's cone, at the file's falloff, when the application is
-       open to read it from. A light the engine flickers re-rolls which of its
-       two cones it uses here, as the engine re-rolls it on every redraw; the
-       palette frame in the animation tick is what repaints it.
+    /* The file's cone, at the file's falloff, read from the application when
+       it is open. For a flickering light the choice between its two cones is
+       rolled again here, as in the engine on every redraw; the palette frame
+       in the animation tick is what repaints it.
 
        Without an application open there is no fork to read and the gradient
        below still runs, which is what a visitor who opened only the data file
@@ -2506,16 +2506,15 @@ function drawLighting(lensCtx, lensTS, rect) {
    word has 0x200, byte 2's 0x02. Water has 0x200 as well; the flag that
    lets a swimmer or a flyer through is not a person's.
 
-   Two things this page used to get wrong: it tested the terrain and the
-   placed props but not the terrain's faux props (the trees and rocks drawn
-   on a square by its tile), and it let a door through only by an aspect
-   test. The engine's door is a prop whose tile has 0x20000000: when a
-   step into it is rejected, TActiveMonster's move (CanPMove) sends the prop
-   Use -- method 9 -- and if its tile changes, as an opened door's does, the
-   step is tried again. So a door, a curtain or a passthrough is walkable to
-   a person unless it is locked, and a locked one is a wall: Use does
-   nothing to it. The lock is the record's first data byte on a class that
-   answers Lockable (52), as buildKeyLockIndex reads it.
+   Tested here are the terrain, the placed props and the terrain's faux
+   props (the trees and rocks drawn on a square by its tile), and a door is
+   not judged by an aspect test. The engine's door is a prop with 0x20000000
+   on its tile: when a step into it is rejected, TActiveMonster's move
+   (CanPMove) sends the prop Use -- method 9 -- and if that changes its
+   tile, as with an opened door, the step is tried again. So a door, a
+   curtain or a passthrough is walkable to a person unless it is locked, and
+   a locked one is a wall: Use does nothing to it. The lock is the record's
+   first data byte in a Lockable class (52), read as in buildKeyLockIndex.
 
    `blocked` has its old shape, a set of square keys, for the callers that
    read it; `doors` is every use-to-pass square with its frames. */
@@ -2582,15 +2581,15 @@ function buildPropBlockers(resid, m) {
 function propDoors() { return (DERIVED.PROP_BLOCK && DERIVED.PROP_BLOCK.doors) || new Map(); }
 
 // Redraw, on the character overlay, any door someone currently occupies with
-// its OPEN frame -- on top of whatever the static base map drew for it
-// (always the door's placed/closed state). A door nobody stands in is left
-// alone, so it reads as closed again the instant a character moves off it.
+// its OPEN frame -- on top of the one on the static base map (always the
+// door's placed/closed state). A door nobody stands in is left alone, so it
+// reads as closed again the instant a character moves off it.
 // The open frame is placedAspect - 1, matching the Door Script's
 // `set_field 1 (field 1 sub 1)`; see buildPropBlockers for the full state
 // table and for why the lock state is not knowable from the prop record.
-// The World tab passes the doors and the width of the node it is drawing,
-// having worked them out while that node's map was lent to the schedules,
-// and where on its canvas the node's corner is.
+// For the World tab: the doors and the width of the node being drawn,
+// worked out while that node's map was lent to the schedules, and where
+// on its canvas the node's corner is.
 function drawOpenDoors(ctx, TS, people, doors, W, ox = 0, oy = 0) {
   if (!doors) {
     const cm = window.CUR_MAP;
@@ -2623,8 +2622,8 @@ function mapTileAt(m, x, y) {
   return u16be(d, o);
 }
 // getTileAttributes(ARCHIVE) returns one packed u32 per tile (b0<<24|b1<<16|b2<<8|b3),
-// not raw bytes -- indexing it as bytes read only a quarter of the table and
-// found almost nothing blocking, which is why characters walked through walls.
+// not raw bytes -- indexed as bytes it is only a quarter of the table, almost nothing
+// blocks, and characters walk through walls.
 function tileAttrByte(tileId, which) {
   const a = getTileAttributes(ARCHIVE);
   if (!a || a[tileId] === undefined) return undefined;
@@ -2651,10 +2650,10 @@ const pathCache = derivedMap('pathCache');
 
    Kept from the engine: the weight, the order, the corners, the fallback.
    Left out: its 31-square window around the view and its hundred-candidate
-   list, both there because the engine walks one step at a time and only
-   near the player. A greedy search is quick, so the 4,000-step cap this
-   replaced -- after which a route became a straight line through the walls
-   -- is gone.
+   list, both there because in the engine a walk is one step at a time and
+   only near the player. A greedy search is quick, so there is no
+   4,000-step cap here, after which a route would be a straight line
+   through the walls.
 
    A locked door is a wall except to a walker carrying its key: the door's
    Use, which the move sends, opens it for the key's holder. `keys` is the
@@ -2669,9 +2668,10 @@ function findPath(m, x0, y0, x1, y1, keys) {
   const W = m.width, H = m.height, N = W * H;
   const done = r => { pathCache.set(key, r); return r; };
   if (x0 === x1 && y0 === y1) { const r = [[x0, y0]]; r.reached = true; return done(r); }
-  // Either end off this map means the leg is not on it: a schedule's two
-  // posts on another level were being routed across this one, and a start
-  // outside the array never led the walk back to it.
+  // With either end off this map, the leg is not on it. Without this a
+  // schedule's two posts on another level would be routed across this
+  // one, and from a start outside the array the walk is never led back to
+  // it.
   const inMap = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   if (!inMap(x0, y0) || !inMap(x1, y1)) { const r = [[x0, y0], [x1, y1]]; r.reached = false; return done(r); }
   const pb = (DERIVED.PROP_BLOCK && DERIVED.PROP_BLOCK.set) || new Set();
@@ -2737,18 +2737,18 @@ function toggleCharNames(on) { window.SHOW_CHAR_NAMES = on; drawCharacterLayer()
 
 /* Barks on the map (the maintainer's list, 22 September 2026).
 
-   A bark is a line a script puts in a character's talk balloon
-   (buildBarkCatalog has every one). The ones drawn here are the lines a
-   character's conversation script gives it -- the vendors' cries,
+   A bark is a line put in a character's talk balloon by a script (every
+   one is in buildBarkCatalog). The ones drawn here are the lines for one
+   character in that character's conversation script -- the vendors' cries,
    Alaric's "Yum", the diners calling for wine -- which is twelve people;
    the shared lines (sleep, hunger, a fight, a theft) are anyone's and wait
-   on what happens, so they are not put on anybody. The game shows a line
-   when its script's condition comes round and leaves it up for the tick
-   count TBark::SetBark adds; here each speaker holds one of its lines up
-   for that long and then the next, so the map shows what each can say. The
-   balloon is the size TBark::TBark makes it and its words the game's face
-   at the size TBark uses (Argos at 14 in a 32 pixel square). With no
-   application open neither figure is read: the balloon fits its words and
+   on what happens, so they are not put on anybody. In the game a line is
+   up when its script's condition comes round and stays for the tick count
+   added in TBark::SetBark. Here one of a speaker's lines is up for that
+   long and then the next, so everything each can say is seen on the map.
+   The balloon is the size in TBark::TBark and its words are in the game's
+   face at the size there (Argos at 14 in a 32 pixel square). With no
+   application open neither number is read: the balloon fits its words and
    stays on the first line. */
 window.SHOW_BARKS = true;
 function barksByCharacter() {
@@ -2780,8 +2780,8 @@ function barkBucket() { const ms = barkMillis(); return ms ? Math.floor(Date.now
    EveryTurn sets a line under tests of its behavior (147 eating, 146
    sitting) and sometimes of the hour ("current hour is 12 or current hour
    is 18"), with a roll and a flag or two besides. The schedule gives the
-   first two for every hour, so a line shows only where the schedule puts
-   its speaker doing what the line needs (the maintainer, 28 October 2026:
+   first two for every hour, so a line is up only at the hours when its
+   speaker is scheduled to be doing that (the maintainer, 28 October 2026:
    barks part of Walk the Day, shown where the scheduled place fits). Each
    line's tests are the Read view's, the chain of ifs above the clause that
    sets the balloon or runs a balloon helper (0xC84, 0xC85). A speaker
@@ -2958,30 +2958,30 @@ function walkingPosition(entries, t, m, keys) {
    longer read off the artwork -- it is measured, twice, and the two match.
 
    1. Chairs are placed with their backs to walls. Over every prop list in the
-      archive, taking only the chairs with exactly one blocking neighbour
+      archive, taking only the chairs with exactly one blocking neighbor
       (n=180): aspect 0 has a wall to the north 30 times against 2/8/3 for the
       other three sides, aspect 1 has one to the east 26 against 0/2/13,
       aspect 2 to the south 20 against 1/5/1, and aspect 3 to the west 24
       against 10/2/3. Back to the wall means facing away from it, which gives
       aspect 0 -> south, 1 -> west, 2 -> north, 3 -> east.
 
-   2. The wiki's Save Format page prints a saved game taken "standing in
-      Alaric's throne room". Alaric's record there is
-      `03 02 90 0c 2c 22 ...`: zone 3 (Land King Hall), xy24 02 90 0c =
-      (41, 12) -- which is the throne square in this archive's prop list --
-      and the aspect/proptype word 0x2C22, which unpacks to proptype 0x22
-      (king) at ASPECT 11. The throne is placed at aspect 0. So aspect 0 seats
-      a person in sprite frame 11: row 2, column 3. That single record fixes
-      three separate things together -- that column 3 is the seated pose, that
-      row 2 is facing south, and that a chair at aspect 0 faces south -- and
-      all three are what this file already computed.
+   2. On the wiki's Save Format page there is a saved game taken "standing in
+      Alaric's throne room". Alaric's record there is `03 02 90 0c 2c 22 ...`:
+      zone 3 (Land King Hall), xy24 02 90 0c = (41, 12) -- which is the throne
+      square in this archive's prop list -- and the aspect/proptype word
+      0x2C22, which unpacks to proptype 0x22 (king) at ASPECT 11. The throne
+      is placed at aspect 0. So aspect 0 seats a person in sprite frame 11:
+      row 2, column 3. That single record fixes three separate things together
+      -- that column 3 is the seated pose, that row 2 is facing south, and
+      that a chair at aspect 0 faces south -- and all three are the same as in
+      this file.
 
    What the aspect does NOT survive is a seat with fewer than four frames.
    Prop type 227's block has two, so `aspect & 3` was inventing a
    four-way facing out of a two-way field; and prop type 12's block runs on
    into an end table at frame 4, so an aspect past the chair's name run is
    not a chair aspect at all. Those fall back to the placement itself: a seat
-   with exactly one blocking neighbour faces away from it, and one with none is
+   with exactly one blocking neighbor faces away from it, and one with none is
    left facing the reader, its facing given as not known.
 --------------------------------------------------------------------------- */
 // ...but the throne's single frame turned out to be the exception, not the
@@ -2993,19 +2993,18 @@ function walkingPosition(entries, t, m, keys) {
 // Tallied per aspect (both the wooden pt-12 chair and the red pt-220 one):
 // aspect 0 has its table north 32:1, aspect 1 east 41:2, aspect 2 south 40:0,
 // aspect 3 west 33:1. Four-frame chair aspects are simply the sprite facing
-// order, N/E/S/W -- identity, no table needed.
-/* How the program seats a character, read off TViewer::InteractProps on
-   19 September 2026 (exeSeatRule, which checks these constants against
-   the routine when the application is open): a seat is a class with a Chair
-   member, and the sitter's aspect becomes the seat's aspect times four
-   plus three when the Chair word is 0 -- the seat's aspect is the facing
-   and column three is the seated pose -- or one of four fixed frames, 3,
-   7, 11 and 15, north, east, south and west, when the word is 1 to 4. Only
-   a four-way sprite is seated: the sitter's class must have 4 as the
-   first word of key 55. The throne's word is 3, south, which is the
-   frame the wiki's saved game shows Alaric in; the two chairs' words are
-   0. `CHAIR_FACING`, a tally of one-frame seats against tables, stood here
-   and is not needed: no one-frame seat with a word of 0 is placed. */
+// order, N/E/S/W -- identity, without a table.
+/* How the program seats a character, read off TViewer::InteractProps
+   (exeSeatRule, where these constants are checked against the routine when
+   the application is open): a seat is a class with a Chair member, and the
+   sitter's aspect becomes the seat's aspect times four plus three when the
+   Chair word is 0 -- the seat's aspect is the facing and column three is
+   the seated pose -- or one of four fixed frames, 3, 7, 11 and 15, north,
+   east, south and west, when the word is 1 to 4. Only a four-way sprite is
+   seated: the first word of key 55 in the sitter's class must be 4. The
+   throne's word is 3, south, which is Alaric's frame in the wiki's saved
+   game; the two chairs' words are 0. A tally of one-frame seats against
+   tables is not needed: no one-frame seat with a word of 0 is placed. */
 const SEAT_FIXED = [SPR_N, SPR_E, SPR_S, SPR_W];
 function seatChairWord(pt) {
   const cls = parseItemClass(pt);
@@ -3033,8 +3032,8 @@ function seatsOnMap(resid, m) {
     const praw = getResourceBytes(ARCHIVE, resid + 0x100);
     if (praw && m) {
       const recs = parseDelverPropList(smartDecrypt(praw, resid + 0x100).data);
-      // Blocking squares, for the fallback below. Same test the walkability
-      // check uses: attribute byte 2, bit 0x02.
+      // Blocking squares, for the fallback below. Same test as for
+      // walkability: attribute byte 2, bit 0x02.
       const tiles = getPropTileList(), attrs = getTileAttributes(ARCHIVE);
       const blocked = new Set();
       for (const r of recs) {
@@ -3065,8 +3064,8 @@ function seatsOnMap(resid, m) {
         // The program's rule (see SEAT_FIXED): a Chair word of 1 to 4 is a
         // fixed facing; a word of 0 uses the seat's aspect, which is a
         // facing where the seat has the frames to hold one. An aspect past
-        // the seat's frames is drawn by the program as whatever frame
-        // that is, and is left to the placement here.
+        // the seat's frames is drawn in the program as whatever frame that
+        // is and is left to the placement here.
         const aspectIsFacing = (word >= 1 && word <= 4) || (word === 0 && own >= 4 && r.aspect < own);
         let face = null, why = '';
         if (aspectIsFacing) {
@@ -3079,10 +3078,10 @@ function seatsOnMap(resid, m) {
             why += ', rotated';
           }
         } else {
-          // Not a four-way aspect. A chair beside a table faces the TABLE --
-          // the old rule treated the table as "a wall behind it" and turned
-          // every diner to face away from their dinner. Only when no table
-          // is adjacent does the wall-behind rule apply.
+          // Not a four-way aspect. A chair beside a table faces the TABLE.
+          // With the table as "a wall behind it" every diner would face away
+          // from their dinner, so the wall-behind rule is only for a chair
+          // without a table beside it.
           const tables = [[0, -1, SPR_N], [1, 0, SPR_E], [0, 1, SPR_S], [-1, 0, SPR_W]]
             .filter(([dx, dy]) => tableAt.has((r.x + dx) + ',' + (r.y + dy)));
           const walls = [[0, -1, SPR_S], [1, 0, SPR_W], [0, 1, SPR_N], [-1, 0, SPR_E]]
@@ -3107,7 +3106,8 @@ function seatsOnMap(resid, m) {
   return seats;
 }
 
-/* A sleeper in bed, as the game makes one (the maintainer, 9 November 2026:
+/* A sleeper in bed, the same as in the game (the maintainer, 9 November
+   2026:
    "Character should also show as being asleep in bed if asleep").
 
    A character's EveryTurn is the default method 0x3020, which every
@@ -3123,13 +3123,13 @@ function seatsOnMap(resid, m) {
    type of the swap (264, "person sleeping"). Null when the shape is not
    there.
 
-   The seldane-asleep fix adds a second shape, which this reads too, so a
-   patched file's map shows its sleepers: the swap's type is a local (264
-   before the beds, 209 before the pallet's search), and the pallet's
-   search is written with jumps rather than a for-each: an iterator begun
-   on the sleeper's square, a compare and an aspect for each way the
-   pallet lies, and a sum that adds 4 for one type of sleeper (86, the
-   women). Each place to sleep has a type and that sum. */
+   There is a second shape in the seldane-asleep fix, read here too, so
+   the sleepers are on the map of a patched file: the swap's type is a
+   local (264 before the beds, 209 before the pallet's search), and the
+   pallet's search is written with jumps rather than a for-each: an
+   iterator begun on the sleeper's square, a compare and an aspect for
+   each way the pallet lies, and a sum that adds 4 for one type of
+   sleeper (86, the women). Each place to sleep has a type and that sum. */
 function sleepRule() {
   if (DERIVED.SLEEP_RULE !== undefined) return DERIVED.SLEEP_RULE;
   let rule = null;
@@ -3283,10 +3283,11 @@ function keepApart(people) {
 }
 
 // Resource 0x0101 is a `table` of 127 entries whose values are drefs to name
-// strings. The keys are NOT resource IDs, whatever they look like: the wiki's
-// subindex 0 page rejects that reading directly. There is no resource 0x0200
-// (the tile names it claims to name are in F004), 0x0202 does not exist
-// either, and the 16xx/17xx keys are not valid resource IDs for Cythera Data
+// strings. The keys are NOT resource IDs, whatever they look like: that
+// reading is rejected directly on the wiki's subindex 0 page. There is no
+// resource 0x0200 (the tile names under that name are in F004), 0x0202 does
+// not exist either, and the 16xx/17xx keys are not valid resource IDs for
+// Cythera Data
 // at all. That page's conclusion is that 0x0101 is stale debugging symbol
 // data, out of date with the shipped game -- 0x3028 "Draw" points at a resource
 // that no longer exists, and the 30xx keys do not match the method keys those
@@ -3311,9 +3312,10 @@ function renderMapVisual(resid, mapData, opts) {
    in Chrome with the processor slowed fourfold, the jerk the maintainer
    felt as a big town grew past its miniature (25 September 2026, on a
    phone and on an M1 laptop). It pauses after each row of terrain and
-   after every 256 pieces of the prop pass. The prop pass logs what it
-   draws into window.__MAP_BLIT_LOG, which drawTileAt writes to whoever
-   calls it, so at each of its pauses the log is set aside and put back. */
+   after every 256 pieces of the prop pass. In the prop pass everything
+   drawn is logged into window.__MAP_BLIT_LOG, which is written in
+   drawTileAt for any caller, so at each of its pauses the log is set aside
+   and put back. */
 function* renderMapVisualSteps(resid, mapData, opts) {
   const m = parseDelverMap(mapData);
   if (m) m.raw = mapData;
@@ -3371,8 +3373,8 @@ function* renderMapVisualSteps(resid, mapData, opts) {
   if (backdrop) paintBackdrop(ctx, backdrop, TS, 0, 0, 0, Math.ceil(canvas.width / TS) - 1, Math.ceil(canvas.height / TS) - 1);
 
   // Draw base terrain tiles. Always opaque -- see drawTileAt comment. Each
-  // one may have a faux prop (0xF010), drawn immediately on top of it, which
-  // is where the cave walls, trees, shrubs and mountains come from.
+  // one may have a faux prop (0xF010), drawn immediately on top of it: the
+  // cave walls, trees, shrubs and mountains.
   const faux = getFauxProps();
   const fauxTiles = getPropTileList();
   const fauxDrawn = [];
@@ -3407,7 +3409,8 @@ function* renderMapVisualSteps(resid, mapData, opts) {
         continue;
       }
       if (backdrop && tileShowsBackdrop(tileId)) {
-        // Over the backdrop rather than over black, and remembered.
+        // Over the backdrop rather than over black. The square is
+        // stored too.
         drawTileAt(ctx, tileId, x*TS, y*TS, true, TS);
         backdropCells.push([x, y, tileId]);
       } else drawTileAt(ctx, tileId, x*TS, y*TS, false, TS);
@@ -3470,7 +3473,7 @@ function* renderMapVisualSteps(resid, mapData, opts) {
       // non-character props. That divergence has now been measured across all
       // 40 maps and 14,485 prop records:
       //
-      //   * the two rules match on 14,370 records,
+      //     * the two rules are the same on 14,370 records,
       //   * 115 are shown here and hidden by delvmod; none goes the other way,
       //     so this rule is a strict superset and can only add people,
       //   * for 111 of those 115, no scheduled character ever stands on or
@@ -3491,14 +3494,14 @@ function* renderMapVisualSteps(resid, mapData, opts) {
       // the map. Roofs now have a separate layer and toggle.
       if (r.flags === 0x42 || r.flags === 0x44) continue;
       if ((r.flags & 0x58) && !characterProptypes().has(r.proptype)) continue;
-      /* What the engine's passes never draw (enginePass): a record with any
-         of flags 0x9E set, unless it is flagged 4. On the maps that is 0x02,
-         the hidden traps -- loose rock, spikes, fine wire -- and 0x80, what
-         is lowered or has still to appear: the twelve raised portcullises, the
-         boulders and the stretches of shore, wall and stepping stone a
-         script brings in. They were all drawn until 22 September 2026, so a
-         raised portcullis stood across its gate. The square's panel still
-         shows them. The living are exempt, as above. */
+      /* The records the engine's passes never draw (enginePass): any with one
+         of flags 0x9E set, unless flag 4 is set too. On the maps that is 0x02,
+         the hidden traps -- loose rock, spikes, fine wire -- and 0x80, what is
+         lowered or has still to appear: the twelve raised portcullises, the
+         boulders and the stretches of shore, wall and stepping stone brought
+         in by a script. Drawn, a raised portcullis would stand across its
+         gate. They are still in the square's panel. The living are exempt, as
+         above. */
       if ((r.flags & 0x9E) && (r.flags & 0x44) !== 4 && !characterProptypes().has(r.proptype)) continue;
       if (r.x >= m.width || r.y >= m.height) continue;
       // Interior walls are props, not terrain, on most indoor maps. Hiding
@@ -3509,17 +3512,17 @@ function* renderMapVisualSteps(resid, mapData, opts) {
       if (baseTile === undefined) continue;
       visible.push(r);
     }
-    // Draw order: the records in prop-list order, which
-    // is the order delvmod's draw_order() yields and the one the engine
-    // walks; then the terrain's faux props, after every record,
-    // as the engine adds them to the list at load. It was rows of squares
-    // with a priority sort within a square, and faux props before every
-    // record, until 9 September 2026, when the maintainer showed two
-    // corners of Cademia it got wrong: a pillar at (62,51) drawn over the
-    // terrain-tile tree at (63,52), and the pool at (61,58), a later row,
-    // drawn over the pillar at (62,57), an earlier record. List order and
-    // faux-last put both the way he expects. The priority mask
-    // (attributes & 0xBFCDFD1C) that ordered a square is not used now.
+    // Draw order: the records in prop-list order, which is the order
+    // delvmod's draw_order() yields and the one in the engine's walk;
+    // then the terrain's faux props, after every record, in the order
+    // they are added to the list at load. Rows of squares with a priority
+    // sort within a square, and faux props before every record, are wrong
+    // at two corners of Cademia the maintainer pointed out: a pillar at
+    // (62,51) drawn over the terrain-tile tree at (63,52), and the pool
+    // at (61,58), a later row, drawn over the pillar at (62,57), an
+    // earlier record. With list order and faux-last both are right. The
+    // priority mask (attributes & 0xBFCDFD1C) for a square's order is not
+    // used.
     // Since 22 September 2026 that order applies only within one of the
     // engine's passes (enginePass, above): the passes are drawn one after
     // another over the whole map.
@@ -3600,7 +3603,7 @@ function* renderMapVisualSteps(resid, mapData, opts) {
     ctx.restore();
   }
 
-  // Cells whose terrain tile uses palette-animated colours. Only these get
+  // Cells whose terrain tile uses palette-animated colors. Only these get
   // repainted each frame, so a 64x64 map animates without re-rendering.
   const animCells = [];
   for (let ty = 0; ty < m.height; ty++) {
@@ -3637,7 +3640,7 @@ function* renderMapVisualSteps(resid, mapData, opts) {
   }
   const animKey = new Set(animCells.map(([tx, ty]) => ty * 4096 + tx));
   for (const [tx, ty] of backdropCells) animKey.add(ty * 4096 + tx);   // the backdrop swaps under them too
-  // A prop whose own art uses the cycling colours -- a fountain, a firepit,
+  // A prop whose own art uses the cycling colors -- a fountain, a firepit,
   // the tide pool's rim -- is replayed for the same reason: the replay is
   // drawn at the current palette frame, so it animates, where a prop drawn
   // once at frame 0 stood still while the water around it moved.
@@ -3688,11 +3691,11 @@ let lensLastPaint = 0;
    fraction of the viewport. Bigger is strictly better to look at -- the
    painted window is what a pan or a pinch slides instead of falling back to
    the blurry base, so the margin is how far the view can move before the
-   base shows through -- and strictly worse for memory, which on iOS is not
-   a slider but a cliff: the tab is killed rather than slowed (see
-   renderMapVisual). So it is not a constant. lensGeometry picks the largest
-   margin a device-pixel budget can pay for, and the budget is the only place
-   a number is hardcoded.
+   base shows through -- and strictly worse for memory, which on iOS is not a
+   slider but a cliff: the tab is killed rather than slowed (see
+   renderMapVisual). So it is not a constant. In lensGeometry it is the
+   largest margin within a device-pixel budget, and the budget is the only
+   place a number is hardcoded.
 
    The ceiling is a full viewport of margin on each side, i.e. a 3x3 window
    with the viewport in the middle. Past that the paint cost starts to show
@@ -3734,10 +3737,10 @@ function lensGeometry(vw, vh) {
    real pixels stretched over each one with no lens in sight. That is what the
    world map looked like on a phone, and it looked like mush.
 
-   Expressed as the magnification it always meant, it is right at every
-   budget: 1.5 is where a stretched pixel starts to show, and on a map whose
-   base is already TS=20 it correctly waits much longer than the old rule did
-   rather than painting a sharper copy of something already sharp. */
+   Expressed as a magnification, it is right at every budget: 1.5 is where a
+   stretched pixel starts to show, and on a map whose base is already TS=20
+   it correctly waits much longer rather than painting a sharper copy of
+   something already sharp. */
 function lensActive() {
   const cm = window.CUR_MAP;
   return !!(cm && cm.m && cm.TS < LENS_TS && mapView.scale >= 1.5);
@@ -3758,12 +3761,12 @@ function ensureDetailLens() {
     // business whatever the sheet later grows.
     // transform-origin:0 0 because the slide below is not always a pure
     // translate any more -- a pinch scales the painted pixels too, and a
-    // scale about the element's centre would swing it off the map.
+    // scale about the element's center would swing it off the map.
     // opacity + transition: the lens fades in over the budgeted base and
     // fades out again, rather than the map snapping between two resolutions.
-    lens.style.cssText = 'position:absolute; top:0; left:0; pointer-events:none; z-index:5; ' +
-                         'display:none; image-rendering:pixelated; max-width:none; max-height:none; ' +
-                         'transform-origin:0 0; opacity:0; transition:opacity 1.5s ease;';
+    lens.style.cssText = 'position:absolute. Top:0. Left:0. Pointer-events:none. Z-index:5; ' +
+                         'display:none. Image-rendering:pixelated. Max-width:none. Max-height:none; ' +
+                         'transform-origin:0 0. Opacity:0. Transition:opacity 1.5s ease;';
     vp.appendChild(lens);
   }
   return lens;
@@ -3821,7 +3824,8 @@ function hideDetailLens(free) {
 let lensView = { x: 0, y: 0, scale: 0 };
 let lensBox = { mx: 0, my: 0 };
 
-/* Keep already-painted detail registered with the map while the view moves.
+/* Keep already-painted detail registered with the map during a pan or a
+   zoom.
 
    This used to handle a pan only, and hid the lens outright the moment the
    zoom changed -- which is why pinching reverted to the worst version of the
@@ -3833,18 +3837,18 @@ let lensBox = { mx: 0, my: 0 };
    transform is.
 
    A map point p (in base-canvas pixels) was painted at screen lensView.x +
-   p*lensView.scale and goes at mapView.x + p*mapView.scale. With
-   r = mapView.scale / lensView.scale that is new = r*old + (mapView.x -
-   r*lensView.x); the element's origin sits at screen -mx, which is where
-   the mx*(1-r) term comes from. Stale detail, correctly placed, is a far
-   better thing to look at than fresh blur. */
+   p*lensView.scale and goes at mapView.x + p*mapView.scale. With r =
+   mapView.scale / lensView.scale that is new = r*old + (mapView.x -
+   r*lensView.x); the element's origin sits at screen -mx, hence the
+   mx*(1-r) term. Stale detail, correctly placed, is a far better thing
+   to look at than fresh blur. */
 function slideLens(lens) {
   const r = mapView.scale / (lensView.scale || mapView.scale);
   const tx = (mapView.x - r * lensView.x) + lensBox.mx * (1 - r);
   const ty = (mapView.y - r * lensView.y) + lensBox.my * (1 - r);
   lens.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + r + ')';
   // The same rule the base canvas follows in applyMapTransform: nearest
-  // neighbour while magnifying, because the art really is pixels, and smooth
+  // neighbor while magnifying, because the art really is pixels, and smooth
   // while minifying, because it is not sampling error the reader wants to see.
   lens.style.imageRendering = r < 0.999 ? 'auto' : 'pixelated';
 }
@@ -3867,8 +3871,8 @@ function scheduleLensPaint(delay) {
     slideLens(lens);
     // Only a zoom is worth a badge. A pan slides true detail at true size and
     // is not stale in any sense the reader can see, so showing "sharpening"
-    // through every drag would be noise; a zoom leaves the pixels magnified
-    // until the repaint lands, and that is worth naming.
+    // through every drag would be noise. After a zoom the pixels are
+    // magnified until the repaint lands, and that is worth naming.
     setLensBusy(mapView.scale !== lensView.scale);
   } else {
     // Nothing painted yet -- the base is all there is until the timer fires.
@@ -3882,11 +3886,11 @@ function scheduleLensPaint(delay) {
 // and draw order (delvmod's per-square priority sort), so repainting them in
 // stored order reproduces the exact same stacking.
 /* `src` is the map to paint, shaped like CUR_MAP -- m, mapData, props,
-   allProps, backdrop. It defaults to the open map, which is what the detail
-   lens needs; the World tab passes the world map while a town is open, to
-   build the sharp country around it. */
-/* `frame` is the palette frame to draw at, or 0 for the resting colours.
-   The panel never needed it -- it animates by repainting single squares over
+   allProps, backdrop. It defaults to the open map, for the detail lens. On
+   the World tab with a town open it is the world map, for the sharp country
+   around the town. */
+/* `frame` is the palette frame to draw at, or 0 for the resting colors.
+   On the panel there is none -- it animates by repainting single squares over
    a base that is already there -- but the atlas repaints the whole scene each
    frame anyway, so passing the frame down is the entire animation. */
 function paintMapBaseRegion(ctx, TS, x0, y0, x1, y1, src, frame) {
@@ -3933,11 +3937,11 @@ function paintMapBaseRegion(ctx, TS, x0, y0, x1, y1, src, frame) {
   // uses (enginePass and renderMapVisual say why). cm.drawOps is already in
   // that order, a record's square at a time, each with its pass.
   const margin = 4;                       // sprites overhang their square
-  /* Six buckets filled in order rather than a sort: this runs on every frame
-     the World tab paints, over thousands of the terrain's props, and a
-     sort there made zooming choppy (23 September 2026). Records go in before
-     faux props, so within a pass the order is the full render's. A faux
-     tile's pieces and their passes are kept per tile. */
+  /* Six buckets filled in order rather than a sort: this runs on every
+     painted frame of the World tab, over thousands of the terrain's props,
+     and a sort there made zooming choppy (23 September 2026). The records
+     are put in before the faux props, so within a pass the order is the full
+     render's. A faux tile's pieces and their passes are kept per tile. */
   const buckets = [[], [], [], [], [], []];
   for (const op of (cm.drawOps || [])) {
     if (op.x < x0 - margin || op.x > x1 + margin || op.y < y0 - margin || op.y > y1 + margin) continue;
@@ -4132,7 +4136,7 @@ function paintDetailLens() {
     ctx.setTransform(k, 0, 0, k, (mapView.x + mx) * dpr, (mapView.y + my) * dpr);
   } else if (window._lensLightScratch && window._lensLightScratch.width) {
     // Lighting off: give the backing store back rather than holding a second
-    // full lens's worth of device pixels for a layer nobody is looking at.
+    // full lens's worth of device pixels for a hidden layer.
     // lensGeometry hands the margin that memory back as painted map instead.
     window._lensLightScratch.width = 0;
     window._lensLightScratch.height = 0;
@@ -4144,7 +4148,7 @@ function paintDetailLens() {
   lensBox = { mx, my };
   lens.style.display = '';
   // Two frames, not one: display has to have taken effect before opacity
-  // changes, or there is nothing for the transition to run from.
+  // changes, or the transition has no starting value.
   requestAnimationFrame(() => requestAnimationFrame(() => { if (lens.style.display !== 'none') lens.style.opacity = '1'; }));
   lensLastPaint = Date.now();
   setLensBusy(false);

@@ -22,7 +22,7 @@
 <body>
 <main>
   <h1>Cythera Raw Resource Extractor</h1>
-  <p>Downloads the exact bytes stored in <em>Cythera Data</em>, before DCG decompression. Use this instead of a PNG when the undither tool needs a raw portrait, landscape, or tile-sheet resource.</p>
+  <p>Downloads the exact bytes in <em>Cythera Data</em>, before DCG decompression. Use this instead of a PNG for a raw portrait, landscape, or tile-sheet resource in the undither tool.</p>
 
   <label>
     Cythera Data archive
@@ -36,7 +36,7 @@
 
   <button id="download" disabled>Download raw resource</button>
   <p id="status">Choose a Cythera Data archive.</p>
-  <p>Examples: portraits are generally <code>0x88nn</code>; landscapes are <code>0x84nn</code>; tile sheets are <code>0x8Enn</code>.</p>
+  <p>Examples: portraits are generally <code>0x88nn</code>, landscapes are <code>0x84nn</code>, and tile sheets are <code>0x8Enn</code>.</p>
 </main>
 <script>
 'use strict';

@@ -14,20 +14,20 @@
    beast, a face, a square of grass. Others are pieces: a wall is a dozen
    tiles in the game's leaning projection that must meet edge to edge, a
    tree is four, a shoreline is thirty. A piece drawn from nothing does
-   not join its neighbours, and nothing in the file shows which pieces go
-   together, so the two kinds are treated differently and this header
+   not join its neighbors, and which pieces go together is shown nowhere
+   in the file, so the two kinds are treated differently and this header
    states which is which rather than leaving it to be found out:
 
      people and beasts   from nothing (faFigure). Small upright figures,
                          shaded from the upper left and outlined, in the
                          four facings and the strides the frame's place
-                         in its run needs. The old tile gives two
-                         things only: the colour of the clothes or the
+                         in its run needs. From the old tile are two
+                         things only: the color of the clothes or the
                          hide, so that two kinds of villager stay two
                          kinds, and nothing else.
      portraits           from nothing (faPortrait): a face, hair,
                          shoulders and a backdrop. The old portrait gives
-                         the colours of skin, hair, clothes and backdrop,
+                         the colors of skin, hair, clothes and backdrop,
                          so a green-faced creature stays green.
      ground              from nothing, a material at a time (faSwatch):
                          grass, water, sand, earth, stone, snow, lava,
@@ -47,13 +47,13 @@
                          cut to a few flat steps with shadows pushed
                          cool and lights warm, a dark line is put where
                          two surfaces meet, and a thing with see-through
-                         round it is given a dark rim. It is a repainting
+                         all around is given a dark rim. It is a repainting
                          and not a new drawing, and it is here because
                          the alternative was pieces that do not join.
 
-   COLOUR. Everything is worked in RGB and brought to the palette at the
+   Color. Everything is worked in RGB and brought to the palette at the
    end by nearness (faIndex), over indices 0x10 to 0xDF: index 0 is
-   see-through in a sheet, 0x01 to 0x0F are the sixteen system colours,
+   see-through in a sheet, 0x01 to 0x0F are the sixteen system colors,
    which are harsher than anything in the ramps, and 0xE0 up are the
    cycling ranges, used on purpose where something should move and never
    by accident. Dithering is off: flat steps are the look.
@@ -76,13 +76,14 @@ function faIndex(r, g, b) {
   }
   return (FA_LUT[k] = v);
 }
-// A colour k of the way to light (k > 0) or to shadow (k < 0). Lights go
+// A color k of the way to light (k > 0) or to shadow (k < 0). Lights go
 // warm and shadows cool, which is most of what makes flat steps read as form.
 function faTone(c, k) {
   if (k >= 0) return [c[0] + (255 - c[0]) * k, c[1] + (255 - c[1]) * k * 0.9, c[2] + (255 - c[2]) * k * 0.55];
   return [c[0] * (1 + k * 0.92), c[1] * (1 + k), c[2] * (1 + k * 0.9) + 6 * -k];
 }
-// Math.hypot is several times slower than this in every engine tried, and the canvas calls it per sample.
+// Math.hypot is several times slower than this in every tested engine, and it would be called per sample
+// for the canvas.
 const faHyp = (x, y) => Math.sqrt(x * x + y * y);
 const faLum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 // Value noise that repeats every 32 pixels both ways; `cell` divides 32.
@@ -94,10 +95,10 @@ function faNoise(x, y, cell, seed) {
 }
 
 /* ---- ground ---------------------------------------------------------------
-   A swatch is one material over a whole tile: 1,024 colours, or a palette
+   A swatch is one material over a whole tile: 1,024 colors, or a palette
    index where the material cycles (stored as a number in place of the
-   colour). Made once and kept. Every swatch wraps at 32, so a tile cut
-   from two of them along any line still meets its neighbours. */
+   color). Made once and kept. Every swatch wraps at 32, so a tile cut
+   from two of them along any line still meets its neighbors. */
 const FA_SWATCH = {};
 function faSwatch(mat) {
   if (FA_SWATCH[mat]) return FA_SWATCH[mat];
@@ -148,8 +149,8 @@ function faSwatch(mat) {
   } else fill((x, y) => faTone([22, 16, 30], band((faNoise(x, y, 8, 23) - 0.5) * 0.3, 4)));   // dark
   return (FA_SWATCH[mat] = s);
 }
-// Which material an old pixel was. The one judgement in the ground: made by
-// looking at the shores, paths and mountains in false colour.
+// Which material an old pixel was. The one judgment in the ground: made by
+// looking at the shores, paths and mountains in false color.
 function faMaterial(i) {
   if (i >= 0xE0) return i < 0xE8 ? 'lava' : i < 0xF0 ? 'water' : i < 0xF4 ? 'purple' : i < 0xF8 ? 'earth' : i < 0xFC ? 'grass' : 'dark';
   const [r, g, b] = FA_RGB[i], hi = Math.max(r, g, b), lo = Math.min(r, g, b);
@@ -190,7 +191,7 @@ function faGroundTile(old, name) {
     if (m < 0) continue;
     const name = FA_MATS[m];
     let c = faSwatch(name)[i];
-    // A seam: look at the four neighbours for another material.
+    // A seam: look at the four neighbors for another material.
     let other = null;
     for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X > 31 || Y > 31) continue; const o = mat[Y * 32 + X]; if (o >= 0 && o !== m) other = FA_MATS[o]; }
     if (other) {
@@ -207,9 +208,9 @@ function faGroundTile(old, name) {
 /* ---- the painter ----------------------------------------------------------
    An old picture painted over: what a piece of a wall, a chair, a button
    or a full picture is given. Four steps. (1) The picture is smoothed twice
-   with a filter that averages a pixel with those of its neighbours near
-   it in colour, so dithering goes flat and an edge stays an edge. (2) The
-   light of each pixel is cut to steps of a twelfth, colour is pushed a
+   with a filter that averages a pixel with those of its neighbors near
+   it in color, so dithering goes flat and an edge stays an edge. (2) The
+   light of each pixel is cut to steps of a twelfth, color is pushed a
    little past where it was, shadows are cooled and lights warmed. (3) A
    pixel on the dark side of a strong edge is darkened, which draws the
    line between two surfaces. (4) With `rim`, an opaque pixel beside a
@@ -219,7 +220,7 @@ function faGroundTile(old, name) {
 function faPaint(img, W, H, rim) {
   const N = W * H, src = [new Float32Array(N), new Float32Array(N), new Float32Array(N)], live = new Uint8Array(N);
   for (let i = 0; i < N; i++) { const v = img[i]; if (!v || v >= 0xE0) continue; live[i] = 1; const c = FA_RGB[v]; src[0][i] = c[0]; src[1][i] = c[1]; src[2][i] = c[2]; }
-  // The filter's two weights from tables: near in place (five by five), near in colour (by the squared distance over 64).
+  // The filter's two weights from tables: near in place (five by five), near in color (by the squared distance over 64).
   const place = [], near = new Float32Array(3100);
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) place.push(Math.exp(-(dx * dx + dy * dy) / 6));
   for (let k = 0; k < near.length; k++) near[k] = Math.exp(-k * 64 / 3000);
@@ -256,7 +257,7 @@ function faPaint(img, W, H, rim) {
 }
 
 /* ---- the whole set, as redrawDelverArt's `from` ---------------------------
-   `name(id)` is the page's: what the file calls a tile. Ground is a name
+   `name(id)` is the page's: a tile's name in the file. Ground is a name
    the first list below applies to a tile with no see-through pixels; a tile
    with some is ground only by the second list, since a shore or a snowcap
    laid over another tile is still ground, but a tree standing on one is no
@@ -277,10 +278,10 @@ function fineArt(name) {
     picture(subn, resid, d) {
       /* A picture that is one texture from edge to edge (the backdrop
          behind the windows is the case) has nothing for the painter to
-         keep: smoothed, its grain comes out as blotches. It is recognised by
-         its blocks of eight pixels all having much the same mean while
-         its pixels differ, and is laid afresh as its mean colour with a
-         quiet grain. */
+         keep: smoothed, its grain comes out as blotches. It is recognized by
+         its blocks of eight pixels all having much the same mean while its
+         pixels differ. It is laid again as its mean color with a quiet
+         grain. */
       const { W, H, image } = d;
       if (W >= 64 && H >= 64 && !image.includes(0)) {
         let n = 0, sum = [0, 0, 0], sq = 0; const blocks = [];
@@ -301,7 +302,7 @@ function fineArt(name) {
    distance function (negative inside); its shading comes from the same
    function, as if the shape were a cushion `depth` pixels thick lit from
    the upper left, cut to four flat tones. A base that is a number is a
-   palette index laid flat, for the cycling colours. px() sets one finished
+   palette index laid flat, for the cycling colors. px() sets one finished
    pixel, for an eye. done(rim) returns the indices, with a dark line round
    the whole drawing where rim is set. */
 function faCanvas(W, H, S) {
@@ -350,17 +351,18 @@ function faCanvas(W, H, S) {
 }
 
 /* ---- people and beasts ----------------------------------------------------
-   What the old tile gives a figure: the colour it had most of that is not
+   The parts of a figure from the old tile: the color it had most of that
+   is not
    skin and not outline (its clothes or its hide) and the one after it.
    The first frame met of a run settles it for the run, so a walk does not
-   change colour between strides. */
+   change color between strides. */
 function faLook(old) {
   const rows = Array.from({ length: 16 }, () => [0, 0, 0, 0]);
   let skin = 0, all = 0;
   for (let i = 0; i < old.length; i++) { const v = old[i]; if (!v || v >= 0xE0) continue; const c = FA_RGB[v]; if (faLum(c) < 20) continue; all++;
     if ((v >> 4) === 0xA || ((v >> 4) === 0xB && (v & 15) < 6)) { skin++; continue; }
     const r = rows[v >> 4]; r[0]++; r[1] += c[0]; r[2] += c[1]; r[3] += c[2]; }
-  // Colour counts for more than grey, so a robe's red is chosen over its pale trim.
+  // Color counts for more than gray, so a robe's red is chosen over its pale trim.
   const worth = r => { if (!r[0]) return 0; const hi = Math.max(r[1], r[2], r[3]), lo = Math.min(r[1], r[2], r[3]); return r[0] * (0.45 + (hi - lo) / Math.max(hi, 1)); };
   rows.sort((a, b) => worth(b) - worth(a));
   const mean = r => { const c = [r[1] / r[0], r[2] / r[0], r[3] / r[0]], l = faLum(c); return l < 84 ? c.map(v => v * 84 / Math.max(l, 1) * 0.8 + 16) : c; };
@@ -371,7 +373,7 @@ const FA_SKINS = [[244, 196, 160], [232, 172, 128], [204, 140, 96], [156, 100, 6
 const FA_HAIRS = [[84, 52, 28], [44, 34, 34], [216, 172, 76], [156, 64, 28], [120, 84, 44], [188, 188, 196]];
 const FA_STEEL = [176, 184, 200], FA_GOLD = [244, 196, 40], FA_BONE = [232, 228, 204], FA_WOOD = [136, 88, 48], FA_INK = [30, 22, 36];
 /* What each of the game's people wears, by the name its prop has. The one
-   judgement among the figures, and made from the names alone: nothing
+   judgment among the figures, and made from the names alone: nothing
    here was read off a sprite. A name not listed is dressed as "man". */
 const FA_KITS = {
   man: {}, woman: { long: 1, robe: 1 }, child: { sc: 0.78 }, beggar: { hat: 'hood' }, fighter: { hat: 'helm', sword: 1 }, fool: { hat: 'jester' },
@@ -513,13 +515,13 @@ function faBeast(plan, q, d, look, facing, sw, at) {
 /* ---- portraits ------------------------------------------------------------
    The old portraits are photographs of faces in ornamental frames, with
    see-through corners. A new one is a drawn face, shoulders and backdrop
-   in a plain bevelled frame. From the old picture come four colours and
+   in a plain bevelled frame. From the old picture come four colors and
    nothing else: the skin (the middle of the picture, brought up to a
-   daylight brightness, so a statue stays grey and a skull yellow), the
+   daylight brightness, so a statue stays gray and a skull yellow), the
    hair (the band above the face, when it differs from the skin), the
    frame (the outer five pixels) and so the backdrop. The resource's
    number chooses the rest: the width of the face, the hair's cut, a
-   beard or none, the eyes' colour, the brows' tilt and the mouth's turn.
+   beard or none, the eyes' color, the brows' tilt and the mouth's turn.
    A portrait whose middle is see-through is a frame with nobody in it and
    goes to the painter. */
 function faPortrait(old, resid) {

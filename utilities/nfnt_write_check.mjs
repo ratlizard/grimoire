@@ -4,14 +4,16 @@
    `writeResourceFork` got its evidence from the strongest thing available --
    the forks Apple's Resource Manager wrote in 1999, handed back byte for
    byte. A font inside one of those forks is the same kind of claim one level
-   down: `nfntSpec` reads every field of an NFNT, `writeNFNT` puts it back, and
+   down: every field of an NFNT is read in `nfntSpec` and put back in
+   `writeNFNT`, and
    the shipped bytes must return exactly. Nothing else here can say the format
    is understood rather than merely drawn -- `decodeNFNT` walks past both of
-   the tables that follow the bit image, so a reader that renders a strike
+   the tables after the bit image, so a reader that renders a strike
    correctly can still be wrong about everything after it.
 
-   It was wrong about exactly that on the first run: the location table has
-   nGlyphs + 1 entries and the offset/width table has nGlyphs, and reading both
+   It was wrong about exactly that on the first run: there are nGlyphs + 1
+   entries in the location table and nGlyphs in the offset/width table, and
+   reading both
    the same way made every font two bytes too long. That is the bug this check
    exists to keep fixed.
 
@@ -47,7 +49,7 @@ new vm.Script(pageSource(htmlPath), { filename: htmlPath }).runInContext(ctx);
 const fork = G.openResourceFork(new Uint8Array(readFileSync(forkPath)));
 const fonts = (fork.resourcesByType && fork.resourcesByType['NFNT']) || [];
 if (!fonts.length) {
-  console.log('the fork has no NFNT — skipped');
+  console.log('there is no NFNT in the fork (skipped)');
   process.exit(0);
 }
 
@@ -97,14 +99,15 @@ console.log(`${identical} of ${fonts.length} shipped fonts written back byte for
    pixels. Nothing in Node rasterises a TrueType, so the claim is checked the
    only way it can be from here -- by reading the outlines back out of the
    `glyf` table this file just wrote and filling them the way a rasteriser
-   would: scanline, non-zero winding, sampled at the centre of each pixel of
+   would: scanline, non-zero winding, sampled at the center of each pixel of
    the strike's grid. Every pixel of every glyph must come out as the bit
    image has it.
 
    That fill is deliberately general rather than a rectangle reader. The
    writer emits axis-aligned rectangles, all wound the same way, and relies on
-   non-zero winding to union them; a check that looked for rectangles would
-   pass a font whose contours were wound against each other, which is the one
+   non-zero winding to union them; in a check for rectangles there would be
+   no failure with a font whose contours were wound against each other, which
+   is the one
    mistake that would empty every overlap. Filling by winding number is the
    thing that would catch it.
 
@@ -113,8 +116,8 @@ console.log(`${identical} of ${fonts.length} shipped fonts written back byte for
 
    The rasteriser itself was checked once by hand, outside this file: both
    fonts drawn by FreeType at their cell heights matched the strike pixel
-   for pixel, 48 glyphs, no exceptions. This check tests the outlines;
-   it cannot test FreeType. */
+   for pixel, 48 glyphs, no exceptions. This check is a test of the
+   outlines and not of FreeType. */
 
 function readGlyf(ttf) {
   const dv = new DataView(ttf.buffer, ttf.byteOffset, ttf.byteLength);

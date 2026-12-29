@@ -95,7 +95,7 @@ def main():
             script.load_from_library(library)
         except Exception:
             # A script delvmod cannot read is reported as absent rather than
-            # as an empty conversation, so the check can distinguish the two.
+            # as an empty conversation, so that the two are different.
             continue
         found = []
         prompts_in(script, set(), found)

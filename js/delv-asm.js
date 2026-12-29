@@ -11,7 +11,7 @@
    Three pieces, each held to the archive by utilities/asm_check.mjs:
 
    dvmOffsetSites(b, resid)
-     Every place in a script resource that has an offset into that same
+     Every place in a script resource with an offset into that same
      resource. Branch targets, a conditional's `then`, a switch's cases, a
      call_subroutine, a conversation response's resume point, and the near
      words all count from the resource's start (dvmConversation's header
@@ -24,27 +24,30 @@
 
    dvmRelink(b, resid, at, removeLen, insert, opts)
      Splices `insert` in at `at` in place of `removeLen` bytes and moves every
-     site that points past the splice by the difference. A site that points
+     site with a target past the splice by the difference. A site with a
+     target
      exactly at `at` stays there -- a jump to the statement new code is put in
      front of runs the new code -- unless opts.shiftAt, which is for padding
-     put in front of a whole object. A site that points into the bytes taken
-     out is an error. The result is checked by finding the sites again in it
+     put in front of a whole object. A site with its target in the bytes
+     taken out is an error. The result is checked by finding the sites again
+     in it
      and comparing them with where they should have gone; an edit that does
      not come out exact is rejected rather than written.
 
    dvmAssemble(text, resid)
      One instruction per line, in the raw listing's notation: a line copied
      out of the listing -- its offset, its indent and a `// note` included --
-     assembles to the bytes it was read from, which is the round trip the
-     check runs over every instruction of every function in the archive.
+     assembles to its original bytes, the round trip in the check over
+     every instruction of every function in the archive.
      Symbolic names are delvmod's (DVM_SYM) or, for a syscall, the program's
      (dvmSyscallShown). New code may use local labels, `name:` on a separate
      line and `-> name` or `branch name` as a target; a numeric target is
      an offset in the resource as it stood before the edit, and moves with
-     everything else. `data` is given its bytes as hex, since the listing does
-     not print them.
+     everything else. `data` is given its bytes as hex, since they are not in
+     the listing.
 
-   The tier's rule applies: bytes in, bytes out, no DOM. The editor on the
+   The tier's rule is good here too: bytes in, bytes out, no DOM. The
+   editor on the
    script page is in js/page-views.js.
    =========================================================================== */
 
@@ -162,7 +165,7 @@ function dvmRelink(b, resid, at, removeLen, insert, opts) {
     if (p === null) continue;            // the site itself was cut out
     const v = mapVal(s.value);
     if (v === null) throw new Error('0x' + s.value.toString(16).toUpperCase() + ', which a ' + s.kind + ' at 0x' + s.at.toString(16).toUpperCase() + ' points at, is in the bytes taken out');
-    if (v > 0xFFFF) throw new Error('the resource would pass 64 KB, past what an offset can hold');
+    if (v > 0xFFFF) throw new Error('the resource would be over 64 KB, too large for an offset');
     if (v !== s.value) { dvmWriteSite(out, { at: p, size: s.size }, v); moved++; }
     expect.set(p, v);
   }
@@ -170,7 +173,7 @@ function dvmRelink(b, resid, at, removeLen, insert, opts) {
   // like any other; a label is already where it is going.
   for (const s of ins.sites || []) {
     const v = s.label ? at + s.value : mapVal(s.value);
-    if (v === null) throw new Error('new code points at 0x' + s.value.toString(16).toUpperCase() + ', in the bytes taken out');
+    if (v === null) throw new Error('there is a target in the new code at 0x' + s.value.toString(16).toUpperCase() + ', in the bytes taken out');
     dvmWriteSite(out, { at: at + s.at, size: s.size }, v);
     expect.set(at + s.at, v);
   }
@@ -179,7 +182,7 @@ function dvmRelink(b, resid, at, removeLen, insert, opts) {
   const bad = again.filter(s => expect.has(s.at) ? expect.get(s.at) !== s.value : false);
   const lost = [...expect.keys()].filter(p => !again.some(s => s.at === p));
   if (bad.length || lost.length)
-    throw new Error('the relinked resource does not read back: ' + bad.length + ' offsets wrong, ' + lost.length + ' no longer found');
+    throw new Error('the relinked resource is wrong when read back, with ' + bad.length + ' wrong offsets and ' + lost.length + ' no longer found');
   return { bytes: out, moved, delta };
 }
 
@@ -212,7 +215,7 @@ function dvmAsmSym(s, table) {
   if (t && t[s.trim()] !== undefined) return t[s.trim()];
   throw new Error('no ' + table + ' named ' + s.trim());
 }
-// A resource id as the listing prints one: "PickLock (0xE43)", "0x0E43".
+// A resource id as in the listing: "PickLock (0xE43)", "0x0E43".
 function dvmAsmResource(s) {
   const m = /\((0x[0-9a-f]+)\)\s*$/i.exec(s);
   if (m) return parseInt(m[1], 16);
@@ -352,19 +355,20 @@ function dvmAssemble(text, resid) {
 
    THE TABLE IS A HASH TABLE, read by `TInterp::At`, and that is the whole
    reason this is not a list. The low twelve bits of its first halfword are
-   its size; a key's first slot is the key mod the size; and a probe moves on
-   by the first of k*3+1, (k*3+1)*3+1, ... (the low sixteen bits) that is not
+   its size; a key's first slot is the key mod the size; and the step of a
+   probe is the first of k*3+1, (k*3+1)*3+1, ... (the low sixteen bits) that
+   is not
    0 mod the size, until a slot has the key or None. A table of one slot
    never yields a step, and the first gremlin written by hand had one: the
-   game froze on the lookup, before any of its code ran. The size here is the
+   game froze on the lookup, before any of its code. The size here is the
    smallest prime above the number of methods and at least 3, as 0x1E20's
    is, so a slot stays empty and a probe from any key visits every slot: a
-   lookup for a method the class lacks ends at None, and the engine runs its
-   default instead.
+   lookup for a method that is not in the class ends at None, with the
+   engine's default instead.
 
-   `methods` is [{ key, text }], each text a listing dvmAssemble accepts. A
-   label is counted from the method's first byte and moved here to where
-   the method lands, since the engine counts a target from the resource's. */
+   `methods` is [{ key, text }], each text a listing for dvmAssemble. A label
+   is counted from the method's first byte and moved here to the method's
+   place, since in the engine a target counts from the resource's. */
 function dvmWriteClass(resid, methods) {
   const fns = [];
   let where = 2;

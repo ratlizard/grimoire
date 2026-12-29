@@ -1,19 +1,23 @@
 #!/usr/bin/env node
 /* meaning_prebuild.mjs -- makes js/meaning-prebuilt.js, the embeddings of
- * search by meaning for the default file, so a visitor's first search by
- * meaning on that file skips the reading of every piece (some minutes on a
+ * search by meaning for the default file, so that for a visitor's first
+ * search by meaning in that file there is no wait for the reading of every
+ * piece (some minutes on a
  * desktop, more on a phone).
  *
  *   node utilities/meaning_prebuild.mjs
  *
- * The page does the work, in headless Chrome, so the numbers are the ones a
+ * The work is done on the page, in headless Chrome, so the numbers are the
+ * ones a
  * visitor's browser makes: the same library and model from the same CDN,
  * the same pieces (meaningPieces over the plain search's pages), the same
- * worker. Nothing is installed here. The page opens with no ?src=, so it
- * opens the default chain (LOCAL_ARCHIVE_CANDIDATES, then archive.org), the
+ * worker. Nothing is installed here. The page is loaded with no ?src=, so
+ * the open file is from the default chain (LOCAL_ARCHIVE_CANDIDATES, then
+ * archive.org), the
  * file a visitor first sees, and the opened line is printed so the run
- * states which file it read. With window.MEANING_NO_PREBUILT set, the page
- * reads every piece afresh instead of reusing the file being remade.
+ * states which file it read. With window.MEANING_NO_PREBUILT set, every
+ * piece is read again on the page instead of reusing the file being
+ * remade.
  *
  * REUSE=1 leaves that switch off. The numbers of a piece whose text is
  * already in the file then come from there, and only the changed pieces go
@@ -113,7 +117,7 @@ const wait = async (expr, seconds, say) => {
 
 await send('Runtime.enable', {}, sessionId);
 await send('Page.navigate', {url: base + 'index.html?cache=skip'}, sessionId);
-if (!await wait('/^Title: /.test(document.getElementById("output").textContent)', 600)) { console.log('the default file did not open'); finish(1); }
+if (!await wait('/^Title: /.test(document.getElementById("output").textContent)', 600)) { console.log('there is no open file from the default chain'); finish(1); }
 const opened = await ev('DERIVED.OPENED_LINE');
 console.log(opened);
 await ev(`window.MEANING_NO_PREBUILT = ${process.env.REUSE !== '1'}; openSearch(); 1`);

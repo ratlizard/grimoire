@@ -4,10 +4,9 @@
 
    `data` and `rsrc` are the application's two forks; `fixes` is a list of
    entries from APP_FIXES (any subset, in any order). The answer is the two
-   forks patched, and for each fix what it changed. Anything that does not
-   match what a fix expects throws, naming the fix and the place, and
-   nothing is returned: a patch applied in part is a program nobody has
-   read.
+   forks patched, and for each fix what it changed. Anything that is not
+   what a fix expects throws, naming the fix and the place, and nothing is
+   returned: a patch in part is a program nobody has read.
 
    WHAT IT DOES, in order:
 
@@ -21,8 +20,8 @@
       site to `@cave` or a label reaches its fix's cave, never
       another's.
    3. Writes each site's words, after checking every word the site
-      replaces is the word the fix expects there now. Two fixes that change
-      one word are rejected together.
+      replaces is the word the fix expects there now. Two fixes of one word
+      are rejected together.
    4. Grows the code section by the caves' length rounded up to 16 (the
       sections' alignment) and moves everything after it by that much: the
       data section's container offset in the section header, the code
@@ -38,21 +37,21 @@
       are in the code section, after the routines, where CodeWarrior put
       its constant data, so they neither move nor pass through the data
       section's packing; one in the data section's packed stream would be
-      stored literally too, and the check compares the unpacked section with
-      exactly the letters changed either way.
+      stored literally too, and in the check the unpacked section is
+      compared with exactly the letters changed either way.
    6. Rewrites the resources: a string in a STR#, or a whole resource, and
       the cfrg of step 4, through writeResourceFork.
    7. The 68K half, in the same resource fork before it is written: the
-      program a 68K Mac runs is CODE 0 to 8 and DATA 0 there, and every fix
-      read again in that code has its part in js/delv-appfixes68k.js, which
-      js/delv-app68k.js applies (it explains how). A fix with no 68K part changes
+      program a 68K Mac runs is CODE 0 to 8 and DATA 0 there, and for every fix
+      read again in that code there is a part in js/delv-appfixes68k.js, applied
+      in js/delv-app68k.js (the account is there). A fix with no 68K part changes
       nothing there; `applied` gives each fix's 68K changes as `m68k`.
 
    C STRINGS, AND ONE THAT GROWS (29 September 2026, for the program in
    another language). A fix's `cstrings` are text in the code section, where
    CodeWarrior pooled the program's constant strings: each gives the code
    address, the bytes it expects there up to the NUL (`was`), the bytes that
-   replace them (`now`), and, where the program points into the middle of
+   replace them (`now`), and, where there are pointers into the middle of
    the string as well (the compiler shares a string's tail with another
    that ends the same), the offsets of those points in each (`inner`,
    `nowInner`). One no longer than it was, with its inner points where they
@@ -62,12 +61,13 @@
    the loader to the string's address and loaded by `lwz rD, d(r2)`, so
    that one instruction becomes a branch to four new ones, the same `lwz`,
    `addis` and `addi` adding the distance from the old string to the new
-   (both in the code section, so the distance is the same wherever the
-   loader puts it), and a branch back. The TOC, which the loader's
+   (both in the code section, so the distance is the same wherever that
+   is loaded), and a branch back. The TOC, which the loader's
    relocations fill and which sits in the data section's packed stream, is
-   not touched. Rejected: a string that is not what the fix expects, one
-   that grows while some word of the data section points at it or into it
-   and no instruction loads that word (a table of pointers, which only an
+   not touched. Rejected: a string that is not the expected one, one that
+   grows while there is a pointer to it or into it in the data section
+   with no instruction that loads that word (a table of pointers, which
+   only an
    edit of the packed stream could change). A load into r0, which `addis`
    and `addi` would read as 0, adds the distance with `addic` instead, in
    steps of at most 32767; it sets the carry bit, which nothing compiled preserves
@@ -122,10 +122,10 @@ function appFindBytes(hay, needle) {
   return at;
 }
 
-/* The program's pooled strings: every word of the data section that the
-   loader points into the code section at a string, read as a C string to
-   its NUL or, where the byte pointed at is a length that many bytes of text
-   follow, as a Pascal string; with the places another pointer reaches
+/* The program's pooled strings: every word of the data section that is a
+   pointer to a string in the code section after loading, read as a C string
+   to its NUL or, where the first byte is a length with that many bytes of
+   text after it, as a Pascal string; with the places of other pointers
    inside it, and whether an instruction loads any pointer to it (one only a
    table reaches can change in place alone). For a translation of the
    program, which reads its English here and writes its `cstrings`. */
@@ -166,11 +166,11 @@ function applyAppFixes(app, fixes, opts) {
   const code = pef.sections.find(s => s.kind === 0);
   const after = pef.sections.filter(s => s.kind !== 0 && s.containerOffset >= (code ? code.containerOffset : 0) && s.packedSize > 0);
   if (!code || code.containerOffset !== T.codeOffset || code.totalSize !== T.codeSize || code.packedSize !== T.codeSize)
-    throw appPatchError(null, 'this is not ' + T.name + ': its code section is not the one the fixes came from' +
+    throw appPatchError(null, 'this is not ' + T.name + '. Its code section is not the one behind the fixes' +
       (code && code.totalSize !== T.codeSize ? ' (it is ' + code.totalSize + ' bytes, and a patched copy is larger)' : ''));
   const codeEnd = code.containerOffset + code.totalSize;
   if (codeEnd !== T.dataOffset || !after.some(s => s.containerOffset === codeEnd))
-    throw appPatchError(null, 'the data section does not follow the code section, so the code cannot be grown in place');
+    throw appPatchError(null, 'the data section is not right after the code section, so the code cannot be grown in place');
 
   const ids = new Set();
   for (const f of fixes) { if (ids.has(f.id)) throw appPatchError(f, 'chosen twice'); ids.add(f.id); }
@@ -179,7 +179,7 @@ function applyAppFixes(app, fixes, opts) {
   const routines = appRoutineAddresses(pef, data);
   const word = a => pefU32(data, code.containerOffset + a);
 
-  // 2. The caves, laid out and labelled.
+  // 2. The caves, laid out and labeled.
   let caveAt = code.totalSize;
   const plan = fixes.map(f => {
     const labels = new Map(), lines = [];
@@ -203,7 +203,7 @@ function applyAppFixes(app, fixes, opts) {
   const stringPlan = [], r0Steps = 3;
   if (fixes.some(f => (f.cstrings || []).length)) {
     const img = pefLoad(data);
-    if (!img || !img.toc) throw appPatchError(null, 'the program has no TOC to find its strings\' pointers by');
+    if (!img || !img.toc) throw appPatchError(null, 'there is no TOC in the program for its strings\' pointers');
     const tocSec = img.toc.section, tocOff = img.toc.offset, dsec = img.contents[tocSec].bytes;
     const pointers = new Map(), loads = new Map();
     for (const [off, t] of img.relocs.bySection.get(tocSec) || []) if (t.section === code.index) {
@@ -221,7 +221,7 @@ function applyAppFixes(app, fixes, opts) {
       if (c.pascal && (data[code.containerOffset + c.at] !== was.length || now.length > 255))
         throw appPatchError(f, 'the Pascal string at 0x' + c.at.toString(16).toUpperCase() + ' is not ' + was.length + ' bytes, or its replacement is longer than 255');
       for (let i = 0; i < was.length; i++) if (data[base + i] !== was[i])
-        throw appPatchError(f, 'the string at 0x' + c.at.toString(16).toUpperCase() + ' is not the one expected: not ' + T.name + ', or changed already');
+        throw appPatchError(f, 'the string at 0x' + c.at.toString(16).toUpperCase() + ' is not the one expected. The program is not ' + T.name + ', or is changed already');
       if (!c.pascal && data[base + was.length] !== 0) throw appPatchError(f, 'the string at 0x' + c.at.toString(16).toUpperCase() + ' is longer than the one expected');
       if (c.pascal && inner.length) throw appPatchError(f, 'the Pascal string at 0x' + c.at.toString(16).toUpperCase() + ' has pointers into it');
       const fits = now.length <= was.length && inner.every((o, k) => o === nowInner[k]);
@@ -230,10 +230,10 @@ function applyAppFixes(app, fixes, opts) {
       const sites = [];
       for (const pt of points) {
         const words = pointers.get(pt.from) || [];
-        if (!words.length) throw appPatchError(f, 'nothing points at 0x' + pt.from.toString(16).toUpperCase() + ', so the patch cannot move the string there');
+        if (!words.length) throw appPatchError(f, 'nothing points at 0x' + pt.from.toString(16).toUpperCase() + ', so the string there cannot be moved');
         for (const o of words) {
           const ls = loads.get(o) || [];
-          if (!ls.length) throw appPatchError(f, 'a word of the data section points at the string at 0x' + pt.from.toString(16).toUpperCase() + ' and no instruction loads it, so it would keep the old string');
+          if (!ls.length) throw appPatchError(f, 'there is a pointer in the data section to the string at 0x' + pt.from.toString(16).toUpperCase() + ' and no instruction loads it, so the old string would still be there');
           for (const at of ls) {
             sites.push({ at, to: pt.to, from: pt.from });
           }
@@ -259,7 +259,7 @@ function applyAppFixes(app, fixes, opts) {
     if (routines.has(name)) return routines.get(name);
     return undefined;
   };
-  const written = new Map();          // code address -> the fix that wrote it
+  const written = new Map(); // code address -> its fix
   const newCode = new Uint8Array(code.totalSize + grow);
   newCode.set(data.subarray(code.containerOffset, codeEnd));
   const put = (a, w) => { newCode[a] = w >>> 24; newCode[a + 1] = (w >>> 16) & 0xFF; newCode[a + 2] = (w >>> 8) & 0xFF; newCode[a + 3] = w & 0xFF; };
@@ -386,7 +386,7 @@ function applyAppFixes(app, fixes, opts) {
       } else {
         const was = Uint8Array.from(e.was);
         if (r.data.length !== was.length || was.some((b, i) => r.data[i] !== b))
-          throw appPatchError(f, e.type + ' ' + e.id + ' is not what the fix expects');
+          throw appPatchError(f, e.type + ' ' + e.id + ' is not the expected one');
         r.data = Uint8Array.from(e.now);
       }
       const a = applied.find(x => x.id === f.id);
@@ -415,7 +415,7 @@ function applyAppFixes(app, fixes, opts) {
     }
     rsrcOut = writeResourceFork(spec);
     openResourceFork(rsrcOut);                                     // it must read back
-  } else if (grow && !rsrc) throw appPatchError(null, 'no resource fork, so the patch cannot move its cfrg with the code');
+  } else if (grow && !rsrc) throw appPatchError(null, 'there is no resource fork, so its cfrg cannot be moved with the code');
 
   return { data: out, rsrc: rsrcOut, applied, grownBy: grow, caveAt: code.totalSize, caveBytes };
 }

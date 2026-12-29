@@ -3,7 +3,8 @@
 
    It was a separate builder in the workbench (tools/sprites/halloween_mod.mjs)
    until 31 October 2026, when the maintainer asked for it on the Patches tab.
-   The builder wrote one patch from fixed offsets in the shipped file; here
+   In the builder there was one patch from fixed offsets in the shipped
+   file; here
    every place in a script is found by its instructions, since the mods come
    after every other fix (DATA_FIX_STAGES) and the text fixes, Alaric's 201
    and the starting oboloi all change Alaric's talk first. The figures, the
@@ -25,7 +26,7 @@
      skull, HALLOWEEN_SKULL, cover-fitted into the hole of the frame it
      shares with other portraits (sharedPortraitFrames) and dithered as the
      ditherizer does. A portrait that shares no frame has the skull in the
-     box 8,8 to 55,55 and the shipped pixels round it.
+     box 8,8 to 55,55, inside a border of the shipped pixels.
    - The opening scene, Alaric's talk 0x1802 on the first meeting. Alaric and
      Magpie say "Rattle, rattle, rattle." in place of each run of speech,
      the amulet speech becomes the amulet alone, and a branch after the
@@ -109,7 +110,7 @@ function halloweenEncode(image, w, h, what) {
 
 /* A portrait with the picture `pic` (halloweenPicture) in it, as 4096
    indices. A portrait of a family that shares a frame has the frame's
-   pixels round the hole the family leaves (ditherFrameMask in
+   pixels around the family's hole (ditherFrameMask in
    js/page-galleries.js reads the same); any other has the box 8,8 to 55,55
    cut out of its shipped pixels. The picture is fitted to the box, cropped
    rather than letterboxed, and dithered with the ditherizer's settings. */
@@ -154,7 +155,8 @@ function halloweenGrays() {
   };
   return { of, index: level => grays.find(x => x[1] === level)[0] };
 }
-// A sized picture's header: its width and height, read as decodeResource does.
+// A sized picture's header: its width and height, read the same as in
+// decodeResource.
 function halloweenSized(b) {
   const h = b.slice(0, 4);
   return { head: h, w: (bitsOf(h, 14, 0) << 2) + (bitsOf(h, 2, 14) ? 4 : 0), h: (bitsOf(h, 15, 16) << 1) + bitsOf(h, 1, 31) };
@@ -165,7 +167,7 @@ function halloweenWithHead(head, body) { const out = new Uint8Array(4 + body.len
    drawn with wraparound so the tile meets itself at every edge: one of 14
    spokes at the middle and one of 10 at the corner, each ring between two
    spokes sagging toward the hub. The jitter comes from a fixed seed, so
-   every build draws the same webs. */
+   the webs are the same in every build. */
 function halloweenSpiderwebs(N) {
   const m = new Uint8Array(N * N);
   let seed = 7;
@@ -285,8 +287,9 @@ function halloweenPlan(s, ctx) {
   // script names.
   dataEdits.push({ what: 'Magpie’s cracked face, portrait 0x88cd', resid: 0x88CD, fn: () => halloweenEncode(halloweenFace(arc, fams, 0x8802, halloweenPicture(HALLOWEEN_CRACKED)), 64, 64, 'portrait 0x88cd') });
   // Character 206 becomes a fool (type 35, the halfwords at 4 and 20), so
-  // GetCharacterName gives "foolish bones" for it. A new game clears the
-  // record of a dead character, and an empty record counts as dead (the
+  // GetCharacterName gives "foolish bones" for it. In a new game the
+  // record of a dead character is cleared, and an empty record counts as
+  // dead (the
   // name came out "Nothing"), so it is alive as Magpie is: bit 0 of byte 7,
   // and 20 in bytes 9 to 11. Its zone stays 0 and its square 0,0, with no
   // map record.
@@ -336,8 +339,9 @@ function halloweenPlan(s, ctx) {
     b[fool * 16 + 14] = 0x0D; b[fool * 16 + 15] = 0x1A;
     return 'unit ' + fool + ' (the fool) leaves 0x0D1A';
   } });
-  // Land King Hall's tune. Its entry script 0x1403 plays tune 1, and no
-  // other script does, so the tune's resource is replaced in place, with
+  // Land King Hall's tune. Its entry script 0x1403 plays tune 1, played
+  // by no other script, so the tune's resource is replaced in place,
+  // with
   // the shipped tune as midiToQtma's model for the synthesizer's fields.
   dataEdits.push({ what: 'Land King Hall plays the waltz', resid: 0x9001, fn: b => midiToQtma(halloweenBase64(HALLOWEEN_WALTZ), { like: b, unitsPerSecond: QTMA_UNITS_PER_SECOND }).data });
   // The interface in gray, and the desktop.

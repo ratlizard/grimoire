@@ -1,6 +1,8 @@
-// smoke_saves.mjs -- one part of the UI smoke: a saved game opened through adoptArchive and what a visitor sees of it, then the archive reopened.
-// Cut out of viewer_smoke.mjs on 18 September 2026 at a point where the open
-// file changes, so it runs from a fresh boot (smoke_boot.mjs) as a separate
+// smoke_saves.mjs -- one part of the UI smoke: a saved game, opened through adoptArchive, with what a visitor
+// sees of it, then the archive again.
+// Cut out of viewer_smoke.mjs on 18 September 2026 at a point where another
+// file is opened, so it runs from a fresh boot (smoke_boot.mjs) as a
+// separate
 // process. Run alone with
 //   node utilities/viewer_smoke.mjs index.html "$TMPDIR/Cythera Data.data" "" <installers .sit> <saved game> saves
 // and with the other parts by naming them; with none named the runner drives
@@ -12,29 +14,29 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 if (savePath && !onlyCat) {
-  if (!existsSync(savePath)) console.log('  (no saved game at ' + savePath + '; the saved-game section is skipped)');
+  if (!existsSync(savePath)) console.log('  (no saved game at ' + savePath + '. The saved-game section is skipped)');
   else try {
     const save = new Uint8Array(readFileSync(savePath));
     const name = savePath.replace(/^.*\//, '');
     // Dropped while the World tab is up, which is where a visit starts: the
-    // page passes the current view across a swap through the hash, and a
-    // world link names nothing in a file with no world, so this is the case
-    // the landing rule has to win.
+    // current view is passed across a swap through the hash, and there is
+    // nothing behind a world link in a file with no world, so this is a
+    // case for the landing rule.
     ctx.location.hash = '#c=WORLD';
     // Opening a save must not fall back quietly. It did on every save until
     // 28 September 2026: the page's wallpaper is read from the open file's
-    // tiles, a save has none, and the missing resource reached
-    // decodeResource (installBackgroundTexture).
+    // tiles, a save has none, and decodeResource was called on the
+    // missing resource (installBackgroundTexture).
     const quietBefore = new Set(peek('QUIET_FAILURES').keys());
     if (!ctx.adoptArchive(save, name, {})) throw new Error(peek('lastArchiveError'));
     const quietNew = [...peek('QUIET_FAILURES').keys()].filter(k => !quietBefore.has(k));
-    if (quietNew.length) fail('saved game', 'opening it fell back quietly: ' + quietNew.join('; ').slice(0, 160));
+    if (quietNew.length) fail('saved game', 'opening it fell back quietly. Found ' + quietNew.join('; ').slice(0, 160));
     const st = REGISTRY.get('sourceStatus').textContent;
     const m = /a saved game \(“([^”]+)”\)/.exec(st);
-    if (!m) fail('saved game', 'the status does not call it a saved game: ' + st.slice(0, 100));
+    if (!m) fail('saved game', 'the status does not call it a saved game. Found ' + st.slice(0, 100));
     const savedAs = m ? m[1] : '';
     if (REGISTRY.get('categorySelect').value !== 'SAVEGAME')
-      fail('saved game', 'did not land on the Saved Game sheet: ' + REGISTRY.get('categorySelect').value);
+      fail('saved game', 'did not land on the Saved Game sheet. Found ' + REGISTRY.get('categorySelect').value);
     const populated = peek('ARCHIVE.index').filter(x => x[0]).length;
     ctx.showCategory('DATAFORK');
     // The body rows are nodes; the head row is innerHTML, which this stub
@@ -55,7 +57,7 @@ if (savePath && !onlyCat) {
     let records = 0;
     if (!lists.length || !ctx.openResource(lists[0])) fail('saved game', 'the prop list of the zone the player stands in did not open');
     else records = ctx.parseDelverPropList(ctx.smartDecrypt(ctx.getResourceBytes(A(), lists[0]), lists[0]).data).length;
-    if (!records) fail('saved game', 'the prop list parsed to no records');
+    if (!records) fail('saved game', 'there are no records in the prop list');
     console.log(`  saved game: “${savedAs}” opened, ${populated} subindexes listed, ` +
                 `zone prop list 0x${(lists[0] || 0).toString(16).toUpperCase()} with ${records} records, exports as DelP`);
 
@@ -65,17 +67,17 @@ if (savePath && !onlyCat) {
        parseArchiveBytes, so a changed field is only changed if it comes back
        out of the rebuilt file. The names are the borrowed ones -- this run
        opened Cythera Data first, which is also how a visitor comes here -- so
-       the sheet has to say that the names are borrowed. */
+       it has to be on the sheet that the names are borrowed. */
     ctx.showCategory('SAVEGAME');
     const sheet = REGISTRY.get('sheetGrid').innerHTML || '';
     const heroBefore = ctx.loadCharacterTable()[1];
     if (!heroBefore) fail('saved game sheet', 'no character record 1');
     else {
       const where = ctx.zoneDisplayName(heroBefore.zone);
-      if (!sheet.includes(where)) fail('saved game sheet', 'the head does not say where the player is: ' + where);
+      if (!sheet.includes(where)) fail('saved game sheet', 'the head does not say where the player is. Found ' + where);
       if (!ctx.namesAreBorrowed() || !/come from the scenario opened earlier/.test(sheet))
         fail('saved game sheet', 'the borrowed names are not admitted');
-      if (!sheet.includes('0xF307')) fail('saved game sheet', 'the parts table does not show the persistent store');
+      if (!sheet.includes('0xF307')) fail('saved game sheet', 'the parts table is without the persistent store');
       // I.M.Cheater is the community's cheated save and its hero has 255
       // training points; if that stops being true the file is not the one.
       if (heroBefore.training !== 255)
@@ -84,12 +86,12 @@ if (savePath && !onlyCat) {
       ctx.applyCharacterRecordEdit(1, { level: 7, health: 99, healthMax: 99, zone: heroBefore.zone });
       const heroAfter = ctx.loadCharacterTable()[1];
       if (heroAfter.level !== 7 || heroAfter.health !== 99 || heroAfter.healthMax !== 99)
-        fail('saved game sheet', 'the edit did not reach the rebuilt archive: ' + JSON.stringify(heroAfter));
+        fail('saved game sheet', 'the edit did not reach the rebuilt archive. Found ' + JSON.stringify(heroAfter));
       else if (heroAfter.magic !== wasMagic || heroAfter.magicMax !== wasMax ||
                heroAfter.training !== 255 || heroAfter.nutrition !== heroBefore.nutrition)
         fail('saved game sheet', 'the edit moved a field it was not given');
       else if (REGISTRY.get('categorySelect').value !== 'SAVEGAME')
-        fail('saved game sheet', 'the rebuild left the sheet: ' + REGISTRY.get('categorySelect').value);
+        fail('saved game sheet', 'the rebuild left the sheet. Found ' + REGISTRY.get('categorySelect').value);
       else if (!(ctx.EDITED_RESIDS || new Set()).has(0xF009))
         fail('saved game sheet', '0xF009 is not on the session\u2019s dirty list');
       else {
@@ -114,7 +116,7 @@ if (savePath && !onlyCat) {
       ctx.renderSaveSheet();
       const sh = REGISTRY.get('sheetGrid').innerHTML || '';
       for (const t of ['Quest Values and Flags', 'Rooms Entered', 'The To Do List', 'Cure Alaric'])
-        if (!sh.includes(t)) fail('save forms', 'the sheet does not show ' + t);
+        if (!sh.includes(t)) fail('save forms', 'missing from the sheet is ' + t);
       if (!/id="qf-0" checked/.test(sh)) fail('save forms', 'quest flag 0 is not shown set');
       const qs = () => ctx.saveQuestState(ctx.delverArchiveSpec(peek('ARCHIVE.bytes')));
       ctx.writeQuestState({ 5: 3 }, { 0: false, 77: true, 200: true });
@@ -125,7 +127,7 @@ if (savePath && !onlyCat) {
       ctx.addTodoLine(10, 114, w.todo.textResid); ctx.setTodoStruck(0, true);
       const td = ctx.todoEntries(), e10 = td.find(e => e.slot === 10), e0 = td.find(e => e.slot === 0);
       if (!e10 || e10.ref !== 0x3072021A || e10.struck || !e0 || !e0.struck)
-        fail('save forms', 'the To Do list came back as ' + JSON.stringify(td));
+        fail('save forms', 'the wrong To Do list after the edit. Found ' + JSON.stringify(td));
       ctx.renderSaveSheet();
       if (!/Ask Thuria about Iron Mine/.test(REGISTRY.get('sheetGrid').innerHTML || '')) fail('save forms', 'line 114 is not shown by its text');
       const hero = ctx.loadCharacterTable()[1], rid = 0x8100 | hero.zone;
@@ -144,31 +146,32 @@ if (savePath && !onlyCat) {
       if (got !== '16,12,NaN,NaN,NaN,NaN,31,31,NaN') fail('form numbers', 'read as ' + got);
       else console.log('  form numbers: hex after 0x in a decimal field, and text that is not a whole number is NaN');
     } catch (e) { fail('form numbers', e); }
-    /* The gremlins in a save (26 September 2026). I.M.Cheater has every
-       one as none, since the shipped game has no gremlin scripts, and the
-       scenario kept before it lists none. Switching gremlin 5 on goes
+    /* The gremlins in a save (26 September 2026). In I.M.Cheater every
+       one is none, since there are no gremlin scripts in the shipped
+       game, and the scenario kept before it lists none. Switching gremlin
+       5 on goes
        through the rebuild and reads back from the Grem block with its
-       neighbours untouched, and the sheet then shows it on. */
+       neighbors untouched, and it is then on in the sheet. */
     try {
       const w = ctx.SCENARIO_SAVE_WORDS;
       const stateOf = n => { const b = ctx.saveSegment(0x0400), g = ctx.saveGremlinBlock(b); return (((b[g.at + 4 * n] << 8) | b[g.at + 4 * n + 1]) << 16) >> 16; };
       ctx.renderSaveSheet();
       const before = REGISTRY.get('sheetGrid').innerHTML || '';
-      if (!w || !Array.isArray(w.gremlins) || w.gremlins.length) fail('save gremlins', 'the kept scenario words list gremlins: ' + JSON.stringify(w && w.gremlins));
-      else if (!before.includes('>Gremlins</h4>')) fail('save gremlins', 'the sheet does not show the gremlins');
-      else if ([4, 5, 6].some(n => stateOf(n) !== 2)) fail('save gremlins', 'I.M.Cheater has a gremlin that is not none: ' + [4, 5, 6].map(stateOf).join(','));
-      else if (!ctx.writeGremlinStates({ 5: 0 })) fail('save gremlins', 'the page rejected the edit');
+      if (!w || !Array.isArray(w.gremlins) || w.gremlins.length) fail('save gremlins', 'the kept scenario words list gremlins. Found ' + JSON.stringify(w && w.gremlins));
+      else if (!before.includes('>Gremlins</h4>')) fail('save gremlins', 'the sheet is without the gremlins');
+      else if ([4, 5, 6].some(n => stateOf(n) !== 2)) fail('save gremlins', 'I.M.Cheater has a gremlin that is not none. Found ' + [4, 5, 6].map(stateOf).join(','));
+      else if (!ctx.writeGremlinStates({ 5: 0 })) fail('save gremlins', 'the edit was rejected');
       else if (stateOf(5) !== 0 || stateOf(4) !== 2 || stateOf(6) !== 2) fail('save gremlins', 'the Grem block reads ' + [4, 5, 6].map(stateOf).join(','));
       else if (!(ctx.EDITED_RESIDS || new Set()).has(0x0400)) fail('save gremlins', '0x0400 is not on the dirty list');
       else {
         ctx.renderSaveSheet();
         if (!/id="grem-5"><option value="0" selected>on/.test(REGISTRY.get('sheetGrid').innerHTML || '')) fail('save gremlins', 'the sheet does not show gremlin 5 on');
-        else console.log('  save gremlins: none in I.M.Cheater, gremlin 5 switched on through the rebuild, its neighbours untouched, and shown on');
+        else console.log('  save gremlins: none in I.M.Cheater, gremlin 5 switched on through the rebuild, its neighbors untouched, and shown on');
       }
     } catch (e) { fail('save gremlins', e); }
     /* A record's form names all 32 bytes (25 September 2026): five groups,
-       32 flags, the two bytes nothing reads marked as such, and bytes the
-       parser has no field for written through the raw path and read
+       32 flags, the two bytes nothing reads marked as such, and bytes
+       without a field in the parser written through the raw path and read
        back from the rebuilt table. */
     try {
       {
@@ -193,17 +196,17 @@ if (savePath && !onlyCat) {
       ctx.applyCharacterRecordEdit(1, { state: before.state | 0x80 }, { 22: 136, 25: 2, 31: 7 });
       const after = ctx.loadCharacterTable()[1];
       if (after.raw[22] !== 136 || after.raw[25] !== 2 || after.raw[31] !== 7 || !(after.raw[8] & 0x80) || after.body !== before.body)
-        fail('record form', 'raw bytes did not come back from the rebuilt table: ' + Array.from(after.raw).join(','));
+        fail('record form', 'the raw bytes are not the same from the rebuilt table. Found ' + Array.from(after.raw).join(','));
       else if (!ctx.charFlagOn(after, 7) || ctx.charFlagOn(after, 6) !== !!(before.raw[8] & 0x40))
         fail('record form', 'flag 7 is not bit 7 of byte 8');
       else console.log('  record form: five groups, 32 flags, bytes 22, 25 and 31 and flag 7 written and read back');
     } catch (e) { fail('record form', e); }
-    /* Every byte of a save in a labelled field (saveByteMap, 26 September
+    /* Every byte of a save in a labeled field (saveByteMap, 26 September
        2026): on this save, every add-on save the suite unpacks, and every
        save of the playthrough kit when it is on the disk. Each part's leaves
        must cover it exactly, the counted total must be the files' bytes,
-       and the sheet must show the total. The scenario is opened before each save,
-       as a visitor's page would have it, so the map memory has its rows. */
+       and the total must be on the sheet. The scenario is opened before each
+       save, the same as for a visitor, so the map memory has its rows. */
     try {
       const saves = [[savePath, savePath + '/..namedfork/rsrc']];
       const tmp = dirname(dirname(savePath));
@@ -227,9 +230,10 @@ if (savePath && !onlyCat) {
         if (!m) { bad.push(data + ': no map'); continue; }
         opened++; bytes += m.files; unread += m.unread;
         for (const p of m.parts) { const g = ctx.saveByteMapGaps(p); if (g.length) bad.push(data.split('/').slice(-2).join('/') + ' ' + String(p.key) + ': ' + g.slice(0, 2).map(x => x.kind + ' at ' + x.at + ', ' + x.len).join('; ')); }
-        if (m.total !== b.length + (r ? r.length : 0)) bad.push(data + ': ' + m.total + ' bytes labelled of ' + (b.length + (r ? r.length : 0)));
+        if (m.total !== b.length + (r ? r.length : 0)) bad.push(data + ': ' + m.total + ' bytes labeled of ' + (b.length + (r ? r.length : 0)));
         // Every field's meaning is read for every save here (26 September
-        // 2026); a field that comes up "not read" names itself.
+        // 2026); for a field that is "not read" there is a line with
+        // its name.
         for (const p of m.parts) for (const x of ctx.byteMapLeaves(p)) if (x.unread && !x.part) { bad.push(data.split('/').slice(-2).join('/') + ' ' + String(p.key) + ': not read, ' + x.name + ' = ' + x.value); break; }
       }
       ctx.parseArchiveBytes(new Uint8Array(readFileSync(savePath)), 'I.M.Cheater', { via: 'data fork', rsrc: new Uint8Array(readFileSync(savePath + '/..namedfork/rsrc')) });
@@ -239,15 +243,16 @@ if (savePath && !onlyCat) {
       if (bad.length) fail('every byte', bad.slice(0, 6).join(' | '));
       else if (opened < 5) fail('every byte', 'only ' + opened + ' saves were opened');
       else if (!/Every Byte/.test(sheet) || !/every byte in a labeled field\./.test(sheet) || / except for \d+ stretches/.test(sheet))
-        fail('every byte', 'the Saved Game sheet does not say every byte is labelled');
+        fail('every byte', 'the Saved Game sheet is without the word that every byte is labeled');
       else if (!stream || !/the block’s tag<\/td><td>Char</.test(ctx.byteMapTableHTML(stream.fields).replace(/ <span[^>]*>not read<\/span>/g, '')))
         fail('every byte', 'the stream’s first field is not the Char tag');
       else if (!/Every field’s meaning is clear/.test(sheet)) fail('every byte', 'the Saved Game sheet does not say every field is read');
-      /* The site's search reads a closed part by its fields' names
-         (byteMapSearchLine), in a .searchOnly line after its summary. */
+      /* For the site's search a closed part is there by its fields'
+         names (byteMapSearchLine), in a .searchOnly line after its
+         summary. */
       else if (!/<\/summary><div class="searchOnly"><p>[^<]*the block’s tag[^<]*<\/p><\/div><div class="byteMapBody">/.test(sheet))
-        fail('every byte', 'a closed part of the byte map has no line of its fields for the search');
-      else console.log('  every byte: ' + opened + ' saves, ' + bytes.toLocaleString('en-US') + ' bytes, each in one labelled field whose meaning is read');
+        fail('every byte', 'there is no line of the fields for the search in a closed part of the byte map');
+      else console.log('  every byte: ' + opened + ' saves, ' + bytes.toLocaleString('en-US') + ' bytes, each in one labeled field whose meaning is read');
     } catch (e) { fail('every byte', e); }
     // Back to the game archive, and the identity goes back with it. With no
     // hash to pass a view across, the landing is the default one.

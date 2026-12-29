@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* A builder, not a check: Cythera's application with the fixes of
-   js/delv-appfixes.js applied, as the Patches section writes it.
+   js/delv-appfixes.js applied, the same as from the Patches section.
 
    Usage:
      node utilities/app_patch.mjs <Cythera> <out dir> [--only id,id] [--without id,id]
@@ -10,15 +10,16 @@
    <Cythera> is the application wrapped in BinHex, MacBinary or AppleSingle,
    which have both forks; or give the two forks as two files. Writes, in
    <out dir>, `Cythera.bin` (MacBinary II, both forks, with the original's
-   type and creator: what an emulator or the fork reads) and the two forks
+   type and creator: the file for an emulator or the fork) and the two
+   forks
    apart as `Cythera.data` and `Cythera.rsrc`, and prints what each fix
-   changed. What it writes is the game's program with our words in it, and
+   changed. Its output is the game's program with our words in it, and
    goes in no repository.
 
    Every fix is applied unless --only or --without sets otherwise, but a
-   design change (kind 'change', not a bug) only when --only names it; the
-   applier rejects a program that is not 1.0.4's, or one patched already,
-   and reports which fix found what. */
+   design change (kind 'change', not a bug) only with its id in --only; a
+   program that is not 1.0.4's, or one patched already, is rejected in the
+   applier, with the name of the fix and what was there. */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
@@ -39,11 +40,11 @@ if (args.length === 3) {
   data = new Uint8Array(readFileSync(args[0])); rsrc = new Uint8Array(readFileSync(args[1])); outDir = args[2];
 } else if (args.length === 2) {
   const c = ctx.sniffMacContainer(new Uint8Array(readFileSync(args[0])));
-  if (!c) { console.error(args[0] + ' is not BinHex, MacBinary or AppleSingle; give the data fork and the resource fork as two files'); process.exit(2); }
+  if (!c) { console.error(args[0] + ' is not BinHex, MacBinary or AppleSingle. Give the data fork and the resource fork as two files'); process.exit(2); }
   data = c.data; rsrc = c.rsrc; type = c.type || type; creator = c.creator || creator; outDir = args[1];
 } else { console.error('usage: app_patch.mjs <Cythera> <out dir> [--only id,id] [--without id,id], or <data> <rsrc> <out dir>, or --list'); process.exit(2); }
 
-for (const id of [...(only || []), ...(without || [])]) if (!FIXES.some(f => f.id === id)) { console.error('no fix is called ' + id + ' (--list prints them)'); process.exit(2); }
+for (const id of [...(only || []), ...(without || [])]) if (!FIXES.some(f => f.id === id)) { console.error('no fix is called ' + id + ' (see --list)'); process.exit(2); }
 const chosen = FIXES.filter(f => (only ? only.includes(f.id) : f.kind !== 'change') && !(without || []).includes(f.id));
 let r;
 try { r = ctx.applyAppFixes({ data, rsrc }, chosen); } catch (e) { console.error(e.message); process.exit(1); }
@@ -61,4 +62,4 @@ for (const a of r.applied) {
   if (a.resources) bits.push(a.resources.join(', '));
   console.log(a.id.padEnd(20), bits.join('; '));
 }
-console.log(chosen.length + ' fixes; the code grown by ' + r.grownBy + ' bytes; written to ' + outDir);
+console.log(chosen.length + ' fixes. The code grown by ' + r.grownBy + ' bytes. Written to ' + outDir);

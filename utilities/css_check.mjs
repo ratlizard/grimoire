@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-/* css_check.mjs -- is every class the page puts on an element styled by
+/* css_check.mjs -- is every class on an element of the page styled by
  * something?
  *
  *   node utilities/css_check.mjs index.html
  *
- * The one kind of damage no other check can see. Deleting the old World
+ * The one kind of damage that is invisible to every other check.
+ * Deleting the old World
  * renderer, a cut running from one comment banner to the next took the
- * atlas panel's whole stylesheet with it, and the World tab showed a zoom
- * slider over nothing: the markup was intact, every id resolved, every
+ * atlas panel's whole stylesheet with it, and on the World tab there was
+ * a zoom slider over nothing: the markup was intact, every id resolved,
+ * every
  * function was declared, and style is not script. That was the third such
  * sweep (the handoff, "what cost the most time"). This is the check that
  * would have failed: every class name the page assigns -- in the markup, in
@@ -15,9 +17,10 @@
  * helper -- must have a rule in the page's <style> blocks, except the ones
  * pinned below, which are hooks the script reads and nothing styles.
  *
- * The pinned list is a baseline in reach_check's manner: an entry that
- * gains a rule fails, so does one no longer assigned anywhere, so the list
- * cannot rot. The other direction -- a rule whose class nothing assigns --
+ * The pinned list is a baseline in reach_check's manner: there is a
+ * failure for an entry with a new rule and for one assigned nowhere, so
+ * the list cannot rot. The other direction -- a rule whose class nothing
+ * assigns --
  * is reported and not failed, since a class can be assembled by
  * concatenation this reading does not follow, and dead style is a cost and
  * not a fault. */
@@ -39,10 +42,10 @@ const UNSTYLED = new Set([
   'lblText', 'eachOne', 'exeListing', 'pwReadout', 'orphanCell',   // named for reading, not for style
   'mechBody',    // the body of a rules card (mechSectionEl); nothing styles it by that name
   'tileFacts',   // the facts under a zoomed tile, styled inline where it is made
-  'gated',       // on <body> while the gate stands; the script reads it
-  'worldTab',    // on the World tab's button; the script reads it
+  'gated', // on <body> while the gate stands; read in the script
+  'worldTab', // on the World tab's button; read in the script
   'fixNoneFound', // the fixes' "nothing found" line, which fixFilter finds and shows
-  'cardTable',   // opts a .forkTable into cards on a phone (tableCardsLabel reads it)
+  'cardTable', // opts a .forkTable into cards on a phone (read in tableCardsLabel)
 ]);
 
 const css = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -65,13 +68,13 @@ let failures = 0;
 const fail = m => { failures++; console.log('  FAIL ' + m); };
 const unstyled = [...used].filter(([c]) => !styled.has(c)).map(([c]) => c);
 for (const c of unstyled) if (!UNSTYLED.has(c))
-  fail(`class "${c}" is put on an element (${[...used.get(c)].join(', ')}) and no rule styles it; if it is a hook, pin it in css_check.mjs`);
+  fail(`class "${c}" is put on an element (${[...used.get(c)].join(', ')}) and no rule styles it. If it is a hook, pin it in css_check.mjs`);
 for (const c of UNSTYLED) {
-  if (styled.has(c)) fail(`"${c}" is pinned as unstyled but a rule styles it now; take it off the list`);
-  else if (!used.has(c)) fail(`"${c}" is pinned as unstyled but nothing assigns it any more; take it off the list`);
+  if (styled.has(c)) fail(`"${c}" is pinned as unstyled but a rule styles it now. Take it off the list`);
+  else if (!used.has(c)) fail(`"${c}" is pinned as unstyled but nothing assigns it any more. Take it off the list`);
 }
 const unused = [...styled].filter(c => !used.has(c));
-console.log(`  ${styled.size} classes styled, ${used.size} assigned; ${unstyled.length} assigned without a rule, all pinned`);
-if (unused.length) console.log(`  note: ${unused.length} styled classes nothing assigns by name (concatenated, or dead): ${unused.join(' ')}`);
-console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\ncss: every assigned class is styled or pinned; ${styled.size} rules' classes, ${used.size} assigned`);
+console.log(`  ${styled.size} classes styled, ${used.size} assigned. ${unstyled.length} assigned without a rule, all pinned`);
+if (unused.length) console.log(`  note: ${unused.length} styled classes nothing assigns by name (concatenated, or dead), ${unused.join(' ')}`);
+console.log(failures ? `\nFAIL — ${failures} problem(s)` : `\ncss: every assigned class is styled or pinned. ${styled.size} rules' classes, ${used.size} assigned`);
 process.exit(failures ? 1 : 0);

@@ -3,10 +3,11 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -15,18 +16,15 @@
 /* ---------------------------------------------------------------------------
    Swapping the game's font.
 
-   The first thing this page does that changes how the GAME looks rather than
-   reporting on it, and the last thing on the feature list that was waiting on
-   somebody else: it needed a resource-fork writer, which arrived on
-   6 September 2026.
+   This is the first thing here that changes how the GAME looks rather than
+   reporting on it. It is built on the resource-fork writer.
 
-   The game draws its text with `sfnt` 7289, which `FOND` 1046 names
-   "ArgosANouveau". Replacing the sfnt's bytes and leaving both ids alone
-   leaves every reference in the file pointing at the same place, so the game
-   requests the same family and receives different outlines. The incoming font is
-   put through trueTypeToSfnt first, which is what gives it the Mac Roman
-   character map the game addresses glyphs by; without that the game draws
-   nothing at all.
+   The game's text is drawn with `sfnt` 7289, named "ArgosANouveau" in `FOND`
+   1046. Replacing the sfnt's bytes and leaving both ids alone leaves every
+   reference in the file pointing at the same place, so it is the same family
+   with different outlines. The incoming font is put through trueTypeToSfnt
+   first, for the Mac Roman character map the glyphs are addressed by; without
+   that no text is drawn at all.
 
    The new fork replaces window.CYTHERA_RSRC_RAW, which is what the disk image
    and the MacBinary export already include, so the swapped font leaves the page
@@ -44,7 +42,7 @@ function swapGameFont(bytes, filename) {
   const fork = window.CYTHERA_RSRC;
   const target = gameFontResource();
   if (!fork) throw new Error('there is no font to replace without an open resource fork');
-  if (!target) throw new Error('this fork has no sfnt resource');
+  if (!target) throw new Error('sfnt resource missing from this fork');
   const made = trueTypeToSfnt(bytes);
   const spec = resourceForkSpec(fork);
   let hit = 0;
@@ -65,14 +63,14 @@ function swapGameFont(bytes, filename) {
   try { installDialogueBox(); } catch (e) { quiet(e); }
   return window.FONT_SWAP;
 }
-/* Text Styles, the first section of Components > Fonts: the styles the game
-   draws its text in and the codes a line of its text can hold, every figure
-   read out of the program (exeTextStyles in js/page-rules.js has what is read
-   and from where) and each style out of the forks. A style is looked up in
+/* Text Styles, the first section of Components > Fonts: the styles of the
+   game's text and the codes a line of its text can hold, every number read
+   out of the program (what is read and from where is at exeTextStyles in
+   js/page-rules.js) and each style out of the forks. A style is looked up in
    Cythera Data's fork first, as the Resource Manager looks in the newest open
-   file first, then in the program's; one in neither is the fallback the
-   program gives it. With no program open the section gives the source of its
-   figures and states none (the rule of v1.51.0). */
+   file first, then in the program's; one in neither is the program's
+   fallback. With no program open the source of the numbers is given here and
+   none are stated (the rule of v1.51.0). */
 function textStylesPanel() {
   const box = document.createElement('div');
   box.className = 'mechView';
@@ -80,7 +78,7 @@ function textStylesPanel() {
   const ts = (typeof exeTextStyles === 'function') ? exeTextStyles() : null;
   const head = '<section class="mechSec"><div class="mechHead"><h3>Text Styles</h3></div>';
   if (!ts) {
-    box.innerHTML = head + '<p class="mechLede">The game draws its text in the text styles below. How many there are, what a missing one falls back to and the codes a line of text can hold come from the program, and the program is not open.</p></section>';
+    box.innerHTML = head + '<p class="mechLede">The text in the game is in the text styles below. The number of styles, the fallback for a missing one, and the codes in a line of text are all in the program, and the program is not open.</p></section>';
     return box;
   }
   const styleOf = id => {
@@ -110,15 +108,15 @@ function textStylesPanel() {
   if (ts.keyword) codes.push(srcNum(ts.keyword, '@') + ' before a word draws the word as a keyword.');
   codes.push(lt + ' and a digit d switch to style s + ' + srcNum(ts.shift) + ' + ' + srcNum(ts.step) + ' × d (s is the base style of the text). ' +
     lt + ' with no digit switches to s + ' + srcNum(ts.bare) + '. ' + gt + ' switches back to s + ' + srcNum(ts.back) + '.');
-  codes.push('Every line starts in style s + ' + srcNum(ts.plain) + '. A conversation has base style ' + srcNum(ts.convBase) + ', so its text is style ' + plain +
+  codes.push('At the start of every line the style is s + ' + srcNum(ts.plain) + '. A conversation has base style ' + srcNum(ts.convBase) + ', so its text is style ' + plain +
     ', ' + svEsc('<1') + ' is style ' + lang(1) + (have.has(lang(1)) ? ' (' + svEsc(styleOf(first + lang(1)).text) + ')' : '') +
-    (missing.length ? ', and ' + svEsc('<' + missing[0]) + ' and higher are styles no file has' : '') + '.');
+    (missing.length ? ', and ' + svEsc('<' + missing[0]) + ' and higher are styles missing from both files' : '') + '.');
   if (ts.hide) codes.push(srcNum(ts.hide, '&') + ' hides the text after it.');
-  if (ts.pause) codes.push(srcNum(ts.pause, '*') + ' waits for a click in a conversation. The game leaves out the character just before it.');
+  if (ts.pause) codes.push(srcNum(ts.pause, '*') + ' waits for a click in a conversation. The character just before it is not drawn.');
   codes.push('In a conversation the text between double quotes is speech in the box at the top. The rest is narration below it.');
   box.innerHTML = head +
-    '<p class="mechLede">The game draws each piece of its text in one of its ' + srcNum(ts.count) + ' text styles. A style is a font, a size, and a face. Style n is TxSt ' +
-    srcNum(ts.first) + ' + n. The game uses Cythera Data’s styles over the program’s. A style neither file has is ' + fall + '.</p>' +
+    '<p class="mechLede">Each piece of text in the game is in one of ' + srcNum(ts.count) + ' text styles. A style is a font, a size, and a face. Style n is TxSt ' +
+    srcNum(ts.first) + ' + n. Cythera Data’s styles come before the program’s. A style missing from both files is ' + fall + '.</p>' +
     '<div class="tableScroll"><table class="vocabTable barkTable mechTable"><thead><tr><th class="num">style</th><th class="num">resource</th><th>name</th><th>font</th><th>from</th></tr></thead><tbody>' +
     rows.join('') + '</tbody></table></div>' +
     '<h4>Codes in the Text</h4><p class="mechLede">A line of the game’s text can hold these codes. The game draws none of them. A line of text cannot show one of these characters.</p>' +
@@ -155,8 +153,8 @@ function fontSwapPanel() {
       const note = document.getElementById('fontSwapNote');
       if (!file) return;
       const fail = e => {
-        if (note) note.textContent = 'The page could not use that font: ' + e.message;
-        setStatus('The page could not use that font: ' + e.message, true);
+        if (note) note.textContent = 'Unusable font: ' + e.message;
+        setStatus('Unusable font: ' + e.message, true);
       };
       file.arrayBuffer().then(buf => {
         const r = swapGameFont(new Uint8Array(buf), file.name);
@@ -221,7 +219,7 @@ function seldaneStrikes() {
 }
 // One glyph, drawn from the loaded family into a column of `height` rows and
 // returned as the set bits of each row. Threshold on alpha: the rasteriser is
-// antialiasing and a bitmap strike has no grey.
+// antialiasing and a bitmap strike has no gray.
 function rasterizeGlyph(ch, family, px, height, ascent) {
   // Room on both sides of the pen for ink that overhangs it: the image is
   // the ink from the leftmost of the pen and its first inked column to its
@@ -270,22 +268,21 @@ function copyStrikeGlyph(spec, i) {
   return { rows, width: w };
 }
 /* How big to draw the chosen face, and where its baseline goes, read off the
-   strike's letters and the face's capital. Until 26 September 2026
-   the face was drawn with its em at the cell minus the descent (12 and 18
-   px) on the strike's nominal baseline, and that is wrong twice over for
-   Seldane: its letters fill the whole cell, descent rows included (14 and
-   21 rows, feet on the last row), and a face's capitals are some 0.7 of its
-   em, so every letter came out two thirds of the height of the one it
-   replaced and two rows too high. The control was Cythera Guides' own
-   Seldane TrueType, traced from these strikes: drawn the old way it
-   overlapped the strike's letters by 0.14 of their ink, and sized so its
-   capitals matched them, by 0.7 (the workbench's GRIMOIRE-NOTES.md has the
-   sweep). So the size is the letters' median height over the height of
-   the face's capital H per pixel, measured by the canvas, and the baseline
-   is set so that the H's foot lands on the letters' median foot. A face
-   whose H draws nothing falls back to the old sizing. The panel's
-   TrueType of a strike, fed back in, gives the strike back pixel for pixel
-   (browser_check.mjs checks that). */
+   strike's letters and the face's capital. An em at the cell minus the
+   descent (12 and 18 px) on the strike's nominal baseline is wrong twice
+   over for Seldane: its letters fill the whole cell, descent rows included
+   (14 and 21 rows, feet on the last row), and a face's capitals are some 0.7
+   of its em, so every letter comes out two thirds of the height of the one
+   it replaces and two rows too high. The control was the Seldane TrueType
+   from Cythera Guides, traced from these strikes: at that size it overlapped
+   the strike's letters by 0.14 of their ink, and at a size where its
+   capitals matched them, by 0.7 (the sweep is in the workbench's
+   GRIMOIRE-NOTES.md). So the size is the letters' median height over the
+   height of the face's capital H per pixel, measured by the canvas, and the
+   baseline is set so that the H's foot lands on the letters' median foot. A
+   face with a blank H falls back to the em size. The panel's TrueType of a
+   strike, fed back in, is the strike again pixel for pixel (tested in
+   browser_check.mjs). */
 function strikeFit(spec, family) {
   const n = spec.nGlyphs, heights = [], feet = [];
   for (let i = 0; i < n - 1; i++) {
@@ -314,17 +311,16 @@ function strikeFit(spec, family) {
 }
 function rebuildStrike(spec, family) {
   const n = spec.nGlyphs;
-  // Which codes have an image today. The last index is the missing symbol.
+  // The codes with an image today. The last index is the missing symbol.
   const had = [];
   for (let i = 0; i < n; i++) had.push(spec.loc[i + 1] - spec.loc[i] > 0);
   const fit = strikeFit(spec, family);
   // Each entry is either drawn from the face (`g`, with its left and
-  // advance) or carried through as it stands: its image, if it has one,
-  // and its offset/width word. Carried through are the missing symbol, and
-  // every code that has a width and no image -- the tab and the return
-  // (advance 4) and code 98 (advance 1) in both Seldane strikes. Those were
-  // written as 0xFFFF, "no character", until 26 September 2026, which would
-  // have had the game draw its missing box for a tab.
+  // advance) or carried through as it stands: its image, if it has one, and
+  // its offset/width word. Carried through are the missing symbol, and
+  // every code with a width and no image -- the tab and the return (advance
+  // 4) and code 98 (advance 1) in both Seldane strikes. Written as 0xFFFF,
+  // "no character", those would make a tab in the game its missing box.
   const entries = [];
   for (let i = 0; i < n; i++) {
     // The last index is the missing symbol rather than a character, and
@@ -380,7 +376,7 @@ function swapSeldane(bytes, filename) {
   const fork = window.CYTHERA_RSRC;
   const strikes = seldaneStrikes();
   if (!fork) throw new Error('there is no font to rewrite without an open resource fork');
-  if (!strikes) throw new Error('this fork has no NFNT resource');
+  if (!strikes) throw new Error('NFNT resource missing from this fork');
   const family = 'StrikeSource' + Date.now();
   const face = new FontFace(family, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
   return face.load().then(loaded => {
@@ -417,7 +413,8 @@ function undoStrikeSwap() {
    The swap above puts a modern face into the game's bitmap font. This is the
    other direction and it leaves the file alone: the strike as a TrueType,
    saved to disk, for a phone or a word processor to set Seldane in.
-   `nfntToTrueType` does the work and explains how; here is only the naming.
+   The work and its explanation are in `nfntToTrueType`; here is only the
+   naming.
 
    A font per strike, not one font for both, because the two strikes are two
    designs and not two sizes of one -- which is what Cythera Guides concluded
@@ -450,7 +447,7 @@ function exportStrikeTrueType(id) {
     setStatus('Wrote ' + family + '.ttf at ' + (spec.ascent + spec.descent) + ' pixels to the em. ' +
               'It draws these pixels at ' + (spec.ascent + spec.descent) + 'px and at every multiple of it.');
   } catch (err) {
-    setStatus('The page could not save that size as a TrueType font: ' + err.message, true);
+    setStatus('TrueType export error: ' + err.message, true);
   }
 }
 function strikeSwapPanel() {
@@ -485,8 +482,8 @@ function strikeSwapPanel() {
       const note = document.getElementById('strikeSwapNote');
       if (!file) return;
       const fail = e => {
-        if (note) note.textContent = 'The page could not use that font: ' + e.message;
-        setStatus('The page could not use that font: ' + e.message, true);
+        if (note) note.textContent = 'Unusable font: ' + e.message;
+        setStatus('Unusable font: ' + e.message, true);
       };
       file.arrayBuffer().then(buf => swapSeldane(new Uint8Array(buf), file.name)).then(r => {
         setStatus(file.name + ' is the Seldane script in this copy in ' + r.strikes + ' sizes.');
@@ -502,9 +499,9 @@ function strikeSwapPanel() {
 
    js/delv-plaques.js lifts the carved words off the start screen's buttons
    and cuts new ones in. This part draws the words, in the game's font as it
-   is in this copy: ArgosGame, which installGameFont makes from sfnt 7289,
-   swapped or not, so the Font Replacer's font is the one carved. It then
-   writes the eight pictures into Cythera Data's fork in a single write.
+   is in this copy: ArgosGame, made from sfnt 7289 in installGameFont,
+   swapped or not, so the Font Replacer's font is the one carved. The eight
+   pictures are then written into Cythera Data's fork in a single write.
 
    The carving always starts from the pictures as the file was opened
    (ARCHIVE_ORIGINAL_RSRC), so carving again after a font swap lifts
@@ -521,7 +518,7 @@ function startButtonsCarved() {
   return [...(window.RSRC_PICTURES || new Map()).values()].includes(START_BUTTONS);
 }
 // The word for each picture: the panel's, or the one Ambrosia carved; the
-// greyed Onward has Onward's.
+// grayed Onward has Onward's.
 function startWords() {
   const w = {};
   for (const b of START_PLAQUES.buttons) if (!b.grayed) w[b.id] = b.id in window.START_WORDS ? window.START_WORDS[b.id] : b.word;
@@ -572,8 +569,8 @@ function plaqueCover(word, family, ink, place) {
     return ctx.getImageData(0, 0, W * S, H * S).data;
   };
   // Drawn once to find where its ink falls, and again with the ink, not the
-  // advances, centred on the old word's middle: a face's side bearings put
-  // a word a pixel or more off centre otherwise.
+  // advances, centered on the old word's middle: a face's side bearings put
+  // a word a pixel or more off center otherwise.
   let from = (cx - w / 2 + weight / 2) * S, a = draw(from);
   let lo = W * S, hi = -1;
   for (let x = 0; x < W * S; x++) for (let y = 0; y < H * S; y++) if (a[(y * W * S + x) * 4 + 3] > 64) { if (x < lo) lo = x; hi = x; break; }
@@ -591,12 +588,12 @@ function forkPictureRGBA(fork, id) {
   const e = ((fork && fork.resourcesByType.PICT) || []).find(x => x.id === id);
   if (!e) throw new Error('PICT ' + id + ' is not in the file.');
   const data = fork.dataOf('PICT', e), d = decodePict(data);
-  if (!d || d.kind !== 'canvas') throw new Error('The page could not draw PICT ' + id + '.');
+  if (!d || d.kind !== 'canvas') throw new Error('Undrawable picture: PICT ' + id + '.');
   const px = d.canvas.getContext('2d').getImageData(0, 0, d.width, d.height).data;
   return { rgba: new Uint8ClampedArray(px), W: d.width, H: d.height, data };
 }
 // The eight pictures carved: a Map from picture id to {rgba, W, H, data},
-// `data` the picture as the file has it, which the pixels are written into.
+// `data` the picture's bytes in the file, where the pixels are written.
 function startButtonPictures(orig, words, family) {
   const { W, H, board, buttons } = START_PLAQUES, out = new Map();
   // `lighting` is 'lit' for a picture of a button alone, 'board' for one on PICT 132.
@@ -634,8 +631,8 @@ function setForkPictures(bytes) {
   window.CYTHERA_RSRC = reopened;
   _rsrcArtifactCache.clear();
 }
-// The game's font as a face the canvas can draw. It is loaded when the
-// fork opens, and loaded again a moment after a swap.
+// The game's font as a face the canvas can draw. It is loaded with the
+// fork and again a moment after a swap.
 function gameFontReady() {
   return new Promise((resolve, reject) => {
     let n = 0;
@@ -672,7 +669,7 @@ function restoreStartButtons() {
     if (e) bytes.set(id, orig.dataOf('PICT', e));
   }
   try { setForkPictures(bytes); }
-  catch (e) { setStatus('The page could not put the buttons back. ' + e.message, true); return; }
+  catch (e) { setStatus('Button restore error: ' + e.message, true); return; }
   for (const id of bytes.keys()) window.RSRC_PICTURES.delete(forkImageKey('PICT', id));
   setStatus('Put back the start screen’s buttons.');
   renderMacRsrcSheet();
@@ -684,8 +681,8 @@ function startButtonsCarve() {
     setStatus('Carved the start screen’s buttons in ' + (window.FONT_SWAP ? window.FONT_SWAP.name : 'the game’s font') + '. The Patch in Progress in Tools › Patch Generator downloads them.');
     renderMacRsrcSheet();
   }).catch(e => {
-    if (note) note.textContent = 'The page could not carve the buttons: ' + e.message;
-    setStatus('The page could not carve the buttons: ' + e.message, true);
+    if (note) note.textContent = 'Button carving error: ' + e.message;
+    setStatus('Button carving error: ' + e.message, true);
   });
 }
 function startButtonsPanel() {
@@ -706,7 +703,7 @@ function startButtonsPanel() {
         (carved ? '<button class="secondary" style="width:auto;margin:0;padding:6px 12px" onclick="restoreStartButtons()">Restore the Buttons</button>' : '') +
         '</div><div id="startButtonsNote" class="mechSub"></div>' +
         '<canvas id="startButtonsBoard"></canvas><canvas id="startButtonsLit"></canvas>'
-      : '<p class="mechLede">The start screen’s pictures are not open. Open Cythera Data from a file that includes its resource fork.</p>') +
+      : '<p class="mechLede">The start screen’s pictures are not open. They are in the resource fork. Open a copy of Cythera Data with both forks.</p>') +
     '</section>';
   if (have) setTimeout(() => {
     try { drawStartButtons(); } catch (e) { quiet(e, 'the start screen’s buttons'); }
@@ -739,12 +736,12 @@ function drawStartButtons() {
    draw it (the workbench's doc/dialogue-box.md has the first reading):
 
    - TInteraction::MyCopyBitsBevel: CopyBits the scene into the box;
-     PenMode(1); RGBForeColor(colour); PenPat(qd.gray); PaintRect(box); then
-     two polygons in white and black for the bevelled edge. The colour is
-     read out of a global colour table handle, dereferenced twice, at a
+     PenMode(1); RGBForeColor(color); PenPat(qd.gray); PaintRect(box); then
+     two polygons in white and black for the bevelled edge. The color is
+     read out of a global color table handle, dereferenced twice, at a
      fixed offset (`lwz 0, 18(r)`, `lhz 0, 22(r)`: ColorSpec 1's rgb); the
      global is the one CreateGlobals fills with GetCTable(n). The data file's
-     clut n gives the colour: 0x0000 0x0000 0xA800, rgb(0,0,168), so the box
+     clut n gives the color: 0x0000 0x0000 0xA800, rgb(0,0,168), so the box
      is a 50% dither of that blue over whatever is under it.
    - FrameBox, which TBorderWDEF::DrawUnhilited calls on every bordered
      window: SubTilePat(tile, rect) cuts pixel patterns out of a game tile
@@ -752,11 +749,11 @@ function drawStartButtons() {
      side band (0, top, w, bottom) and their mirrors -- and FillCRect fills
      the frame with them. That is a CSS border-image of the tile sliced h w.
 
-   exeDialogueBox reads the tile, the two band sizes, the colour table's id
-   and the colour's offset; this sets --boxBlue and the border-image on
-   .tabSheet from them and the open file, and leaves the stylesheet's
-   look (the res/ frame, the blue it was drawn with) when the application
-   or the file lacks any part. */
+   The tile, the two band sizes, the color table's id and the color's
+   offset are read in exeDialogueBox. From them and the open file this
+   sets --boxBlue and the border-image on .tabSheet, and leaves the
+   stylesheet's look (the res/ frame, the blue it was drawn with) when any
+   part is missing from the application or the file. */
 function exeDialogueBox() {
   if (!appImage()) return null;
   const fb = exeOpsNamed('FrameBox');
@@ -766,7 +763,7 @@ function exeDialogueBox() {
     .map(k => ({ l: exeArgOf(fb, k, 4), t: exeArgOf(fb, k, 5), r: exeArgOf(fb, k, 6), b: exeArgOf(fb, k, 7) }))
     .filter(x => x.l && x.t && x.r && x.b);
   const top = rects.find(x => x.t.v === 0 && x.l.v > 0), side = rects.find(x => x.l.v === 0 && x.t.v > 0);
-  // The colour: the first load at an offset from a handle in a TOC slot,
+  // The color: the first load at an offset from a handle in a TOC slot,
   // before RGBForeColor.
   const bb = exeOpsNamed('TInteraction::MyCopyBitsBevel');
   const fore = bb.findIndex(o => exeCalls(o, 'RGBForeColor'));
@@ -798,14 +795,14 @@ window.DIALOGUE_BOX = null;
    in when it is not -- and the frame tile lives in the ARCHIVE (0x19D is
    sheet 0x8E19, slot 13), so a data-only session can draw the real frame
    rather than a placeholder. What the program alone supplies is the band
-   widths and which colour table entry the blue is.
+   widths and which color table entry the blue is.
 
-   They are not typed-in figures of the kind this page avoids elsewhere: the
-   installer check reads all four back out of the executable and fails if any
-   differs, so they cannot drift from what the program does. THE BLUE IS MEANT
-   TO BE CHANGED BY HAND -- it is the one figure here a reader might want
-   different, and it is the last fallback, used only when the open file's
-   colour table does not have one. */
+   They are not typed-in numbers of the kind this page avoids elsewhere: all
+   four are read back out of the executable in the installer check, which
+   fails if any differs, so they cannot drift from the program. THE BLUE IS
+   MEANT TO BE CHANGED BY HAND -- it is the one number here that a reader
+   might have a reason to change, and it is the last fallback, used only when
+   there is none in the open file's color table. */
 const DLG_BOX_DEFAULTS = { tile: 0x19D, top: 4, side: 8, clut: 256, offset: 18, blue: [0, 0, 168] };
 
 function installDialogueBox() {
@@ -820,10 +817,10 @@ function installDialogueBox() {
   window.DIALOGUE_BOX = out;
   let style = document.getElementById('gameBoxStyle');
   if (!style) { style = document.createElement('style'); style.id = 'gameBoxStyle'; document.head.appendChild(style); }
-  /* The blue runs whatever is open: the stylesheet is already showing the
-     default, and this replaces it only when the file has one. The
-     frame gates itself further down, because its tile has to come out of an
-     archive and resolveTileImage answers with nothing when there is none. */
+  /* The blue is set whatever is open: the default is already on screen from
+     the stylesheet, and this replaces it only when there is one in the file.
+     The frame is gated further down, because its tile is read from an
+     archive and is null with none open. */
   let rule = '';
   try {
     const fork = window.CYTHERA_RSRC;
@@ -833,9 +830,9 @@ function installDialogueBox() {
       if (n > 1 && d.length >= o + 6) out.blue = [d[o], d[o + 2], d[o + 4]];
     }
   } catch (e) { out.blue = null; }
-  // The open file's colour where it has one, the documented default
-  // where it does not -- and the default is the figure the program gives,
-  // which the installer check reads back out of the executable.
+  // The open file's color where there is one, and the documented default
+  // otherwise -- and the default is the program's number, read back out
+  // of the executable in the installer check.
   if (!out.blue) { out.blue = D.blue.slice(); out.blueFromDefault = true; }
   rule += '.tabSheet { --boxBlue:rgba(' + out.blue.join(',') + ',.5); }\n';
   style.textContent = out.css = rule;
@@ -847,8 +844,8 @@ function installDialogueBox() {
   try { im = resolveTileImage(tile); } catch (e) { im = null; }
   if (!im || im.length !== 1024) return;
   encodeIndexedPNG(32, 32, im, PAL_RGB, null).then(png => {
-    // base64 by hand: the page has no other need of it and the smoke's
-    // sandbox has no btoa.
+    // base64 by hand: there is no other need of it on the page and no
+    // btoa in the smoke's sandbox.
     const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
     let b = '';
     for (let i = 0; i < png.length; i += 3) {
@@ -856,18 +853,18 @@ function installDialogueBox() {
       b += A[n >> 18] + A[(n >> 12) & 63] + (i + 1 < png.length ? A[(n >> 6) & 63] : '=') + (i + 2 < png.length ? A[n & 63] : '=');
     }
     const t = top, w = side;
-    const css = rule + '.tabSheet { border-width:' + t + 'px ' + w + 'px; border-image-source:url(data:image/png;base64,' + b + '); border-image-slice:' + t + ' ' + w + '; border-image-repeat:repeat; }\n';
+    const css = rule + '.tabSheet { border-width:' + t + 'px ' + w + 'px. Border-image-source:url(data:image/png;base64,' + b + '). Border-image-slice:' + t + ' ' + w + '. Border-image-repeat:repeat; }\n';
     style.textContent = out.css = css;
     out.frame = true;
   }).catch(() => {});
 }
 
 /* Which face the page is set in. Three sources and one rule: the reader's
-   choice comes first, and without one the game's face is used when an open file
-   has given us one and Chicago Kare otherwise. Every stack ends in the
-   system sans because Chicago Kare does not have a handful of the marks this
-   page uses, and those should fall through to what stood beside Chicago on a
-   real Macintosh rather than to a serif.
+   choice comes first, and without one the game's face is used when there is one
+   from an open file and Chicago Kare otherwise. Every stack ends in the system
+   sans because a handful of the marks on this page are not in Chicago Kare, and
+   those should fall through to what stood beside Chicago on a real Macintosh
+   rather than to a serif.
 
    Kept apart from installGameFont on purpose: that one makes the TrueType out
    of the file's sfnt whatever the page is drawing in, so the game's font can
@@ -920,28 +917,28 @@ function setFaceChoice(v) {
    map with it, and getComputedStyle is exactly the sort of thing a harness or
    an old browser stubs without getPropertyValue. */
 function canvasFace(px) {
-  // Read from the variable setFace() publishes, never from the document. The
-  // first version of this called getComputedStyle for --face, which is a style
-  // flush, and both callers run inside paintAtlas: that put two forced
-  // recalculations into every frame of every pan and zoom of the World tab,
-  // and the map went jerky within an hour of shipping. The stack is a string
-  // this file already has; there is nothing to request from the document.
+  // Read from the variable setFace() publishes, never from the document.
+  // getComputedStyle for --face is a style flush, and both callers run inside
+  // paintAtlas: that put two forced recalculations into every frame of every
+  // pan and zoom of the World tab, and the map went jerky. The stack is a
+  // string that is already here; there is nothing to request from the
+  // document.
   return px + 'px ' + (window.FACE_STACK_NOW || FACE_STACKS[window.FACE_IN_USE] || FACE_STACKS.chicago);
 }
 // Settle the face at load, not only when a font loads: the stylesheet's
-// default covers the first paint, but a reader who chose Chicago or this
-// device's face last time would otherwise have that choice ignored until a
-// file opened, and the radio would show nothing checked.
+// default covers the first paint, but the choice of a reader who chose
+// Chicago or this device's face last time would otherwise be ignored until
+// they opened a file, with nothing checked on the radio.
 try { setFace(); } catch (e) { quiet(e); }
 function installGameFont() {
   window.GAME_FONT = null;
   const fork = window.CYTHERA_RSRC;
   if (!fork) { window.GAME_FONT_STATE = 'no resource fork is open'; return; }
   const entry = gameFontResource();
-  if (!entry) { window.GAME_FONT_STATE = 'the resource fork has no sfnt'; return; }
+  if (!entry) { window.GAME_FONT_STATE = 'sfnt missing from the resource fork'; return; }
   let ttf;
   try { ttf = sfntToTrueType(fork.dataOf('sfnt', entry)); }
-  catch (e) { window.GAME_FONT_STATE = 'the page could not make a TrueType file of sfnt ' + entry.id + ': ' + e.message; return; }
+  catch (e) { window.GAME_FONT_STATE = 'TrueType error (sfnt ' + entry.id + '): ' + e.message; return; }
   window.GAME_FONT_TTF = ttf;
   if (typeof FontFace === 'undefined' || !document.fonts) { window.GAME_FONT_STATE = 'this browser cannot load a font from bytes'; return; }
   try {
@@ -1006,15 +1003,15 @@ const RSRC_DELVER_TYPES = {
    copiers (TViewer::CopyTile, TCopyTile and MaskAnyTile) run
    DisplacementFilterTile over a tile whose 0xF016 byte is nonzero, unless
    the preferences byte turns filters off: for each of the 1,024 pixels, one
-   whose colour has its bit in the mask is fetched from the source tile at
+   whose color has its bit in the mask is fetched from the source tile at
    the signed offset the current frame has for that pixel, the rest copied
    as they are. AdvanceDisplacementFilters steps every filter's frame by 1,024
    bytes each tick, or every other when the period is 1, and back to the
-   first past the end. So a filter is a period, a set of colours, and frames
+   first past the end. So a filter is a period, a set of colors, and frames
    of per-pixel offsets, and it is water, shore and seaweed rippling, lava
    and the void churning, fire shimmering, and trees and crops swaying. The
    68K slice does the same by GetResource('FILT') in CODE 1. Which tiles a
-   filter covers is 0xF016's, read here; the mask's colours are the game's
+   filter covers is 0xF016's, read here; the mask's colors are the game's
    own palette. */
 function rsrcDisplacementFilters() {
   const fork = window.CYTHERA_RSRC;
@@ -1053,9 +1050,10 @@ function drawFilterFrame(canvas, f, frame, px) {
 }
 
 /* A stamp declares its dimensions. A brush is sixteen entries, and they
-   are a four by four table rather than a run: every brush in the file has
-   exactly sixteen, and in the ones whose four corners of the diagonal are
-   zero the other twelve are the twelve tiles of one sheet -- one terrain
+   are a four by four table rather than a run: there are exactly sixteen
+   in every brush in the file, and in the ones whose four corners of the
+   diagonal are zero the other twelve are the twelve tiles of one sheet --
+   one terrain
    meeting another, with the diagonal empty because a terrain meeting itself
    needs no transition. The wall brushes have a tile on the diagonal too and
    have eight distinct tiles rather than twelve. Five of them (the beaches,
@@ -1073,8 +1071,8 @@ function rsrcTilePattern(type, data) {
     const n = Math.min(w * h, Math.floor((data.length - 4) / 2));
     const tiles = [];
     for (let i = 0; i < n; i++) tiles.push(u16be(data, 4 + i * 2));
-    // ID 128 is 164 bytes where the others are 132, so it has 32 bytes this
-    // reading does not account for. The 8x8 grid it declares is complete, so
+    // ID 128 is 164 bytes where the others are 132, so there are 32 bytes in
+    // it with an unknown meaning. The 8x8 grid it declares is complete, so
     // the extra is reported rather than inferred.
     return { tiles, cols: w, rows: h, extraBytes: data.length - 4 - w * h * 2 };
   }
@@ -1112,17 +1110,17 @@ function drawTilePattern(canvas, pat, px) {
   return canvas;
 }
 
-// Everything in the fork, in one list, so a gallery can show the Delver types
-// and still say what else is in there.
+// Everything in the fork, in one list: the Delver types for a gallery, and
+// the rest by name.
 function rsrcInventory() {
   const fork = window.CYTHERA_RSRC;
   if (!fork) return null;
   const delver = [], other = [];
   let bytes = 0;
   for (const t of fork.typeList) {
-    // sizeOf reads the length word without copying the payload, which is the
-    // whole reason it is separate from dataOf in js/mac-resfork.js -- summing
-    // the fork this way costs nothing.
+    // sizeOf is the length word alone, without a copy of the payload, which
+    // is the whole reason it is separate from dataOf in js/mac-resfork.js --
+    // summing the fork this way costs nothing.
     let size = 0;
     for (const e of fork.resourcesByType[t.type] || []) {
       try { size += fork.sizeOf(t.type, e); } catch (err) { /* a bad entry costs its size */ }
@@ -1158,7 +1156,7 @@ function renderRsrcSheet() {
   const inv = rsrcInventory();
   if (!inv) {
     out.textContent = 'This file is without a resource fork. Only some kinds of file have one. ' +
-      'A .hqx, MacBinary, or AppleSingle file includes both forks. A bare data fork leaves the resource fork out. ' +
+      'Both forks are in a .hqx, MacBinary, or AppleSingle file. The resource fork is missing from a bare data fork. ' +
       'Open "Cythera Data.hqx" again to get it.';
     return;
   }
@@ -1207,7 +1205,7 @@ function renderRsrcSheet() {
     box.className = 'mechView';
     box.style.cssText = 'grid-column:1/-1';
     box.innerHTML = '<div class="partsTitle">Displacement filters</div>' +
-      '<p class="mechSub">The game reads these when it starts (' + pefChip('LoadDisplacementFilters') + ') and runs one over every tile the table 0xF016 names for it (' + pefChip('DisplacementFilterTile') +
+      '<p class="mechSub">These are in memory from the start of the game (' + pefChip('LoadDisplacementFilters') + '). Each is for the tiles with its number in the table 0xF016 (' + pefChip('DisplacementFilterTile') +
       '). The game replaces each pixel whose color is in the filter’s set with the tile’s pixel at the offset the current frame gives for it. The frame moves on every tick (' + pefChip('AdvanceDisplacementFilters') +
       ') or every other tick when the period is 1. This is how the filters move water, shore, seaweed, lava, the void, fire, trees, and crops.</p>';
     for (const f of filters) {
@@ -1241,8 +1239,8 @@ function renderRsrcSheet() {
     fmtBytes(inv.bytes) + '. Showing ' +
     Object.keys(kinds).map(k => kinds[k] + ' ' + RSRC_DELVER_TYPES[k]).join(' and ') +
     (q ? ' matching “' + q + '”' : '') + '. ' +
-    'A stamp is a patch of terrain at the size it states. A brush is sixteen entries. This page shows them as a four-by-four table of one terrain meeting another. The empty cells are the ones the resource leaves at zero. The resource fork does not record the names of the rows and columns. ' +
-    'Also in the fork under Data › Cythera Data › Resource Fork: ' +
+    'A stamp is a patch of terrain at the size it states. A brush is sixteen entries. Here they are a four-by-four table of one terrain meeting another. The empty cells are zero in the resource. The names of the rows and columns are not in the resource fork. ' +
+    'More is in the fork under Data › Cythera Data › Resource Fork, ' +
     inv.other.map(r => r.count + ' ' + r.type.trim()).join(', ') + '.';
 }
 
@@ -1283,7 +1281,7 @@ function showRsrcDetail(type, id) {
     type + ' ' + entry.id + ': ' + RSRC_DELVER_TYPES[type] + ', ' + data.length + ' bytes' +
     (pat ? ', ' + pat.tiles.length + ' tiles in a ' + pat.cols + '×' + pat.rows + ' grid' : '') +
     (pat && pat.extraBytes ? '\n' + pat.extraBytes + ' bytes past the end of the grid that nothing accounts for' : '') +
-    (pat && pat.guessedShape ? '\nThe file has only a list of tiles. The grid shape is an estimate.' : '') +
+    (pat && pat.guessedShape ? '\nIn the file it is only a list of tiles. The grid shape is an estimate.' : '') +
     '\nOnly the editor uses these. Changing or deleting them has no effect on the game (according to the wiki).';
   head.appendChild(cap);
   grid.appendChild(head);
@@ -1337,12 +1335,11 @@ function rsrcViewFork() {
   return window.RSRC_SOURCE === 'app' ? window.APP_RSRC : window.CYTHERA_RSRC;
 }
 
-// When the archive came in through the installer, adoptArchive has already
-// opened the application's fork out of it and this is never reached. The
-// rest is for an archive opened alone: the application ships as
-// Cythera.hqx, extractDelverArchive() rejects it on purpose -- it is not a
-// Delver archive -- so this unwraps the container itself and retains only the
-// resource fork.
+// With an archive out of the installer, the application's fork is already
+// open from adoptArchive and this is never reached. The rest is for an
+// archive opened alone: the application ships as Cythera.hqx,
+// extractDelverArchive() rejects it on purpose -- it is not a Delver archive
+// -- so this unwraps the container itself and retains only the resource fork.
 // Local candidates by default -- the application is not in the repository --
 // but `?app=<url>` points at a remote copy, the same way `?src=` does for the
 // data archive. The published preview passes both, pointing at the owner's
@@ -1365,9 +1362,9 @@ async function loadApplicationFork() {
       const c = sniffMacContainer(raw);
       if (!c || !c.rsrc || !c.rsrc.length) { lastErr = 'no resource fork in ' + url; continue; }
       window.APP_RSRC = openResourceFork(c.rsrc);
-      // The RAW fork as well as the parsed one. The comparison section needs
-      // bytes: describeApplicationDiff opens both sides itself so that it can
-      // say the same things about an application this page never opened.
+      // The RAW fork as well as the parsed one, for the comparison section:
+      // describeApplicationDiff is given the bytes of both sides, so that it
+      // is the same comparison for an application that is not open here.
       window.APP_RSRC_RAW = c.rsrc; window.APP_RSRC_EDITS = new Map();
       window.APP_DATA = c.data && c.data.length ? c.data : null; window.APP_PEF = null;
       window.APP_RSRC_STATE = ''; window.APP_PRISTINE = null;
@@ -1379,7 +1376,7 @@ async function loadApplicationFork() {
       return window.APP_RSRC;
     } catch (e) { lastErr = e.message; }
   }
-  window.APP_RSRC_STATE = 'The page could not load the program: ' + lastErr;
+  window.APP_RSRC_STATE = 'Program load error: ' + lastErr;
   rerenderForkView();
   return null;
 }
@@ -1414,7 +1411,8 @@ let _rsrcForkCount = 0;
    fall in the one 64 KB stretch 0x013E0000 to 0x013EFFFF, and 182 of those
    point a little past the word's place in the block, as a stack's saved
    frame pointers do; 38 more are ROM addresses (0x4080xxxx to 0x40BFxxxx),
-   and 'QD3D' appears five times. A shuffle of the same bytes gives 9 words
+   and 'QD3D' appears five times. In a shuffle of the same bytes there are
+   9 words
    in that stretch, which is the control. So PORT 1 is a copy of a block of
    the editing Mac's memory, saved through the picture compressor, most
    likely a 64 by 64 buffer with no drawing in it.
@@ -1469,10 +1467,10 @@ function cytheraForkArtifacts(type, data) {
    above. A frame is a linked word on a 16-byte boundary. It runs to the
    word its back chain gives, or to the next frame if that comes first,
    since a stale stack leaves frames of earlier calls inside later ones.
-   The Mac OS PowerPC convention puts the caller's frame address at 0, the
-   saved condition register at 4 and the saved return address at 8. A
-   routine fills the last two only when it needs to, so some hold stale
-   values from an earlier call. The rest of a frame is the routine's saved
+   In the Mac OS PowerPC convention the caller's frame address is at 0,
+   the saved condition register at 4 and the saved return address at 8.
+   The last two are filled only when needed, so some hold stale values
+   from an earlier call. The rest of a frame is the routine's saved
    registers and local values, which nothing here reads. Anywhere in the
    block, a word in the ROM's range (0x40800000 to 0x40BFFFFF), a word in
    the block's 64 KB and the letters QD3D and LDEF have separate fields,
@@ -1609,8 +1607,9 @@ function forkStringList(fork, id) {
   try { return decodeSTRList(fork.dataOf('STR#', entry)); } catch (e) { return null; }
 }
 
-// Which views re-render when the application's fork loads, or the filter
-// changes: everything drawn from a fork rather than the archive.
+// The views to render again after a load of the application's fork or a
+// change of the filter: everything drawn from a fork rather than the
+// archive.
 function rerenderForkView() {
   const v = window.CUR_SUBN;
   if (currentMode !== 'sheet') return;
@@ -1787,20 +1786,19 @@ function renderMacRsrcSheet() {
    it back with Replace with a PNG on the image's page. The PNG is read by
    pngDecode (js/delv-artpack.js), which needs no canvas, and packed into the
    resource by rsrcReplaceImage (js/mac-rsrc-types.js): a PICT, an icon of
-   any of the six kinds, a cursor, a colour icon or a pattern, in the form
+   any of the six kinds, a cursor, a color icon or a pattern, in the form
    it had, with a PNG of another size rejected. utilities/image_write_check.mjs
    compares the result with the decoders over every image of both forks.
 
-   Cythera Data's fork is replaced in window.CYTHERA_RSRC_RAW, as the font
-   swap's is, so it is in Replacement Files and the disk image with no more
-   work, and RSRC_PICTURES names what changed for the Patch in Progress. The program's
-   fork is the program's, which leaves the page only as the program: an
-   edit there is kept in APP_RSRC_EDITS with the bytes it replaced, and
-   basketProgram writes the edits into whichever program it builds, so the
-   program is in Replacement Files when its images changed even with no
-   program fix chosen. A Magpie patch has no room for either fork, and the
-   disk image has Cythera Data alone, so basketLeftOut names what each
-   leaves out.
+   Cythera Data's fork is replaced in window.CYTHERA_RSRC_RAW, as the font swap's is,
+   so it is in Replacement Files and the disk image with no more work, and the changes
+   are listed for the Patch in Progress in RSRC_PICTURES. The program's fork is the
+   program's, which leaves the page only as the program: an edit there is kept in
+   APP_RSRC_EDITS with the bytes it replaced, and the edits are written in
+   basketProgram into whichever program is built there, so the program is in
+   Replacement Files when its images changed even with no program fix chosen. There is
+   no room for either fork in a Magpie patch, and Cythera Data alone is in the disk
+   image, so what is left out of each is listed in basketLeftOut.
 --------------------------------------------------------------------------- */
 window.RSRC_PICTURES = new Map();   // 'PICT 130' -> the PNG's file name: Cythera Data's fork
 window.APP_RSRC_EDITS = new Map();  // 'icl8 128' -> {type, id, name, was, now}: the program's fork
@@ -1825,9 +1823,9 @@ function setForkImage(side, type, id, bytes) {
   const reopened = openResourceFork(raw);     // it must read back, or it is not written
   if (side === 'app') { window.APP_RSRC_RAW = raw; window.APP_RSRC = reopened; }
   else { window.CYTHERA_RSRC_RAW = raw; window.CYTHERA_RSRC = reopened; }
-  // After Apply to Site Data the program as it arrived is APP_PRISTINE, and
-  // the fixes are built from it; the image is written there too, so that a
-  // restored image does not come back in the next program built.
+  // After Apply to Site Data the original program is APP_PRISTINE, and the
+  // fixes are built from it; the image is written there too, so that a
+  // restored image does not come back in the next build of the program.
   const p = side === 'app' && window.APP_PRISTINE;
   if (p && p.rsrc) {
     const ps = resourceForkSpec(openResourceFork(p.rsrc));
@@ -1872,18 +1870,17 @@ function programWithImages(rsrc) {
   const spec = resourceForkSpec(openResourceFork(rsrc));
   for (const rec of edits.values()) {
     const r = spec.resources.find(x => x.type === rec.type && x.id === rec.id);
-    if (!r) throw new Error('This program has no ' + rec.type + ' ' + rec.id + ' to replace.');
+    if (!r) throw new Error('Missing resource: ' + rec.type + ' ' + rec.id + '.');
     r.data = rec.now;
   }
   return writeResourceFork(spec);
 }
-/* The Finder flags a program is written with: hasBundle (0x2000) when its
-   fork has a BNDL, as the shipped Cythera has. Without the bit the Finder
-   never reads the BNDL, and the program and its documents have blank icons,
-   which is how every program Grimoire wrote came out until 21 October 2026.
-   Read from the fork rather than carried from wherever the program came
-   from, because a program chosen in MacBinary or BinHex and one taken out
-   of the installer come with different records of their flags. */
+/* The Finder flags a program is written with: hasBundle (0x2000) when there
+   is a BNDL in its fork, as in the shipped Cythera. Without the bit the
+   BNDL is never read in the Finder, and the program and its documents have
+   blank icons. Taken from the fork rather than carried from the program's
+   container, because a program chosen in MacBinary or BinHex and one taken
+   out of the installer come with different records of their flags. */
 function programFinderFlags(rsrc) {
   try { return (openResourceFork(rsrc).resourcesByType.BNDL || []).length ? 0x2000 : 0; }
   catch (e) { quiet(e, 'the program\u2019s Finder flags'); return 0; }
@@ -1897,7 +1894,7 @@ function forkPicturePicked(input, side, type, id) {
     catch (e) { setStatus('The page could not replace ' + type + ' ' + id + '. ' + e.message, true); return; }
     showMacRsrcDetail(type, id, side);
     setStatus('Replaced ' + type + ' ' + id + ' with ' + f.name + '. The Patch in Progress in Tools › Patch Generator downloads it.');
-  }).catch(e => setStatus('The page could not read ' + f.name + ': ' + e.message, true));
+  }).catch(e => setStatus('Unreadable file (' + f.name + '): ' + e.message, true));
 }
 function forkPictureRestore(side, type, id) {
   try { restoreForkImage(side, type, id); }
@@ -1907,8 +1904,9 @@ function forkPictureRestore(side, type, id) {
 }
 
 function showMacRsrcDetail(type, id, source) {
-  // A view over both forks gives the fork in the link; a one-fork view retains
-  // the older `TYPE:id` form, so saved links to it still open.
+  // In a link to a view over both forks the fork is given; a link to a
+  // one-fork view is still in the older `TYPE:id` form, so saved links to it
+  // still open.
   const both = FORK_VIEWS[window.CUR_SUBN] && FORK_VIEWS[window.CUR_SUBN].source === 'both';
   if (source) window.RSRC_SOURCE = source === 'app' ? 'app' : 'data';
   markDetailView('macrsrc', (both ? window.RSRC_SOURCE + ':' : '') + type + ':' + id);
@@ -2069,7 +2067,7 @@ function showMacRsrcDetail(type, id, source) {
 
   out.textContent = arts.length
     ? type + ' ' + entry.id + ': ' + arts.length + ' decoded view' + (arts.length === 1 ? '' : 's') + '.'
-    : type + ' ' + entry.id + ': the page cannot decode this type. The bytes are below.';
+    : type + ' ' + entry.id + ': a type without a decoder here. The bytes are below.';
 }
 
 
@@ -2117,9 +2115,10 @@ function renderCharacterSheet() {
     inner.appendChild(pc);
     wrap.appendChild(inner);
     const info = spriteFrameInfo(d.tile, d.rec.proptype);
-    /* The hero's record is the player, who is the hero or the heroine; the
-       file has a sprite for each (HERO_SPRITES), so both walk around the one
-       portrait, half a loop apart (the maintainer, 22 September 2026). */
+    /* The hero's record is the player, who is the hero or the heroine; there
+       is a sprite for each in the file (HERO_SPRITES), so both walk around
+       the one portrait, half a loop apart (the maintainer, 22 September
+       2026). */
     const heroine = HERO_SPRITES.find(h => h.key === 'heroine');
     const isHero = d.rec.proptype && d.rec.proptype === (HERO_SPRITES.find(h => h.key === 'hero') || {}).proptype;
     const herInfo = isHero && heroine ? spriteFrameInfo(0, heroine.proptype) : null;
@@ -2150,8 +2149,8 @@ function renderCharacterSheet() {
   out.textContent = 'Characters: ' + shown + ' with records. Tap one to see everything about them.';
 }
 
-// Open the character's zone, centre the view on them and flag them so the
-// map layer can highlight who you came from.
+// Open the character's zone, center the view on them and flag them, for
+// the highlight on the map.
 function showCharacterOnMap(i) {
   const c = characterRecord(i);
   if (!c || !c.zone) return;
@@ -2172,14 +2171,14 @@ function showCharacterOnMap(i) {
     mapView.x = vp.clientWidth / 2 - tx * cm.TS * mapView.scale;
     mapView.y = vp.clientHeight / 2 - ty * cm.TS * mapView.scale;
     clampMapPan(); applyMapTransform(); drawCharacterLayer();
-    // Ring the square as well as centring on it: on a busy map the centre
+    // Ring the square as well as centring on it: on a busy map the center
     // of the viewport is not a mark anyone can see.
     setMapSelection(tx, ty);
   });
 }
 
-// Join only the fields that have a value, and emit nothing at all if none of
-// them do, so an empty row never appears.
+// Join only the fields with a value, and emit nothing at all if there are
+// none, so an empty row never appears.
 // A third element is where the figure was read from, and the figure opens
 // it (srcNum). A pair with none prints plain, as it did.
 function statLine(pairs) {
@@ -2191,14 +2190,14 @@ function statLine(pairs) {
 function showCharacterDetail(i) {
   stopSpriteAnimations();
   markDetailView('char', i);
-  // A single wide panel dropped into the gallery's multi-column grid was
-  // being squeezed into one ~100px track, which wrapped every button's label
-  // onto a separate line and made the whole panel look squashed to the left.
+  // A single wide panel in the gallery's multi-column grid is squeezed into
+  // one ~100px track, which wraps every button's label onto a separate line
+  // and makes the whole panel look squashed to the left.
   document.getElementById('sheetGrid').style.display = 'block';
   const d = characterDossier(i);
-  // A link can point at a character this archive does not have -- a saved game
-  // has only what play changed, and a shared link outlives the file it was
-  // made from. Say so rather than throwing on the way to the first field.
+  // The character in a link may be missing from this archive -- in a saved
+  // game there is only what play changed, and a shared link outlives its file.
+  // Say so rather than throwing on the way to the first field.
   if (!d) {
     const g = document.getElementById('sheetGrid');
     g.innerHTML = '';
@@ -2209,13 +2208,13 @@ function showCharacterDetail(i) {
     g.appendChild(back);
     const note = document.createElement('div');
     note.className = 'sv-warn';
-    // A slot the table has and nobody fills is a different answer from a
-    // number past the table: stating "a saved game contains only what play
-    // has changed" of slot 206 sent a reader looking for a person.
+    // A slot in the table that nobody fills is a different answer from a
+    // number past the table: the words about a saved game, on slot 206,
+    // sent a reader looking for a person.
     const slot = loadCharacterTable()[i];
     note.textContent = slot
-      ? 'Character slot ' + i + ' is empty. No one in this file has that number.'
-      : 'This file has no character ' + i + '. A saved game contains only what play has changed. A link can also outlast its file.';
+      ? 'Character slot ' + i + ' is empty. In this file that number is nobody’s.'
+      : 'Character ' + i + ' is not in this file. In a saved game there are only the changes from play. A link can also outlast its file.';
     g.appendChild(note);
     document.getElementById('output').textContent = slot ? 'Character slot ' + i + ' is empty.' : 'Character ' + i + ' is not in this file.';
     return;
@@ -2263,8 +2262,8 @@ function showCharacterDetail(i) {
   if (i === 1) panel.appendChild(heroPortraitCard());
 
   const r = d.rec;
-  // Every figure below opens the byte of 0xF009 it was read from. The
-  // record is 32 bytes and the index is the character's.
+  // Every number below opens its byte of 0xF009. The record is 32 bytes
+  // and the index is the character's.
   const cSrc = (off, what) => ({ resid: 0xF009, byte: r.index * 32 + off, stride: 32, what });
   const info = document.createElement('div');
   info.style.cssText = 'font-size:0.875rem;line-height:1.7';
@@ -2317,7 +2316,7 @@ function showCharacterDetail(i) {
   /* What they wear and what they carry, as two headed groups of pictures
      with their names (the maintainer, 6 October 2026: the one Carries row
      was tiny text, apart from the things it named, and showed "equipped" in
-     a grey word after a name). What a carried container contains is listed
+     a gray word after a name). What a carried container contains is listed
      under it. In the open and not folded with the parts: it is the
      character, not a link to something else. */
   {
@@ -2332,7 +2331,7 @@ function showCharacterDetail(i) {
       d.schedule.map(e => {
         const h = e.hour, ampm = h === 0 ? '12am' : h < 12 ? h + 'am' : h === 12 ? '12pm' : (h - 12) + 'pm';
         // A schedule entry is eight bytes of 0xF00B, and `at` is where this
-        // one sits, so each figure opens the bytes it was read from.
+        // one sits, so each number opens its bytes there.
         const sSrc = (off, what) => e.at === undefined ? null : { resid: 0xF00B, byte: e.at + off, stride: 8, what };
         return '<div style="font-size:0.8125rem">' + srcNum(sSrc(0, 'the hour'), ampm.padStart(5)) + ', ' + e.where +
                ' (' + srcNum(sSrc(5, 'the packed level, x, and y'), String(e.x)) + ', ' +
@@ -2356,16 +2355,15 @@ function showCharacterDetail(i) {
   out.textContent = d.name + ', character ' + i;
 }
 
-/* The hero's portrait: where the one in play comes from. exePortraitChoice
-   in js/page-rules.js reads the slot arithmetic and the two ids out of the
-   program, so with no application open the card shows only where the
-   figures come from, not the figures. What the file has at those ids is the file's
-   own evidence: twelve in the shipped scenario. How many the dialog offers
-   is the picker list's rows times its columns, and which it draws is its
-   LDEFDraw's stride (exePortraitsOffered); the rest of the run, six copies
-   of one blank face, are counted off the file as never displayed, and
-   drawn dimmed. A saved game has the chosen one as its 0x8800 and none
-   of the twelve. */
+/* The source of the hero's portrait in play. The slot arithmetic and the two ids
+   are read out of the program in exePortraitChoice in js/page-rules.js, so with no
+   application open only the source of the numbers is on the card, not the numbers.
+   What is at those ids is the file's evidence: twelve in the shipped scenario. How
+   many are offered in the dialog is the picker list's rows times its columns, and
+   which are drawn is its LDEFDraw's stride (exePortraitsOffered); the rest of the
+   run, six copies of one blank face, are counted off the file as never displayed,
+   and drawn dimmed. In a saved game the chosen one is the 0x8800 and none of the
+   twelve is there. */
 function heroPortraitCard() {
   const card = document.createElement('div');
   card.style.cssText = 'font-size:0.8125rem;line-height:1.7;margin:0 0 12px';
@@ -2375,8 +2373,8 @@ function heroPortraitCard() {
   if (!pc) {
     card.innerHTML = head + (isSave
       ? 'The portrait above is this file\u2019s 0x8800. The player chose it when making the character. '
-      : 'The portrait above is the scenario\u2019s 0x8800. The game never shows it in play. ') +
-      'The program sets which portraits the game offers at character creation and where it writes the chosen one. The program is not open.';
+      : 'The portrait above is the scenario\u2019s 0x8800. It is never on screen in play. ') +
+      'The portraits at character creation and the place of the chosen one are in the program. The program is not open.';
     return card;
   }
   const hex = v => '0x' + v.toString(16).toUpperCase();
@@ -2385,11 +2383,11 @@ function heroPortraitCard() {
   for (let r = first; r < first + 64 && getResourceBytes(ARCHIVE, r); r++) slots.push(r);
   let text = head + (isSave
     ? 'The portrait above is the one the player chose when making this character and ' + srcNum(pc.writes, 'saved') + ' in this file. '
-    : 'The game never shows the portrait above in play. It uses the one the player chooses at character creation and ' + srcNum(pc.writes, 'saves') + ' it in the saved game file. ');
+    : 'The portrait above is never on screen in play. The one in play is the player’s choice at character creation. ' + srcNum(pc.writes, 'Its place') + ' is the saved game file. ');
   const choices = 'The ' + srcNum(pc.first, 'choices') + ' at character creation';
   if (!slots.length) { card.innerHTML = text + choices + ' are not in this file.'; return card; }
-  // Which of the run the list draws: column c, row r is the first plus the
-  // stride times c plus r.
+  // Which of the run are drawn in the list: column c, row r is the first
+  // plus the stride times c plus r.
   const off = pc.offered, shown = new Set();
   if (off) for (let c = 0; c < off.cols; c++) for (let r = 0; r < off.rows; r++) shown.add(first + off.stride.v * c + r);
   const faces = new Map();
@@ -2478,12 +2476,12 @@ function renderCompositeSheet() {
 function setMode(m) { setModeImpl(m); syncDeepLink(); updateGalleryTools(); }
 function onCategoryChange() { clearPropFilter(); onCategoryChangeImpl(); syncDeepLink(); updateGalleryTools(); }
 
-// Leaving a view has to stop what that view started. Sprite animation was
-// only ever stopped by the three sheets that start it, so walking from the
-// character gallery to any other category left up to a few dozen intervals
-// redrawing canvases that are no longer in the document -- for the life of the
-// page. The map cycle and the audio element had the same problem: sound went
-// on playing from a panel that was no longer on screen.
+// On the way out of a view, everything started there has to stop. With sprite
+// animation stopped only by the three sheets with a start of it, walking from
+// the character gallery to any other category left up to a few dozen intervals
+// redrawing canvases gone from the document -- for the life of the page. The
+// map cycle and the audio element had the same problem: sound went on playing
+// from a panel that was off the screen.
 function stopAllViewActivity() {
   try { document.body.classList.remove('worldTab'); } catch (e) { quiet(e); }
   closeEditors();
@@ -2498,12 +2496,12 @@ function stopAllViewActivity() {
   if (audio && !audio.paused) audio.pause();
 }
 
-/* The sheet comes back and the atlas panel goes. Called from setModeImpl and,
-   since a numbered gallery never passes through setMode (onCategoryChangeImpl
-   draws its contact sheet directly), from the category change as well: with
+/* Back to the sheet from the atlas panel. Called from setModeImpl and, since
+   there is no setMode call on the way to a numbered gallery (its contact sheet is
+   drawn directly in onCategoryChangeImpl), from the category change as well: with
    only the first, going from the World to any gallery of the archive --
-   Functions, Portraits, Music -- lit the new tab and left the world on
-   screen, with the gallery drawn out of sight under it (22 September 2026). */
+   Functions, Portraits, Music -- lit the new tab and left the world on screen,
+   with the gallery drawn out of sight under it (22 September 2026). */
 function leaveAtlas() {
   const sheet = document.getElementById('tabSheet');
   if (sheet) sheet.style.display = '';
@@ -2519,22 +2517,24 @@ function setModeImpl(m) {
      restore has to happen here rather than inside renderMapResource, because
      by then the caller has already set its display values and putting the
      saved ones back overwrites them -- which showed up as the resource nav
-     vanishing from Entities > Regions after a visit to the World tab. First,
-     then whatever this view needs. */
-  // Coming back from the atlas: the sheet returns and the atlas panel goes.
+     vanishing from Entities > Regions after a visit to the World tab. First
+     the restore, then the needs of this view. */
+  // Coming back from the atlas: the sheet is back and the atlas panel is
+  // gone.
   if (window.CUR_SUBN !== 'WORLD') leaveAtlas();
   window.DETAIL_VIEW = null;   // a detail view is what we are leaving
   // Where the page sits afterwards is viewScrollOnNav's (js/page-archive.js):
-  // a detail view opens at the top and its gallery comes back to where it
-  // was left, by address, where this kept one offset for every gallery.
+  // The top is the start of a detail view. The gallery is back where the
+  // reader left it, by address, rather than by one offset for every
+  // gallery.
   currentMode = m;
   // Before the early returns below, so a view without a bar (Tools, the
   // Changes tab, a dossier) does not inherit the last gallery's.
   updateUnditherBar();
-  // The dedicated mode buttons are gone: gallery is the only entry point,
-  // clicking a tile is what means "single", and #sheetGrid is reset to grid
-  // layout by default (detail views that need a single wide column switch it
-  // to block and must switch it back -- see returnToSheet()).
+  // Gallery is the only entry point, clicking a tile is what means "single",
+  // and #sheetGrid is reset to grid layout by default (detail views with a
+  // single wide column switch it to block and must switch it back -- see
+  // returnToSheet()).
   clearSheetGridLayout();
   if (window.CUR_SUBN === 'CHARACTERS') { renderCharacterSheet(); return; }
   if (window.CUR_SUBN === 'PROPS' || window.CUR_SUBN === 'SCENERY') { renderPropTypeSheet(); return; }
@@ -2583,7 +2583,7 @@ function setModeImpl(m) {
   document.getElementById('mapPreview').style.display = 'none';
   document.getElementById('artUsage').style.display = 'none';
   document.getElementById('sheetGrid').innerHTML = '';
-  cancelUndither();      // whatever was queued is for the view just left
+  cancelUndither();      // whatever was queued is for the last view
   updateUnditherBar();
   if (isComposite) { renderCompositeSheet(); return; }
   if (m === 'sheet') { renderContactSheet(); return; }

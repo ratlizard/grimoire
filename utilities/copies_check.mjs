@@ -18,7 +18,7 @@ const copyFiles = fs.readdirSync(path.join(ROOT, 'js')).filter(f => /^mac-.*\.js
 let bad = 0;
 for (const f of copyFiles) {
   const bPath = path.join(sourceDir, f);
-  if (!fs.existsSync(bPath)) { console.log(`FAIL ${f}: mac-files has no such file`); bad++; continue; }
+  if (!fs.existsSync(bPath)) { console.log(`FAIL ${f}: no such file in mac-files`); bad++; continue; }
   if (!fs.readFileSync(path.join(ROOT, 'js', f)).equals(fs.readFileSync(bPath))) { console.log(`FAIL ${f}: differs from ${bPath}`); bad++; }
 }
 console.log(`${copyFiles.length} mac-* files, ${copyFiles.length - bad} identical to mac-files'`);

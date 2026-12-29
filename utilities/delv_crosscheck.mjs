@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Checks index.html against delvmod, the reference implementation
-// this project's knowledge of the Cythera archive came from.
+// Checks index.html against delvmod, the reference implementation and
+// the source of this project's knowledge of the Cythera archive.
 //
 //   node utilities/delv_crosscheck.mjs index.html \
 //        delvmod "$TMPDIR/Cythera Data.data"
@@ -8,7 +8,7 @@
 // The viewer has copies of several tables that delvmod worked out first:
 // which subindexes are encrypted, and the symbol names that make a disassembled
 // script readable. A copy drifts silently -- nothing in a browser reports
-// that a syscall is labelled with the wrong name, or that a resource is being
+// that a syscall is labeled with the wrong name, or that a resource is being
 // shown as raw ciphertext. So this re-reads the tables out of delvmod's Python
 // and compares.
 //
@@ -21,8 +21,9 @@
 // Nothing in the delvmod checkout is modified or executed; only read. Parsing
 // the source also compares the tables as literally written, with nothing run
 // in between. (When this was written the library did not import on 3.11+ at
-// all -- inspect.getargspec was gone and rdasm imports parsley; the fork has
-// since fixed getargspec internally, and parsley only gates rdasm, but the
+// all -- inspect.getargspec was gone and rdasm imports parsley; since then
+// getargspec is fixed internally in the fork, and parsley only gates rdasm,
+// but the
 // read-don't-run design stays because it is the more robust comparison.)
 
 import {readFileSync, existsSync} from 'node:fs';
@@ -129,7 +130,7 @@ try {
   new vm.Script(pageSource(htmlPath) + '\n;window.__peek = n => eval(n);', {filename: htmlPath})
     .runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: the viewer threw while loading: ' + e.message);
+  console.error('FATAL: the viewer threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 const peek = n => { try { return ctx.__peek(n); } catch (e) { return undefined; } };
@@ -152,7 +153,7 @@ const setsEqual = (a, b) => a && b && a.size === b.size && [...a].every(v => b.h
     else fail('per-resource exceptions', `viewer ${[...(vSingle || [])]} vs delvmod ${[...expectedClear]}`);
 
     const overlap = [...REF_ENCRYPTED].filter(s => REF_CLEAR.has(s));
-    if (overlap.length) fail('delvmod tables', 'a subindex is in both lists: ' + overlap.join(', '));
+    if (overlap.length) fail('delvmod tables', 'a subindex is in both lists. Found ' + overlap.join(', '));
   }
 }
 
@@ -302,11 +303,10 @@ if (!dataPath) {
 // ---- 5. the one reading delvmod does not have ------------------------------
 // 0x1xxxxxxx word constants. delvmod classes the whole 0x10000000-0x2FFFFFFF
 // range as unidentified; the wiki reads the 0x1 nibble as a reference to a
-// local variable, and that is what dvmWord renders. It is the only part of the
+// local variable, rendered in dvmWord. It is the only part of the
 // word decoder without a reference implementation behind it, so it is held to
 // separate evidence instead: every such reference should refer to a local that
-// its function declares, and usually one that same function also reads
-// directly.
+// is declared in its function and usually read directly there too.
 if (dataPath && existsSync(dataPath) && typeof ctx.dvmExtents === 'function') {
   let refs = 0, inRange = 0, alsoReadDirectly = 0, rawZero = 0;
   const SCRIPT_SUBN = [0, 3, 7, 8, 9, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24, 25, 26, 27, 29, 47];
@@ -393,7 +393,7 @@ if (dataPath && existsSync(dataPath) && typeof ctx.parseDelverPropList === 'func
                             'supposed to be a strict superset of show_in_map()');
   else
     ok('prop visibility', `${records} records, ${agree} match, ${viewerOnly} drawn here that ` +
-       'delvmod hides (characters; EGG/ROOF markers excluded), none the other way');
+       'delvmod hides (characters. EGG/ROOF markers excluded), none the other way');
 }
 
 // ---- 7. the prop location word ---------------------------------------------
@@ -430,7 +430,7 @@ if (dataPath && existsSync(dataPath) && typeof ctx.parseDelverPropList === 'func
         if (r.carriedBy !== null) carried++;
         else if (r.container !== null) contained++;
         else floor++;
-        // A containment link has to point at something that exists.
+        // The target of a containment link must exist.
         if (r.container !== null && (r.container < 0 || r.container >= recs.length)) bad++;
       }
     }
@@ -482,7 +482,7 @@ if (dataPath && existsSync(dataPath) && typeof ctx.mapRoofSections === 'function
   if (!maps) ok('roofs', 'no roofed maps in this archive');
   else if (badIndex) fail('roofs', `${badIndex} sections name a block the map does not declare`);
   else if (offMap > 2) fail('roofs', `${offMap} sections run past the map edge — more than the two known`);
-  else ok('roofs', `${maps} roofed maps, ${sections} sections placed, ${unplaced} declared blocks ` +
+  else ok('roofs', `${maps} roofed maps, ${sections} placed sections, ${unplaced} declared blocks ` +
                    `never placed, ${offMap} clipped at the map edge`);
 }
 
@@ -491,8 +491,8 @@ if (dataPath && existsSync(dataPath) && typeof ctx.mapRoofSections === 'function
 // (DELVMOD_SOUND_NAMES), shown with the names from outside the game's text. The
 // copy is typed, so it is compared with the wiki page each run: the same ids,
 // each name the wiki's without its "*" marks and bracketed notes (and a "[sic]"
-// the copy adds), the "?" and "??" entries included. A wiki page that changes,
-// or a slip in the copy, fails here.
+// the copy adds), the "?" and "??" entries included. After a change to a wiki
+// page, or a slip in the copy, there is a failure here.
 {
   const page = `${delvPath}/wiki/Cythera Data Subindex 144.md`;
   const mine = peek('DELVMOD_SOUND_NAMES');

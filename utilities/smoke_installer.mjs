@@ -1,6 +1,7 @@
 // smoke_installer.mjs -- one part of the UI smoke: the installer opened through adoptArchive: its views, the executable, the program's figures and keys, the hero portrait, preferences, the dialogue box, the vocabulary, icons, the installer text and its versions.
-// Cut out of viewer_smoke.mjs on 18 September 2026 at a point where the open
-// file changes, so it runs from a fresh boot (smoke_boot.mjs) as a separate
+// Cut out of viewer_smoke.mjs on 18 September 2026 at a point where another
+// file is opened, so it runs from a fresh boot (smoke_boot.mjs) as a
+// separate
 // process. Run alone with
 //   node utilities/viewer_smoke.mjs index.html "$TMPDIR/Cythera Data.data" "" <installers .sit> <saved game> installer
 // and with the other parts by naming them; with none named the runner drives
@@ -39,26 +40,28 @@ if (visePath && existsSync(visePath) && !onlyCat) {
     const pefhtml = (function all(el) { return (el.innerHTML || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
     const pef = ctx.appPef();
     if (!pef || !pef.routines || pef.routines.length < 1800 || !pef.loader || pef.loader.libraries.length !== 10)
-      fail('executable', 'the PEF was not read: ' + JSON.stringify(pef && [pef.sections.length, pef.loader && pef.loader.libraries.length, pef.routines && pef.routines.length]));
+      fail('executable', 'the PEF was not read. Found ' + JSON.stringify(pef && [pef.sections.length, pef.loader && pef.loader.libraries.length, pef.routines && pef.routines.length]));
     else if (!/InterfaceLib/.test(pefhtml) || !/TGameViewer::DoTicks/.test(pefhtml) || !/notes the compiler left/.test(pefhtml))
-      fail('executable', 'the Data Fork sheet does not show the libraries and the routines');
+      fail('executable', 'the Data Fork sheet is without the libraries and the routines');
     else if (peek('TAB_BY_ID').get('apppef').wip) fail('executable', 'the Data Fork tab is still faded with the application open');
     else {
       ctx.openPefRoutine('TMapWindow::KeyRoutine');
       const one = (function all(el) { return (el.innerHTML || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
-      if (!/0x437B8/.test(one) || !/KeyRoutine\(short\)/.test(one)) fail('executable', 'a routine chip does not land on the routine: ' + one.slice(0, 200));
-      else console.log(`  executable: ${pef.routines.length} routines named, ${pef.loader.symbols.length} imports from ${pef.loader.libraries.length} libraries; KeyRoutine at 0x437B8`);
+      if (!/0x437B8/.test(one) || !/KeyRoutine\(short\)/.test(one)) fail('executable', 'a routine chip does not land on the routine. Found ' + one.slice(0, 200));
+      else console.log(`  executable: ${pef.routines.length} routines named, ${pef.loader.symbols.length} imports from ${pef.loader.libraries.length} libraries. KeyRoutine at 0x437B8`);
     }
-    /* The routine notes, v1.330.0: what a routine does in plain words,
+    /* The notes on routines, v1.330.0: each routine's work in plain
+       words,
        written in the workbench (js/delv-routinenotes.js), each claim citing
-       the instructions that show it. The workbench checks its addresses
-       against its own reading of the program; this holds them to the page's
-       reading of the shipped one, which is what a visitor's link rings.
+       the instructions that show it. In the workbench its addresses are
+       checked against the program as read there; here it is against the
+       page's reading of the shipped one, the target of a visitor's link.
        Every text's entry must start a routine of its name, and every address
        in a routine's text must lie in that routine or start another; in a
-       class's opening it must lie in one of the class's routines. Then the
-       page must show a text with its addresses as links and its callers
-       read from the code. The negative control is a copy of the notes with
+       class's opening it must lie in one of the class's routines. Then
+       there must be a text on the page with its addresses as links and its
+       callers read from the code. The negative control is a copy of the
+       notes with
        one address moved into another routine, which must be caught. */
     try {
       const all = el => (el.innerHTML || '') + (el.children || []).map(all).join('');
@@ -101,20 +104,21 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       enc.text = enc.text.replace('`0x07BA58`', '`0x07BB0C`');
       ctx.openPefRoutine('TSegFile::Encrypt');
       const page = all(REGISTRY.get('sheetGrid'));
-      if (bad.length) fail('routine notes', bad.length + ' misplaced: ' + bad.slice(0, 4).join('; '));
-      else if (!misplaced(moved).some(b => /Encrypt cites 0x07BB0C/.test(b))) fail('routine notes', 'an address moved into Decrypt was not caught');
+      if (bad.length) fail('notes on routines', bad.length + ' misplaced: ' + bad.slice(0, 4).join('; '));
+      else if (!misplaced(moved).some(b => /Encrypt cites 0x07BB0C/.test(b))) fail('notes on routines', 'an address moved into Decrypt was not caught');
       else if (!/>Description</.test(page) || !new RegExp('jumpToExeAt\\(' + 0x07BA58 + '\\)[^>]*>(?:<span class="aiWord">)?0x07BA58<').test(page) || !/>Callers<[\s\S]*TSegFile::Decrypt/.test(page))
-        fail('routine notes', 'the routine page does not show the text with its links and callers (' + page.slice(0, 200) + ')');
-      else console.log(`  routine notes: ${Object.keys(notes).length} classes, ${routines} routines, ${cites} cited addresses, each in its routine, and a moved address caught`);
-    } catch (e) { fail('routine notes', e.stack || e.message); }
+        fail('notes on routines', 'the routine page is without the text, its links and its callers (' + page.slice(0, 200) + ')');
+      else console.log(`  notes on routines: ${Object.keys(notes).length} classes, ${routines} routines, ${cites} cited addresses, each in its routine, and a moved address caught`);
+    } catch (e) { fail('notes on routines', e.stack || e.message); }
     /* The program's figures on the Mechanics sheet, v1.51.0: the clock,
        hunger, healing, poison, the talk balloon, what a command spends and
        who is whose enemy, each read out of the application's code with the
        address of the instruction it is in. The figures are the shipped
        program's. Two negative controls: a link followed rings the line with
        the number in it and the next address rings a line without it, and
-       the hour's shift changed in a copy of the application moves the
-       sheet's hour, which would stay put if the figure were typed in. */
+       after a change to the hour's shift in a copy of the application
+       the hour on the sheet is another one, which would stay put if the
+       figure were typed in. */
     try {
       const all = el => (el.innerHTML || '') + (el.children || []).map(all).join('');
       const clk = ctx.exeClockRules(), m = clk && clk.model, bark = ctx.exeBarkRules(), costs = ctx.exeActionCosts(), et = ctx.exeEnemyTable();
@@ -129,41 +133,41 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       const bh = all(REGISTRY.get('sheetGrid'));
       const ringOf = at => { ctx.jumpToExeAt(at); const h = /<span id="listingHit" class="listingHit">([^\n]*)<\/span>/.exec(all(REGISTRY.get('sheetGrid'))); return h ? h[1] : null; };
       if (!m || JSON.stringify(m) !== JSON.stringify({ unitsPerHour: 4096, periods: [4096, 2048, 1365, 1024, 819, 409, 16], levelShift: 1, levelCap: 4, hungerIndex: 0, poisonIndex: 5, fall: 1, deathAt: 1, poisonStep: 1, regenStep: 1 }))
-        fail('program figures', 'the clock was misread: ' + JSON.stringify(m));
+        fail('program figures', 'the clock was misread. Found ' + JSON.stringify(m));
       else if (!inRoutine(clk.hourShift, 'TGameViewer::DoTicks') || !inRoutine(clk.fall, 'TGameViewer::DoTicks') || !clk.day || clk.day.v !== 98304 || clk.nutritionByte.v !== 27 || clk.levelByte.v !== 19 || clk.healthBytes.map(b => b.v).join() !== '14,15' || clk.magicBytes.map(b => b.v).join() !== '16,17' || clk.statusWord.v !== 6 || !clk.healStep || !inRoutine(clk.healStep, 'TGameViewer::DoTicks'))
-        fail('program figures', 'the tick routine’s bytes or the day were misread: ' + JSON.stringify([clk.day, clk.nutritionByte, clk.levelByte, clk.healthBytes, clk.magicBytes, clk.statusWord, clk.healStep]));
+        fail('program figures', 'the tick routine’s bytes or the day were misread. Found ' + JSON.stringify([clk.day, clk.nutritionByte, clk.levelByte, clk.healthBytes, clk.magicBytes, clk.statusWord, clk.healStep]));
       else if ([clk.poisonBit, clk.regenBit].map(b => (ctx.exeFlagOfStatusBit(b, clk.statusWord.v) || {}).v).join() !== '9,12')
-        fail('program figures', 'the status bits are not flags 9 and 12 by TSpellFX::AddAbility: ' + JSON.stringify(ctx.exeAbilityMap()));
+        fail('program figures', 'the status bits are not flags 9 and 12 by TSpellFX::AddAbility. Found ' + JSON.stringify(ctx.exeAbilityMap()));
       else if (!bark || bark.ticks.v !== 240 || bark.width.v !== 128 || bark.height.v !== 32 || !inRoutine(bark.ticks, 'TBark::SetBark'))
-        fail('program figures', 'the balloon was misread: ' + JSON.stringify(bark));
+        fail('program figures', 'the balloon was misread. Found ' + JSON.stringify(bark));
       else if (cost('MoveCommand') !== 1 || cost('LookCommand') !== 2 || cost('TakeCommand') !== 4 || costs.length < 15)
-        fail('program figures', 'the command costs were misread: ' + JSON.stringify(costs.map(c => [c.routine.name, c.cost && c.cost.v])));
+        fail('program figures', 'the command costs were misread. Found ' + JSON.stringify(costs.map(c => [c.routine.name, c.cost && c.cost.v])));
       else if (!et || JSON.stringify(et.table.v) !== '[2,2,2,2,2,1,0,0,2,0,1,0,2,0,0,2]' || et.alignmentByte.v !== 25 || !et.enemy || et.enemy.v !== 0 || !et.peace || et.peace.v !== 1)
-        fail('program figures', 'the enemy table was misread: ' + JSON.stringify(et));
-      // Which character stat each unit byte becomes, off the constructor: the
+        fail('program figures', 'the enemy table was misread. Found ' + JSON.stringify(et));
+      // The character stat for each unit byte, off the constructor: the
       // order the wiki doubted, byte 0 body, 1 reflex, 2 mind, 5 health.
       else if ((sc => !sc || [[0, 9, 'body'], [1, 10, 'reflex'], [2, 11, 'mind'], [5, 14, 'health']].some(([b, to, nm]) => !sc[b] || sc[b].to.v !== to || sc[b].name !== nm || !inRoutine(sc[b].to, 'TActiveMonster::TActiveMonster')))(ctx.exeMonsterStatCopy()))
-        fail('program figures', 'the unit stat copy was misread: ' + JSON.stringify(ctx.exeMonsterStatCopy()));
+        fail('program figures', 'the unit stat copy was misread. Found ' + JSON.stringify(ctx.exeMonsterStatCopy()));
       // The hours a hatching egg is limited to: day from 6 to 18, off HatchEgg's two
       // clock constants over the clock's units an hour.
       else if ((h => !h || h.dawn.v !== 6 || h.dusk.v !== 18 || !inRoutine(h.dawn, 'TActiveMonster::HatchEgg'))(ctx.exeHatchHours()))
-        fail('program figures', 'the hatching hours were misread: ' + JSON.stringify(ctx.exeHatchHours()));
+        fail('program figures', 'the hatching hours were misread. Found ' + JSON.stringify(ctx.exeHatchHours()));
       // The bands a light's distance falls in (exeLightBands), 13 October
       // 2026: half from 4 squares and a quarter from 8, by the two compares
       // of CalcLighting, and the window's walk for "in view".
       else if ((b => !b || !b.near || b.near.v !== 4 || !b.far || b.far.v !== 8 || !b.view || !inRoutine(b.near, 'TViewer::CalcLighting'))(ctx.exeLightBands()))
-        fail('program figures', 'the light bands were misread: ' + JSON.stringify(ctx.exeLightBands()));
-      // The party bar's colours (exePartyColors), 3 October 2026: palette
+        fail('program figures', 'the light bands were misread. Found ' + JSON.stringify(ctx.exeLightBands()));
+      // The party bar's colors (exePartyColors), 3 October 2026: palette
       // index by state, in the order DrawCharStatus tests them, poison
-      // green 2 to sleep blue 9, then hunger grey 7 below nutrition 4 by
+      // green 2 to sleep blue 9, then hunger gray 7 below nutrition 4 by
       // HasAbility's constant, and white 0 for none; each figure in the
       // routine it is in.
       else if ((p => !p || p.rows.map(r => r.color.v + ':' + (r.hunger ? 'hunger' : r.flag.v)).join() !== '2:9,6:14,5:21,14:13,13:17,9:22,7:hunger' ||
                   !p.plain || p.plain.v !== 0 || !p.hungry || p.hungry.v !== 4 || !inRoutine(p.rows[0].color, 'TStatusWindow::DrawCharStatus') || !inRoutine(p.hungry, 'TSpellFX::HasAbility'))(ctx.exePartyColors()))
-        fail('program figures', 'the party bar\u2019s colours were misread: ' + JSON.stringify(ctx.exePartyColors()));
+        fail('program figures', 'the party bar\u2019s colors were misread. Found ' + JSON.stringify(ctx.exePartyColors()));
       // The alignment's names: the AI's groups by the value each compares.
       else if ((a => !a || ['neutral', 'evil', 'good', 'feral'].some((n, v) => !a.byValue[v] || a.byValue[v].name !== n || !inRoutine(a.byValue[v].at, 'SCombatAIEntry::CalculateObject')))(ctx.exeAlignmentNames()))
-        fail('program figures', 'the alignments were misnamed: ' + JSON.stringify(ctx.exeAlignmentNames()));
+        fail('program figures', 'the alignments were misnamed. Found ' + JSON.stringify(ctx.exeAlignmentNames()));
       // The files beside the game (exePatchFiles), which Patch Types, on the Patches tab,
       // states: Cythera Data and Cythera Patch by STR 129 and
       // 130 in PostInitMac, the patch list STR# 129 of nine names and User
@@ -172,21 +176,21 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       else if ((p => !p || !p.data || p.data.name !== 'Cythera Data' || p.data.id.v !== 129 || !p.patch || p.patch.name !== 'Cythera Patch' || p.patch.id.v !== 130 ||
                   !inRoutine(p.patch.id, 'TDelverApp::PostInitMac') || !p.list || p.list.v !== 129 || !p.count || p.count.v !== 9 || !inRoutine(p.list, 'TDelverApp::OpenScenFile') ||
                   !p.custom || p.custom.v !== 'User Custom Data' || !inRoutine(p.custom, 'TDelverApp::OpenScenFile'))(ctx.exePatchFiles()))
-        fail('program figures', 'the files beside the game were misread: ' + JSON.stringify(ctx.exePatchFiles()));
+        fail('program figures', 'the files beside the game were misread. Found ' + JSON.stringify(ctx.exePatchFiles()));
       else if ((ctx.showCategory('PATCHES'), (h => !/Patch Types/.test(h) || !/Cythera Patch/.test(h) || !/User Custom Data/.test(h) || !/listing up to /.test(h))(all(REGISTRY.get('sheetGrid')))))
-        fail('program figures', 'the Patches tab does not say the three ways a patch reaches the game');
+        fail('program figures', 'the Patches tab is without the three ways to use a patch in the game');
       // A unit's flags as the creature moves (exeUnitMoveRules): CanMove's
       // five rules, unit bits against square bits, and the two tests of the
       // word through the monster's pointer, each in the routine it is
       // in. Then the names on four units, linked; the harpy's 0x0002 shown
-      // for what the code does with it and nowhere as flight; and with no
+      // for its use in the code and nowhere as flight; and with no
       // application open the same bits left as numbers.
       else if ((r => !r || JSON.stringify(r.map(x => [x.kind, x.unit >>> 0, x.square === undefined ? null : x.square >>> 0])) !==
                   JSON.stringify([['onto', 0x40000008, 0x80000200], ['onto', 0xB, 0x300], ['only', 0x20000000, 0x100], ['off', 0x10000000, 0x40000000],
                                   ['onto', 0x80, 0x10800], ['steps', 2, null], ['doors', 4, null], ['party', 0x80000000, null]]) ||
                   !r.slice(0, 5).every(x => inRoutine({ exe: x.at }, 'TGameSys::CanMove')) || !inRoutine({ exe: r[7].at }, 'TGameSys::CanMove') ||
                   !inRoutine({ exe: r[5].at }, 'TActiveMonster::HandleMove') || !inRoutine({ exe: r[6].at }, 'TActiveMonster::CanMove'))(ctx.exeUnitMoveRules()))
-        fail('program figures', 'the movement rules of a unit’s flags were misread: ' + JSON.stringify(ctx.exeUnitMoveRules()));
+        fail('program figures', 'the movement rules of a unit’s flags were misread. Found ' + JSON.stringify(ctx.exeUnitMoveRules()));
       else if ((() => {
         const flagsText = f => ctx.monsterFlagsHTML(f).replace(/<[^>]+>/g, '');
         const harpy = ctx.monsterFlagsHTML(0x00083042);
@@ -197,29 +201,31 @@ if (visePath && existsSync(visePath) && !onlyCat) {
                !/can move onto a party member’s square/.test(flagsText(0x800201F4)) || !/\+0x30 \(read by nothing\)/.test(flagsText(0x800201F4)) ||
                // The death script's 0x2000, linked to its test there.
                !/jumpToScriptAt\(3725,\d+\)[^>]*>fades away with its parts when it dies</.test(harpy) ||
-               // Over every unit the program and the scripts leave 0x0010, 0x0020 and 0x1000 unread, and nothing else.
+               // Over every unit 0x0010, 0x0020 and 0x1000 are unread in the program and the scripts, and
+               // nothing else is.
                ctx.parseMonsterStats().filter(u => !u.blank).map(u => /\+0x([0-9A-F]+) \(read by nothing\)/.exec(flagsText(u.flags))).reduce((a, m) => (a | (m ? parseInt(m[1], 16) : 0)) >>> 0, 0) !== 0x1030;
       })())
-        fail('program figures', 'a unit’s flags do not say what the program does with them: ' + ctx.monsterFlagsHTML(0x00083042));
+        fail('program figures', 'a unit’s flags are without their uses in the program. Found ' + ctx.monsterFlagsHTML(0x00083042));
       // A record's byte 31, the size a created creature was made at: the
       // constructor's store of it, and the form's link to that store.
       else if ((c => !c || c.v !== 31 || !inRoutine(c, 'TActiveMonster::TActiveMonster') ||
                      !new RegExp('list was <button[^>]*jumpToExeAt\\(' + c.exe + '\\)[^>]*>made at</button>').test(ctx.charEditHTML(1)))(ctx.exeCreatureSize()))
-        fail('program figures', 'byte 31 is not linked to the constructor that stores it: ' + JSON.stringify(ctx.exeCreatureSize()));
+        fail('program figures', 'byte 31 is not linked to the constructor that stores it. Found ' + JSON.stringify(ctx.exeCreatureSize()));
       else if ((h => /water|steps on|jumpToExeAt|read by nothing/.test(h) || !/\+0x81002 \(unidentified\)/.test(h))(withoutApp(() => ctx.monsterFlagsHTML(0x00083042))))
-        fail('program figures', 'with no application open a unit’s flags still show what only the program has: ' + withoutApp(() => ctx.monsterFlagsHTML(0x00083042)));
+        fail('program figures', 'with no application open there is still something from the program in a unit’s flags. Found ' + withoutApp(() => ctx.monsterFlagsHTML(0x00083042)));
       // The five 2012 bed measurements, with the program's clock.
       else if ([[4, {}, 12], [4, { regenerating: true }, 42], [4, { fed: false, regenerating: true }, 30], [3, {}, 10], [3, { regenerating: true }, 35]]
         .some(([q, o, expected]) => ctx.mechBedRate(6, q, Object.assign({ fed: true, div: ctx.sleepRules().div.v, clock: m }, o)) !== expected))
         fail('program figures', 'the bed rates on the program’s clock do not reproduce the 2012 measurements');
       else if (/to read the program’s numbers here/.test(mh) || !new RegExp('jumpToExeAt\\(' + clk.hourShift.exe + '\\)').test(mh) || !/flag <button[^>]*>9<\/button>, Poisoned/.test(mh) || !/every <button[^>]*>30 minutes<\/button> at levels 2 and 3/.test(mh))
-        fail('program figures', 'the Mechanics sheet does not state the program’s figures as links');
+        fail('program figures', 'the Mechanics sheet is without the program’s figures as links');
       else if (!/<b>4 seconds<\/b>/.test(bh) || !new RegExp('jumpToExeAt\\(' + bark.ticks.exe + '\\)').test(bh))
-        fail('program figures', 'the Barks sheet does not state the balloon’s figures as links');
+        fail('program figures', 'the Barks sheet is without the balloon’s figures as links');
       else {
-        // The listing opens in pseudo-code (EXE_VIEW). In words the ringed
-        // line describes what the instruction does, and the code view names it.
-        if (ctx.EXE_VIEW !== 'pseudo') fail('program figures', 'a routine opens in ' + ctx.EXE_VIEW + ', not pseudo-code');
+        // The listing is in pseudo-code at first (EXE_VIEW). In words the
+        // ringed line is a description of the instruction, and its name is in
+        // the code view.
+        if (ctx.EXE_VIEW !== 'pseudo') fail('program figures', 'a routine is first shown in ' + ctx.EXE_VIEW + ', not pseudo-code');
         ctx.EXE_VIEW = 'words';
         const flagsText = ringOf(bark.ticks.exe);
         ctx.EXE_VIEW = 'code';
@@ -228,9 +234,9 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         // has its figure, and a line of it is ringed.
         ctx.EXE_VIEW = 'pseudo';
         const folded = ringOf(bark.ticks.exe);
-        if (!folded || !/240/.test(folded) || /addi 3, 3/.test(folded)) fail('program figures', 'the pseudo-code does not ring a statement holding the balloon’s figure: ' + JSON.stringify(folded));
-        if (!flagsText || !/Add 240 to a value\./.test(flagsText) || /addi/.test(flagsText)) fail('program figures', 'the listing in words does not say what the balloon’s instruction does: ' + JSON.stringify(flagsText));
-        else if (!hit || !/addi 3, 3, 240/.test(hit) || !miss || /240/.test(miss)) fail('program figures', 'following the balloon’s link does not ring its instruction: ' + JSON.stringify([hit, miss]));
+        if (!folded || !/240/.test(folded) || /addi 3, 3/.test(folded)) fail('program figures', 'there is no ring in the pseudo-code on a statement with the balloon’s figure. Found ' + JSON.stringify(folded));
+        if (!flagsText || !/Add 240 to a value\./.test(flagsText) || /addi/.test(flagsText)) fail('program figures', 'the listing in words does not say what the balloon’s instruction does. Found ' + JSON.stringify(flagsText));
+        else if (!hit || !/addi 3, 3, 240/.test(hit) || !miss || /240/.test(miss)) fail('program figures', 'there is no ring on the instruction after a click on the balloon’s link. Found ' + JSON.stringify([hit, miss]));
         else {
           const app = ctx.APP_DATA, img = ctx.appImage();
           const at = img.pef.sections[img.codeIndex].containerOffset + clk.hourShift.exe;
@@ -243,27 +249,28 @@ if (visePath && existsSync(visePath) && !onlyCat) {
           const changed = all(REGISTRY.get('sheetGrid'));
           const hour = (ctx.exeClockRules().unitsPerHour || {}).v;
           ctx.APP_DATA = app; ctx.APP_PEF = null;
-          if (hour !== 2048 || !/1\/<button[^>]*>2048<\/button> of an hour/.test(changed)) fail('program figures', 'the hour did not follow a changed shift in the program: ' + hour);
-          else console.log(`  program figures: the clock, ${costs.length} command costs, the balloon and the enemy table read off the code; the balloon's link rings "${hit.replace(/<[^>]*>/g, '').trim().slice(0, 40)}", and a shift of 11 makes the hour ${hour} units`);
+          if (hour !== 2048 || !/1\/<button[^>]*>2048<\/button> of an hour/.test(changed)) fail('program figures', 'the hour did not follow a changed shift in the program. Found ' + hour);
+          else console.log(`  program figures: the clock, ${costs.length} command costs, the balloon and the enemy table read off the code. The balloon's link is to "${hit.replace(/<[^>]*>/g, '').trim().slice(0, 40)}", and a shift of 11 makes the hour ${hour} units`);
         }
       }
     } catch (e) { fail('program figures', e); }
 
     /* The per-class cache, computed for every class (classCacheWord) from
        the class table and the map read off FillIntfCache (exeIntfCache).
-       Held to two facts the notes established by reading the routine: a
-       class has the GetMessage has-bit exactly when its table has
-       a member 21, and a class whose Weight is a plain number has that
+       Held to two facts the notes established by reading the routine:
+       the GetMessage has-bit is set for a class exactly when there is a
+       member 21 in its table, and a class whose Weight is a plain
+       number has that
        number in the byte side table and does NOT have the tag bit, which
-       until 24 September 2026 the reader gave every class with a weight.
-       Then the item page must show the word. */
+       was set for every class with a weight before 24 September 2026.
+       Then the word must be on the item page. */
     try {
       const all = el => (el.innerHTML || '') + (el.children || []).map(all).join('');
       const ic = ctx.exeIntfCache();
       const tiles = ctx.getPropTileList();
       const msgBit = ic && ic.has.find(h => h.key === 21), tagBit = ic && ic.bits.find(b => b.key === 36 && b.tag);
       let classes = 0, listeners = 0, weighed = 0, tagged = 0, bad = null, doorPt = null, doorWord = null;
-      if (!ic || !msgBit || !tagBit) bad = 'the map read off FillIntfCache has no GetMessage has-bit or no Weight tag bit: ' + JSON.stringify(ic && { has: ic.has.map(h => h.key), tags: ic.bits.filter(b => b.tag).map(b => b.key) });
+      if (!ic || !msgBit || !tagBit) bad = 'the map read off FillIntfCache has no GetMessage has-bit or no Weight tag bit. Found ' + JSON.stringify(ic && { has: ic.has.map(h => h.key), tags: ic.bits.filter(b => b.tag).map(b => b.key) });
       for (let pt = 0; pt < tiles.length && !bad; pt++) {
         if (tiles[pt] === undefined) continue;
         const cw = ctx.classCacheWord(pt), cls = ctx.parseItemClass(pt);
@@ -291,8 +298,9 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         const pp = all(REGISTRY.get('sheetGrid'));
         if (!/In the application/.test(ph) || ph.indexOf(hexw) < 0 || !/FillIntfCache/.test(ph)) fail('class cache', 'the item page for class ' + doorPt + ' does not show its cache word ' + hexw);
         else if (!/In the application/.test(pp) || pp.indexOf(hexw) < 0) fail('class cache', 'the creatures-and-props page for class ' + doorPt + ' does not show its cache word ' + hexw);
-        // Stated, not left out (16 October 2026): a class with nothing noted
-        // states it against what the routine looks for, and a kind with no
+        // Stated, not left out (16 October 2026): for a class with nothing
+        // noted that is stated beside the subjects of the routine, and a
+        // kind with no
         // class script at all states that, on both pages.
         else if ((() => {
           const named = re => { for (let pt = 0; pt < tiles.length; pt++) if (re.test(ctx.propTypeName(pt) || '')) return pt; return -1; };
@@ -305,7 +313,7 @@ if (visePath && existsSync(visePath) && !onlyCat) {
           }
           return false;
         })()) ;
-        else console.log(`  class cache: ${classes} classes, ${listeners} with a GetMessage, ${weighed} with a plain weight and ${tagged} with another kind; class ${doorPt} shows ${hexw}; the ancient tree shows nothing applies and the fumerole that it has no class script`);
+        else console.log(`  class cache: ${classes} classes, ${listeners} with a GetMessage, ${weighed} with a plain weight and ${tagged} with another kind. Class ${doorPt} shows ${hexw}. The ancient tree shows nothing applies and the fumerole that it has no class script`);
       }
     } catch (e) { fail('class cache', e); }
 
@@ -328,15 +336,15 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       const untested = [0x01, 0x02, 0x04, 0x10, 0x1000, 0x800000].filter(bit => !readers.some(r => r.masks.some(m => m.mask & bit)));
       const missing = must.filter(([r, b]) => !tests(r, b)), extra = mustNot.filter(([r, b]) => tests(r, b));
       const said = list => list.map(([r, b]) => r + ' on ' + ctx.propWordHex(b)).join(', ');
-      if (!ic || !readers.length) fail('cache readers', 'no FillIntfCache map or no routine loads the cache');
+      if (!ic || !readers.length) fail('cache readers', 'no FillIntfCache map or no routine with a load of the cache');
       else if (missing.length) fail('cache readers', 'true readers not found (' + said(missing) + ')');
       else if (extra.length) fail('cache readers', 'a test of another register counted as a reader again (' + said(extra) + ')');
-      else console.log(`  cache readers: ${readers.length} routines, the ${must.length} true readers found and none of the ${mustNot.length} false ones, and no routine tests ${untested.map(b => ctx.propWordHex(b)).join(', ')}`);
+      else console.log(`  cache readers: ${readers.length} routines, the ${must.length} true readers found and none of the ${mustNot.length} false ones, and in no routine is there a test of ${untested.map(b => ctx.propWordHex(b)).join(', ')}`);
     } catch (e) { fail('cache readers', e); }
 
     /* Who ScheduleTime schedules, read off the routine (exeScheduleRules):
        the four tests as the notes read them on 24 September 2026, the
-       behaviour 112 traced to the scripts that set it, and the Schedules
+       behavior 112 traced to its scripts, and the Schedules
        sheet stating the rule only while the application is open. */
     try {
       const all = el => (el.innerHTML || '') + (el.children || []).map(all).join('');
@@ -345,34 +353,35 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       const waits = character ? ctx.behaviorSetSites(character.waiting.value.v) : [];
       if (!character) fail('who is scheduled', 'ScheduleTime was not read');
       else if (character.partyBit.byte.v !== 8 || character.partyBit.bit.v !== 0x40 || character.aliveBit.byte.v !== 6 || character.aliveBit.mask.v !== 1 || character.waiting.byte.v !== 22 || character.waiting.value.v !== 112 || character.monsterWord.disp.v !== 28)
-        fail('who is scheduled', 'the tests were misread: ' + JSON.stringify([character.partyBit, character.aliveBit, character.waiting, character.monsterWord]));
+        fail('who is scheduled', 'the tests were misread. Found ' + JSON.stringify([character.partyBit, character.aliveBit, character.waiting, character.monsterWord]));
       else if (!inRoutine(character.waiting.value, 'ScheduleTime') || !inRoutine(character.monsterWord.disp, 'ScheduleTime')) fail('who is scheduled', 'a figure is linked outside ScheduleTime');
-      else if (waits.length < 2 || !waits.some(w => w.resid === 0x1806) || !waits.some(w => w.resid === 0x1AF6)) fail('who is scheduled', 'behaviour 112 is set by ' + waits.map(w => '0x' + w.resid.toString(16)).join(' '));
+      else if (waits.length < 2 || !waits.some(w => w.resid === 0x1806) || !waits.some(w => w.resid === 0x1AF6)) fail('who is scheduled', 'behavior 112 is set by ' + waits.map(w => '0x' + w.resid.toString(16)).join(' '));
       else {
         ctx.showCategory('SCHEDULES');
         const sh = all(REGISTRY.get('sheetGrid'));
         const wh = withoutApp(() => { ctx.showCategory('SCHEDULES'); return all(REGISTRY.get('sheetGrid')); });
-        if (!/ScheduleTime/.test(sh) || !/told to wait/.test(sh) || !/jumpToExeAt\(/.test(sh)) fail('who is scheduled', 'the Schedules sheet does not state the rule with the application open');
-        else if (/told to wait|jumpToExeAt\(/.test(wh) || !/not open/.test(wh)) fail('who is scheduled', 'with no application the sheet states the rule or does not say the program is not open');
+        if (!/ScheduleTime/.test(sh) || !/told to wait/.test(sh) || !/jumpToExeAt\(/.test(sh)) fail('who is scheduled', 'the Schedules sheet is without the rule with the application open');
+        else if (/told to wait|jumpToExeAt\(/.test(wh) || !/not open/.test(wh)) fail('who is scheduled', 'with no application the rule is on the sheet, or there is no word of the program not being open');
         else {
-          // And the day walker applies the three tests the record can answer:
+          // And in the day walker are the three tests with an answer in the
+          // record:
           // character 96 starts with the alive bit clear and the hero in the
           // party, so each stands at their record's square all day with the
           // reason on the post; without the program, no reason is given.
           const d96 = ctx.scheduleDay(96), d1 = ctx.scheduleDay(1);
           const plain = withoutApp(() => ctx.scheduleDay(96).some(e => e.why));
-          if (!(d96.length === 1 && d96[0].fromRecord && d96[0].why === 'dead')) fail('who is scheduled', 'character 96 is not left standing as dead: ' + JSON.stringify(d96.slice(0, 2)));
-          else if (!(d1.length === 1 && d1[0].why === 'in the party')) fail('who is scheduled', 'the hero is not left standing as in the party: ' + JSON.stringify(d1.slice(0, 2)));
+          if (!(d96.length === 1 && d96[0].fromRecord && d96[0].why === 'dead')) fail('who is scheduled', 'character 96 is not left standing as dead. Found ' + JSON.stringify(d96.slice(0, 2)));
+          else if (!(d1.length === 1 && d1[0].why === 'in the party')) fail('who is scheduled', 'the hero is not left standing as in the party. Found ' + JSON.stringify(d1.slice(0, 2)));
           else if (plain) fail('who is scheduled', 'with no application open the day walker still applies the program’s tests');
           else if (!/not scheduled, dead/.test((ctx.characterDossier(96) || {}).notScheduled ? 'not scheduled, ' + ctx.characterDossier(96).notScheduled : '')) fail('who is scheduled', 'the dossier does not say why 96 is not scheduled');
-          else console.log(`  who is scheduled: four tests read off ScheduleTime; behaviour 112 is set by ${waits.length} scripts, the Wait command among them, and the sheet shows it; character 96 stands dead all day and the hero in the party`);
+          else console.log(`  who is scheduled: four tests read off ScheduleTime. There are ${waits.length} scripts for behavior 112, the Wait command among them, and it is on the sheet. Character 96 stands dead all day and the hero in the party`);
         }
       }
     } catch (e) { fail('who is scheduled', e); }
-    /* What each behaviour does, off DoMove (exeBehaviors, 2 October 2026;
-       the workbench's doc/behaviours.md is the reading): the table's 171
+    /* What each behavior does, off DoMove (exeBehaviors, 2 October 2026;
+       the workbench's doc/behaviors.md is the reading): the table's 171
        cases, a handful of them as the reading has them with their waits,
-       each linked inside DoMove; the Schedules sheet giving a behaviour by
+       each linked inside DoMove; the Schedules sheet giving a behavior by
        the game's word with the number linked; and with no application
        open the game's words alone, no link. */
     try {
@@ -383,21 +392,21 @@ if (visePath && existsSync(visePath) && !onlyCat) {
                     [145, 'nothing of its own', null], [147, 'eats', 32], [150, 'comes to the party leader and talks', 8], [200, 'fights by combat program 200', null]];
       const bad = expected.filter(([v, does, wait]) => { const d = ctx.behaviorDoes(v); return !d || d.does !== does || (wait === null ? false : !d.wait || d.wait.v !== wait); });
       const linked = expected.filter(([v]) => { const d = ctx.behaviorDoes(v); return d && d.at; }).every(([v]) => { const r = ctx.exeRoutineAt(ctx.behaviorDoes(v).at.exe); return r && r.name.startsWith('TActiveMonster::DoMove('); });
-      if (!b || b.count !== 171) fail('behaviours', 'DoMove’s table was not read: ' + JSON.stringify(b && b.count));
-      else if (bad.length) fail('behaviours', 'misread: ' + bad.map(([v]) => v + ' ' + JSON.stringify(ctx.behaviorDoes(v))).join('; '));
-      else if (!linked) fail('behaviours', 'a behaviour is linked outside DoMove');
+      if (!b || b.count !== 171) fail('behaviors', 'DoMove’s table was not read. Found ' + JSON.stringify(b && b.count));
+      else if (bad.length) fail('behaviors', 'misread: ' + bad.map(([v]) => v + ' ' + JSON.stringify(ctx.behaviorDoes(v))).join('; '));
+      else if (!linked) fail('behaviors', 'a behavior is linked outside DoMove');
       else {
         ctx.showCategory('SCHEDULES');
         const sh = all(REGISTRY.get('sheetGrid'));
         const wh = withoutApp(() => { ctx.showCategory('SCHEDULES'); return all(REGISTRY.get('sheetGrid')); });
         if (!/jumpToExeAt\(\d+\)[^>]*>144<\/button> <span title="wanders, waits 20 between turns">working<\/span>/.test(sh) || !/>145 <span title="nothing of its own">sleeping<\/span>/.test(sh) || !/>comes to the party leader and talks</.test(sh))
-          fail('behaviours', 'the Schedules sheet does not say the behaviours with their links');
+          fail('behaviors', 'the Schedules sheet does not say the behaviors with their links');
         else if (/comes to the party leader|jumpToExeAt\(\d+\)[^>]*>144</.test(wh) || !/144 <span>working<\/span>/.test(wh))
-          fail('behaviours', 'with no application the Schedules sheet shows more than the game’s words, or not them');
+          fail('behaviors', 'with no application the Schedules sheet shows more than the game’s words, or not them');
         else {
-          /* The Behaviors view (9 December 2026): a row for 17, which only
-             the program has (Regroup tests it and nothing sets it), and for
-             112 with the Wait command among the scripts that set it; the
+          /* The Behaviors view (9 December 2026): a row for 17, which is
+             only in the program (tested in Regroup and set nowhere), and
+             for 112 with the Wait command among its scripts; the
              values with neither a handler nor a use as ranges; without the
              program, the file's values alone and no link into DoMove. */
           ctx.showCategory('BEHAVIORS');
@@ -410,17 +419,16 @@ if (visePath && existsSync(visePath) && !onlyCat) {
           else if (!/no handler and no use in the file are [^<]*18 to /.test(bv))
             fail('behaviors view', 'the unused values are missing at the end');
           else if (row(bw, 17) || /jumpToExeAt\(/.test(bw) || !/Open the program/.test(bw))
-            fail('behaviors view', 'with no application the view shows the program’s rows or links');
-          else console.log(`  behaviors: ${b.count} cases off DoMove, ${expected.length} pinned with their waits. The Schedules sheet shows them linked, and the Behaviors view has a row for each with its uses`);
+            fail('behaviors view', 'with no application the program’s rows or links are in the view');
+          else console.log(`  behaviors: ${b.count} cases off DoMove, ${expected.length} pinned with their waits. They are linked on the Schedules sheet. In the Behaviors view is a row for each with its uses`);
         }
       }
-    } catch (e) { fail('behaviours', e); }
+    } catch (e) { fail('behaviors', e); }
     /* The sky of the hour, off DrawSky, CalcLocations and gXPos (exeSkyRules).
-       The hour table comes out black at midnight, cyan ("white") at noon and
+       The hour table is black at midnight, cyan ("white") at noon and
        half and half ("gray") in the sunrise and sunset hours; the sun at noon
        stands in the middle of the strip; a strip painted at noon and at
-       midnight differs, and one painted twice at the same time comes out the
-       same. */
+       midnight differs, and one painted twice at the same time is the same. */
     try {
       const r = ctx.exeSkyRules();
       const rise = r && Math.floor(r.sunrise.v / (1 << r.hourUnit.v)), set = r && Math.floor(r.sunset.v / (1 << r.hourUnit.v));
@@ -429,11 +437,11 @@ if (visePath && existsSync(visePath) && !onlyCat) {
                            const d = cv.getContext('2d').getImageData(0, 0, 288, 32); return Array.from((d.data || d).subarray(0, 288 * 32 * 4)).join(','); };
       if (!r) fail('sky', 'the sky was not read out of DrawSky');
       else if (r.hours[0].name !== 'black' || r.hours[12].name !== 'white' || r.hours[rise].name !== 'gray' || r.hours[set].name !== 'gray')
-        fail('sky', 'the hour table reads ' + r.hours.map(h => h.name).join(' '));
+        fail('sky', 'the wrong hour table. Found ' + r.hours.map(h => h.name).join(' '));
       else if (!(rise < set) || !r.moons.length) fail('sky', 'sunrise ' + rise + ', sunset ' + set + ', ' + r.moons.length + ' moons');
       else if (Math.abs(noon.bodies[0].x + 16 - 144) > 16) fail('sky', 'the sun at noon is at x ' + noon.bodies[0].x);
       else if (paint(Q / 2) === paint(0) || paint(Q / 2) !== paint(Q / 2)) fail('sky', 'the strip does not change between noon and midnight, or changes by itself');
-      else console.log('  sky: sunrise ' + rise + ':00, sunset ' + set + ':00, ' + r.moons.length + ' moons; black at midnight, the sun overhead at noon');
+      else console.log('  sky: sunrise ' + rise + ':00, sunset ' + set + ':00, ' + r.moons.length + ' moons. Black at midnight, the sun overhead at noon');
     } catch (e) { fail('sky', e); }
     /* Which syscalls take a character, read off their handlers
        (exeSyscallCharacterArgs): JoinParty's first argument indexes the
@@ -446,15 +454,15 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       ctx.jumpToResource(0x1861); ctx.setScriptPane('read');
       const h = REGISTRY.get('textContent').innerHTML;
       ctx.setScriptFold('structured');
-      if (!ca || !ca.get(op('JoinParty')) || !ca.get(op('TalkParticipant')) || ca.get(op('PlaySound'))) fail('read view', 'the syscalls that take a character were misread: ' + JSON.stringify(ca && [...ca].map(([k, v]) => [k, [...v]])));
+      if (!ca || !ca.get(op('JoinParty')) || !ca.get(op('TalkParticipant')) || ca.get(op('PlaySound'))) fail('read view', 'the syscalls that take a character were misread. Found ' + JSON.stringify(ca && [...ca].map(([k, v]) => [k, [...v]])));
       else if (!/partyjoin Aethon \(97\)/i.test(h) || !/setportrait Meleager \(34\), 1/i.test(h)) fail('read view', 'a character given by number to a syscall is not named');
-      else console.log('  read view: ' + ca.size + ' syscalls take a character by the program; Aethon joins by name');
+      else console.log('  read view: ' + ca.size + ' syscalls take a character by the program. Aethon joins by name');
     } catch (e) { fail('read view', e); }
     /* The program's names, read out of the application at every render
        (programNames), and nothing when it is not open. The syscalls against
        the handler table read here, a listing and the Read view printing
-       them; the flags against the ObjectFlags list placed by AddAbility's
-       range; the two bits against the AI's tests. Then the application is
+       them; the flags against the ObjectFlags list at AddAbility's range;
+       the two bits against the AI's tests. Then the application is
        cleared and the same three must fall back -- delvmod's name, a
        number, nothing -- which is the control that the names are read and
        not kept. */
@@ -468,17 +476,17 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       if (!pn || !pn.syscalls || !syscallNames.size) fail('program names', 'the handler table was not read');
       else if ([...syscallNames].some(([op, n]) => pn.syscalls.get(op) !== n)) fail('program names', 'programNames and the handler table differ');
       // The name is a link to its handler since v1.380.0 (handlerLink).
-      else if (!/sys (<a [^>]*>)?nearby/.test(raw) || /sys (<a [^>]*>)?IsInParty/.test(raw) || !/\bnearby(<\/a>)?\(/.test(folded)) fail('program names', 'the listing does not print the program\u2019s names');
+      else if (!/sys (<a [^>]*>)?nearby/.test(raw) || /sys (<a [^>]*>)?IsInParty/.test(raw) || !/\bnearby(<\/a>)?\(/.test(folded)) fail('program names', 'the listing is without the program\u2019s names');
       else if (ctx.dvmFlagName(9) !== 'Poisoned' || ctx.dvmFlagName(18) !== 'Night Vision' || ctx.dvmFlagName(0) !== null || ctx.dvmFlagName(24) !== null)
-        fail('program names', 'the flags are misnamed: ' + [9, 18, 0, 24].map(ctx.dvmFlagName).join(', '));
+        fail('program names', 'the flags are misnamed. Found ' + [9, 18, 0, 24].map(ctx.dvmFlagName).join(', '));
       else if (ctx.dvmBitFlagName(6) !== 'InParty' || ctx.dvmBitFlagName(7) !== 'BeenMet') fail('program names', 'the byte-8 bits are misnamed');
       else {
         const keep = [ctx.APP_DATA, ctx.APP_RSRC];
         ctx.APP_DATA = null; ctx.APP_RSRC = null;
         const off = [ctx.dvmSyscallShown('IsInParty'), ctx.dvmFlagName(9), ctx.dvmBitFlagName(6)];
         [ctx.APP_DATA, ctx.APP_RSRC] = keep;
-        if (off[0] !== 'IsInParty' || off[1] !== null || off[2] !== null) fail('program names', 'without the application the names do not fall back: ' + JSON.stringify(off));
-        else console.log('  program names: ' + syscallNames.size + ' syscalls, ' + Object.keys(pn.flags || {}).length + ' flags and ' + Object.keys(pn.bits || {}).length + ' bits read out of the application; without it, delvmod\u2019s names and numbers');
+        if (off[0] !== 'IsInParty' || off[1] !== null || off[2] !== null) fail('program names', 'without the application the names do not fall back. Found ' + JSON.stringify(off));
+        else console.log('  program names: ' + syscallNames.size + ' syscalls, ' + Object.keys(pn.flags || {}).length + ' flags and ' + Object.keys(pn.bits || {}).length + ' bits read out of the application. Without it, delvmod\u2019s names and numbers');
       }
     } catch (e) { fail('program names', e); }
     /* What a signal reaches, 12 September 2026. These figures are the
@@ -497,16 +505,16 @@ if (visePath && existsSync(visePath) && !onlyCat) {
     try {
       const sg = ctx.signalRules();
       if (!sg) fail('program signals', 'the dispatcher was not read even with the application open');
-      else if (!/TGameSys::SendSignal/.test(sg.name)) fail('program signals', 'the wrong routine was read: ' + sg.name);
-      else if (!sg.method || sg.method.v !== 21) fail('program signals', 'the message is not method 21, GetMessage: ' + JSON.stringify(sg.method));
-      else if (!sg.under || sg.under.v !== 256) fail('program signals', 'the threshold below which things are visited was misread: ' + JSON.stringify(sg.under));
-      else if (!sg.slots || sg.slots.v !== 512) fail('program signals', 'the character slot count was misread: ' + JSON.stringify(sg.slots));
-      else if (!sg.mask || sg.mask.v !== 0x5D) fail('program signals', 'the flags mask was misread: ' + JSON.stringify(sg.mask));
+      else if (!/TGameSys::SendSignal/.test(sg.name)) fail('program signals', 'the wrong routine was read. Found ' + sg.name);
+      else if (!sg.method || sg.method.v !== 21) fail('program signals', 'the message is not method 21, GetMessage. Found ' + JSON.stringify(sg.method));
+      else if (!sg.under || sg.under.v !== 256) fail('program signals', 'the threshold below which things are visited was misread. Found ' + JSON.stringify(sg.under));
+      else if (!sg.slots || sg.slots.v !== 512) fail('program signals', 'the character slot count was misread. Found ' + JSON.stringify(sg.slots));
+      else if (!sg.mask || sg.mask.v !== 0x5D) fail('program signals', 'the flags mask was misread. Found ' + JSON.stringify(sg.mask));
       else if (sg.sends < 3) fail('program signals', 'only ' + sg.sends + ' dispatches, so the walk through the routine is wrong');
-      else if (!sg.gremlin || !/OnSignal/.test(sg.gremlin.name)) fail('program signals', 'the tail call was not found: ' + JSON.stringify(sg.gremlin));
+      else if (!sg.gremlin || !/OnSignal/.test(sg.gremlin.name)) fail('program signals', 'the tail call was not found. Found ' + JSON.stringify(sg.gremlin));
       else if (typeof sg.method.exe !== 'number' || typeof sg.under.exe !== 'number')
         fail('program signals', 'a figure has no address, so it cannot link to its instruction');
-      else console.log(`  program signals: GetMessage to the zone and the room, then things below ${sg.under.v} by Data1, then ${sg.slots.v} character slots, then ${sg.gremlin.name}; ${sg.sends} dispatches`);
+      else console.log(`  program signals: GetMessage to the zone and the room, then things below ${sg.under.v} by Data1, then ${sg.slots.v} character slots, then ${sg.gremlin.name}. ${sg.sends} dispatches`);
     } catch (e) { fail('program signals', e); }
     /* The hero's portrait off the program, v1.111.0: the slot arithmetic in
        TCreatePlayerDialog::GetPortrait and the two ids in CreatePlayer, and
@@ -521,12 +529,12 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       const pc = ctx.exePortraitChoice();
       const inRoutine = (val, name) => { const r = val && ctx.exeRoutineAt(val.exe); return !!(r && r.name.startsWith(name + '(')); };
       if (!pc || pc.perRow.v !== 6 || pc.first.v !== 240 || pc.base.v !== 0x87FF || pc.writes.v !== 0x8800)
-        fail('hero portrait', 'the portrait choice was misread: ' + JSON.stringify(pc));
+        fail('hero portrait', 'the portrait choice was misread. Found ' + JSON.stringify(pc));
       else if (!inRoutine(pc.first, 'TCreatePlayerDialog::GetPortrait') || !inRoutine(pc.writes, 'CreatePlayer'))
-        fail('hero portrait', 'a figure is not in the routine it comes from: ' + JSON.stringify(pc));
+        fail('hero portrait', 'the source of a figure is another routine than its link. Found ' + JSON.stringify(pc));
       else if (!pc.offered || pc.offered.rows !== 3 || pc.offered.cols !== 2 || pc.offered.count.v !== 6 || pc.offered.stride.v !== 6 ||
                !inRoutine(pc.offered.count, 'TCreatePlayerDialog::TCreatePlayerDialog') || !inRoutine(pc.offered.stride, 'TPortraitList::LDEFDraw'))
-        fail('hero portrait', 'the portraits offered were misread: ' + JSON.stringify(pc.offered));
+        fail('hero portrait', 'the portraits offered were misread. Found ' + JSON.stringify(pc.offered));
       else {
         ctx.showCharacterDetail(1);
         const grid = REGISTRY.get('sheetGrid');
@@ -536,14 +544,14 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         const flagsText = html.replace(/<[^>]+>/g, '');
         if (!new RegExp('jumpToExeAt\\(' + pc.writes.exe + '\\)').test(html) || !/There are 6 choices at character creation\./.test(flagsText) || /not displayed/.test(flagsText) ||
             !new RegExp('jumpToExeAt\\(' + pc.offered.count.exe + '\\)').test(html))
-          fail('hero portrait', 'the hero’s page does not state the program’s figures as links: ' + html.replace(/<[^>]+>/g, '').slice(0, 300));
+          fail('hero portrait', 'the hero’s page is without the program’s figures as links. Found ' + html.replace(/<[^>]+>/g, '').slice(0, 300));
         else if (opens.length !== 7 || !opens.includes('portrait 0x8800, tap to open') || !opens.includes('portrait 0x88F0, tap to open'))
-          fail('hero portrait', 'the portraits do not open their resources: ' + JSON.stringify(opens));
-        else console.log(`  hero portrait: slot ${pc.first.v} + ${pc.perRow.v} a column past ${pc.base.v.toString(16)}, written as ${pc.writes.v.toString(16)}; ${pc.offered.rows} rows by ${pc.offered.cols} offered; ${opens.length - 1} portraits offered on the hero’s page, each opening its resource`);
+          fail('hero portrait', 'the portraits do not open their resources. Found ' + JSON.stringify(opens));
+        else console.log(`  hero portrait: slot ${pc.first.v} + ${pc.perRow.v} a column past ${pc.base.v.toString(16)}, written as ${pc.writes.v.toString(16)}. ${pc.offered.rows} rows by ${pc.offered.cols} offered. ${opens.length - 1} portraits offered on the hero’s page, each opening its resource`);
       }
     } catch (e) { fail('hero portrait', e); }
     /* The text styles and the codes in a line of text, v1.359.0: every
-       figure exeTextStyles reads, pinned at the shipped program's value and
+       figure from exeTextStyles, pinned at the shipped program's value and
        in the routine it is read from, and the Fonts page's section stating
        them as links. A shape the reader misses makes it null, and the
        application is open here, so a null is a failure. */
@@ -558,17 +566,19 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       else {
         const box = ctx.textStylesPanel(), html = box.innerHTML, text = html.replace(/<[^>]+>/g, '');
         if (!new RegExp('jumpToExeAt\\(' + ts.step.exe + '\\)').test(html) || !/so its text is style 6, &lt;1 is style 9 \(Seldane, 12 pt, plain\)/.test(text) || !/TxSt 150/.test(text))
-          fail('text styles', 'the Fonts section does not state the figures (' + text.slice(0, 400) + ')');
+          fail('text styles', 'the Fonts section is without the figures (' + text.slice(0, 400) + ')');
         else console.log(`  text styles: ${ts.count.v} from TxSt ${ts.first.v}, a missing one font ${ts.fallFont.v} at ${ts.fallSize.v}, and "<d" is s + ${ts.shift.v} + ${ts.step.v}d with a conversation's s ${ts.convBase.v}`);
       }
     } catch (e) { fail('text styles', e); }
     /* The Cheats sheet off the program, v1.52.0: the gate, every case of the
-       key routine's switch, the preferences record scanned out of the whole
-       program, what the game stores and the file's keys. The figures pinned
+       key routine's switch, the preferences record out of a scan of the
+       whole program, what the game stores and the file's keys. The figures
+       pinned
        are the shipped program's; three of them corrected the typed table
        this replaced (option-l, the four-bit frame-rate field, byte 1's
-       startup-dialog bits). Negative control: the cheat code's compare
-       changed in a copy of the program changes the code the sheet prints. */
+       startup-dialog bits). Negative control: after a change to the cheat
+       code's compare in a copy of the program the code on the sheet is
+       another one. */
     try {
       const all = el => (el.innerHTML || '') + (el.children || []).map(all).join('');
       const kr = ctx.exeKeyRoutine(), fields = ctx.exePrefFields(), defaults = ctx.exePrefDefaults(), keys = ctx.exePrefKeys();
@@ -579,19 +589,19 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       const field = (b, lo, hi) => fields.find(f => f.byte === b && f.lo === lo && f.hi === hi);
       const inRoutine = (exe, name) => { const r = ctx.exeRoutineAt(exe); return !!(r && r.name.startsWith(name + '(')); };
       if (!kr || !kr.gate || kr.gate.word.v !== '©gra' || kr.gate.byte.v !== 3 || kr.gate.bit.v !== 0 || !/^Cheat mode activated/.test(kr.gate.on.v))
-        fail('program keys', 'the gate was misread: ' + JSON.stringify(kr && kr.gate));
+        fail('program keys', 'the gate was misread. Found ' + JSON.stringify(kr && kr.gate));
       else if (kr.cases.filter(c => c.gated).length !== 17 || kr.cases.filter(c => !c.gated).length !== 5 || !caseOf(0xC2) || caseOf(0xC1) || !caseOf(0xB9).fallsInto || caseOf(0xB9).fallsInto !== caseOf(0xA8).at)
-        fail('program keys', 'the switch was misread: ' + kr.cases.map(c => c.keys[0].v.toString(16) + (c.gated ? 'g' : '')).join(' '));
+        fail('program keys', 'the switch was misread. Found ' + kr.cases.map(c => c.keys[0].v.toString(16) + (c.gated ? 'g' : '')).join(' '));
       else if (kr.words.slice(1).map(w => w.v).join() !== 'play,stop,paus,next,prev,ejec' || kr.volume.map(v => v.step.v + '/' + (v.bound && v.bound.v)).join() !== '-10/0,10/255')
-        fail('program keys', 'the CD words or the volume were misread: ' + JSON.stringify([kr.words.map(w => w.v), kr.volume]));
+        fail('program keys', 'the CD words or the volume were misread. Found ' + JSON.stringify([kr.words.map(w => w.v), kr.volume]));
       else if (!field(0, 2, 5) || field(0, 2, 5).writers.map(w => w.value.v).join() !== '4,6,8' || !field(1, 5, 5) || !field(1, 5, 5).writers.some(w => w.item && w.item.texts[0] === 'Switch to 256 Colors') || !field(1, 4, 4) || field(3, 0, 0).writers.length)
-        fail('program keys', 'the preferences record was misread: ' + JSON.stringify(fields.map(f => [f.byte, f.lo, f.hi, f.writers.length, f.readers.length])));
+        fail('program keys', 'the preferences record was misread. Found ' + JSON.stringify(fields.map(f => [f.byte, f.lo, f.hi, f.writers.length, f.readers.length])));
       else if (!defaults || [...new Set(defaults.words.map(w => w.v.toString(16)))].join() !== '18800000,99800000,dbc80000' || defaults.selectors.map(t => t.v).join() !== 'cput,proc')
-        fail('program keys', 'the stored defaults were misread: ' + JSON.stringify(defaults));
+        fail('program keys', 'the stored defaults were misread. Found ' + JSON.stringify(defaults));
       else if (keys.map(e => e.key.v).sort().join() !== 'Ambient,Backdrop,CurPlayer,CurScen,Map Window Loc,Music,UI Prefs,Volume')
-        fail('program keys', 'the file’s keys were misread: ' + keys.map(e => e.key.v).join());
+        fail('program keys', 'the file’s keys were misread. Found ' + keys.map(e => e.key.v).join());
       else if (rows !== kr.cases.length + 2 || !/option-l/.test(html) || !/Look coordinates/.test(html) || /Everyone is hostile/.test(html) || !/enemy/.test(html) || !/0x0864/.test(html) || !/1,024 × aspect/.test(html) || !/fights as a spear/.test(html) || !/Motion Filters/.test(html) || !/Map Window Loc/.test(html) || !/DBC80000/.test(html) || !/2 to 5/.test(html) || !/Don't Ask Again/.test(html))
-        fail('program keys', `the Cheats sheet does not state what was read: ${rows} key rows for ${kr.cases.length} cases`);
+        fail('program keys', `the Cheats sheet is without the figures that were read. There are ${rows} key rows for ${kr.cases.length} cases`);
       else if (!new RegExp('jumpToExeAt\\(' + kr.gate.word.exe + '\\)').test(html) || !inRoutine(kr.gate.word.exe, 'TMapWindow::KeyRoutine') || !new RegExp('jumpToExeAt\\(' + caseOf(0xA0).calls.find(c => /DoTicks/.test(c.v)).args[4].exe + '\\)').test(html))
         fail('program keys', 'the gate’s code or option-t’s 1024 is not a link to its instruction');
       else {
@@ -604,13 +614,13 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         ctx.showCategory('CHEATS');
         const changed = all(REGISTRY.get('sheetGrid'));
         ctx.APP_DATA = app; ctx.APP_PEF = null;
-        if (!/©grb/.test(changed) || /©gra/.test(changed.replace(/type ©gra/g, ''))) fail('program keys', 'the sheet did not follow a changed code in the program');
-        else console.log(`  program keys: the ©gra gate at byte ${kr.gate.byte.v} bit ${kr.gate.bit.v}, ${kr.cases.length} cases (${kr.cases.filter(c => c.gated).length} gated), ${fields.length} fields of the record, ${keys.length} keys of the file; a changed compare prints ©grb`);
+        if (!/©grb/.test(changed) || /©gra/.test(changed.replace(/type ©gra/g, ''))) fail('program keys', 'the sheet is the same after a changed code in the program');
+        else console.log(`  program keys: the ©gra gate at byte ${kr.gate.byte.v} bit ${kr.gate.bit.v}, ${kr.cases.length} cases (${kr.cases.filter(c => c.gated).length} gated), ${fields.length} fields of the record, ${keys.length} keys of the file. A changed compare prints ©grb`);
       }
     } catch (e) { fail('program keys', e); }
     // The Preferences tab's file, from the program's layout of the
     // record: the switches wear the game's labels, and the bytes are the
-    // ones the file was put in front of the game with.
+    // ones in the game's trial of the file.
     try {
       ctx.showCategory('PREFS');
       const tools = (function all(el) { return (el.innerHTML || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
@@ -620,15 +630,15 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       // since a field's id is its bit positions.
       // The record's choices wear the game's menu text. The backdrop's
       // options are checked by the values they write, not by their labels:
-      // a graphic is labelled by the page's labelFor, which answers
-      // differently with and without an archive open, and either answer is
-      // the name the rest of the page uses for that resource.
+      // a graphic is labeled by the page's labelFor, with one answer when
+      // an archive is open and another when none is, and either is the
+      // name of that resource on the rest of the page.
       const choices = ['Smoother Movement', 'Fastest Movement', 'Limit to 10 FPS'];
       const missingChoices = choices.filter(t => !tools.includes(t));
-      /* The fallback the page writes a file from with nothing open, held to
-         every release Ambrosia shipped. It exists because all four match; if
+      /* The fallback for a file written with nothing open, held to every
+         release Ambrosia shipped. It exists because all four match; if
          one of them ever does not, or the constant is edited, this goes red
-         rather than a visitor getting a file built for the wrong build. The
+         rather than a visitor getting a file for the wrong build. The
          installer in hand has all four, so each is opened in turn. */
       const strip = L => JSON.stringify({
         key: L.key, bytes: L.bytes, base: L.base, type: L.type, gate: L.gate, controls: L.controls,
@@ -637,9 +647,10 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         choices: L.choices.map(c => ({ opt: c.opt, options: c.options.map(o => ({ text: o.text, sets: o.sets })) })),
         ordinals: L.ordinals.map(o => ({ key: o.key, index: o.index, code: o.code, shipped: o.shipped, dflt: o.dflt })),
         backdrop: L.backdrop.map(b => ({ value: b.value, what: b.what, resid: b.resid })) });
-      /* The one part of the layout the four releases do not share: 1.0.1's
-         event routine never tests the multi-button mouse bit, and 1.0.2 to
-         1.0.4 test byte 1 bit 2 (read 1 October 2026). So it is held apart
+      /* The one part of the layout the four releases do not share: in
+         1.0.1's event routine there is no test of the multi-button mouse
+         bit, and in 1.0.2 to 1.0.4 there is one of byte 1 bit 2 (read 1
+         October 2026). So it is held apart
          from the drift check: absent on 1.0.1, PREF_SHIPPED's on the rest. */
       const buttonsSeen = {};
       let shippedDrift = null;
@@ -672,19 +683,19 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         rec({ smooth: true, cheats: true }).join() !== [0x9A, 0x80, 0, 1].join() ||
         rec({ switch256: true })[1] !== 0xB0 ||
         // Each half of the startup question by itself, so "don't ask, and
-        // keep the screen's colours" can be written (byte 1 bits 5 and 4).
+        // keep the screen's colors" can be written (byte 1 bits 5 and 4).
         rec({ startup: { 'Switch to 256 Colors': true } })[1] !== 0xA0 ||
         rec({ startup: { "Don't Ask Again": true } })[1] !== 0x90 ||
-        // The frame-rate field accepts any number of ticks, not only the
+        // The frame-rate field is for any number of ticks, not only the
         // menu's 4, 6 and 8: 0 clears it, 2 is bits 2-5 holding 2.
         rec({ c0_2: 'raw:0' })[0] !== 0x00 || rec({ c0_2: 'raw:2' })[0] !== 0x08 ||
         rec({ c0_2: 'Limit to 16 FPS' })[0] !== 0x10 ||
-        // The multi-button mouse switch, byte 1 bit 2, which nothing in the
-        // game writes: read off the event routine, held to PREF_SHIPPED by
+        // The multi-button mouse switch, byte 1 bit 2, not written anywhere
+        // in the game: read off the event routine, held to PREF_SHIPPED by
         // the drift check above.
         rec({ mouseButtons: true })[1] !== 0x84 ||
         // The presets: Default is the record a new copy stores first, and
-        // Enable Everything every bit the record has a switch for: byte 0
+        // Enable Everything every bit with a switch in the record: byte 0
         // is both movement bits, Manually Place Containers, four ticks a
         // frame (16 FPS) and Live Dragging; byte 1 is ZoomRects, Walk
         // around obstacles, both startup answers, Motion Filters and the
@@ -692,36 +703,36 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         rec(ctx.cytheraPrefsPreset('default')).join() !== [0x18, 0x80, 0, 0].join() ||
         rec(ctx.cytheraPrefsPreset('everything')).join() !== [0xD3, 0xFC, 0, 1].join() ||
         ctx.cytheraPrefsPreset('everything').Ambient !== 1;
-      // A file that sets one ordinal has two resources, not one, and an
+      // A file with one ordinal set has two resources, not one, and an
       // ordinal left at what a fresh install reads is not written at all.
       const forkOf = o => ctx.openResourceFork(ctx.buildCytheraPreferences(o));
       const names = o => forkOf(o).all().map(x => x.entry.name).join(',');
       const ordWrong = names({}) !== 'UI Prefs' || names({ Backdrop: -2 }) !== 'UI Prefs,Backdrop' ||
         names({ Volume: 5 }) !== 'UI Prefs' ||
         [...forkOf({ Backdrop: -2 }).dataOf('Pref', forkOf({ Backdrop: -2 }).resourcesByType['Pref'][1])].join() !== [255, 255, 255, 254].join();
-      if (missing.length) fail('preferences', 'switches missing from the Tools tab: ' + missing.join(', '));
-      else if (ords.length) fail('preferences', 'ordinal choosers missing from the Preferences tab: ' + ords.join(', '));
-      else if (missingChoices.length) fail('preferences', 'the Preferences tab does not offer: ' + missingChoices.join(', '));
-      else if (backWrong) fail('preferences', 'the backdrop choices are not the four the program and the two files give: ' + JSON.stringify(back));
-      else if (shippedDrift) fail('preferences', 'PREF_SHIPPED does not match the program: ' + shippedDrift);
+      if (missing.length) fail('preferences', 'switches missing from the Tools tab. Found ' + missing.join(', '));
+      else if (ords.length) fail('preferences', 'ordinal choosers missing from the Preferences tab. Found ' + ords.join(', '));
+      else if (missingChoices.length) fail('preferences', 'the Preferences tab is without ' + missingChoices.join(', '));
+      else if (backWrong) fail('preferences', 'the backdrop choices are not the four of the program and the two files. Found ' + JSON.stringify(back));
+      else if (shippedDrift) fail('preferences', 'PREF_SHIPPED does not match the program. Found ' + shippedDrift);
       else if (Object.entries(buttonsSeen).some(([n, b]) => b !== (/1\.0\.1/.test(n) ? 'null' : JSON.stringify(ctx.cytheraShippedLayout().buttons))))
-        fail('preferences', 'the multi-button mouse bit is not absent on 1.0.1 and PREF_SHIPPED\u2019s on the rest: ' + JSON.stringify(buttonsSeen));
+        fail('preferences', 'the multi-button mouse bit is not absent on 1.0.1 and PREF_SHIPPED\u2019s on the rest. Found ' + JSON.stringify(buttonsSeen));
       else if (ordWrong) fail('preferences', 'an ordinal key is written when it should not be, or with the wrong bytes');
       else if (!/Manually Place Containers/.test(tools) || !/Smoother Movement/.test(tools)) fail('preferences', 'the switches do not wear the game’s labels');
-      else if (bitsWrong) fail('preferences', 'a switch does not land on the bit the program writes for it: ' + JSON.stringify(ctx.cytheraPrefsLayout()));
-      else if (/never been tried|untried/.test(tools)) fail('preferences', 'the section still calls the file untried');
+      else if (bitsWrong) fail('preferences', 'the bit of a switch is not the one written for it in the program. Found ' + JSON.stringify(ctx.cytheraPrefsLayout()));
+      else if (/never been tried|untried/.test(tools)) fail('preferences', 'the file is still called untried in the section');
       else if (!/in place of the one there/.test(tools)) fail('preferences', 'the section no longer states the file replaces the stored settings');
-      else if (!/©gra/.test(tools)) fail('preferences', 'the section does not give the code');
-      // The 256-colour answer is the one switch this page turns on that the
-      // game's default leaves off, so it has to start ticked or the file
-      // people download is not the one the section describes.
-      else if (!/id="prefSwitch256" checked/.test(tools)) fail('preferences', 'the 256-colour answer is not ticked by default');
+      else if (!/©gra/.test(tools)) fail('preferences', 'the section is without the code');
+      // The 256-color answer is the one switch that is on here and off in
+      // the game's defaults, so it has to start ticked or the file people
+      // download is not the one in the section's description.
+      else if (!/id="prefSwitch256" checked/.test(tools)) fail('preferences', 'the 256-color answer is not ticked by default');
       else if (!/id="prefDontAsk" checked/.test(tools)) fail('preferences', 'the "don\u2019t ask again" switch is not ticked by default');
-      else if (/id="prefMouseButtons" checked/.test(tools)) fail('preferences', 'the extra mouse buttons switch starts on, though the game never sets it');
+      else if (/id="prefMouseButtons" checked/.test(tools)) fail('preferences', 'the extra mouse buttons switch starts on, though it is never set in the game');
       else if (/value="raw:/.test(tools)) fail('preferences', 'the frame-rate chooser offers values the game\u2019s menu does not');
-      else if (!/Switch to 256 Colors/.test(tools) || !/Don't Ask Again/.test(tools)) fail('preferences', 'the 256-colour switch does not wear the dialog\u2019s labels');
-      else if (ctx.buildCytheraPreferences({ cheats: true }).length < 280) fail('preferences', 'the fork came out too small to be one');
-      else console.log(`  preferences: ${switches.length} switches and ${ctx.cytheraPrefsLayout().choices.length + ctx.cytheraPrefsLayout().ordinals.length} choosers on the Preferences tab with the game's labels, each bit where the program writes it, ${ctx.buildCytheraPreferences({ smooth: true, cheats: true }).length}-byte fork`);
+      else if (!/Switch to 256 Colors/.test(tools) || !/Don't Ask Again/.test(tools)) fail('preferences', 'the 256-color switch does not wear the dialog\u2019s labels');
+      else if (ctx.buildCytheraPreferences({ cheats: true }).length < 280) fail('preferences', 'the fork is too small to be one');
+      else console.log(`  preferences: ${switches.length} switches and ${ctx.cytheraPrefsLayout().choices.length + ctx.cytheraPrefsLayout().ordinals.length} choosers on the Preferences tab with the game's labels, each bit at its place in the program, ${ctx.buildCytheraPreferences({ smooth: true, cheats: true }).length}-byte fork`);
     } catch (e) { fail('preferences', e); }
     // The dialogue box, drawn now the application is here. The frame is a
     // PNG encoded asynchronously, so it is waited for rather than timed.
@@ -729,16 +740,16 @@ if (visePath && existsSync(visePath) && !onlyCat) {
     {
       const box = ctx.__peek('window.DIALOGUE_BOX');
       const css = (box && box.css) || '', rd = box && box.read;
-      if (!rd || rd.tile.v !== 0x19D || rd.top.v !== 4 || rd.side.v !== 8 || !rd.clut || rd.clut.v !== 256 || !rd.offset || rd.offset.v !== 18) fail('dialogue box', 'the box’s constants were misread from the program: ' + JSON.stringify(rd));
-      else if (!box.blue || box.blue.join(',') !== '0,0,168' || !/--boxBlue:rgba\(0,0,168,\.5\)/.test(css)) fail('dialogue box', 'the blue was not read from the clut the program names: ' + JSON.stringify(box) + ' ' + css.slice(0, 80));
-      else if (!box.frame || !/border-image-source:url\(data:image\/png;base64,iVBOR/.test(css) || !/border-image-slice:4 8/.test(css)) fail('dialogue box', 'the frame was not built from the tile and bands the program names: ' + css.slice(0, 120));
+      if (!rd || rd.tile.v !== 0x19D || rd.top.v !== 4 || rd.side.v !== 8 || !rd.clut || rd.clut.v !== 256 || !rd.offset || rd.offset.v !== 18) fail('dialogue box', 'the box’s constants were misread from the program. Found ' + JSON.stringify(rd));
+      else if (!box.blue || box.blue.join(',') !== '0,0,168' || !/--boxBlue:rgba\(0,0,168,\.5\)/.test(css)) fail('dialogue box', 'the blue was not read from the clut the program names. Found ' + JSON.stringify(box) + ' ' + css.slice(0, 80));
+      else if (!box.frame || !/border-image-source:url\(data:image\/png;base64,iVBOR/.test(css) || !/border-image-slice:4 8/.test(css)) fail('dialogue box', 'the frame was not built from the tile and bands the program names. Found ' + css.slice(0, 120));
       else console.log('  dialogue box: blue ' + box.blue.join(',') + ' from clut ' + rd.clut.v + ' at byte ' + rd.offset.v + ', frame from tile 0x' + rd.tile.v.toString(16).toUpperCase() + ' sliced ' + rd.top.v + ' ' + rd.side.v + ', all read off the program');
     }
     /* Build a Patch's Apply to Site Data with a program fix (17 October
-       2026): the site's program becomes the fixed one, which the program's
-       readers then parse; Replacement Files has that same program; a
-       second Apply builds again from the program as it arrived, which the
-       fixes need, since they stop on a program that has them; and Apply
+       2026): the site's program is then the fixed one, to be parsed by the
+       program's readers; Replacement Files has that same program; a
+       second Apply builds again from the program as it arrived, since on
+       a fixed program there is an error from each fix; and Apply
        with no program fix chosen puts the program as it arrived back. */
     {
       const r = ctx.__peek(`(() => {
@@ -755,15 +766,15 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         fixPreset('tested');
         return { first, changed: !!fixed && fixed !== was && (fixed.length !== was.length || fixed.some((x, i) => x !== was[i])), parsed, same, second, third, back, note: (document.getElementById('patchBarNote') || {}).textContent || '' };
       })()`);
-      if (!r.first || !r.changed || !r.parsed) fail('apply to site', 'the program was not replaced by the fixed one: ' + JSON.stringify(r));
-      else if (!r.same) fail('apply to site', 'Replacement Files does not have the program the site has: ' + JSON.stringify(r));
-      else if (!r.second) fail('apply to site', 'a second Apply did not build: ' + JSON.stringify(r));
-      else if (!r.third || !r.back) fail('apply to site', 'Apply with no program fix did not put the program back: ' + JSON.stringify(r));
+      if (!r.first || !r.changed || !r.parsed) fail('apply to site', 'the program was not replaced by the fixed one. Found ' + JSON.stringify(r));
+      else if (!r.same) fail('apply to site', 'the program in Replacement Files is not the one on the site. Found ' + JSON.stringify(r));
+      else if (!r.second) fail('apply to site', 'a second Apply did not build. Found ' + JSON.stringify(r));
+      else if (!r.third || !r.back) fail('apply to site', 'the first program is not back after Apply with no program fix. Found ' + JSON.stringify(r));
       else console.log('  apply to site: option-p applied to the site\u2019s program and parsed, the same program in Replacement Files, applied again, and the program as it arrived put back');
     }
-    /* The program is not dropped by an edit (21 October 2026). A tune replaced with a
-       MIDI file goes through applyResourceEdit, which parses the rebuilt
-       file again; that parse dropped the program taken out of the
+    /* The program is not dropped by an edit (21 October 2026). For a tune replaced
+       with a MIDI file there is a call of applyResourceEdit, and in it the rebuilt
+       file is parsed again; that parse dropped the program taken out of the
        installer, so Replacement Files with a program fix chosen showed "No
        program is open." The edit here writes the tune's bytes back unchanged, and
        the file and the dirty list are put back afterwards. */
@@ -781,9 +792,9 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         window.EDITED_RESIDS = dirty;
         return { edited, kept, prog, note };
       })()`);
-      if (!r.edited) fail('program after an edit', 'the tune was not written back: ' + JSON.stringify(r));
-      else if (!r.kept || !r.prog) fail('program after an edit', 'the program went with the edit: ' + JSON.stringify(r));
-      else console.log('  program after an edit: a tune rewritten, and Replacement Files still has the program with option-p chosen');
+      if (!r.edited) fail('program after an edit', 'the tune was not written back. Found ' + JSON.stringify(r));
+      else if (!r.kept || !r.prog) fail('program after an edit', 'the program is gone after the edit. Found ' + JSON.stringify(r));
+      else console.log('  program after an edit. It is still in Replacement Files after a new tune, with option-p chosen');
     }
     /* An image in the program's fork replaced from a PNG (21 October 2026):
        icl8 128 with a block painted in goes into the program; with no
@@ -825,21 +836,21 @@ if (visePath && existsSync(visePath) && !onlyCat) {
                  left: left.some(t => /icl8 128/.test(t)), back: Array.from(back), afterProg: !!after && after.entries.some(e => e.name === 'Cythera'), note: (document.getElementById('patchBarNote') || {}).textContent || '' };
       })()`);
       const sameAs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-      if (!r.buttons) fail('program image', 'the icl8\u2019s page does not offer Replace with a PNG and Put the Original Back with the program named');
+      if (!r.buttons) fail('program image', 'the icl8\u2019s page is without Replace with a PNG and Put the Original Back with the name of the program');
       else if (!r.maskNote) fail('program image', 'the icl8\u2019s page does not say that a new shape needs ICN# 128 replaced as well');
       else if (sameAs(r.now, Array.from(was.d))) fail('program image', 'the icl8 did not change');
-      else if (!r.inProg) fail('program image', 'Replacement Files has no program with the new icl8: ' + r.note);
-      else if (r.flags !== 0x2000 || r.bin73 !== 0x20 || r.bin101 !== 0) fail('program image', 'the program is not written with hasBundle: ' + JSON.stringify([r.flags, r.bin73, r.bin101]));
+      else if (!r.inProg) fail('program image', 'Replacement Files has no program with the new icl8. Found ' + r.note);
+      else if (r.flags !== 0x2000 || r.bin73 !== 0x20 || r.bin101 !== 0) fail('program image', 'the program is not written with hasBundle. Found ' + JSON.stringify([r.flags, r.bin73, r.bin101]));
       else if (!r.left) fail('program image', 'the icl8 is not in the disk image\u2019s list of what it leaves out');
-      else if (!sameAs(r.back, Array.from(was.d)) || r.afterProg) fail('program image', 'Put the Original Back did not put back the shipped icl8, or the program stayed in Replacement Files');
+      else if (!sameAs(r.back, Array.from(was.d)) || r.afterProg) fail('program image', 'after Put the Original Back the icl8 is not the shipped one, or the program is still in Replacement Files');
       else console.log('  program image: icl8 128 from a PNG, in Replacement Files with the program and hasBundle (MacBinary bytes 73 and 101), on the list of what is left off the disk, the page’s line on ICN# 128, and the shipped bytes again after the undo');
     }
     ctx.showCategory('AIRULES');
     const rows = (REGISTRY.get('sheetGrid').children || []);
-    // The Rules tab has the vocabulary out of the application's fork.
+    // On the Rules tab is the vocabulary out of the application's fork.
     ctx.showCategory('AIRULES');
     const vocab = REGISTRY.get('sheetGrid').children.find(c => /vocabTable/.test(c.innerHTML || ''));
-    if (!vocab || !/HasSpell|IsSpecies/.test(vocab.innerHTML)) fail('combat vocabulary', 'the Rules tab did not draw the AI string lists');
+    if (!vocab || !/HasSpell|IsSpecies/.test(vocab.innerHTML)) fail('combat vocabulary', 'the Rules tab is without the AI string lists');
     // And shows which words are scripts, with a chip to the first test and
     // the first action, and how a file is added and debugged.
     else if (!/Edit User Strategies/.test(vocab.innerHTML) || !/0x0?901/i.test(vocab.innerHTML) || !/0x0?981/i.test(vocab.innerHTML))
@@ -862,17 +873,18 @@ if (visePath && existsSync(visePath) && !onlyCat) {
     const icons = { APPL: ctx.finderIconFor('APPL'), DelS: ctx.finderIconFor('DelS'), DelP: ctx.finderIconFor('DelP'), TEXT: ctx.finderIconFor('TEXT') };
     if (!icons.APPL || !icons.DelS || !icons.DelP) fail('finder icons', 'bundle gave ' + JSON.stringify(Object.fromEntries(Object.entries(icons).map(([k, v]) => [k, !!v]))));
     else if (icons.TEXT) fail('finder icons', 'a TEXT file got an icon the bundle does not give it');
-    else console.log('  finder icons: application, data file and saved game drawn from the bundle; TEXT has none');
+    else console.log('  finder icons: application, data file and saved game drawn from the bundle. TEXT has none');
     /* The Data tabs wearing the icons of the files themselves, 14 September
        2026. This is the half that needs the application open, and it can only
        run here: navIconFromFork answers null without window.APP_RSRC, which
-       adoptArchive above is what sets. The bare-archive run earlier in this
-       file has no application at all, which is the fallback case -- every one
+       adoptArchive above is what sets. In the bare-archive run earlier in
+       this file there is no application at all, which is the fallback case --
+       every one
        of these nodes has a tile beside its file icon for exactly that, and
        the tabs draw there without any of this.
 
        The two cursors are required to differ, and it is worth being exact
-       about what that proves. rsrcArtifacts memoises per type:id, so two
+       about what that proves. rsrcArtifacts memoizes per type:id, so two
        distinct ids always yield two distinct canvas objects: comparing them
        by identity catches both forks NAMING THE SAME ID -- the easy mistake,
        since both cursors are 16x16 and 2-bit -- and nothing more. Two
@@ -892,7 +904,8 @@ if (visePath && existsSync(visePath) && !onlyCat) {
          MacBinary has it; archive.org's four-in-one StuffIt compressed it
          with method 15 (Arsenic), which this page does not decompress, so
          through the page's default source there is no mark to draw and
-         the tab retains its tile. Both outcomes are correct; which one is
+         the tile is still on the tab. Both outcomes are correct; which
+         one is
          asserted follows what the caller passed, as in vise_check.mjs. */
       const viseFork = ctx.INSTALLER && ctx.INSTALLER.container && ctx.INSTALLER.container.rsrc;
       const haveVise = !!(viseFork && viseFork.length);
@@ -907,8 +920,8 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       const c257 = art('apppef'), c259 = art('apprsrc');
       const sameCursor = c257 && c259 && c257 === c259;
       if (!byId || !byId.get) fail('data tab icons', 'TAB_BY_ID is not reachable, so the tabs cannot be read');
-      else if (lacking.length) fail('data tab icons', 'a Data tab draws no icon from the open application: ' + lacking.join(', '));
-      else if (plain.length) fail('data tab icons', 'a tab that sets no file icon got one anyway: ' + plain.join(', '));
+      else if (lacking.length) fail('data tab icons', 'there is no icon from the open application on a Data tab. Found ' + lacking.join(', '));
+      else if (plain.length) fail('data tab icons', 'there is a file icon on a tab with none set. Found ' + plain.join(', '));
       else if (sameCursor) fail('data tab icons', 'both application forks resolved to the same cursor, so one of the two ids is wrong');
       else if (art('license') === art('cythera') || (haveVise && art('license') === art('installer'))) fail('data tab icons', 'the License tab wears another program\u2019s icon, not Register Cythera\u2019s');
       else console.log('  data tab icons: ' + artIds.length + ' Data tabs drawn from the file itself (' +
@@ -916,13 +929,13 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         (haveVise ? ' and the VISE mark' : '') + ' out of the installer), the two TEXT tabs' +
         (haveVise ? '' : ' and the installer, whose fork this container compressed with Arsenic,') + ' on their tiles');
     }
-    // Read the licence through the button the table offers, then take a file away.
+    // Read the license through the button in the table, then take a file away.
     ctx.showCategory('INSTALLER');
     const arc = ctx.INSTALLER.archive;
     const lic = arc.entries.find(e => /License/.test(e.name));
     ctx.showInstallerText(lic.index);
     const pre = REGISTRY.get('installerText');
-    if (!pre || !/Cythera/.test(pre.textContent)) fail('installer text', 'the licence did not render');
+    if (!pre || !/Cythera/.test(pre.textContent)) fail('installer text', 'there is no text of the license');
     const saved = ctx.__downloads ? ctx.__downloads.length : -1;
     ctx.downloadInstallerFile(arc.entries.find(e => /Notes/.test(e.name)).index);
     const tabs = ['combatai', 'aiscripts', 'airules'].map(id => peek('TAB_BY_ID').get(id).wip);
@@ -934,17 +947,17 @@ if (visePath && existsSync(visePath) && !onlyCat) {
     const badge = REGISTRY.get('installerVersionBadge');
     const btn = REGISTRY.get('archiveMenuBtn');
     if (!badge || !/^\d+(\.\d+)+$/.test(badge.textContent)) fail('installer version', 'no version badge on the Installer tab');
-    if (!btn || btn.textContent !== 'Settings') fail('installer version', 'the Settings button has another name: ' + (btn && btn.textContent));
+    if (!btn || btn.textContent !== 'Settings') fail('installer version', 'the Settings button has another name. Found ' + (btn && btn.textContent));
     const opened = (REGISTRY.get('sheetGrid').children || []).find(c => c.className && /installerOpen/.test(c.className));
     if (!opened) fail('installer version', 'the sheet does not say which installer is open');
     const dataNode = peek('TAB_BY_ID').get('data');
     if (dataNode.children[0].id !== 'installer') fail('installer tab', 'Installer is not first under Data');
     // A folder reopens where it was left (here: the Installer tab, just
     // visited), and its declared starting point is Cythera Data, not the
-    // first child -- that is what `last:` in the tree is for.
+    // first child -- that is the purpose of `last:` in the tree.
     ctx.showCategory('135');
     ctx.selectTab('data');
-    if (REGISTRY.get('categorySelect').value !== 'INSTALLER') fail('installer tab', 'Data did not reopen where it was left: ' + REGISTRY.get('categorySelect').value);
+    if (REGISTRY.get('categorySelect').value !== 'INSTALLER') fail('installer tab', 'Data did not reopen where it was left. Found ' + REGISTRY.get('categorySelect').value);
     if (!/id: 'data',[^\n]*last: 'cytheradata'/.test(js)) fail('installer tab', 'the Data folder no longer declares Cythera Data as where it opens first');
     // A file with several versions: the chips are drawn and one of them
     // opens another release through the whole load path.
@@ -971,10 +984,10 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       ctx.switchInstaller('Cythera 1.0.1 Installer');
       const from101 = ctx.compareWithRelease('Cythera 1.0.4 Installer') ? sides() : null;
       ctx.compareForget();
-      if (picked0 !== 'Cythera 1.0.4 Installer') fail('release comparison', 'the file did not open at 1.0.4: ' + picked0);
+      if (picked0 !== 'Cythera 1.0.4 Installer') fail('release comparison', 'the open installer is not 1.0.4. Found ' + picked0);
       else if (relNames.length !== ctx.INSTALLER.installers.length - 1 || relNames.includes(picked0)) fail('release comparison', 'the releases offered are ' + JSON.stringify(relNames));
-      else if (!from104 || !from101 || !same) fail('release comparison', 'a comparison was rejected: ' + JSON.stringify([from104, same, from101]));
-      else if (from104[0] !== 'Cythera 1.0.1' || from104[1] !== 'Cythera 1.0.4' || JSON.stringify(from104) !== JSON.stringify(from101)) fail('release comparison', '1.0.1 with 1.0.4 reads differently from the two ends: ' + JSON.stringify([from104, from101]));
+      else if (!from104 || !from101 || !same) fail('release comparison', 'a comparison was rejected. Found ' + JSON.stringify([from104, same, from101]));
+      else if (from104[0] !== 'Cythera 1.0.1' || from104[1] !== 'Cythera 1.0.4' || JSON.stringify(from104) !== JSON.stringify(from101)) fail('release comparison', '1.0.1 with 1.0.4 reads differently from the two ends. Found ' + JSON.stringify([from104, from101]));
       else if (!from104[2]) fail('release comparison', '1.0.1 and 1.0.4 compare as the same, so the release requested was not the one read');
       else if (same[2]) fail('release comparison', '1.0.3 and 1.0.4 differ in ' + same[2] + ' resources, where their data is the same');
       else console.log(`  release comparison: ${relNames.length} other releases offered; 1.0.1 with 1.0.4 is ${from104[2]} resources from either end, earlier first; 1.0.3 with 1.0.4 none`);
@@ -1022,7 +1035,7 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       if (!before || before === after || ctx.editorZoneName(0x8021) !== before) fail('zone names after a fix', JSON.stringify([before, after, ctx.editorZoneName(0x8021)]));
       else console.log(`  zone names after a fix, ${before} is ${after}`);
     }
-    console.log(`  installer: ${arc.entries.length} files; views drew ${Object.entries(drawn).map(([k, n]) => k + '=' + n).join(' ')}; licence read; a .bin offered${saved >= 0 ? ' (' + (ctx.__downloads.length - saved) + ' download)' : ''}`);
+    console.log(`  installer: ${arc.entries.length} files. Drawn in the views are ${Object.entries(drawn).map(([k, n]) => k + '=' + n).join(' ')}. License read. A .bin offered${saved >= 0 ? ' (' + (ctx.__downloads.length - saved) + ' download)' : ''}`);
   } catch (e) { fail('installer', e); }
 }
 

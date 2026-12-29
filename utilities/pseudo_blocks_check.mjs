@@ -7,7 +7,7 @@
 //
 // WHY. The blocks are printed by the scripts' recovery (dvmRecoverStructure),
 // which utilities/structure_check.mjs compares with the scripts' jumps. The
-// routines are a second input with shapes the scripts never had: a test
+// routines are a second input with shapes not in the scripts: a test
 // that jumps past the next test to the block's first line (`if (A || B)`),
 // a loop whose test is at its end with a jump to it from before the loop, a
 // switch through a table, a return that tests a condition. A wrong block
@@ -15,8 +15,8 @@
 // correctly while the braces say something different from the jumps.
 //
 // So everything is read again from the instructions, and the printed lines
-// are read back the way a reader reads them. Nothing below reads the
-// statement list exePseudoBlocks builds. It reads exePseudo's lines (each
+// are read back the way a reader reads them. The statement list from
+// exePseudoBlocks is never read below. It reads exePseudo's lines (each
 // line's address) and the recovery's report of what it folded.
 //
 //   (1) FLOW. Each jump instruction (not a call) has one line at its address
@@ -45,7 +45,7 @@
 //   (6) JOINED TESTS. Each run of tests joined into one condition is run
 //       for every truth value of its parts, once through the parts' jumps
 //       (each to E or to T, in order) and once by evaluating the condition
-//       exeJoinTests writes, with the parts named c0, c1 ... The two must
+//       from exeJoinTests, with the parts named c0, c1 ... The two must
 //       match, toward E and toward T.
 //   (7) SENSE, read back from the printed lines. A condition printed over a
 //       block (`if (X) {`, `while (X) {`) must be the one for the place the
@@ -89,7 +89,7 @@
 //   flow    a jump inside the routine read as an end;
 //   switches  every case label printed one value higher;
 //   breaks  every `break` out of a switch block printed as `continue`;
-//   midloop  the `break` of each loop entered at its test printed with the
+//   midloop the `break` of each loop entered at its test, with the
 //           test's jump condition, not its fall's;
 //   built   a constant built by lis and addi for a register compare read
 //           one higher, so a tree that tests it labels a case wrongly.
@@ -130,7 +130,7 @@ function run(control) {
   if (c && c.code) vm.runInContext(c.code, ctx);
   ctx.APP_DATA = appBytes;
   const pef = ctx.appPef();
-  if (!pef || !pef.routines || !pef.routines.length) return { fatal: 'the application has no routines' };
+  if (!pef || !pef.routines || !pef.routines.length) return { fatal: 'there are no routines in the application' };
   const bad = { flow: [], edges: [], regions: [], statements: [], operators: [], joined: [], sense: [], exits: [], labels: [], returns: [], switches: [] };
   const stats = { routines: 0, withJumps: 0, whole: 0, gotos: 0, blocks: 0, joined: 0, rotated: 0, midLoops: 0, switches: 0, cases: 0 };
   const OPS = ['<', '>', '==']; const NOT = { '<': '>=', '>': '<=', '==': '!=', '>=': '<', '<=': '>', '!=': '==' };
@@ -182,7 +182,7 @@ function run(control) {
       const d = ops[i].d;
       if (!d || !d.branch || d.lk) continue;
       if (d.indirect === 'lr' && ctx.exeConditional(d)) continue;
-      if (!flowLines.has(ops[i].at)) bad.flow.push(where + ': no line has the jump at +0x' + (ops[i].at - r.offset).toString(16));
+      if (!flowLines.has(ops[i].at)) bad.flow.push(where + ': no line for the jump at +0x' + (ops[i].at - r.offset).toString(16));
     }
     const hasJumps = keep.some(k => kindOf.get(k) !== 'plain' && kindOf.get(k) !== 'end');
     if (hasJumps) { stats.withJumps++; if (!b.gotos) stats.whole++; }
@@ -307,8 +307,8 @@ function run(control) {
         let close = open + 1;
         while (close < P0.length && !(P0[close].depth === P0[open].depth && P0[close].text === '}')) close++;
         /* A switch that ends an if's then-block goes on past the else
-           (TViewer::Render, 15 November 2026), so the check skips an
-           `} else {` met on the way to the else's closing brace. */
+           (TViewer::Render, 15 November 2026), so an `} else {` met on
+           the way to the else's closing brace is skipped here. */
         let after = null;
         for (let q = close + 1; q < P0.length; q++) {
           const l = P0[q];
@@ -441,9 +441,9 @@ function run(control) {
         if (towardE(...v) !== (at === E) || towardT(...v) !== (at === T)) { bad.joined.push(where + ': a joined test of ' + n + ' parts is wrong for ' + v.map(x => x ? 1 : 0).join('')); break; }
       }
     }
-    // ---- (7) to (10), the printed lines read back ----
+    // ---- (7) to (10), reading the printed lines back ----
     const P = b.lines;
-    // The nesting the printed lines show: each opening line with its
+    // The nesting in the printed lines: each opening line with its
     // children and its closing line.
     const root = { kids: [] }, stack = [root];
     for (let i = 0; i < P.length; i++) {
@@ -502,7 +502,7 @@ function run(control) {
       }
       // A place, and where it goes when it is a plain jump: a `while` with
       // its test at the end is entered by the jump to the test, which is
-      // not printed, so its line has the test's address.
+      // not printed, so the test's address is on its line.
       const via = x => { const out = [L[x].at]; for (let g = 0; kindOf.get(x) === 'jump' && g < 8; g++) { x = succ.get(x)[0]; out.push(L[x].at); } return out; };
       const [t, nx] = succ.get(k);
       const toT = t !== undefined && t !== null && via(t).includes(toPlace), toN = nx !== undefined && nx !== null && via(nx).includes(toPlace);
@@ -556,8 +556,9 @@ function run(control) {
               // to T instead (TViewer::SetStage, +0x15b0).
               const sj = listAt.get(k), s = sj && sj.joined ? [sj.targets[0]] : succ.get(k);
               const jumpsTo = s && s[0] !== undefined && s[0] !== null ? L[s[0]].at : null;
-              /* A loop entered at its test prints `if (X) break` on the
-                 test's other way, its fall to the statement after the
+              /* For a loop entered at its test there is `if (X) break`
+                 on the test's other way, its fall to the statement
+                 after the
                  loop (exePseudoBlocksAs, `midLoop`, 15 November 2026).
                  The sense assertion below then requires X to be the
                  fall's condition, so a `break` printed on the wrong way

@@ -3,10 +3,11 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -47,7 +48,7 @@ function applyMapTransform() {
   }
 
   // Thin 1px detail -- the wavy streaks in the Expanse void tiles are only
-  // ~37 pixels per tile -- is destroyed by nearest-neighbour when the map is
+  // ~37 pixels per tile -- is destroyed by nearest-neighbor when the map is
   // shown below 100%. Smooth only when downscaling; keep crisp pixels at or
   // above 1:1.
   const mc = document.getElementById('mapTerrainCanvas');
@@ -94,10 +95,10 @@ function applyMapZoom(fromSlider) {
 --------------------------------------------------------------------------- */
 window.MAP_VIEW_MEMORY = Object.create(null);
 // The selected square is remembered separately from the pan and zoom on
-// purpose, because clearMapInspector() runs while a NEW map is being opened,
-// at a moment when CUR_MAP is already the new map but mapView still has the
-// previous one's transform. Folding the two together let that moment write the
-// old map's scroll position into the new map's memory.
+// purpose. When clearMapInspector() runs, a NEW map is being opened: CUR_MAP
+// is already the new map and the transform in mapView is still the previous
+// one's. With the two folded together, the old map's scroll position would be
+// written into the new map's memory at that moment.
 window.MAP_SEL_MEMORY = Object.create(null);
 function storeMapView() {
   const cm = window.CUR_MAP;
@@ -135,7 +136,7 @@ function restoreOrFitMap(resid, _retry) {
     return setTimeout(() => restoreOrFitMap(resid, (_retry || 0) + 1), 50);
   }
   if (!restoreMapView(resid)) fitMapToView();
-  window.MAP_SETTLED = resid;   // what showSquareOnMap waits for
+  window.MAP_SETTLED = resid;   // the stamp awaited in showSquareOnMap
 }
 
 function onMapFit() {
@@ -144,14 +145,14 @@ function onMapFit() {
   } else fitMapToView();
 }
 
-/* The pan and zoom that shows the whole of a canvas in a viewport.
+/* The pan and zoom for the whole of a canvas in a viewport.
 
    Split out of fitMapToView because the World tab's cross-fade has to paint
    the destination map at exactly the geometry the real view is about to
    adopt: the overlay is opaque at the moment the swap happens underneath it,
    so a fit computed even slightly differently would show as a jump when the
-   overlay goes. Small maps fill the viewport too, rather than sitting in the
-   middle as a postage stamp, which is where the 4x ceiling comes from. */
+   overlay goes. A small map is as large as the viewport too, rather than a
+   postage stamp in the middle, and the 4x ceiling is for those. */
 function fitViewFor(cw, ch, vw, vh) {
   const scale = Math.min(vw / cw, vh / ch, 4);
   const pct = Math.max(5, Math.min(400, Math.round(scale * 100)));
@@ -355,11 +356,11 @@ function setupMapViewportInteraction() {
 /* ---------------------------------------------------------------------------
    Clicking the map
    ---------------------------------------------------------------------------
-   The map already recorded, for every square, which prop record put something
-   there and which scheduled character is standing on it -- and none of it was
-   reachable. Clicking a square now names what is on it and links onward: the
-   creature's dossier, the prop type's sprite sheet, the store behind a
-   merchant's counter, the script a door runs.
+   For every square the prop record with something on it and the scheduled
+   character standing there are already stored with the map. After a click on
+   a square, what is on it is on the card, with links onward: the creature's
+   dossier, the prop type's sprite sheet, the store behind a merchant's
+   counter, the script a door runs.
 --------------------------------------------------------------------------- */
 function clearMapInspector() {
   if (window.MAP_SEL) setMapSelection(null);
@@ -420,8 +421,8 @@ function updateMapHover(clientX, clientY, isTouch) {
   hoverSquare = key;
   // The words as markup and the sprite appended after it, with the canvas
   // ordered back in front by CSS. Built the other way round -- canvas first,
-  // words in an appended element -- the card's innerHTML showed nothing,
-  // which is a thing no harness could then check.
+  // words in an appended element -- the card's innerHTML is empty, and there
+  // is nothing in it to check from a harness.
   const card = squareCard(cm.level, { result: { m: cm.m, props: cm.props } }, sq.tx, sq.ty, null, isTouch);
   if (!card) { el.style.display = 'none'; return; }
   el.innerHTML = card.html;
@@ -434,9 +435,9 @@ function updateMapHover(clientX, clientY, isTouch) {
 /* A tap that lands on a pinned card goes to the card. Both cards are
    children of their viewport, so without this the viewport's pointerdown
    runs too: on the World tab that calls hideAtlasHover() and begins a
-   gesture, which would dismiss the card on the way to the link the reader was
-   aiming at. Attached once, to each card, and only ever swallowing a pointer
-   that is already inside a card the reader asked for. */
+   gesture, which would dismiss the card on the way to the link under the
+   reader's finger. Attached once, to each card, and only ever swallowing a
+   pointer that is already inside a card the reader opened. */
 function guardHoverCardTaps() {
   for (const id of ['atlasHover', 'mapHover']) {
     const el = document.getElementById(id);
@@ -467,12 +468,12 @@ function placeHoverCard(el, vp, px, py, touch) {
   const w = el.offsetWidth || 150, h = el.offsetHeight || 40;
   if (touch) {
     // Above the finger by preference, and BELOW it when there is no room
-    // there. It used to fall back to vp.clientHeight - h, which put the card
-    // at the foot of the viewport with nothing to do with where the finger
-    // was: touching near the top of the map produced a card at the bottom of
-    // the screen, which reads as a bug rather than as a position (the
-    // maintainer, 12 September 2026). The clamp stays, but only as a last
-    // resort for a card that fits neither way.
+    // there. At vp.clientHeight - h the card would be at the foot of the
+    // viewport with nothing to do with where the finger was: after a touch
+    // near the top of the map the card was at the bottom of the screen,
+    // which looks like a bug rather than a position (the maintainer, 12
+    // September 2026). The clamp stays, but only as a last resort for a card
+    // that fits neither way.
     let y = py - h - HOVER_TOUCH_CLEAR;
     if (y < 4) y = py + HOVER_TOUCH_CLEAR;
     y = Math.max(4, Math.min(y, vp.clientHeight - h - 6));
@@ -531,21 +532,21 @@ function propInspectRows(p) {
     const haveKey = keysForLock(r.d1).length;
     rows.push(['Lock', 'id ' + r.d1 + (haveKey
       ? ', ' + haveKey + ' matching key' + (haveKey === 1 ? '' : 's') + ' in the world'
-      : ' (no key matches it and only the lockpick, magic, or a script opens it)')]);
+      : ' (there is no key for it and the hero can open it only with the lockpick, with magic, or through a script)')]);
   }
   if (r.proptype === KEY_PROPTYPE && r.d1)
     rows.push(['Opens', 'lock id ' + r.d1 + ', ' + locksForKey(r.d1).length + ' lock(s)']);
   // A portal's low data byte is a zoneport index into 0xF00C -- the same
-  // table the map headers' four exit fields use. Established two ways:
+  // table as for the four exit fields of the map headers. Established
+  // two ways:
   // archive-wide (every portal-typed prop with a nonzero d2, all 122 of
   // them, lands on a populated zoneport entry; none dangles) and from the
   // engine's code (the ladder, hole, stairs, mineshaft and cave object
   // scripts each pass get_field data3 straight to sys ChangeZone). Bryce
   // recorded the same byte as "destination zone" on save-file portal
-  // objects in 2007 (forum t1830); this is that finding, holding in the
   // scenario file. "steps" (131/250) is not in EXIT_PROPS because it is
-  // usually decorative and would repaint the map marks, but nine steps
-  // props do travel, so it joins here rather than there.
+  // usually decorative and would repaint the marks on the map, but nine
+  // steps props do travel, so it joins here rather than there.
   // propTravelsTo widens this to the settlement icons on the world map, and
   // to an arch anywhere -- see the Gateways comment above worldGateways for
   // the evidence and for why the widening is scoped the way it is.
@@ -569,16 +570,16 @@ function propInspectRows(p) {
    until now the map simply did not draw them and the inspector did not
    mention them.
 
-   The game shows an opened container as a "zoomrect": a picture of the
-   inside of that kind of container with the contents laid on it. Those are
+   In the game an opened container is a "zoomrect": a picture of the inside
+   of that kind of container with the contents laid on it. Those are
    subindex 142 graphics -- 0x8F09 is the crate, 0x8F0A the chest, 0x8F0E the
    drawer -- and the mapping from a container to its picture is by kind, since
    nothing in the archive links a prop type to a zoomrect.
 --------------------------------------------------------------------------- */
-// Since 19 September 2026 the class sets which (classZoomrect): the helper
-// call in its script gives the picture. A name list stood here; it
-// matched the file on every class that has the call, and named
-// pictures for jars, shelves and graves that no class opens.
+// The picture is set in the class (classZoomrect), in the helper call in
+// its script. A typed list of names was no better: it was the same as the
+// file for every class with the call, and it had pictures for jars,
+// shelves and graves, though those are never opened in their classes.
 function containerZoomrect(pt) {
   const z = classZoomrect(pt);
   return z ? z.resid : 0x8F0A;                    // a chest, for a class with no call
@@ -586,17 +587,17 @@ function containerZoomrect(pt) {
 
 // The records inside this one, from the map's full prop list.
 // The records inside this one. The prop list defaults to the open map's, which
-// is what the inspector needs; the World tab passes a node's list, because it
-// reads a map it is looking at from outside rather than standing in.
+// is what the inspector needs. On the World tab it is a node's list instead,
+// because the map there is seen from outside rather than stood in.
 function containerContents(rec, allProps) {
   const props = allProps || (window.CUR_MAP && window.CUR_MAP.allProps);
   if (!props) return [];
   return props.filter(o => o.container === rec.index && o.flags !== 0xFF && o.proptype);
 }
 
-// What a hover over one of a container's contents shows: everything the item's
-// page would open with, in one tooltip -- weight, what its class script
-// has, and how many of it the shipped scenario places.
+// The tooltip on one of a container's contents: the opening lines of the
+// item's page all together -- weight, what is in its class script, and how
+// many of it there are in the shipped scenario.
 function containedItemSummary(rec) {
   const pt = rec.proptype;
   const bits = [];
@@ -656,8 +657,8 @@ function buildContainerView(rec, contents) {
     if (base !== undefined) {
       const c = document.createElement('canvas');
       try { drawTileToCanvas(c, base + o.aspect, 32, o.rotated); } catch (e) { quiet(e); }
-      // The letter a key wears, where the game draws it: centred under the
-      // picture, outlined (itemLetter).
+      // The letter on a key, in the same place as in the game: centered
+      // under the picture, outlined (itemLetter).
       const L = itemLetter(o);
       if (L) try {
         const g = c.getContext('2d');
@@ -697,7 +698,7 @@ function buildContainerView(rec, contents) {
   const z = classZoomrect(rec.proptype);
   cap.innerHTML = contents.length + (contents.length === 1 ? ' thing inside' : ' things inside') +
                     (label ? ' \u00b7 shown in the game\u2019s ' + svEsc(label.toLowerCase()) : '') +
-                    (z ? ', which ' + srcNum({ resid: z.classResid, at: z.at }, 'its class requests') : '');
+                    (z ? ', the one in ' + srcNum({ resid: z.classResid, at: z.at }, 'its class') : '');
   wrap.appendChild(cap);
   return wrap;
 }
@@ -727,7 +728,8 @@ function inspectMapSquare(tx, ty) {
      level and each source's cone. The level's BASE light value is not
      fixed to the map: it is one number for the whole level computed from an
      eleven-by-eleven window around wherever the player is standing, so a
-     whole-map wash would be asserting something the engine never computes.
+     whole-map wash would be a claim about something that is never computed
+     in the engine.
      Here there is a square to stand on, so here it can be stated. */
   if (window.SHOW_LIGHTING && cm.m && cm.resid !== WORLD_MAP_RESID) {
     const zl = zoneAmbientLevel(cm.resid);
@@ -744,7 +746,7 @@ function inspectMapSquare(tx, ty) {
         ((attr & 0x10000) ? tiles(pair[0]) + ' to ' + tiles(pair[1]) : tiles(pair[0])) +
         ' tiles across</div>' : '') +
       (withView === null
-        ? '<div class="inspDim">this zone\u2019s entry script sets no light level</div>'
+        ? '<div class="inspDim">this zone\u2019s entry script is without a light level</div>'
         : '<div>Standing here: the zone sets <b>' + zl + '</b> and ' + n + ' source' +
           (n === 1 ? '' : 's') + ' in view are worth <b>' + sum + '</b>. So the level here is <b>' +
           withView + ' of 32</b>' +
@@ -754,13 +756,14 @@ function inspectMapSquare(tx, ty) {
       '<div class="inspDim">That is the base value for every square of the level and not just this ' +
       'one. Anything bright in the eleven-by-eleven view lightens the whole map. Moving it out ' +
       'of view darkens the map again. The game also ignores light sources it treats as unseen. The file ' +
-      'does not record which those are. The page counts every source in view.</div></div>');
+      'does not record which those are. The count here is of every source in view.</div></div>');
   }
 
-  // A square inside a gateway's footprint shows it first, and offers the
-  // crossing. The prop cards below still name the icon and its zoneport; this
-  // is the same journey with one click instead of three, and it is only ever
-  // on the world map because that is the only place worldGateways looks.
+  // A square inside a gateway's footprint has that first on its card, with a
+  // button for the crossing. The prop cards below still name the icon and its
+  // zoneport. This is the same journey with one click instead of three, and
+  // only ever on the world map, because worldGateways is about that map
+  // alone.
   const gate = (cm.resid === WORLD_MAP_RESID) ? gatewayAtSquare(tx, ty) : null;
   if (gate) {
     parts.push('<div class="inspCard"><b>' + svEsc(gate.name) + '</b> ' +
@@ -770,11 +773,12 @@ function inspectMapSquare(tx, ty) {
       ')">Enter ' + svEsc(gate.name) + '</button></div></div>');
   }
 
-  /* A way an egg makes (mapEggWays): the hero standing in its rectangle is
-     sent through its zoneport, so a secret passage, a tight passage or a
-     mousehole drawn there is a way you can take. And a crack in a ravine
-     is the ravine, not a way: the way down is the rope tied to the
-     outcropping on its edge (ravineWayAt), which the crack points to. */
+  /* A way made by an egg (mapEggWays): the hero standing in its rectangle
+     is sent through its zoneport, so a secret passage, a tight passage or
+     a mousehole drawn there is a way the hero can take. And a crack in a
+     ravine is the ravine, not a way. The way down is the rope tied to the
+     outcropping on its edge (ravineWayAt), and the link on the crack is to
+     that. */
   for (const w of mapEggWays(cm.resid)) {
     const q = w.rect;
     if (tx < q.left || tx > q.right || ty < q.top || ty > q.bottom) continue;
@@ -818,7 +822,7 @@ function inspectMapSquare(tx, ty) {
     parts.push('<div class="inspCard"><b>' +
       svEsc(propDisplayName(faux.proptype) || ('0x' + faux.proptype.toString(16))) + '</b>' +
       ' <span class="inspDim">not a real prop. The terrain tile itself draws it (0xF010) ' +
-      'and the prop list does not place it</span><div class="inspActs">' +
+      'and it is not in the prop list</span><div class="inspActs">' +
       '<button class="sv-chip" onclick="showPropTypeDetail(' + faux.proptype + ')">Prop type</button>' +
       '</div></div>');
   }
@@ -898,7 +902,7 @@ function inspectMapSquare(tx, ty) {
   host.classList.add('inspOpen');
   host.scrollTop = 0;
   // The zoomrect is a canvas, so it is built and hung in place afterwards
-  // rather than serialised into the string above.
+  // rather than written as HTML into the string above.
   for (const [slot, rec, contents] of boxes) {
     const el = document.getElementById(slot);
     if (el) el.appendChild(buildContainerView(rec, contents));
@@ -916,34 +920,34 @@ function renderMapPreview() {
 
 /* One map, rendered into the map panel.
 
-   Split out of renderMapPreview so the World tab can open the world map
-   without going through a gallery and a resource dropdown at all. Everything
-   below is about the map itself; the two lines that were about the gallery it
-   had been reached from are the caller's business now, because the World tab
-   has no gallery to go back to. The bytes come from getResourceBytes rather
-   than from the (resid, offset, length) triple the dropdown has, which is
-   the same slice of the same ARCHIVE.bytes -- see js/delv-archive.js. */
+   Split out of renderMapPreview so that the world map can be opened on the
+   World tab without going through a gallery and a resource dropdown at all.
+   Everything below is about the map itself. The two lines about the gallery
+   it was opened from are the caller's business, because there is no gallery
+   to go back to from the World tab. The bytes are from getResourceBytes
+   rather than from the (resid, offset, length) triple in the dropdown, which
+   is the same slice of the same ARCHIVE.bytes -- see js/delv-archive.js. */
 function renderMapResource(resid) {
   const out = document.getElementById('output');
   try {
     // Through the World tab's cache when that is what is open, so a map is
     // rendered once rather than once for the transition and again for the
-    // panel it lands in. Everywhere else this is an uncached render, exactly
-    // as it was: caching all 42 maps for the gallery would be hundreds of
-    // megabytes of backing store for maps nobody is going back to.
+    // panel it lands in. Everywhere else this is an uncached render: caching
+    // all 42 maps for the gallery would be hundreds of megabytes of backing
+    // store for maps the visitor will never open again.
     const entry = mapRenderFor(resid, window.CUR_SUBN === 'WORLD');
     if (!entry) { out.textContent = 'Map 0x' + resid.toString(16).toUpperCase() + ' is not in this file.'; return; }
     const mapData = entry.mapData, wasDecrypted = entry.wasDecrypted, usedFallback = entry.usedFallback;
 
     document.getElementById('mapPreview').style.display = 'block';
     /* The square's details stand beside the map on a wide screen. Set once
-       here rather than toggled with the inspector, because
-       clearMapInspector always shows it -- with the "click any square" hint
-       where there is nothing selected -- so there is no empty-column state
-       to guard against. A class and not an inline style: a check compares
-       display, height and padding on this panel's elements across a visit to
-       the World tab, and writing positions from script would trip it for a
-       reason unrelated to what it guards. */
+       here rather than toggled with the inspector, because the inspector is
+       always on screen after clearMapInspector, with the "click any square"
+       hint when nothing is selected, so there is no empty-column state to
+       guard against. A class and not an inline style: in one check the
+       display, height and padding of this panel's elements are compared
+       across a visit to the World tab, and positions written from script
+       would trip it for a reason unrelated to what it guards. */
     document.getElementById('mapPreview').classList.add('hasInspect');
     document.getElementById('zoomControls').style.display = 'none';
     document.getElementById('singlePreview').style.display = 'none';
@@ -1016,19 +1020,19 @@ function renderMapResource(resid) {
     out.textContent = "Rendered map 0x" + resid.toString(16).toUpperCase() +
       (lbl ? " (" + lbl + ")" : "") + " with " + result.propCount + " props";
     currentResid = resid;
-  } catch(err) { out.textContent = "The page could not draw this map: " + err.message; }
+  } catch(err) { out.textContent = "Undrawable map: " + err.message; }
 }
 
 
 /* ---------------------------------------------------------------------------
-   The maps the World tab draws with
+   The maps on the World tab
    ---------------------------------------------------------------------------
    Renders, thumbnails and the measurements that place them. The Atlas section
    below is what puts them on screen; this is what it puts there.
 
    The one fact everything here rests on, and it was measured before any of it
-   was built: the world map does not contain the towns. It draws Cademia as a
-   pictogram four squares across, and Cademia's map is 128x128 squares.
+   was built: the towns are not in the world map. On it Cademia is a pictogram
+   four squares across, and Cademia's map is 128x128 squares.
    Sliding every zone map over the world grid at every offset, the best
    tile-for-tile agreement any of them reaches is 44%, and that is the 24x16
    Sitia bridge matching open water. So a town cannot be revealed by
@@ -1053,17 +1057,18 @@ const worldThumbs = derivedMap('worldThumbs');
 
    ZONE_CACHE_KEEP entries, most-recently-used last, and the world map itself
    is pinned: it is what the reader comes back to most, and it is also the
-   bitmap the scenery behind a town is drawn from. Everything else is evicted
+   source of the scenery behind a town. Everything else is evicted
    oldest-first, because these are whole-map bitmaps -- renderMapVisual
    budgets to 6 megapixels, so one can be 24 MB -- and on iOS the budget is a
    cliff rather than a slope. */
 const ZONE_CACHE_KEEP = IS_IOS_WEBKIT ? 2 : 4;
 
-/* A render, but only if it is free. The World tab paints from a pointer and
-   from an animation frame, and a full map render is the expensive thing in
-   this file: ZONE_CACHE_KEEP is two on iOS and four elsewhere, so a handful
-   of large nodes on screen together evict each other and re-render every
-   frame, which is what the judder is, both times it has been reported.
+/* A render, but only if it is free. The drawing on the World tab is done
+   from a pointer and from an animation frame, and a full map render is the
+   expensive thing in this file: ZONE_CACHE_KEEP is two on iOS and four
+   elsewhere, so a handful of large nodes on screen together evict each
+   other and re-render every frame, which is what the judder is, both times
+   it has been reported.
 
    So while the view is moving, a caller that can do without uses the cached
    entry or nothing. Everything that uses this already has a way to draw
@@ -1076,18 +1081,16 @@ function mapRenderIfCheap(resid) {
   if (!atlasInMotion()) atlasRenderStep(resid);
   return null;
 }
-/* A render the World tab needs and has not got is made a slice at a time
-   (25 September 2026). Until then this requested it in one piece whenever
-   the view was still, and for a big zone that one piece was the jerk: the
+/* A render not yet made is made a slice at a time on the World tab. Made in
+   one piece whenever the view was still, a big zone was a jerk: the
    miniature was on screen, the gesture ended, and the next frame waited on
-   Cademia's whole render. Now the miniature stays while
-   renderMapVisualSteps runs a few milliseconds a frame, and the render
-   replaces it when it is done. Nothing is started or advanced while the
-   view is moving, which is the guard of 12 September kept: a gesture's
-   frames are the gesture's. One zone at a time, the latest requested;
-   a zone requested again while it is under way retains its progress. Made on
-   the page's open file under the Walls setting it started with, and thrown
-   away if either changed before it finished. */
+   Cademia's whole render. Instead the miniature stays through a few
+   milliseconds of renderMapVisualSteps a frame until the render is done and
+   in its place. Nothing is started or advanced while the view is moving, so
+   a gesture's frames are the gesture's alone. One zone at a time, the latest
+   requested, and a zone requested again while it is under way retains its
+   progress. Made on the page's open file under the Walls setting it started
+   with, and thrown away if either changed before it finished. */
 const ATLAS_RENDER_SLICE_MS = 6;
 window.ATLAS_RENDER_JOB = null;
 function atlasRenderStep(resid) {
@@ -1107,8 +1110,8 @@ function atlasRenderStep(resid) {
    no place on screen is using its render: the cache is full from the
    scene's building, which renders every town to learn its size, so
    the prefetch evicts, and evicting a render on screen would have it made
-   again, the two taking turns for ever. What it evicts is a render nobody
-   is looking at. */
+   again, the two taking turns for ever. Its victim is a render nobody is
+   watching. */
 // Whether a place on screen, other than the world, draws from its render:
 // big enough for it (drawAtlasNode's 448 px), for its people, or for tiles.
 function atlasRendersInUse() {
@@ -1161,11 +1164,11 @@ function atlasRenderTick() {
   } catch (e) { quiet(e, 'a render a slice at a time of 0x' + j.resid.toString(16)); window.ATLAS_RENDER_JOB = null; return; }
   requestAnimationFrame(atlasRenderTick);
 }
-/* A square as the game prints it: X and Y in lower-case hex. The cheats'
-   Look prints "Location %x,%x,%x" and the jump prompts "Jump from [%x,%x,%x]"
-   (TGameSys::LookCommand), so a square the site calls 62, 57 is 3e, 39 to
-   the game. Both count from the top left; only the base differs (the
-   maintainer kept landing somewhere else, 23 September 2026). */
+/* A square in the game's format: X and Y in lower-case hex. The cheats' Look
+   is "Location %x,%x,%x" and the jump prompts are "Jump from [%x,%x,%x]"
+   (TGameSys::LookCommand), so 62, 57 on the site is 3e, 39 in the game. Both
+   count from the top left, and only the base differs (the maintainer kept
+   landing somewhere else, 23 September 2026). */
 function gameSquare(tx, ty) { return 'hex ' + tx.toString(16) + ', ' + ty.toString(16); }
 function mapRenderFor(resid, cache) {
   if (zoneMapCache.has(resid)) {
@@ -1203,13 +1206,12 @@ function atlasLargestPlace() {
   return best ? best.resid : null;
 }
 
-/* A render nothing else has a reference to.
+/* A render without any other reference to it.
 
-   The town miniature (gone since 25 September 2026) painted roofs straight
-   onto the canvas it was about to shrink, which is only safe on a canvas
-   nothing else uses: handed a cached entry it would have roofed the copy the
-   panel puts on screen, permanently and only for the towns whose miniature had
-   happened to be built. Kept for whatever draws on a render next. */
+Painting onto a render, as for the roofs of a town, is only safe on a canvas
+with no other use. On a cached entry it would be done to the copy in the panel,
+permanently and only for the towns already drawn. This is the render for
+whatever is painted on next. */
 function renderMapUncached(resid) {
   let entry = null;
   try {
@@ -1218,8 +1220,8 @@ function renderMapUncached(resid) {
     // Maps are structured binary data, not text -- the printable-ASCII /
     // entropy heuristic in smartDecrypt() was designed for narrative text and
     // is unreliable here. Try its pick first, but fall back to the other
-    // version if the header does not parse as a plausible map;
-    // parseDelverMap()'s bounds checks make this safe either way.
+    // version if the header does not parse as a plausible map. Either way is
+    // safe because of the bounds checks in parseDelverMap().
     let { data, wasDecrypted } = smartDecrypt(raw, resid);
     let usedFallback = false;
     if (!parseDelverMap(data)) {
@@ -1239,23 +1241,23 @@ function forgetZoneRender(resid) { zoneMapCache.delete(resid); }
 /* ---------------------------------------------------------------------------
    The towns, on the world map
    ---------------------------------------------------------------------------
-   The world map draws Cademia as a four-square pictogram. What it stands for
-   is a 128x128 map of streets and houses, and the tab's whole business is the
+   On the world map Cademia is a four-square pictogram. What it stands for is
+   a 128x128 map of streets and houses, and the tab's whole business is the
    join between the two -- so the pictogram is replaced, above the zoom at
    which anything could be made out, by the town itself scaled into the same
    four squares. The reader then sees a town where a town is, at every size
-   from a smudge on the coast to its streets, and the crossing stops being
-   a substitution of one picture for another.
+   from a smudge on the coast to its streets, and the crossing is not a
+   substitution of one picture for another.
 
    Two sizes of each, and both roofed and bare, which is what makes the
    approach continuous rather than one blurry step. A town is drawn from the
    smallest level that is at least as big as it is on screen, so it sharpens
-   as the view comes in instead of being one 192-pixel picture magnified
-   towards the crossing; and the roofs lift on the way in (ROOF_LIFT) by
-   cross-fading the bare level over the roofed one, so by the time the view
-   crosses, the roofs are already coming off and updateRoofFade continues
-   from where this left it. A town seen from far off is roofs; a town you are
-   walking into is streets and floors.
+   as the reader zooms in instead of being one 192-pixel picture magnified
+   toward the crossing. The roofs lift on the way in (ROOF_LIFT) by
+   cross-fading the bare level over the roofed one, so at the crossing the
+   roofs are already coming off and updateRoofFade continues from there. A
+   town seen from far off is roofs, and a town the reader is walking into is
+   streets and floors.
 
    Only open-edged destinations get one. A cave's inside is not what is at
    that spot on the world map, and painting it there would say it was.
@@ -1278,8 +1280,8 @@ const ROOF_LIFT = [18, 44];
 
 function thumbKey(resid, size, roofed) { return resid + ':' + size + ':' + (roofed ? 'r' : 'b'); }
 
-/* The built part of a map: where the town actually is, inside the field of
-   rock or grass the map is padded out with.
+/* The built part of a map: where the town actually is, inside the padding
+   of rock or grass.
 
    Cademia's map is 128x128 squares and its town is 107 of them; the Farm's
    is 32x32 and its farm is 26 by 11. Drawing the whole map into a pictogram's
@@ -1307,7 +1309,8 @@ function contentBox(resid) {
   return box;
 }
 
-/* How many squares of a region map one square of the world map stands for.
+/* How many squares of a region map there are to one square of the world
+   map.
 
    Not an assumption and not a constant: it is measured off the archive. The
    gateways whose pictogram covers more than one square are the ones whose
@@ -1315,7 +1318,7 @@ function contentBox(resid) {
    deliberately placed in a 4x4 block, and its town is 107 squares across, so
    the world map is drawn at about one square to twenty-seven. Catamarca gives
    27, Kosha 22, Pnyx 21, Odemia 24. The median of all of them is the ratio,
-   so a modded archive has its answer.
+   so for a modded archive it is that archive's ratio.
 
    Used to size every miniature, including the ones whose footprint is a
    single square: a `large city` prop is a symbol rather than a measurement,
@@ -1380,7 +1383,7 @@ function gatewayRatio(gw) {
    Cademia is the same red rock on both sides.
 
    Never through mapRenderFor: the roofs below are painted onto this canvas,
-   and a cached entry is the one the panel puts on screen. */
+   and a cached entry is the one on screen in the panel. */
 function buildThumbsFor(gw, sizes) {
   if (!gw || gw.sealed) return;
   const missingSizes = sizes.filter(sz => !worldThumbs.has(thumbKey(gw.destResid, sz, true)));
@@ -1435,12 +1438,12 @@ function buildThumbsFor(gw, sizes) {
 
 /* Draw a town into a rectangle, from the best level it has.
 
-   The smallest level at least as wide as the rectangle, so a town sharpens as
-   the view comes in rather than being magnified, and the biggest it has
-   while nothing big enough has loaded. `roofT` is how much roof is left: the bare
-   level goes down first and the roofed one over it at that strength, which is
-   an ordinary cross-fade because the roofed picture is the bare one with
-   roofs added. */
+   The smallest level at least as wide as the rectangle, so a town sharpens as the
+   reader zooms in rather than being magnified, and the biggest there is while
+   nothing big enough has loaded. `roofT` is how much roof is left: the bare level
+   goes down first and the roofed one over it at that strength, which is an
+   ordinary cross-fade because the roofed picture is the bare one with roofs
+   added. */
 function drawTown(ctx, gw, rect, alpha, roofT) {
   let lvl = null;
   for (const sz of THUMB_LEVELS) {
@@ -1475,13 +1478,13 @@ function drawTown(ctx, gw, rect, alpha, roofT) {
    come over a second or two of an ordinary visit, and the world map
    repaints as each lands.
 
-   Only while the World tab is showing. The queue went on after the reader
-   left it, and on a phone each town is a whole map render on the main
-   thread: profiled at a sixth of desktop speed, the sprites gallery opened
-   a few seconds after the page spent more time building towns behind it
-   than drawing itself (the maintainer, 27 September 2026: "takes longer
-   than needed to load"). Off World a slice stops the queue, and
-   renderAtlasView starts it again on the way back. */
+   Only with the World tab on screen. Left running after the reader moves
+   to another tab, the queue is a whole map render on the main thread for
+   each town on a phone: profiled at a sixth of desktop speed, the sprites
+   gallery a few seconds into the visit took less time to draw than the
+   towns being built behind it. To the maintainer it was slower "than
+   needed to load" (27 September 2026). Off World a slice stops the queue,
+   and it is started again in renderAtlasView on the way back. */
 let thumbQueue = null;
 function buildWorldThumbs() {
   if (thumbQueue) return;
@@ -1519,9 +1522,10 @@ let levelQueue = null;
    this is a whole map render and it must never land in the middle of a drag;
    a plain timer in a browser without it. */
 let zonePrefetching = 0;
-/* The world map rings its gateways; a town shows the world around it and
-   watches for the reader zooming back out of it. One settle, because they are
-   two halves of one continuous view rather than two screens. */
+/* On the world map there are rings on the gateways. In a town there is the
+   world around it, and the crossing when the reader zooms back out. One
+   settle, because they are two halves of one continuous view rather than two
+   screens. */
 /* Zooming out of anywhere goes back up a level.
 
    This is what stops the tab feeling like a set of rooms: the way in is
@@ -1529,7 +1533,8 @@ let zonePrefetching = 0;
    the map is a convenience rather than the only exit. It applies to a cave
    and a cellar as much as to a town -- an underground reached down a stair
    from Cademia zooms back out into Cademia, not into the world, because up a
-   level is where you came from rather than where the tab started.
+   level is where the reader came from rather than where the visit to the tab
+   began.
 
    The threshold is a fraction of the map's fit, so it is the same gesture
    on a 16-square house and on Cademia: zoom out until the map is comfortably
@@ -1543,16 +1548,16 @@ const WORLD_LEAVE_FACTOR = 0.62;
    "back" from there is the room above, not the world, and with a single trail
    there was no way to say so -- zooming out of an underground did nothing at
    all, which is how it was reported. */
-// What the way back is called, for the button that offers it.
+// The name of the way back, for the text of its button.
 // The button under the map. Same landing as zooming out, so the two ways up
 // match on where they put you.
 /* Which gateway the view is on, and how close it is to crossing.
 
    Only one at a time, and it is the one nearest the middle: two rings together
    shows nothing about which one zooming further would open. */
-/* What the World tab draws over the world map: the towns themselves in place
+/* What is over the world map on the World tab: the towns themselves in place
    of their pictograms, a name on every way off the map, and a ring on the one
-   the view is about to cross into.
+   ahead of the reader.
 
    The map underneath is never altered. Everything here is one overlay canvas
    in screen space, so the world map is still the world map -- which is the
@@ -1575,7 +1580,7 @@ const WORLD_LEAVE_FACTOR = 0.62;
    with its icons, then the town, then the town's streets. */
 const THUMB_FADE = [22, 34];      // screen px per world square: none, then full
 
-/* Keep what is painted registered with the map while the view moves.
+/* Keep what is painted registered with the map during a pan or a zoom.
 
    The overlay is repainted on the settle, but the map itself moves
    continuously under a CSS transform -- so between the two the miniatures and
@@ -1615,7 +1620,7 @@ const SURROUND_PLATE_TS = IS_IOS_WEBKIT ? 12 : 16;
 /* Where the world sits behind a town, in screen pixels.
 
    The town's canvas occupies (view.x, view.y, cw*scale, ch*scale). The
-   gateway's footprint centre is pinned to the middle of that rectangle,
+   gateway's footprint center is pinned to the middle of that rectangle,
    and one world square is drawn SURROUND_SPAN-th of the town's width -- so
    the two move as one scene under a pan or a zoom, and the coast that was
    beside the icon is still beside the town. */
@@ -1638,20 +1643,20 @@ const SURROUND_PLATE_TS = IS_IOS_WEBKIT ? 12 : 16;
    survivable; zooming threw the country a few hundred pixels to the left and
    snapped it back on the settle, which is exactly how it was reported.
 
-   The map's transform is the correct one, and the algebra shows it: a
-   surround point sits at S'(w) = r*S(w) + (x' - r*x), which is a translate
-   and a scale about the element's origin -- the same shape as slideLens,
-   with no margin to account for. */
+   The map's transform is the correct one, by the algebra: a surround point
+   sits at S'(w) = r*S(w) + (x' - r*x), which is a translate and a scale
+   about the element's origin -- the same shape as slideLens, without a
+   margin. */
 let surroundView = { x: 0, y: 0, scale: 0 };
 /* Soften the rectangle a zone map ends on, so it runs into the country drawn
    around it.
 
    The tiles at a region's edge are the ordinary ones -- open water, grass,
-   rock -- and they are broadly the same tiles the world map has at that spot,
-   because they are the same ground described twice. A hard rectangular cut
-   between the two therefore announces a boundary that the pixels either side
-   of it do not actually have. A ramp over the outermost few per cent of the
-   map lets one become the other.
+   rock -- and they are broadly the same tiles as on the world map at that
+   spot, because they are the same ground described twice. A hard rectangular
+   cut between the two is therefore a boundary that is not actually in the
+   pixels either side of it. With a ramp over the outermost few per cent of
+   the map, one becomes the other.
 
    A mask on the wrap rather than on the canvas, so the layers over it --
    characters, roofs, marks -- are cut back with it and nothing hangs over the
@@ -1663,16 +1668,16 @@ let surroundView = { x: 0, y: 0, scale: 0 };
    The destination is painted into the overlay at the geometry the real view
    is about to adopt, the overlay is faded up over the live map, and the panel
    is swapped underneath while the overlay is opaque. finishWorldFade is the
-   second half, on a timer -- and is reachable by name so a harness can run
-   the transition to its end without waiting on wall-clock time. */
+   second half, on a timer -- and is reachable by name so that in a harness
+   the transition can run to its end without waiting on wall-clock time. */
 /* The second half of the transition: swap the panel, then uncover it.
 
    Every step here happens before the overlay goes, and that ordering is the
-   hideWorldGate leaves the cover alone; restoreOrFitMap is called outright
-   rather than waited for, because renderMapResource schedules it on an
+   whole of it. The cover is left alone in hideWorldGate, restoreOrFitMap is
+   called outright
    animation frame and a frame is long enough to show the panel mid-landing;
    and the scenery is painted before the last line rather than on the next
-   settle. Uncovering even one of those early is a flash of grey between two
+   settle. Uncovering even one of those early is a flash of gray between two
    views that are meant to be one place. */
 // The gazetteer's rows and the inspector's card both come here by port, so
 // neither has to pass a gateway object through an inline handler.
@@ -1696,7 +1701,7 @@ function enterGatewayByPort(port) {
 
    `quiet` is for a deep link being applied: the hash is already what it
    should be, and writing it again would push a second history entry for the
-   page the reader just navigated to.
+   page the reader is already on.
 /* The one strip the atlas shows, and only where it is needed.
 
    On the surface there is nothing to say: you are looking at the world, the
@@ -1711,9 +1716,9 @@ function renderAtlasBar() {
   // the panel would otherwise be a zoom slider over nothing.
   if (!atlasScene()) {
     bar.style.display = '';
-    bar.innerHTML = '<span class="wbNote">This file has no world map (resource 0x' +
+    bar.innerHTML = '<span class="wbNote">This file is without a world map (resource 0x' +
       WORLD_MAP_RESID.toString(16).toUpperCase() + ') to draw. ' +
-      'A saved game contains only what has changed in play. Data \u203a Data Fork lists what it contains.</span>';
+      'In a saved game there is only what has changed in play. The list of it is in Data \u203a Data Fork.</span>';
     return;
   }
   const below = atlasBelowTop();

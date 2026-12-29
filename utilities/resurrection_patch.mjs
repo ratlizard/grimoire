@@ -7,14 +7,15 @@
    not make.) The fix is `resurrection` in js/delv-datafixes.js, where its
    reasoning is, since 28 September 2026. It includes `nobody-corpse` too (30
    September 2026, the maintainer's word: the guard in both), so a corpse
-   that names nobody is left alone here as in "Cythera All Fixes". All
-   Fixes changes the spell and the amulet now as well, and a Magpie patch
+   that names nobody is left alone here as in "Cythera All Fixes".
+   Changes to the spell and the amulet are now in All Fixes as well, and
+   a Magpie patch
    contains whole resources, so as two patches the later installed overrides
    both: this one after All Fixes retains the resurrection and loses what All
    Fixes' text stages changed in those two scripts, and All Fixes after
    this one removes the resurrection. Chosen together in the Patches
-   section they apply to one file, since the resurrection fix finds its
-   place after the guard. Not played.
+   section they apply to one file, since the place of the resurrection
+   fix is after the guard. Not played.
 
    Usage: node utilities/resurrection_patch.mjs index.html "<Cythera Data.data>" <out dir> */
 import {buildFixes} from './patch_build.mjs';

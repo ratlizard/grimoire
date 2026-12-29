@@ -5,12 +5,12 @@
    `data` and `rsrc` are Cythera Data's two forks as shipped; `T` is a
    translation table (js/delv-es.js is the Spanish one, loaded only when it is
    asked for). The answer is both forks with the text replaced, a line for
-   each resource changed, and a report of what the table did and did not
+   each changed resource, and a report of what the table did and did not
    reach. Begun 29 September 2026 at the maintainer's word, "a full Spanish
    localization option for Cythera, starting with Cythera Data".
 
    WHY BOTH FORKS. A Magpie patch contains data-fork resources and nothing
-   else (GRIMOIRE-NOTES, "A Magpie patch reaches the data fork"), and three
+   else (GRIMOIRE-NOTES has the account), and three
    things a translation needs are in the resource fork: the conversation
    font, `sfnt` 7289 Argos A Nouveau, which has no accented letters; the
    conversation window's buttons, STR# 128 ("Bye", "Name", "Job", "Where
@@ -37,7 +37,7 @@
    keyword has one; and a typed accent can only be met by a stem cut
    before it.
 
-   WHAT A TABLE IS KEYED BY. Each piece of text by its resource and a hash of
+   THE KEYS OF A TABLE. Each piece of text by its resource and a hash of
    its English bytes, never by the English itself, so that the table, which
    is public in this repository, has no text of the game's: the builder
    reads the English out of the visitor's own file, hashes it, and looks the
@@ -47,8 +47,9 @@
    resource take one translation; `text['*']` has what is the same in
    every resource ("Farewell.", "Cancel").
 
-   WHAT A PIECE IS. The runs `dvmTextSites` finds, which is every place a
-   script has text: a direct run of text in code (delvmod's direct mode,
+   WHAT A PIECE IS. The runs from `dvmTextSites`, which is every place
+   with text in a script: a direct run of text in code (delvmod's direct
+   mode,
    dvmImplicitString), a NUL-terminated string operand, a prompt, a string in
    a `data` block or a serialized array, and a string object. A run is cut
    wherever an offset in the resource lands inside it, because the compiler
@@ -56,11 +57,12 @@
    v1.183.0): the jump lands on the tail, so the tail is a separate piece, and
    its translation has to read after either head.
 
-   THE SPLICE. Every piece of a resource is replaced at once
+   THE SPLICE. Every piece of a resource is replaced in one pass
    (dataPatchReplaceMany): the resource's offsets are read once, every place
    is spliced, each offset moves by the places before what it points at, a
    `data` block's size word absorbs the change inside it, and the result is
-   read back and compared, as js/delv-datapatch.js does for one text edit.
+   read back and compared, the same as in js/delv-datapatch.js for one text
+   edit.
    One edit at a time through that applier would read every site of a
    resource twice per piece, which for five thousand pieces is most of a
    minute; this is two reads per resource. */
@@ -161,7 +163,7 @@ function translateEncode(s) {
     const v = c.charCodeAt(0);
     if (v < 0x80) out += c;
     else if (TRANSLATE_CODES[c] !== undefined) out += String.fromCharCode(TRANSLATE_CODES[c]);
-    else throw new Error('the translation has a character the game cannot draw: ' + JSON.stringify(c) + ' in ' + JSON.stringify(s.slice(0, 60)));
+    else throw new Error('there is a character in the translation that cannot be drawn in the game, ' + JSON.stringify(c) + ' in ' + JSON.stringify(s.slice(0, 60)));
   }
   return out;
 }
@@ -188,7 +190,7 @@ function translateKeywordList(words, T, resid) {
   if (!add.length) return null;
   // A stem may have a lower-case accent, as its control code: what a click
   // on a button or a highlighted word sends is the script's text, codes
-  // and all, so "d\x04nd" answers a button labelled "Dónde" and "dond"
+  // and all, so "d\x04nd" answers a button labeled "Dónde" and "dond"
   // never matches it. It never has a byte of 0x80 up, which is fatal in a list.
   const enc = add.map(stem => translateEncode(stem));
   for (const stem of enc) if (!/^[a-z \x01-\x07]+$/.test(stem)) throw new Error('a keyword stem may hold lower-case letters, their accents and spaces only, not ' + JSON.stringify(stem));
@@ -207,11 +209,12 @@ function translatePlaces(b, resid, T, report) {
     // A prompt is never text to translate: mygetch shows the program's
     // two buttons for "yn" and hands back 'y' or 'n' for the keyword lists
     // after it to match, and any other prompt a button per letter, so the
-    // letters are what the script tests (TConversation::mygetch).
+    // tests in the script are of the letters (TConversation::mygetch).
     if (u.kind === 'prompt') continue;
     const h = translateHash(u.text);
     // A piece without two letters in a row is punctuation and stays, unless
-    // the resource's entry names it: "Ah, there " + "s" + "he is!" makes
+    // it is named in the resource's entry: "Ah, there " + "s" + "he is!"
+    // makes
     // "she" of a one-letter piece, which Spanish has to empty.
     const ownEntry = T.text && T.text[resid.toString(16).toUpperCase().padStart(4, '0')];
     if (!isTranslatable(u.text) && !(ownEntry && ownEntry[h] !== undefined)) continue;
@@ -223,7 +226,8 @@ function translatePlaces(b, resid, T, report) {
     // ("Pnyx", "Kosha") most often: listed, so that it is not reported missing.
     if (es === '=') continue;
     const enc = translateEncode(es);
-    // A NUL inside a piece is part of how the script reads it (a zone's name
+    // A NUL inside a piece is part of its reading in the script (a zone's
+    // name
     // ends with one where it is read as a C string); a translation retains
     // every one, and at the end if the English ends with one.
     const nuls = t => (t.match(/\0/g) || []).length;
@@ -248,8 +252,8 @@ function translatePlaces(b, resid, T, report) {
 // piece stays at the start of its translation; a site pointing inside a
 // piece replaced is rejected, since there is nowhere in the translation for
 // it to go; a `data` block's size word absorbs the change of every place
-// inside it. The resource is read back and every site compared with where
-// it should be, and anything that does not come out exact throws.
+// inside it. The resource is read back and compared site by site with the
+// right places, and anything that is not exact throws.
 function dataPatchReplaceMany(s, resid, places, what) {
   const b = s.bytesOf(resid);
   dvmContextResid = resid;
@@ -291,7 +295,7 @@ function dataPatchReplaceMany(s, resid, places, what) {
   const again = dvmOffsetSites(out, resid);
   const bad = again.filter(site => expect.has(site.at) && expect.get(site.at) !== site.value);
   const lost = [...expect.keys()].filter(q => !again.some(site => site.at === q));
-  if (bad.length || lost.length) throw new Error(what + ' in 0x' + resid.toString(16) + ': the resource does not read back, ' + bad.length + ' offsets wrong, ' + lost.length + ' no longer found');
+  if (bad.length || lost.length) throw new Error(what + ' in 0x' + resid.toString(16) + '. The resource is wrong when read back, with ' + bad.length + ' wrong offsets and ' + lost.length + ' no longer found');
   for (let k = asc.length - 1; k >= 0; k--) dataPatchSplice(s, resid, asc[k].at, asc[k].len, asc[k].bytes.length);
   s.plain.set(resid, out);
   s.log.push(what + ': 0x' + resid.toString(16).toUpperCase() + ', ' + asc.length + ' place' + (asc.length === 1 ? '' : 's') + ', ' + (grow >= 0 ? '+' : '') + grow + ' bytes, ' + moved + ' offsets moved');
@@ -302,8 +306,8 @@ function dataPatchReplaceMany(s, resid, places, what) {
 
 // gCharNames, 0x0201: an array of 256 whose entries are the tag 0x9165 and
 // the offset of a NUL-terminated name. The relinker does not follow the tag
-// (GRIMOIRE-NOTES, the casts of the hall), so the table is laid out afresh,
-// as utilities/hall_lines.mjs does for a cast.
+// (GRIMOIRE-NOTES, the casts of the hall), so the table is laid out again,
+// the same as for a cast in utilities/hall_lines.mjs.
 function translateNameTable(b, T, report) {
   const n = u16be(b, 0) & 0x0FFF;
   if (n !== 256 || (b[0] & 0xF0) !== 0x90) throw new Error('the name table is not an array of 256');
@@ -337,7 +341,8 @@ function translateNameTable(b, T, report) {
 
 // The tile names, 0xF004: { u16 last tile of the run, NUL-terminated name
 // code } records in file order, then a 0x7FFF catch-all and zero padding
-// (loadTerrainNames). A name code may have its plural after a backslash,
+// (loadTerrainNames). In a name code there may be a plural after a
+// backslash,
 // "arrow\s", "obol\s/oi" (delverNameCode), and a translation writes its
 // in the same notation. Nothing points into the table, so it is written out
 // again with the padding kept.
@@ -349,18 +354,19 @@ function translateNameTable(b, T, report) {
    all become "%s" (the maintainer's choice, 29 September 2026). Each name
    in T.tileGenders (by the hash of its English) is m, f, fa (a feminine
    noun that takes el and un, as hacha), mp or fp (used in the plural
-   only); the English class of each of its tiles sets which article, none,
-   indefinite (a, an) or definite (the). A record covers a run of tiles, up
+   only); by the English class of each of its tiles it is clear which
+   article, none,
+   indefinite (a, an) or definite (the). A record is for a run of tiles, up
    to its id, and where the tiles of a run differ in class the run is split
-   into records, one a stretch of one class, so every tile retains the
-   article English gives it.
+   into records, one a stretch of one class, so the article of every
+   tile is the same as in English.
 
    The article is used in the singular only. The program's name code
    (SingPlur) prints text after a slash for one, after a backslash for more
    than one, and a space ends either and is printed in both, so the
    article's space would begin the plural too: it is TRANSLATE_NBSP
    instead, a code the Spanish faces draw as a space, and the name's first
-   word is spelt out in both forms, "/una\u0014espada\\espadas". */
+   word is spelled out in both forms, "/una\u0014espada\\espadas". */
 const TRANSLATE_NBSP = 0x14;
 const TRANSLATE_ARTICLES = { 1: { m: 'un', f: 'una', fa: 'un', mp: 'unos', fp: 'unas' }, 3: { m: 'el', f: 'la', fa: 'el', mp: 'los', fp: 'las' } };
 function translateSingPlur(word, singular) {
@@ -464,7 +470,7 @@ function translateResourceFork(rsrc, T, report, log) {
       if (n) { r.data = translateWriteStrList(next); changed = true; log.push('STR# ' + r.id + ': ' + n + ' of ' + list.length + ' strings'); }
     } else if (r.type === 'TxSt' && T.styles && T.styles[r.id]) {
       // Size (a byte), the style bits (a byte), the face's name (a Pascal
-      // string): TMPL 128 in the same fork shows it.
+      // string): the source is TMPL 128 in the same fork.
       const styleSpec = T.styles[r.id];
       const size = styleSpec.size !== undefined ? styleSpec.size : r.data[0], style = styleSpec.style !== undefined ? styleSpec.style : r.data[1];
       const name = encodeMacRoman(styleSpec.font !== undefined ? styleSpec.font : decodeMacRoman(r.data.subarray(3, 3 + r.data[2])));
@@ -522,10 +528,11 @@ function translateFamilyWidths(spec, sfntId, widths) {
    (TxSt 132 "Text", Geneva 10), the labels and the stats (130 and 131,
    Geneva 9) name their face, and Geneva has no glyph at the control codes
    the script text has its accents at, so those styles drew a box for
-   every accent. Setting them in Argos, as the first build did, put the
-   conversation face where the game has none (the maintainer: "Argos is
-   being used where it shouldn't be"), and Argos has no ">", which the
-   message line's "> Talk to " begins with.
+   every accent. In the first build they were in Argos, which is the
+   conversation face in places without it in the game (the maintainer:
+   "Argos is
+   being used where it shouldn't be"), and Argos has no ">", the first
+   character of the message line's "> Talk to ".
 
    So a separate family, "Geneva ES", goes into the data file's fork
    and the styles are set in it at their sizes. Geneva is Apple's and
@@ -542,14 +549,14 @@ function translateFamilyWidths(spec, sfntId, widths) {
    single-storey a under the accent). A lowercase mark is what the font
    draws two rows and more above the x-height in é, ñ and ü, a capital's
    what it draws above the cap height in É, Ñ and Ü, each kept where it
-   sits against its letter's centre; í is the i without its dot. Every
-   other code draws what the font draws there, at the font's width.
+   sits against its letter's center; í is the i without its dot. For
+   every other code it is the font's picture there, at the font's width.
 
    The Resource Manager finds a font in the data file's fork as it finds
    Argos there. The family's number and its strikes' are ones no font on
-   Infinite Mac's System 7.6 or Mac OS 9.0 disk uses, since a font in the
-   data file's fork would hide a system font of the same number while the
-   game is open.
+   Infinite Mac's System 7.6 or Mac OS 9.0 disk uses, since with a font
+   in the data file's fork a system font of the same number would be
+   hidden while the game is open.
 
    widMax, the header's widest advance, is Apple's at each size, 12 at 9
    points and 11 at 10, the widths of ‰ and ∞ in Apple's strikes, measured
@@ -584,7 +591,7 @@ function translateGenevaStrike(size) {
   }
   const mr = ch => TRANSLATE_MACROMAN[ch], at = ch => ch.charCodeAt(0);
   const mid = px => { const xs = px.map(q => q[0]); return (Math.min(...xs) + Math.max(...xs)) / 2; };
-  // A mark: the pixels at or above `from` in the font's accented letter, with the centre of the rest.
+  // A mark: the pixels at or above `from` in the font's accented letter, with the center of the rest.
   const markOf = (ch, from) => {
     const g = own(mr(ch));
     if (!g) throw new Error('the Geneva font has no ' + ch);
@@ -646,8 +653,9 @@ function translateAddStrikes(spec, S, log) {
    buttons and words, its windows', dialogs' and controls' titles, its
    string lists, and its TEXT with their style runs. Keyed as the data file
    is, by the resource and the FNV-1a hash of the English bytes (here the
-   resource's Mac Roman bytes, so a curly quote hashes as the byte the
-   file has), in T.program under the resource type and the id in four hex
+   resource's Mac Roman bytes, so the hash of a curly quote is of its
+   byte in the file), in T.program under the resource type and the id in
+   four hex
    digits: `T.program.MENU['0081'][hash]`. `=` leaves a piece as it is. The
    Spanish is Mac Roman in the file, so an accent is a separate byte: the system
    fonts the menus and dialogs draw in have them, and so do the game's
@@ -662,10 +670,10 @@ function translateAddStrikes(spec, S, log) {
 
    A TEXT with a `styl` of the same id is written as a list of pieces, one a
    style run in order, and the runs' offsets are counted again from them; a
-   list of another length is rejected. What the table does not reach is
-   reported, save the resources T.program.keep names (the combat-AI
-   language, whose keywords a player's strategy files are written in; the
-   names of the files the program opens; the CD driver's names). */
+   list of another length is rejected. In the report is every piece
+   outside the table, save the resources in T.program.keep (the combat-AI
+   language, whose keywords are in a player's strategy files; the names
+   of the program's files; the CD driver's names). */
 function translateProgramResources(rsrc, T, report, log) {
   const P = T.program || {};
   const spec = resourceForkSpec(openResourceFork(rsrc));
@@ -749,9 +757,9 @@ function translateProgramResources(rsrc, T, report, log) {
 /* The program in another language: its resources (above) and the strings
    pooled in its code, each looked up by the hash of its bytes in
    T.program.C (a C string) or T.program.P (a Pascal string): the
-   translation, `=` to keep it, or, for a C string the program also points
-   into (a tail it shares with another), a list of pieces, one from each
-   place it is pointed at. What is not in the table is reported, as the
+   translation, `=` to keep it, or, for a C string with a second pointer
+   into it (a tail it shares with another), a list of pieces, one from
+   each such pointer. Anything outside the table is reported, as the
    data file's pieces are. A C string and its translation have the same
    printf conversions in the same order, since the program formats with
    them; one that does not is rejected. The strings are written by the
@@ -887,8 +895,9 @@ function translateSpanishGlyphs(sfnt) {
   for (const [ch, base] of [['¿', '?'], ['¡', '!']]) {
     const cs = letter(base).contours, b = box(cs);
     // Sunk a fifth of an em as the proofs had them, but never below the
-    // lowest the shipped face reaches (its g): the game clears the
-    // conversation box by fixed rectangles that the shipped descenders fit,
+    // lowest the shipped face reaches (its g): the conversation box is
+    // cleared by fixed rectangles in the game that the shipped descenders
+    // fit,
     // and a mark deeper than any of them was the one glyph of ours that
     // could leave ink below the cleared band (29 September 2026, a stroke
     // left near the bottom of the box).

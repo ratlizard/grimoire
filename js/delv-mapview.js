@@ -1,5 +1,5 @@
-/* The zone view's furniture: what the map draws over itself, and the
-   controls that choose it.
+/* The zone view's furniture: the layers over the map, and the controls
+   for them.
 
    WHY THIS FILE EXISTS. index.html had grown to some 24,000 lines with every
    sheet, every gallery and every overlay inside it, and the maintainer's
@@ -12,8 +12,9 @@
    THE TIER. js/mac-*.js have nothing of Cythera; js/delv-archive|graphics|
    script|mechanics.js cover the formats but not the page; js/delv-sheets.js
    covers the sheets. This covers the map view. It is a classic script -- no
-   module, no import -- because these pages have to work from a file://
-   origin, and it may call functions the inline script declares: classic
+   module, no import -- because work from a file:// origin is a must for
+   these pages, and it may call functions the inline script declares:
+   classic
    scripts share one global scope and nothing here runs at load time.
 
    WHAT GOES HERE. Something that draws onto the map layers from figures
@@ -33,8 +34,10 @@ function setMapPathCharacter(i) {
   drawMapMarks();
 }
 
-/* Who this map can offer: everyone the schedule table posts on this level at
-   any hour of the day, by name. Rebuilt when a map opens, because MAP_MARKS
+/* The people for this map's picker: everyone the schedule table posts on
+   this level at
+   any hour of the day, by name. Rebuilt for each opened map, because
+   MAP_MARKS
    persists across maps and the picker must not be left naming somebody who
    is somewhere else entirely; if the person it named is not here, it falls
    to the first who is. */
@@ -73,8 +76,9 @@ function refreshPathPicker() {
    the inhabitant standing on the map.
 
    Only posts on THIS level are joined. A character whose day crosses zones
-   leaves the map and comes back, and a line drawn across that gap would
-   claim a walk through places this map does not contain. */
+   leaves the map and comes back, and with a line drawn across that gap
+   there would seem to be a walk through places that are not on this
+   map. */
 function drawSchedulePath(ctx, TS, cm, color, where) {
   const scheds = loadSchedules();
   const character = window.MAP_PATH_CHARACTER;
@@ -84,23 +88,23 @@ function drawSchedulePath(ctx, TS, cm, color, where) {
 
   const hourAmPm = h => h === 0 ? '12am' : h < 12 ? h + 'am' : h === 12 ? '12pm' : (h - 12) + 'pm';
   const m = cm.m;
-  // findPath reads the blockers of whichever map was built last, and its
-  // cache is keyed on that, so this has to run before any route is requested
-  // for -- exactly as walkingPosition does it.
+  // The blockers in findPath are those of whichever map was built last, the
+  // key of its cache too, so this has to run before the request for any
+  // route -- exactly as in walkingPosition.
   if (m) { try { buildPropBlockers(cm.resid, m); } catch (e) { quiet(e); } }
 
-  /* A leg is walked at an hour, and its colour shows which.
+  /* A leg is walked at an hour, and its color shows which.
 
-     One colour for the whole day could not be read: a day doubles back on
+     One color for the whole day could not be read: a day doubles back on
      itself -- out to the shop and home again is the same corridor twice --
      and two identical strokes on the same squares are one stroke to look at,
      so the line showed where she goes and never when (reported 13 September
      2026, "her path is unclear ... maybe we could make it hue-based").
 
-     The hue runs once around the wheel over 24 hours, so the colour IS the
+     The hue runs once around the wheel over 24 hours, so the color IS the
      clock: midnight red, morning yellow-green, afternoon cyan, evening blue.
-     A leg is coloured by the hour it LEAVES, because that is the hour the
-     reader sees on the dot it starts from.
+     A leg is colored by the hour it LEAVES, because that is the hour the
+     reader sees on its first dot.
 
      Where two legs share squares the later one would still hide the earlier,
      so each leg is drawn on a separate rail: a fixed perpendicular offset by
@@ -121,7 +125,7 @@ function drawSchedulePath(ctx, TS, cm, color, where) {
      and under ONE pixel at the zoom a whole zone is read at -- against a
      stroke 1.5px wide. Two strands an eighth of a stroke apart are one
      strand, which is why the rails "don't appear to be separated" (reported
-     13 September 2026, with the colours working, because those do not depend
+     13 September 2026, with the colors working, because those do not depend
      on the geometry).
 
      1.7 stroke widths is the least that reads as two lines rather than a
@@ -138,7 +142,7 @@ function drawSchedulePath(ctx, TS, cm, color, where) {
   ctx.globalAlpha = 0.9;
   for (const leg of legs) {
     // Spread about zero: 0, +1, -1, +2, -2 ... so a day of a few legs stays
-    // centred on the squares actually walked rather than drifting off them.
+    // centered on the squares actually walked rather than drifting off them.
     const k = RAILS[leg.i % RAILS.length];
     ctx.strokeStyle = 'hsl(' + Math.round((leg.hour % 24) * 15) + ' 85% 62%)';
     ctx.beginPath();
@@ -178,12 +182,12 @@ function drawSchedulePath(ctx, TS, cm, color, where) {
   ctx.save();
   ctx.font = canvasFace(Math.max(1, Math.round(13 * k)));
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  /* A post wears the colour of the line that ENDS at it, not the one that
-     leaves. A leg is coloured by the hour it sets out, so the line reaching
-     post j is leg j-1: colouring the dot by its hour would put a dot of
-     one colour at the end of a line of another, which is the confusion this
+  /* A post wears the color of the line that ENDS at it, not the one that
+     leaves. A leg is colored by the hour it sets out, so the line reaching
+     post j is leg j-1: coloring the dot by its hour would put a dot of
+     one color at the end of a line of another, which is the confusion this
      was meant to clear up (the maintainer, 13 September 2026). A day with a
-     single post has no incoming leg and retains the mark's colour. */
+     single post has no incoming leg and retains the mark's color. */
   const ingress = j => (here.length > 1
     ? 'hsl(' + Math.round((here[(j - 1 + here.length) % here.length].hour % 24) * 15) + ' 85% 62%)'
     : color);
@@ -225,8 +229,8 @@ function drawSchedulePath(ctx, TS, cm, color, where) {
 }
 /* The path's hours as page text over the map (drawSchedulePath has why):
    one span a square in #pathLabels, a layer of the viewport above the
-   lens, and placed from the zoom by placePathLabels. An empty list clears
-   them. */
+   lens, and placed from the zoom by placePathLabels. With an empty list
+   they are cleared. */
 function setPathLabels(squares, cm) {
   const vp = document.getElementById('mapViewport');
   if (!vp) return;

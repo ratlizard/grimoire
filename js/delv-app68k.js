@@ -13,32 +13,36 @@
    data fork, a PEF container (js/delv-apppatch.js patches it), and the 68K
    program is CODE 0 to 8 of the resource fork, with its globals' initial
    values compressed in DATA 0. A Mac with a 68K processor, the fork's default
-   route and the browser player run the second, so a fix reaches them only
-   through it. The fixes were read again in the 68K code, one by one, and are
+   route and the browser player run the second, so it is the only way for a
+   fix to be there. The fixes were read again in the 68K code, one by one,
+   and are
    played in the fork; the workbench's tools/app68k/ has them, and
    js/delv-appfixes68k.js is written from its tables.
 
-   WHAT IT DOES, in the order the workbench's build68k.py does it, so that
-   the bytes come out the same:
-   1. The in-place edits: each site's bytes checked, then written. Two fixes
+   WHAT IT DOES, in the same order as in the workbench's build68k.py, so
+   that the bytes are the same:
+   1. The in-place edits: a check of each site's bytes, then the writing.
+   Two fixes
       that change one byte are rejected together.
    2. The relocated values: a long the loader relocates, given another value
       (it is checked to hold the old one). CODE 0's long at 0, the size of the
-      A5 world above A5, is grown instead to the largest any chosen fix needs:
+      A5 world above A5, is grown instead to the largest for any chosen fix:
       hood-size and menu-items each move something to the world's end, at
       places that do not overlap, so either may be chosen alone.
    3. DATA 0's bytes, checked and written.
    4. The caves, in the order of js/delv-appfixes68k.js. A cave goes
       at CODE 1's end rounded up to four (CODE 1's relocations are kept in
-      DATA 0, so nothing follows its code), or, in any other segment, where
-      its relocation table begins: the table moves up by the cave's length
-      and the segment's header (the long at 8) records where it now is. The
+      DATA 0, so nothing follows its code), or, in any other segment, at
+      the place of its relocation table: that is moved up by the cave's
+      length, with its new place in the segment's header (the long at 8).
+      The
       table's entries count from the segment's start and all lie below the
-      table, so none of them moves. The site becomes `bra.l` to the cave,
-      then `nop`s. A cave never has a long the loader relocates: it reaches
+      table, so none of them moves. At the site is now a `bra.l` to the
+      cave, then `nop`s. A cave never has a long the loader relocates: it
+      reaches
       the jump table as `jsr d16(a5)` and CODE 1 through a relocated long of
-      its segment read PC-relative (the `pcrel` part), so moving a
-      segment's table needs no new entry in it.
+      its segment read PC-relative (the `pcrel` part), so for moving a
+      segment's table no new entry in it is necessary.
 
    The parts of a cave: 'hex' bytes; ':name' a label; 'bXX name' a short
    branch, XX its opcode byte (60 bra, 66 bne, 67 beq, 6c bge, 6d blt...), to
@@ -94,7 +98,7 @@ function app68kAssemble(parts, at, id) {
   return Uint8Array.from(out);
 }
 
-// Whether a fix has a 68K part at all.
+// Whether there is a 68K part of a fix at all.
 function app68kNames(id) {
   const T = APP_FIXES_68K;
   return T.inPlace.some(e => e.fix === id) || T.values.some(e => e.fix === id) || T.data0.some(e => e.fix === id) || T.caves.some(c => c.fixes.includes(id));
@@ -103,10 +107,10 @@ function app68kNames(id) {
 function applyApp68kFixes(spec, ids) {
   const chosen = new Set(ids), T = APP_FIXES_68K;
   const res = (type, id) => spec.resources.find(r => r.type === type && r.id === id);
-  // Work on copies: nothing is written into the spec until every fix has
-  // been checked and placed.
+  // Work on copies: nothing is written into the spec until every fix is
+  // checked and placed.
   const seg = new Map(), segOf = n => {
-    if (!seg.has(n)) { const r = res('CODE', n); if (!r) throw app68kError(null, 'no CODE ' + n + ' in the resource fork: this is not a 68K program'); seg.set(n, Uint8Array.from(r.data)); }
+    if (!seg.has(n)) { const r = res('CODE', n); if (!r) throw app68kError(null, 'no CODE ' + n + ' in the resource fork, so this is not a 68K program'); seg.set(n, Uint8Array.from(r.data)); }
     return seg.get(n);
   };
   const d0r = res('DATA', 0);
@@ -128,7 +132,7 @@ function applyApp68kFixes(spec, ids) {
   for (const e of T.inPlace) if (chosen.has(e.fix)) {
     const b = segOf(e.seg), was = app68kHex(e.was), now = app68kHex(e.now);
     if (was.length !== now.length) throw app68kError(e.fix, 'replaces ' + was.length + ' bytes with ' + now.length);
-    if (!same(b, e.at, was)) throw app68kError(e.fix, 'CODE ' + e.seg + ' at 0x' + e.at.toString(16).toUpperCase() + ' is not what the fix expects: not the 1.0.4 program, or patched already');
+    if (!same(b, e.at, was)) throw app68kError(e.fix, 'CODE ' + e.seg + ' at 0x' + e.at.toString(16).toUpperCase() + ' is not the expected code. This is not the 1.0.4 program, or it is patched already');
     claim(e.fix, e.seg, e.at, was.length);
     b.set(now, e.at);
     rep(e.fix).inPlace.push({ seg: e.seg, at: e.at, length: now.length });
@@ -141,7 +145,7 @@ function applyApp68kFixes(spec, ids) {
       if (cur < v.was) throw app68kError(v.fix, 'CODE 0 gives an A5 world of ' + cur + ' bytes, not ' + v.was);
       world = Math.max(world === null ? cur : world, v.now);
     } else {
-      if (cur !== v.was) throw app68kError(v.fix, 'the long at 0x' + v.off.toString(16).toUpperCase() + ' of CODE ' + v.seg + ' is not what the fix expects');
+      if (cur !== v.was) throw app68kError(v.fix, 'the long at 0x' + v.off.toString(16).toUpperCase() + ' of CODE ' + v.seg + ' is not the expected one');
       claim(v.fix, v.seg, v.off, 4);
       w32(b, v.off, v.now);
     }
@@ -153,7 +157,7 @@ function applyApp68kFixes(spec, ids) {
     if (!d0r) throw app68kError(e.fix, 'no DATA 0 in the resource fork');
     if (!data0) data0 = Uint8Array.from(d0r.data);
     const was = app68kHex(e.was), now = app68kHex(e.now);
-    if (!same(data0, e.at, was)) throw app68kError(e.fix, 'DATA 0 at 0x' + e.at.toString(16).toUpperCase() + ' is not what the fix expects');
+    if (!same(data0, e.at, was)) throw app68kError(e.fix, 'DATA 0 at 0x' + e.at.toString(16).toUpperCase() + ' is not the expected data');
     claim(e.fix, 'DATA', e.at, was.length);
     data0.set(now, e.at);
     rep(e.fix).data0.push({ at: e.at, length: now.length });
@@ -168,7 +172,7 @@ function applyApp68kFixes(spec, ids) {
     let b = segOf(c.seg);
     if (!ends.has(c.seg)) ends.set(c.seg, c.seg === 1 ? (b.length + 3) & ~3 : u32(b, 8));
     const at = ends.get(c.seg), was = app68kHex(c.was);
-    if (!same(b, c.site, was)) throw app68kError(these[0], 'CODE ' + c.seg + ' at 0x' + c.site.toString(16).toUpperCase() + ' is not what the fix expects: not the 1.0.4 program, or patched already');
+    if (!same(b, c.site, was)) throw app68kError(these[0], 'CODE ' + c.seg + ' at 0x' + c.site.toString(16).toUpperCase() + ' is not the expected code. This is not the 1.0.4 program, or it is patched already');
     claim(key, c.seg, c.site, was.length);       // a site two fixes share is theirs together
     const body = app68kAssemble(parts, at, these[0]);
     const site = new Uint8Array(was.length).fill(0x71);
@@ -186,7 +190,7 @@ function applyApp68kFixes(spec, ids) {
     ends.set(c.seg, at + body.length);
     for (const f of these) rep(f).caves.push({ seg: c.seg, site: c.site, at, length: body.length });
   }
-  // Every check passed: into the spec.
+  // Everything is checked: into the spec.
   for (const [n, b] of seg) res('CODE', n).data = b;
   if (data0) d0r.data = data0;
   return [...report.values()];

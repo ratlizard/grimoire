@@ -3,10 +3,12 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are
+   both. They are classic scripts, never modules, because the page is
+   also for
+   a file:// origin, and they share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -61,14 +63,13 @@ function resetDerivedCaches(keepProgram) {
   // fills it, so it starts as one.
   DERIVED.ATLAS_BELOW = [];
   // The decoded-resource cache and the application's fork are both keyed to
-  // the file that is open, so a different archive has to drop them too.
+  // the open file, so both are cleared for a different archive.
   if (typeof _rsrcArtifactCache !== 'undefined') _rsrcArtifactCache.clear();
-  /* An edit rebuilds the same file (via:'edit'), so the program that came
-     with it stays. Until 21 October 2026 it was dropped here too: a visitor
-     who opened the installer, replaced a tune and chose a program fix got
-     "Open the program first." from Download, because the program is extracted
-     from the installer in openArchive alone and an edit never reaches
-     openArchive. */
+  /* An edit is a rebuild of the same file (via:'edit'), so its program is
+     kept. The program is extracted from the installer in openArchive alone,
+     and an edit is outside openArchive. With the program cleared here too, a
+     visitor who opened the installer, replaced a tune and chose a program fix
+     would get "Open the program first." from Download. */
   if (!keepProgram) {
     window.APP_RSRC = null;
     window.APP_RSRC_RAW = null;
@@ -76,7 +77,7 @@ function resetDerivedCaches(keepProgram) {
     window.APP_PEF = null;
     window.APP_PRISTINE = null;
     window.APP_RSRC_STATE = '';
-    window.APP_RSRC_EDITS = new Map();   // the images replaced in the program dropped
+    window.APP_RSRC_EDITS = new Map();   // the images replaced in the program the visitor dropped
   }
   window.RSRC_SOURCE = 'data';
   window.MAP_VIEW_MEMORY = Object.create(null);
@@ -97,17 +98,18 @@ function resetDerivedCaches(keepProgram) {
   window.COMPARE_APP = null;
   window.SAVE_BESIDE = null;
   window.CUR_MAP = null;
-  // Not a memoisation, but keyed to the open file all the same: which
-  // resources this session has edited. applyResourceEdit copies it across
-  // its rebuild by hand; anything else loaded here is a different archive
+  // Not a memoization, but keyed to the open file all the same: the
+  // resources edited in this session. In applyResourceEdit it is copied
+  // across the rebuild by hand; anything else loaded here is a different
+  // archive
   // and the dirty list must not outlive the bytes it described.
   window.EDITED_RESIDS = new Set();
   /* The tables js/delv-*.js build from the archive -- the portrait corpus
      and the frame locks, the undithered images, the tile attributes, the
      resource symbols, the string objects -- are not here. They live on the
      archive object itself (derivedTable in js/delv-archive.js) and went with
-     the old one the moment ARCHIVE was reassigned; this list is the page's
-     own tables, and grows only when the page builds a new one. */
+     the old one the moment ARCHIVE was reassigned. This list is the page's
+     tables alone, with a new line only for a new table of the page's. */
   // CYTHERA_RSRC is not reset here: it is set from the container by
   // parseArchiveBytes immediately after this runs, and clearing it afterwards
   // would throw the fork away every load.
@@ -116,24 +118,25 @@ function resetDerivedCaches(keepProgram) {
   for (const k of Object.keys(tileSheetCache)) delete tileSheetCache[k];
   _fauxPropCache = null;
   for (const k of Object.keys(_tileImageCache)) delete _tileImageCache[k];
-  // Named and drawn from the archive too, and missed here until 16 September
-  // 2026: an applied patch kept the shipped art on the relation chips and the
-  // zone backdrops until a reload.
+  // Named and drawn from the archive too. Without this line the shipped art
+  // would stay on the relation chips and the zone backdrops after a patch,
+  // until a reload.
   _propTextShape.clear();
   _atlasTextW.clear();
 }
 
-// The one status line this page has: the small text under the nav bar, and the
-// only place a load failure or a download's progress is reported.
+// The page's one status line: the small text under the nav bar, and the only
+// place for a load failure or a download's progress.
 //
 // This function was accidentally deleted during the js/ extraction, because it
 // sat between fmtBytes and u32be and the cut ran from one to the other. Nothing
 // noticed for several sessions: every harness hands the archive straight to
 // parseArchiveBytes or adoptArchive, so none of them ever ran the code that
 // loads one, and setStatus is only reached while loading or when a load fails.
-// In a browser it was fatal -- loadDefaultArchive calls it before each attempt,
-// so every candidate URL "failed", and archiveLoadFailed then called it outside
-// any try and threw. utilities/loader_test.mjs now drives that path.
+// In a browser it was fatal. The call in loadDefaultArchive is before each
+// attempt, so every candidate URL "failed", and the next call, in
+// archiveLoadFailed, was outside any try and was an uncaught error. That path
+// is under test in utilities/loader_test.mjs.
 function setStatus(msg, failed) {
   const ss = document.getElementById('sourceStatus');
   if (!ss) return;
@@ -202,19 +205,20 @@ function idbTx(mode, fn, store) {
 }
 function archiveCacheGet() { return idbTx('readonly', s => s.get(ARCHIVE_KEY)); }
 function archiveCachePut(rec) { return idbTx('readwrite', s => s.put(rec, ARCHIVE_KEY)); }
-/* The button shows whenever this browser has a copy: one the page opened
-   from it, and one stored a moment ago by opening a file (adoptArchive).
-   Clearing does not reload the page, so a file opened this visit stays open
+/* The button is on screen whenever this browser has a copy, whether the
+   visitor opened the page from it or stored it a moment ago by opening a file
+   (adoptArchive). Clearing is without a reload, so the open file stays open
    until the visitor closes the page, and the next visit starts at the gate. */
 function showForgetButton(on) {
   const fb = document.getElementById('forgetArchiveBtn');
   if (fb) fb.style.display = on ? '' : 'none';
 }
 function archiveCacheClear() {
-  // The search's pages read from that copy go with it (js/page-search.js).
+  // The search's pages from that copy are cleared with it
+  // (js/page-search.js).
   try { indexedDB.deleteDatabase(SEARCH_DB); } catch (e) { quiet(e); }
   return idbTx('readwrite', s => s.delete(ARCHIVE_KEY))
-    .then(() => { showForgetButton(false); setStatus('Remembered copy cleared. The open file stays open until the page closes.'); })
+    .then(() => { showForgetButton(false); setStatus('Remembered copy cleared. The open file stays open until the visitor closes the page.'); })
     .catch(() => setStatus('There was nothing remembered to clear.'));
 }
 
@@ -261,13 +265,15 @@ let lastArchiveError = '';
 // The default is the whole game, not the data file: the 1.0.4 installer, an
 // Installer VISE application. One 6.8 MB download and every file the game
 // shipped with is in the page -- Cythera Data with both forks, the
-// application (so the Cythera › Resource Fork tab needs no second fetch),
-// the Combat AI scripts and their rules document, the licence and the notes,
+// application (so the Cythera › Resource Fork tab is without a second
+// fetch),
+// the Combat AI scripts and their rules document, the license and the notes,
 // the documentation and the screenshots -- listed under Data › Installer.
-// js/mac-vise.js opens it and extractDelverArchive picks the 'DelS' file
-// out; the extracted Cythera Data is byte-identical to the .hqx the page
-// once needed (vise_check.mjs proves it on every run), so nothing
-// downstream changed.
+// The installer is opened by js/mac-vise.js, and the 'DelS' file is
+// taken out by extractDelverArchive. The extracted Cythera Data is
+// byte-identical to the .hqx the page once needed (proved on every run
+// of vise_check.mjs), so everything after this step is the same for
+// both.
 //
 // The repository still has no copy of the game -- Cythera is Ambrosia
 // Software / Glenn Andreas's, and what is on disk lives under reference/,
@@ -275,21 +281,22 @@ let lastArchiveError = '';
 //
 //   1. archive.org's "Cythera installers" item, one StuffIt 5 archive
 //      holding the 1.0.1, 1.0.2, 1.0.3 and 1.0.4 installers side by side,
-//      every data fork stored. Four times the download (28 MB) and every
-//      version of the game in one file: the page opens the newest and
-//      Data › Installer switches between them.
+//      every data fork uncompressed. Four times the download (28 MB) and
+//      every version of the game in one file: the newest is open first,
+//      and the visitor switches between them in Data › Installer.
 //   2. archive.org's copy of the one installer (tucows_205568_Cythera), a
-//      StuffIt 5 archive with the installer's data fork stored
-//      uncompressed, which mac-stuffit.js extracts.
+//      StuffIt 5 archive with the installer's data fork uncompressed,
+//      extracted with mac-stuffit.js.
 //   3. Bryce Schroeder's Cythera.bin, a MacBinary of the same installer.
-//      As of 2 September 2026 his server sends no CORS header, so a browser
+//      As of 2 September 2026 the reply from his server is without a CORS
+//      header, so a browser
 //      discards the response; it is kept for the day it does, and it is the
 //      right file to download by hand and drop on the page.
 //
 // Both archive.org entries go through its /cors/ path, not /download/: the
 // same bytes, but only that path answers with Access-Control-Allow-Origin.
-// When all three fail, archiveLoadFailed prompts for the file, and every
-// URL here is in its message.
+// When all three fail, the prompt for the file is on screen
+// (archiveLoadFailed), with every URL here in its message.
 const REMOTE_ARCHIVE_URLS = [
   'https://archive.org/cors/cythera-installers/Cythera%20installers.sit',
   'https://archive.org/cors/tucows_205568_Cythera/cythera.sit',
@@ -346,7 +353,7 @@ function toggleCredits() {
   /* The panel is as wide as the page allows and right-aligned, so by itself
      it reads as hanging off the right edge rather than off the word that
      opened it. The caret is put under the middle of that word, measured, so
-     the word stays where it is and the panel points at it. */
+     the word stays where it is and the panel is visibly part of it. */
   const k = document.getElementById('creditsCaret'), b = document.getElementById('creditsLink');
   if (k && b && on) {
     k.classList.add('open');
@@ -402,7 +409,7 @@ function switchContained(name) {
   if (!c || !c.raw || name === c.picked || keepsChanges(name)) return;
   setStatus('Opening ' + name + '…');
   if (!adoptArchive(c.raw, c.sourceName, { pick: name, store: true, url: c.url || undefined }))
-    setStatus('The page could not open ' + name + ': ' + lastArchiveError, true);
+    setStatus('Unreadable file (' + name + '): ' + lastArchiveError, true);
 }
 
 function adoptArchive(raw, sourceName, opts) {
@@ -439,17 +446,17 @@ function adoptArchive(raw, sourceName, opts) {
   // opts first, then what the unwrap found. The other way round, a remembered
   // installer -- stored with `rsrc: null` because the installer has its
   // own fork -- had that null override the fork just taken out of it, so the
-  // first visit had a resource fork and every return visit had none: Data ›
-  // Data Fork showed "no resource fork came with it" and the fork gallery was
-  // empty, for the same bytes that had worked on the previous visit.
-  /* A MAGPIE PATCH IS A DELVER ARCHIVE AS MUCH AS THE SCENARIO IS, and one
-     dropped here opened AS the archive: the galleries came up holding the
-     handful of resources it replaces, the map had no maps in it, and the one
-     section that can describe a patch and merge it never saw the file. There
-     is no order in which that is what was meant -- a patch is read against
-     the file whose resources it replaces -- so with a game already open it
-     goes to that section instead. With none open it still opens by itself,
-     which is the only way to look inside a patch before applying it. */
+  // first visit had a resource fork and every return visit had none. The fork
+  // gallery was empty and Data › Data Fork had only its line about a missing
+  // resource fork, for the same bytes that had worked on the previous visit.
+  /* A MAGPIE PATCH IS A DELVER ARCHIVE AS MUCH AS THE SCENARIO IS. Opened AS
+     the archive, a patch is a gallery of the handful of resources it
+     replaces and a map without maps, and the one section for describing a
+     patch and merging it is without the file. That is never what the visitor
+     meant, since a patch is read against the file whose resources it
+     replaces. So with a game already open the patch is for that section
+     instead. With none open it still opens by itself, which is the only way
+     to look inside a patch before applying it. */
   if (ARCHIVE && delverArchivePatchPeek(found.bytes) &&
       patchesOpenBytes(found.bytes, (found.forks && found.forks.name) || sourceName)) {
     // The status line is inside Settings, out of sight for a person who drops a
@@ -467,13 +474,13 @@ function adoptArchive(raw, sourceName, opts) {
     const app = found.installer.archive.entries.find(e => e.type === 'APPL' && e.creator === 'Delv');
     if (app) {
       try { const both = viseExtract(found.installer.archive, app); window.APP_RSRC = openResourceFork(both.rsrc); window.APP_RSRC_RAW = both.rsrc; window.APP_DATA = both.data && both.data.length ? both.data : null; window.APP_PEF = null; window.APP_RSRC_STATE = ''; window.APP_PRISTINE = null; }
-      catch (e) { window.APP_RSRC = null; window.APP_RSRC_RAW = null; window.APP_DATA = null; window.APP_PEF = null; window.APP_RSRC_STATE = 'The page could not open the program’s fork from the installer: ' + e.message; }
+      catch (e) { window.APP_RSRC = null; window.APP_RSRC_RAW = null; window.APP_DATA = null; window.APP_PEF = null; window.APP_RSRC_STATE = 'Unreadable program fork: ' + e.message; }
       if (window.CUR_SUBN === 'MACRSRC' && window.RSRC_SOURCE === 'app') renderMacRsrcSheet();
       // The dialogue box's constants are the program's, so it is drawn
       // again now that the application is here.
       try { installDialogueBox(); } catch (e) { quiet(e); }
       // The Data Fork tab unfades with the data fork, which is set just above
-      // and after the sync parseArchiveBytes ran.
+      // and after the synchronous parseArchiveBytes.
       syncInstallerTabs();
       try { syncTabsTo(document.getElementById('categorySelect').value); } catch (e) { quiet(e); }
     }
@@ -540,8 +547,9 @@ async function ingestArchiveFile(f) {
     try { raw = await fileFromDiskImage(new Uint8Array(await f.arrayBuffer())); }
     catch (err) { archiveLoadFailed([f.name + ': ' + err.message], f.name); return; }
     // With a file already open, the visitor chooses between opening this one
-    // in its place and comparing the two. A Magpie patch skips the choice,
-    // since adoptArchive sends it to the Patch Generator whatever the answer.
+    // in its place and comparing the two. There is no such choice for a
+    // Magpie patch, since it is for the Patch Generator whatever the answer
+    // (adoptArchive).
     if (ARCHIVE && !delverArchivePatchPeek(raw)) {
       loadProgress(null);
       const choice = await openOrCompare(f.name);
@@ -560,9 +568,10 @@ async function ingestArchiveFile(f) {
 }
 
 /* The choice offered when a file is opened over another: Compare, Open or
-   Cancel. Resolves with 'compare', 'open' or 'cancel'. A harness that opens
-   a second file sets OPEN_CHOICE_ANSWER, as it sets LANDING_GATE_ANSWER for
-   the gate, and a page without the dialog opens the file. */
+   Cancel. Resolves with 'compare', 'open' or 'cancel'. For a second file in
+   a harness the answer is in OPEN_CHOICE_ANSWER, as it is in
+   LANDING_GATE_ANSWER for the gate, and on a page without the dialog the
+   file is simply opened. */
 let openChoiceResolve = null;
 function openOrCompare(name) {
   if (window.OPEN_CHOICE_ANSWER) return Promise.resolve(window.OPEN_CHOICE_ANSWER);
@@ -588,10 +597,10 @@ function openChoiceAnswer(which) {
 
 /* The loading bar at the top of the page, over everything, gate included.
    The status line it repeats sits inside the Settings panel, which is shut
-   while a file loads, so without the bar nothing on screen shows that a
-   download is under way or how far it has got. `fraction` is 0 to 1 for a
-   download whose length the server gives; null draws a bar that runs back
-   and forth, for the read and the parse, whose progress nothing reports.
+   during a load, so without the bar nothing on screen is a sign that a
+   download is under way or how far along it is. `fraction` is 0 to 1 for a
+   download of known length. With null the bar runs back and forth, for the
+   read and the parse, whose progress is unknown.
    That bar moves by a transform, which the browser animates off the page's
    thread, so the bar moves on while the parse runs. loadProgress(null)
    hides it. */
@@ -611,9 +620,9 @@ function loadProgress(label, fraction) {
 }
 
 // A frame and then a task, so what was set is on screen before the parse
-// starts; or 20 ms, where nothing draws frames (the harness stub's
-// requestAnimationFrame never calls back, and a load that awaited it never
-// finished).
+// starts. Where there are no frames it is 20 ms (the harness stub's
+// requestAnimationFrame is without a callback, and a load that awaited it
+// never finished).
 function paintPause() {
   return new Promise(r => {
     let done = false;
@@ -623,13 +632,13 @@ function paintPause() {
   });
 }
 
-// The output line under the tabs reads "Load the file to begin..." until a
-// file is known; once one is on its way it reads "Loading…" instead. It then
-// gives the browser a frame to paint the word: parsing a file blocks the
-// page for a second or more, and a note set on the same task as the parse
-// is never seen. That is what happened to the remembered copy, which went
-// from "Load the file to begin" straight to the title with the note set
-// and never shown (the maintainer, 18 September 2026).
+// The output line under the tabs is "Load the file to begin..." until a file
+// is known, and "Loading…" once one is on its way. After that the browser is
+// given a frame to paint the word: during a parse the page is blocked for a
+// second or more, and a note set in the same task as the parse is never
+// seen. For the remembered copy the title was on screen straight after "Load
+// the file to begin", without the note between them (the maintainer, 18
+// September 2026).
 async function loadingFileNote() {
   const out = document.getElementById('output');
   if (out && /Load the archive to begin/.test(out.textContent || '')) out.textContent = 'Loading\u2026';
@@ -642,8 +651,8 @@ function loadArchive() {
 // The gate: shown until one of its buttons is pressed; resolves with which.
 let landingGateResolve = null;
 function landingGate() {
-  // A harness that walks the load path has no one to click: it gives its
-  // answer in advance and the gate steps aside.
+  // In a harness for the load path there is no one to click. The answer
+  // is given in advance, and there is no gate.
   if (window.LANDING_GATE_ANSWER) return Promise.resolve(window.LANDING_GATE_ANSWER);
   const g = document.getElementById('landingGate');
   if (!g) return Promise.resolve('download');
@@ -686,8 +695,8 @@ async function loadDefaultArchiveSteps() {
   // and it cannot be passed without a click. Chosen by the maintainer on
   // 6 September 2026 over a banner that would have started the download
   // anyway. A copy served beside the page (LOCAL_ARCHIVE_CANDIDATES) is
-  // not a download worth a prompt, so the gate only stands when the
-  // page would go to the network.
+  // not a download worth a prompt, so the gate is only for a load from
+  // the network.
   const failures = [];
   const tryUrl = async u => {
     const remote = /^https?:/i.test(u);
@@ -719,9 +728,9 @@ async function loadDefaultArchiveSteps() {
 // hairline "data file" link pinned to the bottom-right corner.
 function installArchiveDropTarget() {
   // A touch screen has nothing to drag a file with, and on an iPhone a
-  // finger held on the map started a drag of the canvas instead, which is
-  // what the press-and-hold hover needed. So there is no drop target on a
-  // device with no fine pointer, and a drag that starts inside either map
+  // finger held on the map was the start of a drag of the canvas instead
+  // of the press-and-hold hover. So there is no drop target on a device
+  // with no fine pointer, and a drag that starts inside either map
   // viewport is rejected everywhere.
   for (const id of ['atlasViewport', 'mapViewport']) {
     const el = document.getElementById(id);
@@ -751,8 +760,8 @@ function installArchiveDropTarget() {
        …/index.html#c=CHARACTERS&d=char:3   (a dossier)
        …/index.html?src=<url>     (load a different archive)
 
-   Restoring it only works if the archive comes back by itself, which is why
-   this landed together with the IndexedDB copy above.
+   Restoring it is only useful with the archive open again without the
+   visitor's help, which is the reason for the IndexedDB copy above.
 --------------------------------------------------------------------------- */
 let _hashWrite = false;
 let _lastHash = '';
@@ -794,32 +803,32 @@ function markDetailView(kind, id) {
 /* ---------------------------------------------------------------------------
    Two kinds of back
    ---------------------------------------------------------------------------
-   Every gallery and detail view already had a back button, and all of them
-   meant the same thing: up, to the gallery this page is in. None of them
-   meant back, to the page you came from -- so following a cross-reference out
-   of a dossier into a portrait and then pressing back landed you in the
-   portrait gallery, which is not anywhere you had been.
+   The back button in every gallery and detail view is for going up, to the
+   gallery this page is in. None of them is for going back, to the page before
+   this one. A visitor who followed a cross-reference out of a dossier into a
+   portrait and pressed back was in the portrait gallery, which is not
+   anywhere the visitor had been.
 
    The deep link is already a complete description of a view, so the trail is
-   just the hashes: what the browser's back button walks.
+   just the hashes, as in the browser's back button.
 --------------------------------------------------------------------------- */
 window.VIEW_TRAIL = [];
 let _navBack = false;
 
-/* The trail is kept for the browser's back and forward (the hashchange
-   listener pops and pushes it); the in-page "Back to <the last page>"
-   button that used to draw it went on 20 September 2026, the maintainer's
-   call: the tabs and each view's "All <this>" go up, and the browser
-   goes back. */
+/* The trail is kept for the browser's back and forward (it is popped and
+   pushed in the hashchange listener). The page is without a "Back to <the
+   last page>" button, by the maintainer's choice of 20 September 2026:
+   the tabs and each view's "All <this>" are for going up, and the browser
+   is for going back. */
 
 function syncDeepLink() {
   if (!ARCHIVE) return;
-  // A view reached through a category switch (jumpToResource, openVia) is
-  // one step, not two: the gallery the switch renders on the way is never
-  // written into the history or the trail, so the back button returns to
-  // the page the link was on rather than to a gallery nobody was shown
-  // (the maintainer, 10 September 2026: World > Open Cademia in Zones >
-  // back went through the Zones gallery).
+  // Opening a view through a category switch (jumpToResource, openVia) is
+  // one step, not two: the gallery drawn on the way is never written into
+  // the history or the trail. The back button is therefore for the page
+  // the link was on, not for a gallery nobody saw (the maintainer, 10
+  // September 2026: World > Open Cademia in Zones > back went through the
+  // Zones gallery).
   if (window.NAV_SUPPRESS || window.PENDING_SINGLE) return;
   const cat = document.getElementById('categorySelect');
   if (!cat || !cat.value) return;
@@ -847,15 +856,16 @@ function syncDeepLink() {
       window.VIEW_TRAIL.push(location.hash);
     if (window.VIEW_TRAIL.length > 40) window.VIEW_TRAIL.shift();
   }
-  // Not while a back or forward is being applied: the gallery it draws on
-  // the way to a detail page passes through here too, and the listener
-  // that started it does the scrolling once the page is back.
+  // Not during a back or forward. The gallery drawn on the way to a
+  // detail page is a call to this function too, and the scrolling for it
+  // is done in the hashchange listener once the page is back.
   if (!_navBack) viewScrollOnNav(location.hash, h, false);
   _hashWrite = true;
-  // Every view has a real HISTORY entry, so the browser's back and
-  // forward buttons walk the interface: popping an entry changes the hash,
-  // the hashchange listener re-applies the deep link, and the guard flag
-  // stops this function's writes being mistaken for navigation.
+  // Every view is a real HISTORY entry, so the browser's back and forward
+  // buttons are for moving through the interface. When an entry is popped
+  // the hash changes, the deep link is applied again in the hashchange
+  // listener, and with the guard flag set this function's writes are not
+  // mistaken for navigation.
   // The forward button re-applies the hash the same way.
   try {
     if (!_navBack && location.hash) history.pushState({ v: ++_histDepth }, '', h);
@@ -866,38 +876,36 @@ function syncDeepLink() {
 }
 let _histDepth = 0;
 
-/* Where a page sits on the screen as one view gives way to another (the
-   maintainer, 6 October 2026: "review handling of vertical page offset
-   when moving between pages"). What it was: opening a resource from its
-   gallery went to the top and "All of this gallery" came back to where
-   the gallery was left, and nothing else moved the page, so a link
-   followed from the foot of a dossier opened the next page at that depth,
-   and the browser's back returned to a page at the top or wherever the
-   last one happened to be. The rule now, kept here because every change
-   of view passes through syncDeepLink:
+/* The page's vertical position on the screen as one view is replaced by
+   another (the maintainer, 6 October 2026: "review handling of vertical
+   page offset when moving between pages"). Without a rule for it, a
+   visitor who followed a link from the foot of a dossier was at that
+   depth in the next page, and after the browser's back button was at the
+   top or wherever the last page happened to be. The rule is here because
+   syncDeepLink is part of every change of view:
 
    - the view being left has its offset remembered against its address;
-   - back and forward return to the offset the address being loaded was left
-     at;
-   - a detail page going up to its gallery returns to where the
-     gallery was left;
+   - back and forward are to the offset at which the visitor left that
+     address;
+     - going up from a detail page to its gallery is to the offset at which
+     the visitor left the gallery;
    - Previous and Next within a gallery keep the page where it is, so the
      buttons stay under the pointer;
    - anything else opens at the top.
 
-   A link that rings a line (jumpToScriptAt, jumpToExeAt, a Mechanics
-   section) scrolls to it some tens of milliseconds later and so still
-   has the last word. Back and forward come through the hashchange
-   listener, the address already changed, which calls this itself; and
-   the browser's restoring of the offset is switched off there, since
-   it restores before the view it restores for has been drawn. */
+   A link to one line (jumpToScriptAt, jumpToExeAt, a Mechanics section)
+   scrolls to it some tens of milliseconds later, so that scroll is
+   still the last. Back and forward are handled in the hashchange
+   listener, with the address already changed, and this function is
+   called from there. The browser's restoring of the offset is switched
+   off there, since it is too early, before the view is drawn. */
 const VIEW_SCROLL = new Map();
-/* The offset a view was last seen at, kept as the page scrolls. The view
-   being left cannot be measured when its address changes: a link that
-   crosses tabs has drawn the next gallery by then and the page has
-   already moved. Scroll events come a frame later than the scroll, so
-   one caused by the new view's drawing has not been delivered while the
-   navigation that drew it is still running. */
+/* The offset a view was last seen at, stored on each scroll. The view
+   being left cannot be measured when its address changes: after a link
+   across tabs the next gallery is already drawn and the page has already
+   moved. Scroll events are a frame later than the scroll, so one caused
+   by the new view's drawing is still to come during the navigation that
+   drew it. */
 let _viewScrollLive = { hash: '', y: 0 };
 let _viewScrollNav = 0;
 try {
@@ -944,11 +952,11 @@ function parseDeepLink() {
     try { q[part.slice(0, i)] = decodeURIComponent(v); } catch (e) { quiet(e, 'the address'); q[part.slice(0, i)] = v; }
   }
   if (!q.c && !q.r && /^(0x)?[0-9a-f]{3,4}$/i.test(h)) q.r = h.replace(/^0x/i, '');
-  /* A link made before the Mechanics sheet became seven tabs points at the whole
-     sheet, and no tab stands for the whole sheet, so it drew everything with
-     the tab row blank. It opens the first tab instead. This is done here, to
-     the link, and not in showCategory: the smoke's pins read the whole-sheet
-     render through showCategory('MECHANICS'), and that still draws it. */
+  /* In a link from before the seven Mechanics tabs the address is the whole
+     sheet. That is not the address of any tab, so everything was drawn with the
+     tab row blank. The first tab is opened instead. This is done here, to the
+     link, and not in showCategory: for the smoke's pins the whole-sheet render
+     is still showCategory('MECHANICS'). */
   if (q.c === 'MECHANICS') q.c = MECH_GROUPS[0].value;
   return (q.c || q.r) ? q : null;
 }
@@ -957,8 +965,8 @@ function parseDeepLink() {
 // Everything used to go through the <select> alone, so a jump from a
 // cross-reference left the nav highlighting whatever you were looking at
 // before -- the UI read "Graphics" while the gallery showed dialogue.
-// pickCategory does all three now, so this is only the "is it a category?"
-// check in front of it.
+// All three are done in pickCategory, so this is only the "is it a
+// category?" check in front of it.
 function showCategory(v) {
   const sel = document.getElementById('categorySelect');
   if (!sel || !Array.from(sel.options).some(o => o.value === v)) return false;
@@ -967,19 +975,19 @@ function showCategory(v) {
 }
 
 // `q` may be supplied by a caller that read the hash earlier. It has to be:
-// parseArchiveBytes opens a default category on the way in, and doing that
-// rewrites location.hash -- so by the time the archive is ready, the link the
-// visitor actually arrived on is gone unless it was captured first.
+// A default category is opened in parseArchiveBytes, and location.hash is
+// rewritten with it. By the time the archive is ready, the link the visitor
+// arrived on is gone unless it was captured first.
 function applyDeepLink(q) {
   q = q || parseDeepLink();
   if (!q) return false;
   if (q.d && q.c) {
     const [kind, ...rest] = q.d.split(':');
     const open = Object.prototype.hasOwnProperty.call(DETAIL_OPENERS, kind) ? DETAIL_OPENERS[kind] : null;
-    // Two of the detail views have an id that is not a number: a stamp is
-    // "eSTM:2558" and a Mac resource is "PICT:129" -- type and id both, so
-    // everything after the first colon is the id. This used to test for 'rsrc'
-    // by name, which silently handed the second one parseInt("PICT:129").
+    // In two of the detail views the id is not a number: a stamp is
+    // "eSTM:2558" and a Mac resource is "PICT:129", type and id both, so
+    // everything after the first colon is the id. A test for 'rsrc' by name
+    // here would turn the second into parseInt("PICT:129").
     const id = rest.join(':');
     if (open && showCategory(q.c)) { open(STRING_DETAIL_IDS.has(kind) ? id : parseInt(id, 10)); return true; }
   }
@@ -999,10 +1007,10 @@ function applyDeepLink(q) {
   return q.c ? showCategory(q.c) : false;
 }
 
-// Select a resource in the current category and open it. The four contact
-// sheets each used to do this by hand, and each did it in the order
-// setMode('single') -> set the <select> -> renderImage(), which decoded the
-// PREVIOUS resource first and then threw it away.
+// Select a resource in the current category and open it, for the four
+// contact sheets. The order matters: with setMode('single') first, then the
+// <select>, then renderImage(), the PREVIOUS resource is decoded first and
+// then thrown away.
 function openResource(resid) {
   const list = window.CUR_RESIDS || [];
   const idx = list.findIndex(r => r[0] === resid);
@@ -1050,12 +1058,11 @@ function parseArchiveBytes(bytes, sourceName, meta) {
                                     : { name: 'Cythera Data', type: 'DelS', creator: 'Delv' };
   const out = document.getElementById('output');
   const arrivedOn = parseDeepLink();   // before anything can overwrite it
-  /* And where the visitor is actually standing, read the same three ways
-     syncDeepLink writes that hash. The hash is normally the same answer, but
-     it is not always there to read: an origin that blocks
-     history.replaceState leaves it empty (some file:// ones do, and the test
-     stub is another), and an edit's rebuild must go back to the open view
-     whether or not the URL happens to record it. */
+  /* The view the visitor is on, read the same three ways as the hash written
+     in syncDeepLink. The hash is normally the same answer, but it is not
+     always there to read: on an origin where history.replaceState is blocked
+     it is empty (some file:// ones, and the test stub), and after an edit's
+     rebuild the open view must be back whether or not it is in the URL. */
   const standingOn = (function () {
     const cat = document.getElementById('categorySelect');
     if (!cat || !cat.value) return null;
@@ -1108,7 +1115,7 @@ function parseArchiveBytes(bytes, sourceName, meta) {
           ? ' (' + window.INSTALLER.installers.length + ' versions in the file)' : '') : '') +
       (window.CONTAINED ? ' (' + window.CONTAINED.entries.length + ' archives in the file)' : '') +
       (meta.cached ? ' (remembered from ' + new Date(meta.savedAt || Date.now()).toLocaleDateString() + ') ' : ' ')));
-    // The other archives in the same file, each a chip that opens it.
+    // The other archives in the same file, each a chip for opening it.
     {
       const row = document.getElementById('containedRow');
       if (row) row.innerHTML = '';
@@ -1116,7 +1123,7 @@ function parseArchiveBytes(bytes, sourceName, meta) {
       if (row && window.CONTAINED) {
         const label = document.createElement('span');
         label.className = 'amNote';
-        label.textContent = 'This file contains ' + window.CONTAINED.entries.length + ' archives. A mark shows the open one.';
+        label.textContent = 'Archives: ' + window.CONTAINED.entries.length + '. The mark is on the open one.';
         row.appendChild(label);
         for (const it of window.CONTAINED.entries) {
           const b = document.createElement('button');
@@ -1134,15 +1141,15 @@ function parseArchiveBytes(bytes, sourceName, meta) {
     if (btn) { btn.classList.remove('urgent'); btn.textContent = 'Settings'; }
     openArchiveMenu(false);
     renderLabelPrecedence();
-    // Where a visit starts, when the link it arrived on does not say
-    // otherwise -- applyDeepLink below overrides this whenever there is a
-    // hash. Without the explicit pick this would open on whatever option
-    // happens to come first in the hidden <select>, which is a detail of the
-    // markup and not a decision. The world, when the file has one; a saved
-    // game has no world map -- it has only what play changed -- and the
-    // atlas over it would be a zoom slider over nothing, so such a file
-    // opens on the Data Fork sheet, which lists what it does hold and where
-    // each part is shown.
+    // Where a visit starts, when that is not in the link the visitor arrived
+    // on -- a hash is applied over this in applyDeepLink below. Without the
+    // explicit pick the first page would be whatever option is first in the
+    // hidden <select>, which is a detail of the markup and not a decision.
+    // It is the world, when there is one in the file. In a saved game there
+    // is only what play changed and no world map, so the atlas over it would
+    // be a zoom slider over nothing. For such a file the first page is the
+    // Data Fork sheet, a list of what is in the file and where to see each
+    // part.
     const hasWorld = !!getResourceBytes(ARCHIVE, WORLD_MAP_RESID);
     /* An EDIT's rebuild is the same file loaded again, and the visitor is
        standing somewhere in it -- mid-stroke on a map, usually. Opening the
@@ -1156,26 +1163,25 @@ function parseArchiveBytes(bytes, sourceName, meta) {
        shows where we are, go straight there. */
     const backTo = arrivedOn || (meta && meta.via === 'edit' ? standingOn : null);
     const restoring = !!(meta && meta.via === 'edit' && backTo && (backTo.c || backTo.r));
-    /* A saved game opens on a separate sheet. It has no world map, so the atlas
-       over it would be a zoom slider over nothing, and the Data Fork sheet --
-       where such a file landed until now -- shows six subindexes and states
-       nothing about any of them. The Saved Game sheet reads the one that
-       matters. */
+    /* A saved game is on a separate sheet. It is without a world map, so the
+       atlas over it would be a zoom slider over nothing, and on the Data Fork
+       sheet it is six subindexes with nothing about any of them. The Saved Game
+       sheet is about the one that matters. */
     const landOn = SEARCH_CRAWL ? 'DATAFORK' : hasWorld ? 'WORLD' : (savedAs ? 'SAVEGAME' : 'DATAFORK');
     if (!restoring && !showCategory(landOn)) onCategoryChange();
     out.textContent = 'Title: ' + title + (savedAs ? ', saved game “' + savedAs + '”' : '') + ', ' + sourceName;
-    // Kept for the search: the next tab replaces this line, and it is the
-    // one place the page shows the scenario's name.
+    // Kept for the search: this line is replaced on the next tab, and it
+    // is the one place on the page with the scenario's name.
     DERIVED.OPENED_LINE = out.textContent;
     setTimeout(SEARCH_CRAWL ? searchCrawlStart : searchWarmUp, SEARCH_CRAWL ? 0 : 2000);
     // A link to the world -- or the World tab carried across a swap, which
-    // is the same hash -- names nothing in a file that has no world.
+    // is the same hash -- is a link to nothing in a file without a world.
     let landed = false;
     if (!(backTo && backTo.c === 'WORLD' && !hasWorld)) landed = applyDeepLink(backTo);
     // If the hash did not lead back after all, redraw where we already
     // are rather than leaving the previous archive's view on screen.
     if (restoring && !landed) onCategoryChange();
-  } catch(err) { out.textContent = 'Archive error: ' + err.message; setStatus('The page could not load the archive: ' + err.message, true); }
+  } catch(err) { out.textContent = 'Archive error: ' + err.message; setStatus('Unreadable archive: ' + err.message, true); }
 }
 
 function onCategoryChangeImpl() {
@@ -1190,14 +1196,14 @@ function onCategoryChangeImpl() {
   // category change while a detail view was open just re-rendered a
   // different resource inside that same detail view instead of returning.
   currentMode = 'sheet';
-  // A detail view that needed one wide column set the grid to block; a
-  // change of category comes here without passing setMode, so the grid
-  // was staying one cell a row for every gallery after (9 September 2026).
+  // For a detail view with one wide column the grid is set to block. A
+  // change of category comes here without setMode, so without this line
+  // the grid would stay at one cell a row for every gallery after it.
   clearSheetGridLayout();
-  // Dropping back to the gallery was not enough: the previously selected
-  // resource's panels stayed on screen underneath, so a new category looked
-  // like it still had the old resource open. Clear them all up front, for
-  // every branch below.
+  // A return to the gallery is not enough: with the previously selected
+  // resource's panels still on screen underneath, a new category looks as
+  // if the old resource were open. Clear them all first, for every branch
+  // below.
   for (const id of ['singlePreview','zoomControls','soundPreview','textPreview',
                     'mapPreview','resourceNav','scriptView','scriptRefs','viewTabs','artUsage']) {
     const el = document.getElementById(id);
@@ -1219,9 +1225,10 @@ function onCategoryChangeImpl() {
     setMode('sheet');
     return;
   }
-  // The two resource forks are two tabs and one gallery: which fork it shows
-  // is RSRC_SOURCE, which the tab sets. The application's fork is fetched on
-  // first use; loadApplicationFork re-renders the sheet when it loads.
+  // The two resource forks are two tabs and one gallery. The fork on screen
+  // is RSRC_SOURCE, set with the tab. The application's fork is fetched on
+  // first use, and the sheet is drawn again after that
+  // (loadApplicationFork).
   if (rawval === 'MACRSRC' || rawval === 'APPRSRC') {
     window.RSRC_SOURCE = rawval === 'APPRSRC' ? 'app' : 'data';
     window.CUR_SUBN = 'MACRSRC';
@@ -1240,8 +1247,8 @@ function onCategoryChangeImpl() {
     setMode('sheet');
     return;
   }
-  // The Rules tab draws the combat vocabulary out of the application's fork
-  // even without the installer; fetch the fork if it has not been loaded.
+  // The combat vocabulary on the Rules tab is from the application's fork
+  // even without the installer, so fetch the fork if it is not loaded.
   if (rawval === 'AIRULES' && !window.INSTALLER && !window.APP_RSRC) loadApplicationFork();
   // The Data tab's views: not subindexes, no resources to list.
   if (rawval === 'DATAFORK' || rawval === 'CHANGES' || rawval === 'TOOLS' || rawval === 'INSTALLER' || rawval === 'MECHANICS' || rawval === 'BARKS' || rawval === 'SKILLS' || rawval === 'SPELLS' || rawval === 'SCHEDULES' || rawval === 'BEHAVIORS' ||
@@ -1313,17 +1320,16 @@ function onCategoryChangeImpl() {
   document.getElementById('textPreview').style.display = 'none';
   document.getElementById('mapPreview').style.display = 'none';
   if (resids.length) select.selectedIndex = 0;
-  /* A gallery nobody is going to look at. jumpToResource switches category and
-     then opens one resource, and setMode('single') empties #sheetGrid on the
-     very next line -- so the contact sheet built here is thrown away entire.
-     In a browser that mostly costs the cells rather than the art, since the
-     IntersectionObserver that decodes each tile does not deliver before the
-     grid is cleared; in the test stub, whose observer fires immediately by
-     design, it is the whole gallery decoded and discarded, and on Regions --
-     42 maps -- that was nineteen seconds every time an edit rebuilt the
-     archive under an open map. The flag is cleared by jumpToResource itself,
-     which draws the sheet after all if the resource turns out not to be
-     there. */
+  /* A gallery nobody is going to see. In jumpToResource the category is
+     changed and then one resource is opened, and #sheetGrid is emptied by
+     setMode('single') on the very next line, so the contact sheet built here
+     is thrown away entire. In a browser that mostly costs the cells rather
+     than the art, since the grid is cleared before the first callback of the
+     IntersectionObserver that decodes each tile. In the test stub the callback
+     is immediate by design, so the whole gallery is decoded and discarded, and
+     on Regions -- 42 maps -- that was nineteen seconds for every rebuild of
+     the archive under an open map. The flag is cleared in jumpToResource, and
+     the sheet is drawn there after all if the resource is missing. */
   if (window.PENDING_SINGLE == null) renderContactSheet();
   updateUnditherBar();
 }
@@ -1344,8 +1350,8 @@ const PREFERS_REDUCED_MOTION = (() => {
      graphics -- everything but the maps
      tiles    -- the tile sheets' palette cycling alone
      off      -- nothing moves
-   The three flags below are what the rest of the page reads; they are set
-   from the mode and nowhere else. */
+   The three flags below are for the rest of the page. They are set from
+   the mode and nowhere else. */
 window.ANIM_MODE = PREFERS_REDUCED_MOTION ? 'off' : 'all';
 try { const v = localStorage.getItem('cythera.animMode'); if (v) window.ANIM_MODE = v; } catch (e) { quiet(e); }
 window.PALETTE_ANIM = window.ANIM_MODE !== 'off';
@@ -1473,12 +1479,13 @@ function navigateResource(delta) {
   syncDeepLink();
 }
 
-/* What one view leaves on the grid that the next must not inherit: a detail
-   view's display:block, and the code galleries' one-column scriptList and
-   the landscapes' wide cells, which renderContactSheet sets for itself and
-   no other renderer cleared. Leaving Functions for Characters drew one
-   character a row (the maintainer, 1 October 2026), the same symptom the
-   display fix of 9 September cured for detail views. */
+/* What is left on the grid by one view and must not be there for the next:
+   a detail view's display:block, the code galleries' one-column scriptList
+   and the landscapes' wide cells. The last two are set in
+   renderContactSheet and were cleared by no other renderer, so after
+   Functions the Characters gallery was one character a row (the maintainer,
+   1 October 2026), the same symptom as in the detail views before their
+   display fix. */
 function clearSheetGridLayout() {
   const grid = document.getElementById('sheetGrid');
   if (!grid) return;
@@ -1486,7 +1493,7 @@ function clearSheetGridLayout() {
   grid.classList.remove('scriptList', 'landscapeGrid');
 }
 
-// Where the gallery comes back to is viewScrollOnNav's, by its address.
+// The gallery's offset is from viewScrollOnNav, by its address.
 function returnToSheet() {
   setMode('sheet');
 }

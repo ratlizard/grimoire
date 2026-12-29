@@ -8,11 +8,12 @@
  * delvmod's independent decoder over every image in the archive and compares
  * pixel for pixel, and utilities/decoder_snapshot.mjs hashes the output so a
  * refactor that changes a byte is visible. Keep new code here on the same side
- * of that line -- a decoder that needs a canvas cannot be compared against a
+ * of that line -- a decoder with a canvas in it cannot be compared against a
  * Python one.
  *
  * See delv-archive.js for why these are classic scripts and why this is
- * organisation rather than a library. LOAD ORDER: after delv-archive.js, whose
+ * why this is a set of files rather than a library. LOAD ORDER: after
+ * delv-archive.js, whose
  * bit readers decodeResource() uses; before the page.
  *
  * ABOUT THE PALETTE, before anyone corrects it: this table differs from the
@@ -36,7 +37,7 @@ const PALETTE = ["ffffff","0000a8","00a800","00a8a8","a80000","a800a8","a85400",
 // full range: white comes out 0xFC/252 instead of 255.
 //
 // Shifting is wrong twice over. It compresses the whole gamut to 0-252, and it
-// splits one colour into two: index 0 is stored 255,255,255 while indices 15,
+// splits one color into two: index 0 is stored 255,255,255 while indices 15,
 // 16 and 48 -- the same intended white -- are stored 252,252,252. An undither
 // pass then sees a 3-level step between two whites and treats it as signal.
 //
@@ -66,8 +67,8 @@ const UNCOMPRESSED = { 137:true };
  *
  * The two implementations differ deliberately in four places, all opcodes
  * delvmod treats as fatal or undefined (0xD4-0xDF, 0xF1-0xF7, 0xFE, 0xF8-0xFD;
- * each is commented at its branch below). That check walks every opcode stream
- * and confirms this archive reaches none of them -- which is the other half of
+ * each is commented at its branch below). In that check every opcode stream is
+ * walked, and none of them is in this archive -- which is the other half of
  * the argument, because identical pixels would equally be explained by a
  * divergent branch that never fires. */
 function decompressDCG(data, width, height) {
@@ -120,7 +121,7 @@ function decompressDCG(data, width, height) {
       if (opcode & 0x0C) {
         decompressDCG.lastWarning = 'Short Data opcode 0x' + opcode.toString(16) +
           ' at 0x' + (dcursor-1).toString(16) + ' sets the two undocumented bits. ' +
-          'The page reads the literal count as ' + literals + ' (low 2 bits only).';
+          'Literal count: ' + literals + ' (low 2 bits only).';
       }
       cdata(data.slice(dcursor, dcursor+literals)); dcursor += literals;
     } else if (opcode < 0xF0) {
@@ -144,7 +145,8 @@ function decompressDCG(data, width, height) {
       // prefix in the wiki's command table and have not been seen in the
       // corpus, so they may simply be unimplemented.
       // Return what decoded successfully rather than discarding the whole
-      // image; a single bad byte used to blank the entire resource.
+      // image, so that a single bad byte does not blank the entire
+      // resource.
       decompressDCG.lastWarning = 'Unknown opcode 0x' + opcode.toString(16) +
         ' at 0x' + dcursor.toString(16) + ', so this is only part of the image.';
       break;
@@ -270,8 +272,9 @@ function reshapeTileSheetGrid(W, H, image) {
 //   index -> (index & 0xFC) | ((index - phase) & 3)   for F0-FB
 // and everything outside E0-FB maps to itself. So a pixel drawn as E0 shows
 // E7 at phase 1, not E1: the ramp is walked DOWNWARDS as the phase rises.
-// This tool had it upwards, and so does delvmod's panimate, which the two
-// having been written separately had made look like agreement.
+// The other direction is the one in delvmod's panimate, and the two
+// agreed here once, which was no evidence, though they were written
+// separately.
 const PALETTE_CYCLES = [[0xE0,8],[0xE8,8],[0xF0,4],[0xF4,4],[0xF8,4]];
 function cycledPalette(frame) {
   const pal = PAL_RGB.slice();
@@ -299,7 +302,7 @@ function imageUsesAnimatedColors(image) {
 //
 //   pattern scale 1, sensitivity 0.67, strength 67%, edge threshold 64,
 //   3 refinement passes, detail recovery 50%, checkerboard-notch smoother,
-//   stray-colour repair at 40 (inside dithered areas only, 0.65),
+//   stray-color repair at 40 (inside dithered areas only, 0.65),
 //   2x structure-guided upscale resampled back to native size.
 //
 // Specks, denoise and palette requantisation are not offered and their code is
@@ -323,7 +326,7 @@ const UD = {
  * utilities/undither_check.mjs makes one. ditherToCytheraPalette is the
  * forward process this repository already has, so an image put through it
  * has a KNOWN original and the filter can be scored against the thing it is
- * trying to recover. Over four sources -- a smooth ramp, a grey-to-warm hue
+ * trying to recover. Over four sources -- a smooth ramp, a gray-to-warm hue
  * sweep at constant lightness, fine linework, and a lit sphere -- the settings
  * above come 34th of the 36 combinations tried. These come first: RMSE 10.81
  * against 11.95, a tenth better, for 3% more error at edges.
@@ -332,21 +335,22 @@ const UD = {
  * measures differ honestly. The ground truth here is recovery from THIS
  * dither; Ambrosia's artwork was made by another, and the portraits the
  * original was tuned on are the class with least dither in them (3.4% of
- * pixels textured, against 17.9% for the misc graphics). Which looks right on
- * the real art is a question for the person looking at it, so the page offers the choice.
+ * pixels textured, against 17.9% for the misc graphics). Which looks right on the real
+ * art is a question for the person looking at it, so the choice is on the page.
  *
- * passes is 1 here and that is not a compromise: checkerNotch accepts a `guide`
- * argument and never reads it, so every pass after the first recomputes an
- * identical result. The sweep shows it exactly -- 11.945 for one pass, two,
- * three and four. UD retains 3 so that its output is the byte-for-byte thing it
- * always was; this one does the same work in a single pass.
+ * passes is 1 here and that is not a compromise: the `guide` argument of
+ * checkerNotch is never read, so the result of every pass after the first is
+ * identical. It is exact in the sweep -- 11.945 for one pass, two, three and
+ * four. UD retains 3 so that its output is the byte-for-byte thing it always
+ * was, and this one does the same work in a single pass.
  */
 const UD_MEASURED = Object.assign({}, UD, {
   strength: 0.9, sens: 0.8, passes: 1
 });
 
 const UD_PRESETS = { original: UD, measured: UD_MEASURED };
-// The page sets this; anything else loading these files has the settled one.
+// Set by the page. For anything else that loads these files it is the
+// settled one.
 function activeUD() {
   const p = (typeof window !== 'undefined' && window.UNDITHER_PRESET) || 'original';
   return UD_PRESETS[p] || UD;
@@ -362,10 +366,10 @@ function isAnimatedIndex(n){ return n >= 0xE0 && n < 0xFC; }
 
    Every Cythera portrait is a face inside a frame, and the two
    are different kinds of picture. The face is continuous tone
-   put into 256 colours by dithering, which is exactly what this
+   put into 256 colors by dithering, which is exactly what this
    filter exists to undo. The frame is pixel art -- masonry,
    gems, crossed swords, a vine with grape clusters -- drawn a
-   pixel at a time, and where it alternates two colours it is
+   pixel at a time, and where it alternates two colors it is
    doing so deliberately, as a pattern. Averaging that is not
    reconstruction, it is damage: the vintner's grapes came out
    as two flat magenta blobs.
@@ -375,8 +379,8 @@ function isAnimatedIndex(n){ return n >= 0xE0 && n < 0xFC; }
    a checkerboard of two magentas whether a hand or a dither put
    it there. So the evidence is taken from the archive instead:
    a frame is DRAWN ONCE AND REUSED across the portraits that
-   share it, and a face never is. Ambrosia's artists worked that
-   way, and the file still shows it.
+   share it, and a face never is. Ambrosia's artists worked that way,
+   and the evidence of it is in the file.
 
    The test is therefore whether a pixel's whole neighbourhood
    appears identically, at the same coordinates, in some other
@@ -386,11 +390,11 @@ function isAnimatedIndex(n){ return n >= 0xE0 && n < 0xFC; }
    5x5 that stops, and what is left is the frame, the vine and
    the grapes, with the face untouched.
 
-   It is measured from the corpus rather than listed, so a
-   modded archive has its frames and nothing here has a
-   table to go stale. A portrait whose frame is unique to it
-   locks nothing, which is the right answer: there is then no
-   evidence, and the filter's old behaviour is what it has.
+   It is measured from the corpus rather than listed, so the frames of a
+   modded archive are right and there is no table here to go stale.
+   Nothing is locked for a portrait whose frame is unique to it, which
+   is the right answer: there is then no evidence, and the filter's
+   plain behavior is what is left.
    ------------------------------------------------------------ */
 const SHARED_ART_R = 2;              /* the 5x5 above */
 const PORTRAIT_SUBN = 135;
@@ -446,12 +450,12 @@ function sharedArtMask(arc, image, W, H){
 /* ------------------------------------------------------------
    The frames themselves, one per family of portraits.
 
-   The same evidence, the other way round: sharedArtMask finds which
-   of one portrait's pixels some other portrait also has, and this
-   finds which portraits share a frame and what the frame is. The
-   maintainer asked for every shared frame to be offered in the
-   ditherizer, as the grape frame of Ariethous, Dares and Diomede had
-   been drawn out by hand for the sour grapes (27 September 2026).
+   The same evidence, the other way round: sharedArtMask is for which of
+   one portrait's pixels are also in some other portrait, and this is
+   for which portraits share a frame and what the frame is. The
+   maintainer asked for every shared frame to be in the ditherizer, like
+   the grape frame of Ariethous, Dares and Diomede, drawn out by hand
+   for the sour grapes (27 September 2026).
 
    Two portraits are linked when at least SHARED_LINK_MIN of their
    pixels have their whole 5x5 neighbourhood alike, the lock's rule.
@@ -518,16 +522,16 @@ function sharedPortraitFrames(arc){
       for (const m of groups[gj]) of[m] = gi;
       groups[gi] = merged; groups[gj] = [];
     }
-    /* The frame as offered: what frameOf finds, with its gaps filled. A
-       pixel where one member's hair or shoulder crosses the border is not
-       alike in all of them, so it fell out of the frame and left a hole
-       in it, the picture showing through the border (the Seldane's, the
+    /* The frame for the ditherizer: the one from frameOf, with its gaps
+       filled. A pixel where one member's hair or shoulder crosses the
+       border is not alike in all of them, so it is not in the frame, and
+       the picture would show through the border there (the Seldane's, the
        maintainer, 3 October 2026). The hole proper is the largest region
-       the frame leaves; every smaller one is a gap in the border and is
-       filled, with the colour most members have there, which is also
-       what the frame is painted in everywhere, so no one member's
-       crossing art is carried into it. Grouping above still settles on
-       the strict frame. */
+       outside the frame. Every smaller one is a gap in the border and is
+       filled, with the color most members have there, which is also what
+       the frame is painted in everywhere, so no one member's crossing art
+       is carried into it. Grouping above still settles on the strict
+       frame. */
     const offered = g => {
       const { frame } = frameOf(g), out = new Uint8Array(frame), img = new Uint8Array(N), seen = new Int32Array(N).fill(-1);
       const count = new Uint16Array(256);
@@ -631,7 +635,7 @@ function sharedPortraitFrames(arc){
 
    Each item is its tile's drawn pixels cropped to their box, at
    their native size. An edge has room for as many as fit between the
-   corners, evenly spaced, and at least one, centred; the corners
+   corners, evenly spaced, and at least one, centered; the corners
    go on last. Index 0 is a tile's transparency and is the frame's
    too: where the result is 0 the picture shows. Is given two 32x32
    tile images, either of which may be null, and returns a W x H
@@ -694,17 +698,16 @@ function itemFramePixels(corner, edge, W, H) {
      artwork or the artwork smeared out past its silhouette;
 
      palette-animated indices E0-FB, whose exact values are chosen
-     for their position in a runtime colour cycle and so have
+     for their position in a runtime color cycle and so have
      meaning that averaging would destroy.
 
-   There was once a third: pixels the encoder emitted as a long
-   run or a distant copy were treated as deliberate structure and
-   locked. That was wrong, and the measurements showed it. In dithered artwork
-   the dither is itself what compresses into long copies — the
-   encoder is matching one patch of noise against another — so
-   trusting copies pinned the dither in place instead of the
-   drawing. It locked 48% of one portrait and 89% of a texture,
-   and scored worse on every resource class tried. Removed.
+   There is no third for pixels the encoder emitted as a long run or a distant
+   copy, though they look like deliberate structure. By the measurements that
+   is wrong. In dithered artwork the dither is itself what compresses into
+   long copies — the encoder is matching one patch of noise against another —
+   so trusting copies pinned the dither in place instead of the drawing. It
+   locked 48% of one portrait and 89% of a texture, and its scores were worse
+   on every resource class.
    ------------------------------------------------------------ */
 function buildLockedMask(arc, indexPlane, opt, rgba, W, H){
   const N = rgba ? rgba.length/4 : (indexPlane ? indexPlane.length : 0);
@@ -715,7 +718,7 @@ function buildLockedMask(arc, indexPlane, opt, rgba, W, H){
   }
   /* Third, and the only one that has to look outside this picture: art this
      portrait shares with another, which is its frame. See the block above
-     buildLockedMask's neighbour, sharedArtMask. Memoised on the pixels and
+     buildLockedMask's neighbor, sharedArtMask. Memoized on the pixels and
      on the archive, since a gallery redraws constantly and the answer depends
      on nothing but the two. */
   if(opt.lockSharedArt!==false && arc && indexPlane && W && H && indexPlane.length===W*H){
@@ -812,7 +815,7 @@ function detect(src, mean, W, H, thr, diagonals, locked, alpha){
             if(alpha && alpha[j]===0) continue;
             const mj=mag[j];
             cnt++;
-            if(mj<0.5) continue;           /* flat neighbour votes neutral */
+            if(mj<0.5) continue;           /* flat neighbor votes neutral */
             sum += (res[i*3]*res[j*3] + res[i*3+1]*res[j*3+1] + res[i*3+2]*res[j*3+2])/(m*mj);
           }
         }
@@ -832,22 +835,22 @@ function detect(src, mean, W, H, thr, diagonals, locked, alpha){
 
    Where this artwork is dithered, the dither is usually a checkerboard — but
    not in brightness, which is why it hides from a luminance analysis. It is a
-   checkerboard in WHICH RAMP each pixel is taken from: neutral greys
+   checkerboard in WHICH RAMP each pixel is taken from: neutral grays
    interleaved with warm browns to make a desaturated skin tone. The two are
    close in lightness and far apart in hue, so the pattern is loud to the eye
    and nearly invisible to any measurement of luma.
 
-   Measured on the choice itself, as a grey-or-brown indicator, 56% of the
+   Measured on the choice itself, as a gray-or-brown indicator, 56% of the
    mixed patches in 0x8809 and 45% in Pelagon peak at exactly the checkerboard
    frequency. Others, like 0x8801, have almost none — it varies by resource.
 
    A checkerboard is the single frequency (pi,pi), so it can be removed by a
    filter that is zero there and one at DC instead of by a blur that attenuates
-   everything. Half the centre plus half the mean of the four orthogonal
-   neighbours does exactly that: the neighbours are all of opposite phase, so
+   everything. Half the center plus half the mean of the four orthogonal
+   neighbors does exactly that: the neighbors are all of opposite phase, so
    they cancel the pattern precisely, while a flat area passes through
-   untouched. Diagonal neighbours are deliberately excluded — they share the
-   centre's phase and would reinforce what we are trying to null.
+   untouched. Diagonal neighbors are deliberately excluded — they share the
+   center's phase and would reinforce what we are trying to null.
 
    By itself it removes a third of the local variation on every portrait
    tried. It cannot distinguish a one-pixel pupil from one square of a checkerboard,
@@ -876,7 +879,7 @@ function checkerNotch(src, guide, out, W, H, r, edge, alpha){
 }
 
 /* ------------------------------------------------------------
-   Stray colour repair.
+   Stray color repair.
 
    Some resources have isolated pixels in a wildly wrong hue — Erechtheus has
    69 magenta ones scattered over his face, from palette index 5 and the far
@@ -885,20 +888,20 @@ function checkerNotch(src, guide, out, W, H, r, edge, alpha){
    eye finds an out-of-gamut dot instantly.
 
    Despeckle above will not do the job. It flags a pixel that is isolated and
-   far from its neighbours in FULL COLOUR, and that is also an exact
+   far from its neighbors in FULL Color, and that is also an exact
    description of a pupil, which is why it removes the detail you wanted with it.
 
    The distinction that actually works is hue. A pupil is extreme in
    brightness but its chroma matches its surroundings — it is a neutral dot in
    a neutral socket. A stray is extreme in chroma: it points somewhere in
-   colour space that nothing near it points. Measured on Erechtheus, the
+   color space that nothing near it points. Measured on Erechtheus, the
    magenta pixels sit 40 to 160 from their neighbourhood's median chroma;
    Pelagon's and Magpie's pupils sit at 0 to 15. The two populations do not
    overlap anywhere, so a threshold between them separates them completely.
 
    The isolation test is kept as a second condition so that a small but
-   deliberate patch of colour — a gem, a coloured highlight — survives: only a
-   pixel with no neighbour of its hue is treated as an accident.
+   deliberate patch of color — a gem, a colored highlight — survives: only a
+   pixel with no neighbor of its hue is treated as an accident.
    ------------------------------------------------------------ */
 function fixStrayColors(src, W, H, rgba, T, locked, dLocal, dMin){
   const N=W*H, out=new Float32Array(src), fixed=new Uint8Array(N);
@@ -935,8 +938,8 @@ function fixStrayColors(src, W, H, rgba, T, locked, dLocal, dMin){
       let kin=false;
       for(let k=0;k<nbi.length;k++)
         if(Math.hypot(cr[i]-nr[k], cb[i]-nb[k]) <= T){ kin=true; break; }
-      if(kin) continue;                                      /* part of a coloured patch */
-      /* vector median of the neighbours, so the replacement is a colour that
+      if(kin) continue;                                      /* part of a colored patch */
+      /* vector median of the neighbors, so the replacement is a color that
          actually occurs next door rather than an average of several */
       let best=nbi[0], bs=Infinity;
       for(const a of nbi){
@@ -962,7 +965,7 @@ function fixStrayColors(src, W, H, rgba, T, locked, dLocal, dMin){
    rounds off exactly the edges the artist drew.
    Here the lock mask is available, and it already has the answer: a pixel
    the encoder wrote as a long run is on one side of a boundary,
-   its unlocked neighbour is on the other. Not mixing across
+   its unlocked neighbor is on the other. Not mixing across
    that boundary leaves silhouettes crisp at 4x while flat interiors
    still interpolate smoothly.
    ------------------------------------------------------------ */
@@ -1118,7 +1121,7 @@ function undither(rgba, W, H, p, locked, cls){
   let outW=W, outH=H, outAlpha=alpha, S=p.upscale|0 || 1;
   if(S>1){
     /* Unlike the smoothers, these two are estimators of the same unknown — the
-       colour of a sub-pixel that was never recorded — so averaging them has a
+       color of a sub-pixel that was never recorded — so averaging them has a
        reason to work, and it half does.
 
        Tested against known truth (take a reconstruction as the answer,
@@ -1141,7 +1144,7 @@ function undither(rgba, W, H, p, locked, cls){
        SxS block back down to one pixel. The point is not resolution — you end
        up the size you started — it is tonal depth. The guided upscale invents
        intermediate samples along each edge, and averaging them produces
-       colours that were not in the palette at all, so a two-tone dithered
+       colors that were not in the palette at all, so a two-tone dithered
        ramp comes back as a genuine gradient instead of two flat steps.
        Transparency is decided by majority so the silhouette stays hard. */
     if(p.supersample){
@@ -1169,7 +1172,7 @@ function undither(rgba, W, H, p, locked, cls){
 
      Zero blend weight is not enough by itself. A pixel the detector scored at
      zero comes out of the filter untouched, but the upscaler still resamples
-     it and the downsample averages it with its neighbours, so it moves anyway.
+     it and the downsample averages it with its neighbors, so it moves anyway.
      That is what was softening the Greek key on Erechtheus and turning the
      cream mat black on Pelagon.
 
@@ -1255,7 +1258,7 @@ function hashIndices(image) {
 // portraits: skill icons, tile sheets and general graphics are all cut-outs
 // drawn over a background. Maps and landscapes are full-bleed and keep it.
 // Skill icons (137) are full-bleed 32x16 buttons, not cut-outs: index 0 is a
-// real colour in them, and treating it as the void punched holes through the
+// real color in them, and treating it as the void punched holes through the
 // middle of every icon.
 const TRANSPARENT_SUBN = new Set([135, 141, 142, 143]);
 function transparentIndexFor(subn) { return TRANSPARENT_SUBN.has(subn) ? 0 : null; }
@@ -1286,12 +1289,12 @@ function isCompletelyWhite(image) {
   return image.length > 0;
 }
 
-/* The other shapes a 16-tile sheet can be shown in. reshapeTileSheetGrid
- * above is the 4x4 the gallery always drew; these are the native column the
- * archive actually stores (identity), the transposed single row, and the
- * 4x4 with gutters so each tile reads separately. All return indexed pixels
- * like every decoder here, so they stay checkable; the gutters are palette
- * index 0, the transparent slot. */
+/* The other shapes a 16-tile sheet can be shown in. The gallery's 4x4 is
+ * reshapeTileSheetGrid above. These are the native column as stored in the
+ * archive (identity), the transposed single row, and the 4x4 with gutters
+ * so each tile reads separately. All return indexed pixels like every
+ * decoder here, so they stay checkable. The gutters are palette index 0,
+ * the transparent slot. */
 function reshapeTileSheetRow(W, H, image) {
   if (W !== 32 || H !== 512) return {W, H, image};
   const out = new Uint8Array(512 * 32);
@@ -1322,16 +1325,16 @@ function reshapeTileSheet(W, H, image, mode) {
 }
 
 /* ------------------------------------------------------------
-   The other direction: full colour IN, Cythera OUT.
+   The other direction: full color IN, Cythera OUT.
 
    ditherToCytheraPalette is the deliberate inverse of the undither above.
    The undither's analysis (see the checkerboard-notch comment) found
    that this artwork's dither is a checkerboard in WHICH RAMP each pixel is
-   taken from -- greys interleaved with warm browns for skin, close in
+   taken from -- grays interleaved with warm browns for skin, close in
    lightness, far in hue -- the single frequency (pi,pi). So the way to make
    an arbitrary image look like this artwork is to produce exactly that
    pattern: for each pixel, either the one palette entry nearest the target
-   colour, or the better of a PAIR of entries laid out on the global
+   color, or the better of a PAIR of entries laid out on the global
    checkerboard phase, whichever approximates it best. Pairs are ordered by
    luminance before the phase is applied, so a region that chooses the same
    pair renders as one coherent checker rather than pixel noise.
@@ -1342,7 +1345,7 @@ function reshapeTileSheet(W, H, image, mode) {
    that borrowed an animated slot would shimmer with the sea.
 
    checker (0..1, default 0.6) sets how eagerly a pair beats a flat pixel:
-   at 0 the result is plain nearest-colour quantisation; at 1 any pair that
+   at 0 the result is plain nearest-color quantisation; at 1 any pair that
    is at all better is used and everything shimmers with pattern.
    ------------------------------------------------------------ */
 function ditherToCytheraPalette(rgba, W, H, opts) {
@@ -1352,17 +1355,17 @@ function ditherToCytheraPalette(rgba, W, H, opts) {
   // The checker setting is the most contrast a pair may have, from none at
   // 0 to black beside white at 1, in the weighted distance below (whose
   // square root runs 0 to 765). A pair is used when it beats the flat
-  // colour and stays under that contrast. It was once a factor the pair
+  // color and stays under that contrast. It was once a factor the pair
   // had to beat the flat error by, 0.4 at the first notch, which most pairs
   // beat, so the slider went from nothing to everything in its first
   // notch (the maintainer, 9 September 2026). The undither merges a checker
   // whatever its contrast, so this is the perceptual half of the inverse:
-  // a low-contrast pair reads as a mixed colour, a high one as noise.
-  // Squared, so the first third of the slider admits only neighbours on a
+  // a low-contrast pair reads as a mixed color, a high one as noise.
+  // Squared, so the first third of the slider admits only neighbors on a
   // ramp and the top opens up quickly: linear was most of the way at 0.1.
   const maxContrast = checker * checker * 765;
   // opts.usable: the only palette indices to draw with, when given -- the
-  // Seldane portraits' colours, say -- and animated ramps still excluded
+  // Seldane portraits' colors, say -- and animated ramps still excluded
   // unless allowed.
   const usable = [];
   for (const i of (o.usable && o.usable.length ? o.usable : Array.from({ length: 255 }, (_, k) => k + 1))) {
@@ -1373,10 +1376,10 @@ function ditherToCytheraPalette(rgba, W, H, opts) {
   if (!usable.length) usable.push(255);
   /* opts.tones: an ordered ramp of indices, darkest first, to draw by
      LIGHTNESS alone -- the Seldane portraits, which are one teal-blue ramp
-     whatever the colour of the thing they show. Matching a photograph's
-     colours to a handful of greens and blues by distance put each pixel on
+     whatever the color of the thing they show. Matching a photograph's
+     colors to a handful of greens and blues by distance put each pixel on
      whichever hue happened to be nearest, so a smooth cheek broke into
-     bands of unrelated colours (the maintainer, 22 September 2026: "too
+     bands of unrelated colors (the maintainer, 22 September 2026: "too
      stepped"). Here a pixel's lightness is placed on the ramp and drawn as
      the nearest step or as a checker of the two steps either side of it,
      under the same contrast limit the slider sets for pairs. */
@@ -1386,7 +1389,7 @@ function ditherToCytheraPalette(rgba, W, H, opts) {
   const luma = i => PAL_RGB[i][0] * 3 + PAL_RGB[i][1] * 6 + PAL_RGB[i][2];
   const K = 12;
   const out = new Uint8Array(W * H);
-  // Memoise per quantised colour: photographs repeat colours constantly, and
+  // Memoize per quantised color: photographs repeat colors constantly, and
   // the pair search over the shortlist is the expensive part.
   const memo = new Map();
   for (let y = 0; y < H; y++) {
@@ -1425,7 +1428,7 @@ function ditherByTone(rgba, W, H, tones, maxContrast) {
   const ramp = tones.slice().sort((a, b) => Y(a) - Y(b));
   const ys = ramp.map(Y);
   // The contrast limit is in the weighted RGB distance's units (0 to 765);
-  // a lightness step of d is about d * 3 of those for a grey.
+  // a lightness step of d is about d * 3 of those for a gray.
   const maxStep = maxContrast / 3;
   const out = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) {
@@ -1482,8 +1485,9 @@ function encodeDCGLiterals(indexed) {
  * from encodeDCGLiterals. Back-copies are left out. It is for pictures made of
  * flat blocks (redrawDelverArt, below), which literals alone would write
  * at a byte a pixel: the 59 full pictures would come to several megabytes.
- * The decoder is the check: redrawDelverArt decodes every stream it writes
- * and retains the literal encoding where the two differ. */
+ * The decoder is the check: every stream written in redrawDelverArt is
+ * decoded there too, and the literal encoding is retained where the two
+ * differ. */
 function encodeDCGRuns(indexed) {
   const out = [];
   const literals = (from, to) => {
@@ -1516,23 +1520,23 @@ function encodeDCGRuns(indexed) {
    each picture into flat blocks, said what he meant: a complete
    replacement at full resolution, a black and white stick man for the
    hero, the look of a Flash game. So nothing of a picture survives here
-   but its size, where it was see-through, and the colour it had most of,
+   but its size, where it was see-through, and the color it had most of,
    which is what leaves grass green and water (a cycling index) moving.
 
      a figure   a tile the caller names (`figures`: tile id to 'hero',
                 'person' or 'beast', with the frame's place in its run): a
                 stick man in thick black lines with a white head, wearing
-                a shirt of the old tile's colour unless he is the hero; a
+                a shirt of the old tile's color unless he is the hero; a
                 beast is a bar on four legs. The frame number moves the
                 legs and arms and turns the figure round, so a walk still
                 flickers.
      a thing    any other tile with see-through pixels: one black-rimmed
-                blob of its colour, filling the box the old art filled
-     ground     a tile with none: its colour flat, and a few strokes of its
-                second colour where the tile's number puts them
+                blob of its color, filling the box the old art filled
+     ground     a tile with none: its color flat, and a few strokes of its
+                second color where the tile's number puts them
      a portrait a round face on the old background, eyes looking different
                 ways, a mouth and hair that the resource's number chooses
-     a landscape, an icon, a picture: flat colour with a sun, a rim, or a
+     a landscape, an icon, a picture: flat color with a sun, a rim, or a
                 few dots
 
    Index 0 is see-through in a sheet and is kept exactly where the new
@@ -1549,7 +1553,7 @@ function badArtIndex(r, g, b) {
   }
   return best;
 }
-// A canvas of indices with the four things the drawings are made of.
+// A canvas of indices with the four things for drawing on it.
 function badArtCanvas(image, W, H) {
   const c = { image, W, H };
   c.px = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) image[y * W + x] = v; };
@@ -1661,8 +1665,8 @@ function redrawDelverArt(bytes, figures, from) {
       let data;
       if (UNCOMPRESSED[subn]) data = image;
       else {
-        // The sized header is decodeResource's read backwards, as the
-        // page's encodeGraphicResource writes it: the stream has the
+        // The sized header is decodeResource's read backwards, the same
+        // as in the page's encodeGraphicResource: the stream has the
         // width rounded up to four.
         const flags = HAS_HEADER[subn] ? d.W & 3 : 0, logW = d.W - flags + (flags ? 4 : 0);
         let buf = image;
@@ -1685,32 +1689,32 @@ function redrawDelverArt(bytes, figures, from) {
 
 /* ---- recolouring the hero ------------------------------------------------
    The hero and the heroine are prop types 32 and 33, and each is drawn from
-   one tile sheet of sixteen 32x32 frames that nothing else in the game points
-   into. A patch that replaces that one sheet therefore changes how the player
-   looks and nothing else, which is what makes it the plainest demonstration
-   of what a Magpie patch can do: `HERO_SPRITES` below is the table, and the
-   page's section under Hackery (heroSpriteSection in page-mechanics.js) is
-   what drives it.
+   one tile sheet of sixteen 32x32 frames with no other use in the game. A
+   patch that replaces that one sheet therefore changes how the player looks
+   and nothing else, which is what makes it the plainest demonstration of what
+   a Magpie patch can do: `HERO_SPRITES` below is the table, and it is driven
+   from the page's section under Hackery (heroSpriteSection in
+   page-mechanics.js).
 
    WHICH PIXEL IS WHICH PART IS NOT IN THE FILE. The art is flat indexed
    pixels with no layer marked "hair" or "shirt", so the table is the one part
-   of this that is a judgement rather than a reading, and it was made by
-   looking: every index each sheet uses was drawn in false colour, frame by
-   frame, on 17 September 2026. Most indices are in one part outright
-   (`sure`). A few are shared, because the artist reached for the same brown
-   to shade a forearm and to draw a belt, or the same grey for a halter and a
-   boot. Those are settled per connected run of pixels: a run of shared shades
-   goes to whichever part its neighbours vote for (`votes`, where a part named
-   twice counts twice), and to `otherwise` when nothing it touches has a vote,
-   which is what a boot that meets only the black outline and a legging looks
-   like. The black outline and the two near-blacks (0x1D, 0x1E) are in no
-   part and are never recoloured, so the silhouette is the shipped one, and
+   of this that is a judgment rather than a reading, and it was made by
+   looking: every index each sheet uses was drawn in false color, frame by
+   frame, on 17 September 2026. Most indices are in one part outright (the
+   first list of each part). A few are shared, because the artist reached for
+   the same brown to shade a forearm and to draw a belt, or the same gray for
+   a halter and a boot. Those are settled per connected run of pixels: a run
+   of shared shades goes to whichever part its neighbors vote for (`votes`,
+   where a part named twice counts twice), and to `otherwise` when nothing it
+   touches has a vote, as in a boot that meets only the black outline and a
+   legging. The black outline and the two near-blacks (0x1D, 0x1E) are in no
+   part and are never recolored, so the silhouette is the shipped one, and
    neither is anything in a figure's `fixed` list.
 
-   The indices are this release's art. A patch or a mod that redraws the
-   sheet leaves them describing pixels that are no longer there, which is why
-   the page labels the file as it came and states what it did not recognise
-   rather than recolouring an assumption. */
+   The indices are this release's art. In a sheet redrawn by a patch or a mod
+   they are about pixels that are gone, so on the page the file is labeled as
+   it came, with a statement of what was not recognized, rather than
+   recolored on an assumption. */
 const HERO_SPRITES = [
   { key: 'hero', proptype: 32,
     // Two pixels of 0xDB, one in each of two frames, both in the face between
@@ -1737,7 +1741,7 @@ const HERO_SPRITES = [
       { key: 'trousers', label: 'leggings', sure: [0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8A, 0x8B, 0x8C, 0x8D] },
       { key: 'belt', label: 'boots and belt', sure: [0x7C] },
     ],
-    // The greys are the halter and the boots; a boot is the run that meets
+    // The grays are the halter and the boots; a boot is the run that meets
     // only the leggings. The dark browns shade both the arms and the legs.
     shared: [
       { idx: [0x07, 0x08, 0x14, 0x16, 0x17, 0x18, 0x19, 0x1B, 0x1C],
@@ -1750,7 +1754,7 @@ const HERO_SPRITES = [
 /* Every pixel of a sheet labeled with the index of its part
    in def.parts, or -1 for transparency, the outline, the figure's fixed
    indices, and any index that is not in the table. `unknown` counts the last kind, so a caller can distinguish a sheet
-   it recognises from one somebody has redrawn. A run of shared shades is
+   it recognizes from one somebody has redrawn. A run of shared shades is
    4-connected and never crosses from one 32-row frame into the next. */
 function heroPartMap(image, W, H, def) {
   const label = new Int8Array(W * H).fill(-1);
@@ -1823,12 +1827,12 @@ const HERO_INKS = (() => { const a = []; for (let i = 0x01; i < 0xE0; i++) a.pus
 /* One remap table per part, shipped index to new index, or null for a part
    left as shipped. `choices` maps a part key to an [r, g, b].
 
-   The part's shading is kept: each index moves by its lightness away
-   from the part's mean, so the chosen colour lands at the part's middle and
+   The part's shading is kept: each index is moved by its lightness away
+   from the part's mean, so the chosen color lands at the part's middle and
    the folds and highlights keep their distance from it. When that would run
    off either end of the scale (a pale skin, a white shirt) the spread is
    compressed rather than clipped, since clipping turns every highlight the
-   same flat white. Colour fades towards black and white, as a real shade of
+   same flat white. Color fades toward black and white, as a real shade of
    it would. The weight on lightness is under 1 because the palette is thin
    in the dark purples and a heavier one reached for a blue of the right
    lightness instead. */
@@ -1870,7 +1874,7 @@ function heroRemapTables(image, labels, def, choices) {
   });
 }
 
-/* The sheet with each labelled pixel sent through its part's table. Pixels
+/* The sheet with each labeled pixel sent through its part's table. Pixels
    outside every part, and parts with no table, come through unchanged, so
    choosing nothing hands back the shipped sheet byte for byte. */
 function heroRecolour(image, labels, tables) {
@@ -1891,18 +1895,18 @@ function heroRecolour(image, labels, tables) {
    (the map view's gait reading, confirmed by Alaric on his throne at frame
    11). Every person in the file is laid out the same way, so their sixteen
    frames go straight onto the hero's. A monster's frames are laid out
-   differently: the program sets a
-   monster's frame in TActiveMonster::AdjustAspect(facing, step), switching on
-   a per-class property, and the layouts it can choose include facing * 2 +
-   (step & 1), two strides a facing, and facing alone, one frame a facing,
-   both with the same facing number the people use. So an eight-frame
-   monster's frames are spread over the hero's four poses by HERO_WEAR_POSE
-   (a stride on each foot, the first stride standing and seated, since such
-   a body has no frame for either) and a four-frame one shows its one frame
-   for all four. A perFacing of 0 is a body the game draws at frame 0
-   whichever way it faces, and frame 0 fills every pose. How many frames a
-   class has for the hero, and so which of these it is, comes from the
-   class's property 55, which heroBodyFrames (js/page-mechanics.js) reads. */
+   differently. In the program the frame is set in
+   TActiveMonster::AdjustAspect(facing, step), by a per-class property, and
+   the possible layouts include facing * 2 + (step & 1), two strides a facing,
+   and facing alone, one frame a facing, both with the same facing number as
+   for people. So an eight-frame monster's frames are spread over the hero's
+   four poses by HERO_WEAR_POSE (a stride on each foot, the first stride
+   standing and seated, since such a body has no frame for either) and a
+   four-frame one shows its one frame for all four. A perFacing of 0 is a body
+   drawn at frame 0 whichever way it faces, and frame 0 fills every pose. The
+   number of frames in a class for the hero, and so which of these it is, is
+   from the class's property 55, read in heroBodyFrames
+   (js/page-mechanics.js). */
 const HERO_WEAR_POSE = { 0: [0, 0, 0, 0], 1: [0, 0, 0, 0], 2: [0, 0, 1, 0], 4: [0, 1, 2, 3] };
 function heroWearFrames(body, perFacing) {
   const map = HERO_WEAR_POSE[perFacing];
@@ -1916,19 +1920,19 @@ function heroWearFrames(body, perFacing) {
   return out;
 }
 
-/* RECOLOURING BY SHADE. The part table is a judgement made for two sheets;
-   this is the version that needs none: it finds the regions a sprite is
-   painted in from the art, and a region is replaced as a whole.
+/* RECOLORING BY SHADE. The part table is a judgment made for two sheets.
+   This version works without one: the regions a sprite is painted in are
+   taken from the art, and a region is replaced as a whole.
 
    WHAT MAKES A REGION. A painted area is a ramp of shades that touch each
    other all over it, while two areas meet only along a seam. So shades are
    joined strongest contact first -- how many times two shades sit side by
    side, over the smaller one's pixel count -- down to a tenth, and two
-   groups join only while they still look like one colour: the same greyness
-   (a grey never joins a colour, which is what kept trousers apart from the
+   groups join only while they still look like one color: the same greyness
+   (a gray never joins a color, which is what kept trousers apart from the
    skin they touch), mean hues within 18 degrees, and mean colourfulness
    within 32 in L*a*b* (skin against a vivid red). The means, not the
-   members, because a ramp's dark end is less colourful than its bright end
+   members, because a ramp's dark end is less colorful than its bright end
    and the hero's shirt is both.
 
    TRIED AND DROPPED, all on 18 September 2026 against the fool, the hero,
@@ -1948,7 +1952,7 @@ function heroWearFrames(body, perFacing) {
 
    What is left under a fiftieth of the pixels is folded into the group it
    touches most (a buckle into its belt), or failing that the nearest in
-   colour, so the list is the handful of things a person would name. The
+   color, so the list is the handful of things a person would name. The
    outline and the near-blacks are left out, as they are from the parts.
 
    The result is a def shaped like a HERO_SPRITES entry, one part per group
@@ -1958,10 +1962,10 @@ function heroWearFrames(body, perFacing) {
    the order the joins happened in. */
 function heroShadeDef(image, W, frameH, opts) {
   // How alike two touching shades must be to be one family: hue within
-  // `hue` degrees and chroma within `chroma`, and two greys within `grayL`
+  // `hue` degrees and chroma within `chroma`, and two grays within `grayL`
   // of lightness. The defaults are the sprites' readings; a portrait's
   // caller tightens them, since a face's skin, hair and clothes are painted
-  // in neighbouring browns that a sprite's smaller art separates.
+  // in neighboring browns that a sprite's smaller art separates.
   const O = Object.assign({ hue: 18, chroma: 32, grayL: 100, small: 50 }, opts || {});
   const skip = new Set([0, 0xFF, 0x1D, 0x1E]);
   const count = new Uint32Array(256);

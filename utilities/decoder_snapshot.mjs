@@ -47,7 +47,7 @@ const epilogue = '\n;' + EXPORT_CONSTS
 try {
   new vm.Script(js + epilogue, { filename: htmlPath }).runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: script body threw while loading: ' + e.message);
+  console.error('FATAL: script body threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 for (const n of EXPORT_CONSTS) if (ctx['__' + n] !== undefined) ctx[n] = ctx['__' + n];
@@ -65,7 +65,7 @@ function readU32(off) {
 const masterIndex = [];
 for (let i = 0; i < 256; i++) masterIndex.push([readU32(0x88 + i * 8), readU32(0x88 + i * 8 + 4)]);
 const arc = ctx.__bind(archive);
-if (!arc) { console.error('FATAL: the archive has no master index'); process.exit(1); }
+if (!arc) { console.error('FATAL: there is no master index in the archive'); process.exit(1); }
 
 writeLine(`archive ${archive.length} bytes, title "${new TextDecoder('latin1').decode(archive.slice(1, 1 + archive[0]))}"`);
 
@@ -205,7 +205,7 @@ for (const subn of IMG_SUBN) {
   writeLine(`disassembly: ${rendered} scripts, ${chars} chars  text=${d.digest('hex').slice(0, 16)}`);
 }
 
-// The same listing as a script's page shows it (dvmRender's `shown`): the
+// The same listing as on a script's page (dvmRender's `shown`): the
 // dispatch table's names as notes on the headers and a line at each jump's
 // target. The line above does not see either, since the search index and the
 // rule matchers read the plain text. The counts are the two additions, and

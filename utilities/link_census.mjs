@@ -9,16 +9,17 @@
 // page steps on down to the bytes under Data (jumpToTableAt's comment in
 // js/page-rules.js). On 16 October 2026 he asked for it of every scenario
 // figure. This walks the Scenario tab the way a reader would: every page of
-// it, every detail page reached from one (a character, a unit, an item, a
-// prop type), and every link on each, which it follows and sorts by the top
-// tab it lands on. A link that skips Components for Data is the finding,
-// and a failure: check_all runs this as "scenario links". So is a component
+// it, every detail page linked from one (a character, a unit, an item, a
+// prop type), and every link on each, followed and sorted by its top tab. A
+// link straight to Data past Components is the finding, and a failure:
+// check_all runs this as "scenario links". So is a component
 // page it lands on with no link on down to the bytes.
 //
 // A link is followed by running its onclick in the page, then reading the
 // category the page is showing, which is what the tab strip itself is drawn
-// from; the onclick's name alone would not say, since jumpToTableAt goes to
-// Components or to Data by whether it has the table. Only handlers that
+// from; the onclick's name alone would not say, since the target of
+// jumpToTableAt is Components or Data by whether the table is there. Only
+// handlers that
 // navigate are run (an allow-list below), so nothing is edited or saved.
 import {ctx, peek, REGISTRY, finish, drainRaf, fail as tallyFail} from './smoke_boot.mjs';
 
@@ -55,8 +56,8 @@ const tally = new Map();         // "from-page-kind -> top tab (path)" -> count
 const examples = new Map();
 const unrun = new Map();
 const queue = SCEN.map(v => ({go: `showCategory('${v}')`}));
-/* The galleries' tiles take their clicks as functions set in code
-   (cell.onclick), not as markup, so the character and unit pages are not
+/* The click handlers of the galleries' tiles are set in code
+   (cell.onclick), not in markup, so the character and unit pages are not
    in any page's HTML to be found; they are queued here, each after the
    list it is opened from, as a reader would reach it. */
 {
@@ -68,7 +69,8 @@ const queue = SCEN.map(v => ({go: `showCategory('${v}')`}));
 
 /* --part=i/n (after the five positional arguments smoke_boot reads) shares the
    walk between machines. Every part walks the category pages, which are few and
-   cheap (11 pages, 4.6 of the 59 seconds). The detail pages found on them, and
+   cheap (11 pages, 4.6 of the 59 seconds). The detail pages linked from them,
+   and
    the characters and units that start the walk, are dealt out in turn. A part
    walks the pages dealt to it and every page reachable from them. Every page
    that one walk reaches has a first detail page on the way, and that page is
@@ -108,8 +110,8 @@ function follow(js) {
 const destOf = new Map();
 /* The second half of the chain: the component page a link lands on steps
    on down to the bytes, a record by jumpToForkBytes and a resource by
-   jumpToForkEntry (since 16 October 2026). Read from the panel that page
-   draws its links in, since the others keep what the last page left. */
+   jumpToForkEntry (since 16 October 2026). Read from the panel of that
+   page's links, since in the others is still the last page's content. */
 const noStep = new Map();
 /* A tile sheet's panel is filled on a timer the first time (showArtUsage
    yields so its note paints), and nothing here waits for a timer; so the
@@ -130,7 +132,8 @@ while (queue.length && pages < 4000) {
   if (own !== undefined && own !== PART_INDEX) continue;   // dealt to another part
   if (visited.has(go)) continue;
   visited.add(go);
-  // A detail page draws over whatever tab is showing; open its list first,
+  // The drawing of a detail page is over whatever tab is showing; open its
+  // list first,
   // so the page is where a reader would have it.
   if (parent) follow(`showCategory('${parent}')`);
   const at = follow(go);
@@ -151,7 +154,8 @@ while (queue.length && pages < 4000) {
     }
     if (isPage && fn !== 'showCategory' && !visited.has(l.js) && !queued.has(l.js)) {
       queued.add(l.js);
-      // A detail page found on a category page is dealt to a part. One found on a detail page stays with the part that is on it.
+      // A detail page linked from a category page is dealt to a part. One linked from a detail page is in the
+      // same part as that page.
       queue.push({go: l.js, parent: here, ...(PART && /^showCategory\(/.test(go) ? {own: dealOut()} : {})});
     }
     if (dest.top === 'Components' && !dest.down) { const dk = dest.path + '\t' + keyOf(l.js); if (!noStep.has(dk)) noStep.set(dk, `${go}  "${l.text}"  ${l.js}`); }
@@ -162,7 +166,7 @@ while (queue.length && pages < 4000) {
   if (TIMES) console.error(`TIME ${String(Date.now() - startedAt).padStart(6)} ms  ${go}${parent ? '  from ' + parent : ''}`);
 }
 
-console.log(`pages walked: ${pages}`);
+console.log(`the walk was over ${pages} pages`);
 const rows = [...tally].sort((a, b) => a[0].localeCompare(b[0]));
 for (const [k, n] of rows) {
   const [from, top, path, fn] = k.split('\t');
@@ -180,6 +184,6 @@ if (skipped) tallyFail('scenario links', `${skipped} link(s) go from a Scenario 
 if (noStep.size) tallyFail('scenario links', `${noStep.size} component page(s) reached from Scenario have no step down to Data`);
 if (LIST) for (const [k, e] of noStep) console.log('  no step down: ' + k.split('\t')[0] + '  e.g. ' + e.slice(0, 160));
 if (broken) tallyFail('scenario links', `${broken} link(s) threw when followed`);
-console.log(`scenario links: ${pages} pages, ${links} links followed, ${skipped} straight to the data file's bytes, ${noStep.size} component pages with no step down`);
-console.log('not run (not navigation): ' + [...unrun].map(([f, n]) => `${f} ${n}`).join(', '));
+console.log(`scenario links: ${pages} pages, ${links} links with a click on each, ${skipped} straight to the data file's bytes, ${noStep.size} component pages with no step down`);
+console.log('not run (not navigation), ' + [...unrun].map(([f, n]) => `${f} ${n}`).join(', '));
 finish([]);

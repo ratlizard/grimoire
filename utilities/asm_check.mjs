@@ -5,9 +5,9 @@
    control for the one that could pass while broken.
 
    1. The round trip. Every instruction of every function, as its listing
-      text (the mnemonic and the operand exactly as dvmDisassemble prints
-      them, a note and all), assembled by itself, must give back the bytes
-      it was read from. A data block's bytes are not in the listing, so its
+      text (the mnemonic and the operand exactly as in dvmDisassemble's
+      output, a note and all), assembled by itself, must give back its
+      bytes. A data block's bytes are not in the listing, so its
       line is written with them as hex. This is the oracle for the encoder:
       the archive is the whole corpus Ambrosia's compiler produced.
 
@@ -17,9 +17,9 @@
       header is rebuilt with four bytes of padding in front of its first
       object (shiftAt, so everything after moves). A single function from
       offset 0 has nowhere neutral to pad. It is rebuilt with a branch op
-      to the next instruction after the function's head instead, which
-      changes nothing the function does. The rebuilt resource is disassembled
-      afresh: it must have the same objects four bytes on, the same
+      to the next instruction after the function's head instead, with no
+      change to the function's effect. The rebuilt resource is disassembled
+      again: it must have the same objects four bytes on, the same
       instructions in each, and every target a jump, a case, a subroutine
       call, a response or a near word prints, and every `here:` pointer,
       four more than in the original. This compares the disassembler's text,
@@ -28,12 +28,13 @@
 
    The control (--control, and run every time as well): the relinker's site
    finder is made to drop one kind of site, `then`, and measurement 3 must
-   then fail. dvmRelink checks its work by finding the sites again, and
-   with the same blind spot on both sides that self-check passes -- which is
+   then fail. The self-check in dvmRelink is finding the sites again, and
+   with the same blind spot on both sides there is no failure in it -- which
+   is
    exactly why measurement 3 does not use it.
 
-   What this cannot see: whether an edited script does what its author meant.
-   That is the game's to say; the fixes built with it were run in the fork. */
+   What this cannot see: whether an edited script is right in effect. That is
+   a question for the game; its fixes were run in the fork. */
 
 import {readFileSync, existsSync} from 'node:fs';
 import vm from 'node:vm';
@@ -43,7 +44,7 @@ import {pageSource} from './page_scripts.mjs';
 const args = process.argv.slice(2);
 const [htmlPath = 'index.html', dataPath] = args.filter(a => !a.startsWith('--'));
 if (!dataPath || !existsSync(dataPath)) {
-  console.log(`  (no archive at ${dataPath || '<none given>'}; this check needs one)`);
+  console.log(`  (no archive at ${dataPath || '<none given>'}, and one is necessary for this check)`);
   process.exit(0);
 }
 const {sandbox} = makeSandbox();
@@ -59,7 +60,7 @@ const run = forget => ev(`(() => {
   if (${JSON.stringify(forget)}) dvmOffsetSites = (b, r) => realSites(b, r).filter(s => s.kind !== ${JSON.stringify(forget)});
   const out = { resources: 0, functions: 0, ops: 0, roundTripBad: [], relinked: 0, moved: 0, relinkBad: [], identityBad: [], headless: 0 };
   const hex = a => Array.from(a, x => x.toString(16).padStart(2, '0')).join('');
-  // The text of one op as the listing prints it.
+  // The text of one op as in the listing.
   const lineOf = (op, seg) => {
     const mn = op[2], arg = op[3];
     if (mn === 'local' || mn === 'arg') return mn + ' ' + arg;
@@ -67,7 +68,7 @@ const run = forget => ev(`(() => {
     if (mn === 'data') { const sz = (seg[op[0] + 1] << 8) | seg[op[0] + 2]; return 'data ' + hex(seg.subarray(op[0] + 3, op[0] + 3 + sz)); }
     return arg === '' ? mn : mn + ' ' + arg;
   };
-  // Targets and pointers as the listing prints them, for measurement 3.
+  // Targets and pointers as in the listing, for measurement 3.
   const TARGETS = /^(then|branch|call_subroutine|cases|conversation_response|load_near_word|write_near_word)$/;
   const shifted = (text, from, by) => text.replace(/(here:|-> |, |\\( |^(?:branch|call_subroutine|load_near_word|write_near_word) )0x([0-9A-F]{4})\\b/g, (m, pre, h) => {
     const v = parseInt(h, 16); return pre + '0x' + (v >= from ? v + by : v).toString(16).toUpperCase().padStart(4, '0');

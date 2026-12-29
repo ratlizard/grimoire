@@ -10,14 +10,14 @@
 // tables -- DELV_ENCRYPTED_SUBN, DELV_CLEAR_SUBN, DELV_CLEAR_RESID -- and
 // falls back to a heuristic (all-zero detection, then the DELV_SHAPES bank of
 // payload-shape tests, then a comparison of byte entropy) for anything they do
-// not cover. The
-// tables cover the shipped archive completely, so in normal use the fallback
+// not cover. The whole shipped archive is in the tables, so in normal use
+// the fallback
 // never runs, and nothing exercised it. The comment above smartDecrypt records
 // what a wrong inference cost the first time; none of that was under a check.
 //
 // TWO ORACLES, and the first is the real one:
 //
-// 1. THE TABLES ARE A LABELLED CORPUS. Every resource the tables cover has a
+// 1. THE TABLES ARE A Labeled CORPUS. Every resource the tables cover has a
 //    known answer. Clearing the tables inside the sandbox forces the same
 //    smartDecrypt through its fallback, and its verdict can be compared with
 //    the answer the tables would have given. That is a direct measurement of
@@ -27,9 +27,10 @@
 //
 // 2. THIRD-PARTY ARCHIVES OPEN AND ROUND-TRIP. The add-ons are the only
 //    Cythera archives here that nobody in this project made. Each must be
-//    recognised by describeDelverArchive -- the page's gate, which
-//    rejected all seven until September 2026 because it counted subindexes
-//    and a saved game has six -- and must survive delverArchiveSpec ->
+//    recognized by describeDelverArchive -- the page's gate, which
+//    rejected all seven until September 2026 because of a count of
+//    subindexes, six in a saved game -- and must survive delverArchiveSpec
+//    ->
 //    writeDelverArchive with every resource intact. The same walk is the
 //    negative corpus: every file in the add-ons that is NOT an archive (the
 //    patcher applications, a TEXT file, JPEGs, an .rtf) must be rejected, or
@@ -141,7 +142,7 @@ if (dataPath && existsSync(dataPath)) {
   shipped = scoreHeuristic('shipped archive', new Uint8Array(readFileSync(dataPath)));
   if (!shipped) fail('the shipped archive', 'no resources enumerated');
 } else {
-  console.log('  (no shipped archive given; the labelled-corpus half is skipped)');
+  console.log('  (no shipped archive given, so the labeled-corpus half is skipped)');
 }
 
 // The recorded floor. It is not a target, it is a baseline: what matters is
@@ -158,8 +159,9 @@ if (dataPath && existsSync(dataPath)) {
 // exist and everything that was not a script fell to a printable-ratio score
 // that noise beat by construction. Its replacement reached 99.9%, and then the
 // symbol-table shape and the constant-keystream rule took the last resource,
-// so there is no margin left to give: the fallback and the tables now match
-// completely, and anything less than that is a regression by definition.
+// so there is no margin left to give: the fallback and the tables are now
+// completely the same, and anything less than that is a regression by
+// definition.
 const FLOOR = 100.0;
 /* And two assertions the floor does NOT make, which is the whole reason they
    are here. Disabling the image test outright and re-running took the
@@ -173,15 +175,16 @@ const FLOOR = 100.0;
    decrypted twins. And the bank must go on settling about as much as it does
    today, which is what catches a test that has stopped firing at all.
 
-   All three were held to a deliberate break before being trusted: disabling
-   the image test fails the reach assertion, disabling the smallest test in the
+   All three were held to a deliberate break before being trusted: without the
+   image test there is a failure in the reach assertion, disabling the smallest
+   test in the
    bank fails it too, inverting the image test so that it fires on the noise
    fails the verdict assertion with 379 wrong, and inverting the entropy
    comparison fails the floor at 95.4%. One control turned out not to
    be one -- a shape test rewritten to accept ANYTHING fires on both candidates,
    which the `rawOk === decOk` rule discards, so it reads exactly like a test
-   that was deleted. A false positive only shows when a test prefers the wrong
-   candidate, which is what the second assertion is about. */
+   that was deleted. A false positive only shows when the wrong candidate is
+   preferred in a test, the subject of the second assertion. */
 // The floor is within the SMALLEST shape's count of the measurement, not a
 // round number under it, and that is the point: a bank of seven tests where
 // one contributes eleven resources cannot be guarded by a loose figure. At
@@ -191,8 +194,8 @@ const FLOOR = 100.0;
 // and the entropy comparison covers for it, so a dead test was invisible to
 // all three assertions. The smallest test in the bank is now the symbol table
 // at two resources, so the floor sits two under the measurement. The shipped
-// archive is a fixed file, so this count moves only when the code does, which
-// is exactly when it should be read.
+// archive is a fixed file, so this count is another one only after a code
+// change, which is exactly when it should be read.
 const SHAPE_FLOOR = 1470;
 if (shipped) {
   if (shipped.pct >= FLOOR)
@@ -203,7 +206,7 @@ if (shipped) {
          `${shipped.pct.toFixed(1)}% agreement, below the recorded ${FLOOR}% floor; ` +
          `first disagreements: ${shipped.wrong.slice(0, 8).map(r => '0x' + r.toString(16).padStart(4, '0')).join(', ')}`);
   if (shipped.structure.agree === shipped.structure.n)
-    ok('every verdict the shape bank reached is the one the tables give',
+    ok('every verdict from the shape bank is the one in the tables',
        `${shipped.structure.n} of ${shipped.inTables} resources decided by shape`);
   else
     fail('the shape bank',
@@ -211,8 +214,9 @@ if (shipped) {
          `differ from the tables, so a test is firing on the wrong candidate`);
   /* And the one invariant that guards the constant-keystream rule, which
      nothing else does: disabling that rule outright failed no assertion,
-     because the symbol-table shape happens to catch the one resource it was
-     written for. The invariant is structural rather than statistical -- for a
+     because the one resource behind it happens to be caught by the
+     symbol-table shape. The invariant is structural rather than statistical
+     -- for a
      resource id whose keystream is a single repeated byte the two candidates
      are one histogram relabelled, so the entropy comparison is blind to them
      by construction, and a verdict reached that way is luck whether or not it
@@ -232,7 +236,7 @@ if (shipped) {
   else
     fail('the constant-keystream rule',
          `${blind.length} resource(s) whose keystream is one repeated byte were decided by ` +
-         `the entropy comparison, which cannot see the difference: ` +
+         `the entropy comparison, which cannot see the difference. Found ` +
          blind.slice(0, 8).map(r => '0x' + r.toString(16).padStart(4, '0')).join(', '));
   if (shipped.structure.n >= SHAPE_FLOOR)
     ok(`the shape bank still settles at least ${SHAPE_FLOOR} of the shipped archive`,
@@ -249,9 +253,9 @@ function hasFiles(dir) {
   return false;
 }
 function unpackAddons() {
-  if (!existsSync(addonDir)) { console.log(`  (${addonDir} is not here; the add-on half is skipped)`); return []; }
+  if (!existsSync(addonDir)) { console.log(`  (${addonDir} is not here. The add-on half is skipped)`); return []; }
   try { execFileSync('unar', ['-v'], {stdio: 'ignore'}); }
-  catch { console.log('  (unar is not installed; the add-on half is skipped)'); return []; }
+  catch { console.log('  (unar is not installed. The add-on half is skipped)'); return []; }
   mkdirSync(unpackDir, {recursive: true});
   for (const f of readdirSync(addonDir)) {
     if (!/\.(sit|sitx|sea|zip|hqx)$/i.test(f)) continue;
@@ -259,7 +263,7 @@ function unpackAddons() {
     // An unpacked add-on is kept between runs, but a directory with no file
     // in it is not one. macOS purges what has sat untouched in $TMPDIR for a
     // few days and leaves the directories, and on 11 September 2026 every
-    // add-on here was found that way: the check skipped them all as already
+    // add-on here was found that way: all of them were skipped as already
     // unpacked, the saved game was gone from the UI smoke, and every row
     // still read ok until this looked inside.
     if (existsSync(out) && hasFiles(out)) continue;
@@ -287,7 +291,7 @@ const files = unpackAddons();
    the two. Read straight from the zip, before anything is unpacked. */
 {
   const rocky = existsSync(addonDir) ? readdirSync(addonDir).find(f => /Rocky.*\.zip$/i.test(f)) : null;
-  if (!rocky) console.log('  (no Rocky the Flying Chicken zip; the several-archives half is skipped)');
+  if (!rocky) console.log('  (no Rocky the Flying Chicken zip. The several-archives half is skipped)');
   else {
     sandbox.__z = new Uint8Array(readFileSync(join(addonDir, rocky)));
     const r = ev(`(() => {
@@ -303,9 +307,9 @@ const files = unpackAddons();
     })()`);
     if (r.bad) fail('several archives in one file', r.bad);
     else if (r.n !== 2 || !r.firstIsFirst) fail('several archives in one file', 'the zip lists ' + r.n + ' archives, picked ' + r.picked);
-    else if (r.secondPicked !== r.names[1] || !r.differ) fail('several archives in one file', 'picking the second by name did not open it: ' + JSON.stringify(r));
+    else if (r.secondPicked !== r.names[1] || !r.differ) fail('several archives in one file', 'picking the second by name did not open it. Found ' + JSON.stringify(r));
     else if (!r.strayIsFirst) fail('several archives in one file', 'a pick naming nothing did not fall back to the first');
-    else console.log(`  several archives in one file: the Rocky zip lists ${r.n} (${r.names.join(', ')}), players ${r.players.map(p => JSON.stringify(p)).join(' and ')}; the second opens by name and a stray pick opens the first`);
+    else console.log(`  several archives in one file. In the Rocky zip there are ${r.n} (${r.names.join(', ')}), players ${r.players.map(p => JSON.stringify(p)).join(' and ')}. The second opens by name and a stray pick opens the first`);
   }
 }
 
@@ -315,8 +319,8 @@ for (const p of files) {
   const bytes = new Uint8Array(readFileSync(p));
   sandbox.__a = bytes;
   const label = p.slice(unpackDir.length + 1);
-  // The page's gate settles it. A file that has a title and a master index
-  // pair but is still rejected is the case this check exists to catch: it is
+  // The page's gate settles it. A file with a title and a master index pair
+  // that is still rejected is the case this check exists to catch: it is
   // what every saved game looked like to the old count-based rule.
   const info = ev(`(() => {
     const d = describeDelverArchive(__a);
@@ -324,14 +328,14 @@ for (const p of files) {
     return {ok: false, reason: d.reason, looksLikeOne: !!(d.title && delverMasterIndexExtent(__a))};
   })()`);
   if (!info.ok) {
-    if (info.looksLikeOne) fail('recognising ' + label, info.reason);
+    if (info.looksLikeOne) fail('recognizing ' + label, info.reason);
     else rejectedCount++;                              // most files in an add-on are not archives
     continue;
   }
   archives++;
   if (info.player) saves.push(info.player);
   // Round trip. The assertion is that every resource survives -- same ids,
-  // same plaintext -- NOT that the file comes back byte-identical.
+  // same plaintext -- NOT that the new file is byte-identical.
   // delv_write_check.mjs proves byte-identity for the shipped archive, and it
   // is valid there because the writer's layout happens to match Ambrosia's. It
   // is not valid for any of these: a player file (DelP) lays its resources

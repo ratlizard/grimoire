@@ -4,7 +4,8 @@
 //   node utilities/oracle_check.mjs <path to delvmod>
 //
 // WHY. delvmod is this project's correctness oracle for Cythera's formats,
-// and it is a fork we push fixes to. A fix to the oracle is worth nothing if
+// and it is a fork with fixes from us. A fix to the oracle is worth nothing
+// if
 // the copy the suite compares against is older than it.
 //
 // THAT HAPPENED. On 14 September 2026 the fork's colormap changed -- the
@@ -20,8 +21,8 @@
 //
 // WHAT IT COMPARES. The checked-out commit against `origin/master` AS LAST
 // FETCHED -- this runs no network. So it catches a pointer left behind, which
-// is the failure that happened, and cannot catch a fork that has moved since
-// the last fetch. It reports which it did.
+// is the failure that happened. A change to the fork since the last fetch is
+// invisible here. It reports which it did.
 //
 // A DELIBERATE PIN IS POSSIBLE and this would nag about it. If one is ever
 // needed, the honest thing is to record why here rather than to delete the
@@ -58,7 +59,7 @@ if (!behind) {
 let missed = '';
 try { missed = git('log', '--oneline', `${head}..${ref}`).split('\n').filter(Boolean).slice(0, 4).join('; '); } catch (e) {}
 const n = missed ? missed.split(';').length : '?';
-console.error(`FAIL the oracle is behind ${refName}: ${dir} is at ${head.slice(0, 7)} and ${refName} is ` +
+console.error(`FAIL the oracle is behind ${refName}. ${dir} is at ${head.slice(0, 7)} and ${refName} is ` +
   `${ref.slice(0, 7)}, ${n} commit(s) ahead — ${missed}. The checks are comparing against an older oracle ` +
-  `than the fork has; move the pointer, or record here why it is pinned.`);
+  `than the fork. Move the pointer, or record here why it is pinned.`);
 process.exit(1);

@@ -60,7 +60,7 @@ def install_shims():
         def _unavailable(*a, **kw):
             raise RuntimeError(
                 'delv.rdasm.Assembler needs the "parsley" package, which is '
-                'not installed; reading and disassembling archives still work.')
+                'not installed. Archives can still be read and disassembled.')
 
         stub.makeGrammar = _unavailable
         stub.__doc__ = 'Stub installed by tools/delv_compat.py.'
@@ -68,7 +68,7 @@ def install_shims():
 
 
 def delvmod_path():
-    """Where the delvmod checkout is: $DELVMOD, else the submodule."""
+    """The place of the delvmod checkout ($DELVMOD, else the submodule)."""
     env = os.environ.get('DELVMOD')
     if env:
         return env

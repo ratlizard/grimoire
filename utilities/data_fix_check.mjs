@@ -6,42 +6,46 @@
 // WHY. The fixes were built from 24 to 28 September 2026 as a handful of
 // fixed patches, each written and checked whole: the found fixes, the
 // community's, Bryce's six, the further fixes, the text, the maps, and the
-// three kept apart. Since 28 September 2026 the Patches section lets a
-// visitor choose any of them, which is several thousand million
+// three kept apart. Since 28 September 2026 a visitor may choose any of
+// them in the Patches section, which is several thousand million
 // combinations nobody built. What makes any subset safe is that every edit
 // checks what it expects before it writes: an offset's instruction, a
 // run of instructions found once, a word found so many times, a record's
 // fields. So what has to be held is that no fix leans on another having run
 // (or not run) in a way its expectations do not catch. Four things:
 //
-// 1. EVERY FIX ALONE on the shipped file applies, and the patch written
-//    from it, merged back onto the shipped file, gives the patched file byte
-//    for byte. The text with no option, with each option, and with each
+// 1. EVERY FIX ALONE on the shipped file is good, and the patch written from
+//    it, merged back onto the shipped file, is the patched file byte for
+//    byte. The text with no option, with each option, and with each
 //    spelling, likewise. And a fix's `newGame` is what the resources it
 //    changes make it (3 November 2026): true for one a save has a copy of
 //    always, the zones for a zone's thing list or explored map. Its control:
 //    panpipes with the field taken out failed, naming the zone it needs.
-// 2. EVERY FIX TOGETHER, in both spellings, applies and merges back. The
+// 2. EVERY FIX TOGETHER, in both spellings, is good and merges back. The
 //    American one is the combined build's set plus the three kept apart,
 //    and its patched file is pinned (the count of resources and a hash,
-//    expected values in check_all.mjs): a change to any fix moves it, and
-//    the value moves in the same commit, as a decoder snapshot's does.
+//    expected values in check_all.mjs): after a change to any fix it is
+//    another one, and the value moves in the same commit, as a decoder
+//    snapshot's does.
 // 3. EVERY FIX LEFT OUT of all of them (--full, about a minute): the rest
 //    still apply. With 1 and 2 this covers a fix that needs another before
 //    it, or breaks when another is absent; it does not cover three-way
-//    dependencies, which nothing found suggests exist. The suite runs 1, 2
-//    and 4; --full was run when the fixes became choosable, and is to run
+//    dependencies, which nothing found suggests exist. In the suite are 1,
+//    2 and 4; --full was run when the fixes became choosable. Run it
 //    whenever a fix is added.
 // 5. THE PLACES THE TEXT'S LIST LINKS TO (29 September 2026): with each
-//    spelling and every option, every place dataFixTextChanges gives a row
-//    must hold the row's words in the shipped file, which is what the link
-//    opens. A place the text changed twice (a British stem inside a word a
-//    fix put there) is counted and named, and must be one this explains.
+//    spelling and every option, at every place for a row from
+//    dataFixTextChanges must be the row's words in the shipped file, the
+//    target of the link. A place the text changed twice (a British stem
+//    inside a word a
+//    fix put there) is counted and named. It must be one with an
+//    explanation here.
 // 6. (Ye olde spelling leaving what is typed, until 1 October 2026, when the
 //    option was taken off the page.)
 // 4. THE COMMUNITY'S LIST, DATA_FIX_COMMUNITY_TYPOS, against the collection
 //    it was read out of, when the collection is here: the same pairs, in the
-//    same order. The page cannot read the collection, so the list is written
+//    same order. The collection cannot be read on the page, so the list is
+//    written
 //    into js/delv-datafixes.js by community_text_patch.mjs --write-js, and a
 //    list edited by hand, or a collection since changed, fails here.
 //
@@ -53,8 +57,8 @@
 //    entries of the shipped tables are found by the same rule. Its control
 //    is that class with Use in its old slot, which must be reported.
 //
-// NEGATIVE CONTROLS. A fix applied to a file it has already been applied to
-// must stop, naming the fix: one of each kind (an edit at an offset, a
+// NEGATIVE CONTROLS. A fix on a file with the same fix already in it must
+// stop, naming the fix: one of each kind (an edit at an offset, a
 // place found, a record, a text) is tried twice. And a copy of the list
 // with one pair's fix changed must fail 4. A rejection that could not happen
 // would pass a patch of the wrong file.
@@ -67,7 +71,7 @@ import {readCollection} from './community_text_patch.mjs';
 const FULL = process.argv.includes('--full');
 // --part=i/n shares the work between machines. The builds of section 1 (each
 // fix alone, each run of the text) are dealt out in turn, and so are the five
-// sections that follow it (every fix together, the rejections, the places the
+// sections after it (every fix together, the rejections, the places the
 // text's list links to, a row left out, the community's list). A part runs
 // what it is dealt and skips the rest, and the parts together run all of it.
 // A part fails on what it finds. check_all runs the parts as separate checks.
@@ -85,7 +89,8 @@ let failed = 0;
 const fail = m => { failed++; console.log('FAIL ' + m); };
 
 // A build of the fixes named, inside the page: whether it applied, the
-// patched file's resources changed, and whether the patch merges back.
+// changed resources of the patched file, and whether the patch merges
+// back.
 sandbox.__build = null;
 vm.runInContext(`
 var __lostMethods = (b, resid) => {
@@ -168,8 +173,8 @@ for (const ids of textRuns) {
   const both = chosen(['text', 'spelling-uk', 'spelling-us']);
   if (both.includes('spelling-us') === both.includes('spelling-uk')) fail('both spellings count, or neither');
 }
-// Each of the text's choices without the text, as the Patches section lets
-// a visitor pick it: the hyphens alone stopped the build until 3 October
+// Each of the text's choices without the text, as a visitor may pick it in
+// the Patches section: the hyphens alone stopped the build until 3 October
 // 2026, Helen's hyphen having followed the text's "wearly".
 for (const o of options.concat(others)) {
   if (!takeBuild()) continue;
@@ -178,20 +183,21 @@ for (const o of options.concat(others)) {
   else if (!r.same) fail('choice alone: ' + o + '’s patch does not merge back');
   else alone++;
 }
-console.log(`  alone: ${alone} of ${top.length + textRuns.length + options.length + others.length} builds apply (${top.length} fixes, ${textRuns.length} runs of the text's options and ${options.length + others.length} of its choices without it${PART ? ', and this part runs a share of them' : ''}), each merging back to its patched file`);
+console.log(`  alone: ${alone} of ${top.length + textRuns.length + options.length + others.length} good builds (${top.length} fixes, ${textRuns.length} runs of the text's options and ${options.length + others.length} of its choices without it${PART ? ', and this part runs a share of them' : ''}), each merging back to its patched file`);
 
 // ---- 2. every fix together -------------------------------------------------
 let pinned = null;
 if (takeSection()) for (const sp of SPELLINGS.map(id => id.replace('spelling-', ''))) {
   const r = build(every(sp));
-  if (!r.ok) { fail('every fix, ' + sp + ' spelling, did not apply: ' + r.why); continue; }
+  if (!r.ok) { fail('every fix, ' + sp + ' spelling, did not apply, ' + r.why); continue; }
   if (!r.same) fail('every fix, ' + sp + ' spelling: the patch does not merge back');
   if (r.lost) fail('every fix, ' + sp + ' spelling, methods in the wrong slot of a class table (' + r.lost + ')');
   if (sp === 'us') pinned = { changed: r.changed, sha: createHash('sha256').update(Buffer.from(r.patched)).digest('hex').slice(0, 16) };
 }
 if (pinned) console.log(`  every fix: changes to ${pinned.changed} resources, patched file ${pinned.sha}`);
 
-// ---- 3. every fix left out -------------------------------------------------
+// ---- 3. each fix in turn left out
+// -------------------------------------------------
 if (FULL) {
   const all = every('us');
   let n = 0;
@@ -213,7 +219,7 @@ if (takeSection()) {
     const why = twice([id]);
     const f = FIXES.find(x => x.id === id);
     if (!why) fail('control: ' + id + ' applied twice without a word');
-    else if (why.indexOf(f.title) !== 0) fail('control: ' + id + ' rejected, but without naming the fix: ' + why);
+    else if (why.indexOf(f.title) !== 0) fail('control: ' + id + ' rejected, but without naming the fix. Found ' + why);
     else rejectedCount++;
   }
   // The gong's class with its Use moved back to slot 1 (7, above).
@@ -227,7 +233,7 @@ if (takeSection()) {
   // The text's words, once fixed, are not there to fix again.
   const whyText = twice(['text']);
   if (!whyText) fail('control: the text applied twice without a word'); else rejectedCount++;
-  console.log(`  rejections: ${rejectedCount} of 6 fixes applied to a file they had fixed already stop, naming the fix`);
+  console.log(`  rejections: ${rejectedCount} of 6 are stopped on a file with the same fix already in it, with the name of the fix`);
 }
 
 // ---- 5. the places the text's list links to --------------------------------
@@ -244,8 +250,8 @@ if (takeSection()) {
         if (loc.at === null) { unmapped++; continue; }
         const b = bytes(loc.resid);
         let ok = true; for (let k = 0; k < row.find.length; k++) if (b[loc.at + k] !== row.find.charCodeAt(k)) { ok = false; break; }
-        // A place inside words an earlier edit wrote has what that edit
-        // replaced, and is marked as touched; any other place must have its words.
+        // A place inside words an earlier edit wrote has what that edit replaced
+        // and a mark as touched; any other place must have its words.
         if (loc.touched) { touched++; continue; }
         if (!ok) { let was = ''; for (let k = 0; k < row.find.length + 6; k++) was += String.fromCharCode(b[loc.at + k] || 32); off.push(row.part + ' "' + row.find + '" at 0x' + loc.resid.toString(16) + '+' + loc.at.toString(16) + ' reads "' + was + '"'); }
       }
@@ -255,9 +261,9 @@ if (takeSection()) {
   })())`, ctx));
   for (const x of r) {
     if (x.unmapped) fail('text list, ' + (x.sp || 'as shipped') + ': ' + x.unmapped + ' places with no offset');
-    if (x.off.length) fail('text list, ' + (x.sp || 'as shipped') + ': ' + x.off.length + ' places do not hold their words: ' + x.off.slice(0, 4).join('; '));
+    if (x.off.length) fail('text list, ' + (x.sp || 'as shipped') + ': ' + x.off.length + ' places do not hold their words. The error was ' + x.off.slice(0, 4).join('; '));
   }
-  console.log('  text list: ' + r.map(x => (x.sp || 'as shipped') + ' ' + x.rows + ' rows, ' + x.places + ' places (' + x.touched + ' inside words a fix wrote)').join('; ') + '; every other place has its words in the shipped file');
+  console.log('  text list: ' + r.map(x => (x.sp || 'as shipped') + ' ' + x.rows + ' rows, ' + x.places + ' places (' + x.touched + ' inside words from a fix)').join('. ') + '. Every other place has its words in the shipped file');
 }
 
 // ---- 7. a row of the text's changes left out ------------------------------
@@ -278,10 +284,10 @@ if (takeSection()) {
   })())`, ctx));
   if (!r.aloneOwn || !r.aloneTypo) fail('a choice alone: LandKing ' + (r.aloneOwn ? 'made' : 'not made') + ', the corrections ' + (r.aloneTypo ? 'left' : 'made too'));
   else if (r.control) fail('control: "kind looking" is still there with nothing left out');
-  else if (!r.kept) fail('a row left out was made anyway: "kind looking" is hyphenated');
+  else if (!r.kept) fail('a row left out was made anyway. Found "kind looking" hyphenated');
   else if (!r.other) fail('leaving out one row left out the others');
   else if (!r.wearly || r.weary) fail('with "wearly" left out, Helen\u2019s line was changed after all');
-  else console.log('  a choice alone makes its changes and none of the corrections; rows left out: "kind looking" left as the game has it and the other hyphens made; "wearly" left out removes the hyphen after it too, and the build goes on');
+  else console.log('  a choice alone makes its changes and none of the corrections. With the row for "kind looking" off it is the same as in the game, and the other hyphens are in. With "wearly" off the hyphen after it is out too, and the build completes');
 }
 
 // ---- 6. (ye olde spelling leaving what is typed; the option was taken off
@@ -292,7 +298,7 @@ if (!takeSection()) { /* another part runs this one */ } else if (collDir && exi
   const read = readCollection(collDir);
   const baked = JSON.parse(vm.runInContext('JSON.stringify(DATA_FIX_COMMUNITY_TYPOS)', ctx));
   const same = (a, b) => a.length === b.length && a.every((t, i) => JSON.stringify(t) === JSON.stringify(b[i]));
-  if (!same(read, baked)) fail('DATA_FIX_COMMUNITY_TYPOS is not what is in the collection: run community_text_patch.mjs --write-js');
+  if (!same(read, baked)) fail('DATA_FIX_COMMUNITY_TYPOS is not what is in the collection. Run community_text_patch.mjs --write-js');
   else console.log(`  community list: ${baked.length} pairs, as the collection has them`);
   // Control: one fix changed must be seen.
   const off = baked.map(t => t.slice()); off[0][2] += 'x';
@@ -301,8 +307,9 @@ if (!takeSection()) { /* another part runs this one */ } else if (collDir && exi
 
 // ---- 7. every shelved fix alone (7 December 2026) ---------------------------
 // SHELVED_DATA_FIXES (js/delv-datafixes.js, after DATA_FIXES) has the fixes
-// taken off the site and kept to bring back. The page never reads the list,
-// so nothing else here would notice an entry that had stopped applying, and
+// taken off the site and kept to bring back. The list is never read on the
+// page, so nothing else here would notice an entry that had stopped
+// applying, and
 // the day it went back into DATA_FIXES would be the first anyone heard of
 // it. Each one is put into DATA_FIXES for its build and taken out again, and
 // held to the same three things as a live fix alone: it applies, its patch

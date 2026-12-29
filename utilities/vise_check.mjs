@@ -45,7 +45,7 @@ const maybe = p => (p && existsSync(p)) ? new Uint8Array(readFileSync(p)) : null
 const bin = new Uint8Array(readFileSync(binPath));
 const t0 = Date.now();
 const found = ctx.sniffViseInstaller(bin);
-check('the file is recognised as an installer', !!found, found ? found.archive.versionName : 'not recognised');
+check('the file is recognized as an installer', !!found, found ? found.archive.versionName : 'not recognized');
 if (!found) process.exit(1);
 const { container, archive } = found;
 // Cythera.bin is MacBinary wrapped around the installer; the .sit archives
@@ -122,8 +122,8 @@ if (refAppRsrc) check('Cythera: resource fork identical outside the reserved hea
 //
 // UNTIL 15 SEPTEMBER 2026 THIS ASSERTED THE OPPOSITE FOR TWO OF THEM. The
 // standalone 1.0.1 and 1.0.2 archives compress the installer's data fork with
-// method 13, which the page could not decompress, so the check required them
-// to be REJECTED by method name -- a check pinning a limitation, which is the
+// method 13, impossible to decompress on the page, so here they had to be
+// REJECTED by method name -- a check pinning a limitation, which is the
 // right thing to write while the limitation is real and the first thing to
 // fail when it stops being. They open now, and what is asserted instead is
 // stronger and is in the combined-archive block below: the same installer
@@ -143,10 +143,10 @@ if (refAppRsrc) check('Cythera: resource fork identical outside the reserved hea
     const p = join(dir, name);
     if (!existsSync(p)) continue;
     const sit = new Uint8Array(readFileSync(p));
-    check(name + ' is recognised as StuffIt', ctx.looksLikeStuffIt(sit));
+    check(name + ' is recognized as StuffIt', ctx.looksLikeStuffIt(sit));
     let r = null, err = null;
     try { r = ctx.sniffViseInstaller(sit); } catch (e) { err = e; }
-    check(name + ' opens as an installer', !!r && !err, err ? err.message : (r ? `${r.container.kind}, ${r.archive.entries.length} files` : 'not recognised'));
+    check(name + ' is good as an installer', !!r && !err, err ? err.message : (r ? `${r.container.kind}, ${r.archive.entries.length} files` : 'not recognized'));
     if (!r) continue;
     opened++;
     const ver = (name.match(/1\.0\.\d/) || [])[0];
@@ -157,7 +157,7 @@ if (refAppRsrc) check('Cythera: resource fork identical outside the reserved hea
       check(name + ' has the same installer as Cythera.bin', h(r.container.data) === h(binData), h(r.container.data));
     }
   }
-  console.log(`  (${opened} StuffIt archives opened)`);
+  console.log(`  (${opened} good StuffIt archives)`);
 
   // The four-in-one: every installer found, the newest chosen by default,
   // any other by name, and the 1.0.4 in it the same bytes as Cythera.bin.
@@ -165,13 +165,14 @@ if (refAppRsrc) check('Cythera: resource fork identical outside the reserved hea
   if (existsSync(combined)) {
     const sit = new Uint8Array(readFileSync(combined));
     const r = ctx.sniffViseInstaller(sit);
-    check('the combined archive lists four installers',
+    check('there are four installers in the combined archive',
           !!r && r.installers.length === 4 && r.installers.map(i => i.name.replace(/\D+/g, '')).join(' ') === '101 102 103 104',
-          r ? r.installers.map(i => i.name).join(', ') : 'not recognised');
+          r ? r.installers.map(i => i.name).join(', ') : 'not recognized');
     check('the newest is chosen by default', !!r && r.picked === 'Cythera 1.0.4 Installer' && h(r.container.data) === h(binData), r ? r.picked : '');
-    /* The same installer out of two differently compressed copies. The
-       standalone 1.0.1 and 1.0.2 archives store it with method 13; the
-       four-in-one stores it outright. Nothing but the decompressor stands
+    /* The same installer out of two differently compressed copies. In the
+       standalone 1.0.1 and 1.0.2 archives it is stored with method 13; in
+       the four-in-one it is stored outright. Nothing but the decompressor
+       stands
        between them, so a disagreement here is the decompressor and could be
        nothing else. This is the check that would have caught a port that got
        one branch of the Huffman walk wrong. */
@@ -212,7 +213,8 @@ if (refAppRsrc) check('Cythera: resource fork identical outside the reserved hea
    It also pins two facts the preferences file in index.html is built on,
    which is the whole reason the walk changed: the real Cythera Preferences
    has an EMPTY data fork and the Finder type `pref`. Its resource fork is
-   method 13 and this page cannot open it, so what is inside stays the
+   method 13 and cannot be opened on this page, so what is inside stays
+   the
    executable's word rather than the file's. */
 const folderSit = folderSitPath;
 if (folderSit) {
@@ -255,9 +257,9 @@ check('a bare Cythera Data is not an installer', !refData || ctx.sniffViseInstal
 if (isSit) {
   check('a truncated StuffIt archive is rejected with a message', sniffThrows(bin.subarray(0, 4096)));
 } else {
-  check('a truncated MacBinary is simply not recognised', ctx.sniffViseInstaller(bin.subarray(0, 4096)) === null);
+  check('a truncated MacBinary is simply not recognized', ctx.sniffViseInstaller(bin.subarray(0, 4096)) === null);
   check('a truncated SVCT fork is rejected with a message', sniffThrows(bin.subarray(128, 128 + 4096)));
 }
 
-console.log(failures ? `\nFAIL — ${failures} check(s) failed` : `\nAll installer checks passed: ${archive.entries.length} files, ${extracted} extracted, ${crcBad} CRC mismatches`);
+console.log(failures ? `\nFAIL — ${failures} check(s) failed` : `\nThe installer is clean in every check. ${archive.entries.length} files, ${extracted} extracted, ${crcBad} CRC mismatches`);
 process.exit(failures ? 1 : 0);

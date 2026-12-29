@@ -4,8 +4,8 @@
    Game, Preferences, About, Quit) are not text. They are carved into
    pictures in Cythera Data's resource fork: PICT 132 is the whole screen,
    the six buttons on it with their words; PICT 139 to 144 are the six
-   buttons alone, in the other lighting, which the program draws over 132 in
-   the places START_PLAQUES gives; PICT 145 is Onward greyed. So swapping the
+   buttons alone, in the other lighting, drawn over 132 in the program in the
+   places from START_PLAQUES; PICT 145 is Onward grayed. So swapping the
    game's font (swapGameFont) changes every word the game draws and leaves
    these alone. The maintainer's request of 22 October 2026 was for the font
    chosen in Grimoire to be carved into them in place of Ambrosia's
@@ -15,7 +15,7 @@
 
    This file turns pixels into pixels and needs no canvas: plaqueLift lifts
    the carving off a button and plaqueCarve cuts a new word in, given the
-   word's coverage, which the page draws in the chosen font (plaqueCover in
+   word's coverage, drawn on the page in the chosen font (plaqueCover in
    js/page-fork.js, the only part that needs a browser).
 
    How the carving comes off. The speckle is different on every button, so no button
@@ -44,7 +44,7 @@
    result, and fits by least squares where the word sits and how it is
    cut: the stroke's darkening, and the light and shade on its left and
    right sides and on its top and bottom (plaqueCarve's three parts), each
-   part in each colour. The buttons on PICT 132 are lit otherwise than the
+   part in each color. The buttons on PICT 132 are lit otherwise than the
    pictures of them alone, so there are two cuts, START_PLAQUES.cut's
    `board` and `lit`. Onward is the button whose cut the maintainer judged
    best, round after round, and its two cuts serve every button. With a cut
@@ -66,7 +66,7 @@ const START_PLAQUES = {
   // Each button's picture, the word carved in it, and where the program
   // draws it over the board: the top left of the picture in PICT 132, where
   // 139 to 144 sit over the board's buttons to the pixel (plaque_check.mjs
-  // finds each there). 145, Onward greyed, is Onward's button.
+  // finds each there). 145, Onward grayed, is Onward's button.
   buttons: [
     { id: 139, word: 'Onward', x: 167, y: 102 },
     { id: 140, word: 'New Game', x: 167, y: 179 },
@@ -90,7 +90,7 @@ const START_PLAQUES = {
      word's shadows' box. `weights`: the stroke, across and down
      (plaqueCarve), as a share of the stone's lightness. `balance`: each
      part's weight in red, green and blue over its weight in lightness, a
-     row a colour and a column a part. `bright`, `smooth` and the edge's
+     row a color and a column a part. `bright`, `smooth` and the edge's
      steepening (`edge`, coverage from edge[0] ramping over edge[1]) are the
      maintainer's choices by eye. */
   cut: {
@@ -110,7 +110,7 @@ const START_PLAQUES = {
   }
 };
 
-// The stone: a pixel is in it when its centre is inside the outline.
+// The stone: a pixel is in it when its center is inside the outline.
 function plaqueStone(W, H) {
   const P = START_PLAQUES.outline, m = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -143,14 +143,15 @@ const plaqueLum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 
    The buttons are lit in a U, some ten levels lighter at the ends than in
    the middle, and the middle is under the word, where no stone can be
-   measured. A line runs over the dip, so the fill under a short word comes
+   measured. There is a line over the dip, so the fill under a short word
+   comes
    out up to six levels lighter than the stone beside it (plaque_check.mjs
-   allows that and no more). Two ways round it were worse to look at: a
+   allows that and no more). Two other ways were worse to look at: a
    parabola across each row bent too far where only the ends of a long
    word's rows are stone, fifteen levels out under Preferences; and a row
    term plus a column term, the columns measured above and below the word,
    took them from the bevel along the stone's edge, which is lit otherwise,
-   and gave the fill a colour cast and visible edges. */
+   and gave the fill a color cast and visible edges. */
 function plaqueLighting(rgba, use, W, H) {
   const out = new Float32Array(W * H * 3), fitted = new Array(H).fill(false);
   for (let y = 0; y < H; y++) {
@@ -185,7 +186,7 @@ function plaqueRandom(seed) {
 }
 /* A button with its word lifted off: {rgba, light, stone, ink}, where `ink`
    is the box the old word's shadows filled ({x0, y0, x1, y1}, inclusive),
-   or null when there was none, and then the button comes back as it was. */
+   or null when there was none, and then the button is as it was. */
 function plaqueLift(rgba, W, H, seed) {
   const stone = plaqueStone(W, H), inner = plaqueErode(stone, W, H, 3);
   let light = plaqueLighting(rgba, inner, W, H);

@@ -9,7 +9,7 @@
 // at, and because the answer turned out to contradict the argument -- the
 // prediction was that hard 1-bit text would be smeared a third of the way to
 // the background, and it is not touched at all, while the damage is in the
-// map's diagonal linework, which nobody had thought about.
+// map's diagonal linework, a surprise to everybody.
 //
 // Raw RGBA in and raw RGBA out, because there is no PNG decoder here and this
 // tree has no dependencies; PIL does the conversion on either side:
@@ -21,9 +21,9 @@
 //               Image.frombytes('RGBA',(800,600),open('out.rgba','rb').read()).save('out.png')"
 //
 // The filter is reached through pageSource() rather than by reading the HTML as
-// text, for the reason mobile_undither_check.mjs records: it moved into
-// js/delv-graphics.js once already and a check that read the file stopped
-// finding it.
+// text, for the reason mobile_undither_check.mjs records: it is in
+// js/delv-graphics.js since one such move, lost to a check that was a
+// reading of the file.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
@@ -56,7 +56,7 @@ for (const kv of overrides) {
 }
 
 // protectCutout must be off on a composited screen frame. It treats alpha 0 as
-// a cut-out and locks it, and unditherIndexed builds that alpha from the
+// a cut-out and locks it, with that alpha built in unditherIndexed from the
 // transparent palette index -- but on a whole screen index 0 is real white, not
 // void, so leaving this on punches holes through every white pixel on screen.
 p.protectCutout = false;

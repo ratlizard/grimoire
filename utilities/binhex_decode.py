@@ -35,7 +35,8 @@ def debinhex(raw):
     body = raw[start + 1:]
     body = body[:body.index(b':')]
 
-    # Each surviving byte becomes its 6-bit value; everything else disappears.
+    # Each surviving byte is replaced with its 6-bit value; everything else
+    # disappears.
     vals = body.translate(_XLATE, _JUNK)
     n4 = len(vals) - (len(vals) % 4)
     a, b, c, d = vals[0:n4:4], vals[1:n4:4], vals[2:n4:4], vals[3:n4:4]

@@ -18,5 +18,5 @@ import {buildFixes} from './patch_build.mjs';
 const [htmlPath = 'index.html', dataPath, outDir] = process.argv.slice(2);
 if (!dataPath || !outDir) { console.error('usage: bugfix_patch.mjs index.html <Cythera Data.data> <out dir>'); process.exit(2); }
 const ok = buildFixes({ htmlPath, dataPath, outDir, name: 'Cythera Bugfix Patch', stages: ['bugfix'],
-  description: 'Bryce Schroeder\u2019s unofficial bugfixes, rebuilt with Grimoire: Fetch, fishing, Aethon\u2019s lock picking and Ask About, Darius and Sardis\u2019s chair, Paris and Diomede\u2019s names.' });
+  description: 'Bryce Schroeder\u2019s unofficial bugfixes, rebuilt with Grimoire. They are for Fetch, fishing, Aethon\u2019s lock picking and Ask About, Darius and Sardis\u2019s chair, Paris and Diomede\u2019s names.' });
 process.exit(ok ? 0 : 1);

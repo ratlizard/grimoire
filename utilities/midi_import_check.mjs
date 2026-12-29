@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// A tune written, and a MIDI file made into one.
+// A tune written, and one from a MIDI file.
 //
 //   node utilities/midi_import_check.mjs [index.html] <Cythera Data.data>
 //
 // WHY. js/mac-qtmusic.js writes QTMA tunes (qtmaWrite) and makes a MIDI file
 // into one (midiToQtma). Nothing reads a tune but QuickTime and this page's
-// own parser, so a writer that is wrong in a field the parser does not look
-// at would pass any check that only parses its output back. The shipped
+// own parser, so with a writer that is wrong in a field unread by the
+// parser there would be no failure in any check that is only a parse of its
+// output. The shipped
 // tunes are the oracle instead: each was written by Apple's tools.
 //
 // WHAT IS CHECKED, over the eleven tunes 0x9000 to 0x900A:
@@ -26,8 +27,9 @@
 //            part's first note on, each value within what MIDI's seven bits
 //            can hold.
 //
-// NEGATIVE CONTROLS. One note's key changed in the MIDI file must fail the
-// midi comparison; one bit of a rebuilt header must fail the header one.
+// NEGATIVE CONTROLS. With one note's key changed in the MIDI file the midi
+// comparison must fail; with one bit of a rebuilt header changed, the
+// header one.
 //
 // WHAT IT CANNOT SEE: whether QuickTime plays what is written. The header
 // match is the nearest thing here; the test that counts is the game playing
@@ -80,8 +82,8 @@ for (let r = 0x9000; r <= 0x900A; r++) {
   const made = ev('midiToQtma(SRC.midi, { like: RAW })');
   ctx.MADE = made.data;
   const actual = ev('qtmaToMidi(MADE)');
-  // A part is followed through the MIDI file by its channel, and must come
-  // back requesting the same instrument: the kit, or the same General MIDI
+  // A part is followed through the MIDI file by its channel. At the end
+  // its instrument must be the same: the kit, or the same General MIDI
   // number.
   const instOf = (tones, part) => { const t = tones[part]; return t ? (t.instrument >= 16384 ? 'kit' : 'gm' + t.gm) : '?'; };
   const channelOfActual = {};
@@ -114,8 +116,8 @@ for (let r = 0x9000; r <= 0x900A; r++) {
       // begins. The comparison is of the settings from the first note on,
       // and of that last one.
       const first = Math.min(...(a.get(inst) || [{ t: Infinity }]).map(e => e.t));
-      // "Before" includes the first note's instant: the MIDI file puts a
-      // controller ahead of a note at the same tick.
+      // "Before" includes the first note's instant: in the MIDI file a
+      // controller is ahead of a note at the same tick.
       const all = list.filter(e => e.ctl === ctl), early = all.filter(e => e.t <= first);
       const x = (early.length ? [early[early.length - 1]] : []).concat(all.filter(e => e.t > first));
       const y = (cb.get(inst) || []).filter(e => e.ctl === ctl);
@@ -150,8 +152,8 @@ throws('no tune to copy from', 'midiToQtma(qtmaToMidi(getResourceBytes(ARC, R)).
 // A tune added under a new number (midiFileAdded and addResource): the file
 // written with tune 0's MIDI as 0x900B must give that tune back from 0x900B,
 // stored enciphered as 0x9000 is, and leave 0x9000 as it was. The page's
-// path goes through parseArchiveBytes and the DOM, and this check covers the
-// archive layer under it.
+// path goes through parseArchiveBytes and the DOM, with the archive layer
+// under it checked here.
 ev(`ADDED = (() => {
   const spec = delverArchiveSpec(DATA);
   const model = spec.resources.find(r => r.resid === 0x9000);
@@ -166,6 +168,6 @@ else if (!same(Array.from(added.back), Array.from(added.made))) fail('added tune
 if (!same(Array.from(added.first), Array.from(added.was))) fail('added tune', 'adding 0x900B changed 0x9000');
 
 if (failures) process.exit(1);
-console.log(`midi import: ${tunes} shipped headers rebuilt byte for byte; ${notes} notes and ${ctls} controllers back from MIDI where they were` +
-  ` (a controller's value within ${worst} of 65536)${controlsOk ? '; the controls caught' : ''}`);
+console.log(`midi import: ${tunes} shipped headers rebuilt byte for byte. ${notes} notes and ${ctls} controllers back from MIDI where they were` +
+  ` (a controller's value within ${worst} of 65536)${controlsOk ? ' and the controls caught' : ''}`);
 console.log('added tune: 0x900B reads back from the written file, and 0x9000 is unchanged');

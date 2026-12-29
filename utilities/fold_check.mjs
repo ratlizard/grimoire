@@ -8,7 +8,7 @@
 // needs one fact that the raw listing can do without -- how many values each
 // postfix op consumes -- and that fact is written down nowhere. delvmod's ddasm
 // emits postfix, so it never needs arity; its rdasm is a flat assembler and
-// has none; the wiki's RDASM Opcodes page gives the semantics in prose
+// has none; in the wiki's RDASM Opcodes page the semantics are in prose
 // ("The usual arithmetic operation", "length of object on top of stack") and
 // never a number. DVM_POPS is therefore read off those descriptions, and a
 // misreading would not look like an error -- it would look like a plausible
@@ -59,7 +59,7 @@ const fail = (what, why) => { failures++; console.error(`FAIL ${what}: ${why}`);
 const ok = (what, detail) => console.log(`  ok   ${what}${detail ? '  — ' + detail : ''}`);
 
 if (!dataPath || !existsSync(dataPath)) {
-  console.log(`  (no archive at ${dataPath || '<none given>'}; this check needs one)`);
+  console.log(`  (no archive at ${dataPath || '<none given>'}, and one is necessary for this check)`);
   process.exit(0);
 }
 
@@ -82,8 +82,8 @@ if (control) {
    callee accepts, so they are excluded; everything below opens one frame per
    value it needs.
 
-   `call_index` is the one that is both, and the check found it rather than
-   being set: it was listed here as single and failed on 0xC43 and 0x3021 with
+   `call_index` is the one that is both, found by this check rather than typed
+   in: it was listed here as single and failed on 0xC43 and 0x3021 with
    three and four values left. The wiki's opcode table is unambiguous --
    `9C rr rr (i...) 40 (p...) 40`, "Calls a resource r+i with parameters p" --
    so its first frame is one index expression and its second is the parameters.
@@ -200,15 +200,15 @@ else
   fail('the tree does not expand back to the disassembly',
        `${r.mismatched.length}: ${cap(r.mismatched, 3)}`);
 
-ok('the dispatch table names what the raw listing calls obj_XXXX',
-   `${r.named} slots named, ${r.labels} branch targets labelled`);
+ok('in the dispatch table there are names for the raw listing’s obj_XXXX',
+   `${r.named} named slots, ${r.labels} labeled branch targets`);
 
 if (control) {
   if (failures) { console.log(`\nok — the control failed the check, as it must (${failures})`); process.exit(0); }
-  console.error('\nFAIL — the control passed, so this check cannot see a wrong arity');
+  console.error('\nFAIL — there was no failure in the control, so a wrong arity is invisible here');
   process.exit(1);
 }
 console.log(failures ? `\nFAIL — ${failures} check(s) failed`
-  : `\nfolded ${r.functions} functions in ${r.resources} resources: ${r.frames} frames, ` +
+  : `\nfolded ${r.functions} functions in ${r.resources} resources, ${r.frames} frames, ` +
     `${r.single} single-expression, all balanced and all expanding back`);
 process.exit(failures ? 1 : 0);

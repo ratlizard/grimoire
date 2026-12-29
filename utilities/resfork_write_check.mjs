@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// writeResourceFork in js/mac-resfork.js, against the two forks the game
-// shipped and against forks built from nothing.
+// writeResourceFork in js/mac-resfork.js, against the two shipped forks
+// and against synthetic forks.
 //
 //     node utilities/resfork_write_check.mjs index.html \
 //          "$TMPDIR/Cythera Data.rsrc" "$TMPDIR/Cythera.rsrc"
@@ -39,8 +39,8 @@
 //     file reference number and every reference entry's handle are memory
 //     rather than data. A fresh fork zeroes them, a rewrite copies them.
 //
-// The synthetic half is what guards the *other* path -- a fork built from
-// nothing, with none of that carried through, which is what every real caller
+// The synthetic half is what guards the *other* path -- a synthetic fork,
+// with none of that carried through, which is what every real caller
 // of this writer will be doing. It needs no game and never skips.
 
 import { readFileSync } from 'node:fs';
@@ -56,7 +56,7 @@ const ctx = vm.createContext(sandbox);
 try {
   new vm.Script(pageSource(htmlPath), { filename: htmlPath }).runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: script body threw while loading: ' + e.message);
+  console.error('FATAL: script body threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 
@@ -97,13 +97,14 @@ for (const [label, path] of [['Cythera Data', dataRsrcPath], ['Cythera', appRsrc
     if (!back || back.name !== entry.name || back.attrs !== entry.attrs) { mismatched++; continue; }
     if (!bytesEqual(fork.dataOf(type, entry), again.dataOf(type, back)).same) mismatched++;
   }
-  check(`${label}'s fork reads back the same`, mismatched === 0 && again.total() === fork.total(),
+  check(`${label}'s fork is the same when read back`, mismatched === 0 && again.total() === fork.total(),
         mismatched ? `${mismatched} resources differ` : `${again.total()} resources`);
 }
 
-// ---- 2. a fork built from nothing ------------------------------------------
-// The path every caller of this writer actually follows, and the one no real
-// file can check: nothing is carried through, so every offset, order and
+// ---- 2. a synthetic fork ------------------------------------------
+// The path every caller of this writer actually follows, and the one without
+// a check in any real file: nothing is carried through, so every offset,
+// order and
 // length is the writer's arithmetic.
 const enc = s => new Uint8Array([...s].map(c => c.charCodeAt(0) & 0xFF));
 const synthetic = [
@@ -117,7 +118,7 @@ const synthetic = [
 ];
 const built = ctx.writeResourceFork(synthetic);
 const reread = ctx.openResourceFork(built);
-check('a fork built from nothing parses', reread.total() === synthetic.length,
+check('a synthetic fork is parsed', reread.total() === synthetic.length,
       `${reread.total()} of ${synthetic.length} resources, ${reread.typeList.length} types`);
 let wrong = [];
 for (const r of synthetic) {
@@ -128,14 +129,14 @@ for (const r of synthetic) {
   const cmp = bytesEqual(r.data, reread.dataOf(r.type, back));
   if (!cmp.same) wrong.push(`${r.type} ${r.id} data ${cmp.where}`);
 }
-check('every resource comes back with its name, attributes and bytes', wrong.length === 0, wrong.slice(0, 3).join('; '));
+check('every resource is there again with its name, attributes and bytes', wrong.length === 0, wrong.slice(0, 3).join('; '));
 check('a negative id survives', !!(reread.resourcesByType['STR '] || []).find(e => e.id === -16396),
-      'system resources use them, and reading one unsigned lists it as #49140');
+      'they are the ids of system resources, and read as unsigned one is #49140');
 check('two resources may share a name', (reread.resourcesByType['Pref'] || []).filter(e => e.name === 'CurScen').length === 2);
 check('the header describes what it does', reread.dataOff === 256 && reread.mapOff === 256 + reread.dataLen &&
       reread.mapOff + reread.mapLen === built.length,
       `data at ${reread.dataOff}, map at ${reread.mapOff}, ${built.length} bytes`);
-check('a fresh fork has no memory in it', built.slice(16, 256).every(b => b === 0),
+check('there is no memory in a fresh fork', built.slice(16, 256).every(b => b === 0),
       'the reserved 240 bytes are zero rather than whatever was in the heap');
 // Writing the same spec twice must give the same bytes, or nothing built on
 // this can be compared with anything.
@@ -180,19 +181,19 @@ const prefRecord = (o) => {
 };
 const onOn = prefFork({ smooth: true, cheats: true });
 const entry = (onOn.resourcesByType['Pref'] || [])[0];
-check('the preferences file has one named resource', onOn.total() === 1 && entry && entry.id === 130 && entry.name === 'UI Prefs',
+check('there is one named resource in the preferences file', onOn.total() === 1 && entry && entry.id === 130 && entry.name === 'UI Prefs',
       entry ? `'Pref' ${entry.id} "${entry.name}"` : 'none');
 const hex = a => a.map(b => b.toString(16).padStart(2, '0')).join('');
 check('smooth movement and the cheat gate together are 9a800001', hex(prefRecord({ smooth: true, cheats: true })) === '9a800001', hex(prefRecord({ smooth: true, cheats: true })));
-check('neither is 18800000, the 68040 default the game would pick', hex(prefRecord({})) === '18800000', hex(prefRecord({})));
+check('neither is 18800000, the game’s 68040 default', hex(prefRecord({})) === '18800000', hex(prefRecord({})));
 check('the cheat gate alone is 18800001, the record watched to print “Cheat mode activated.”',
       hex(prefRecord({ cheats: true })) === '18800001', hex(prefRecord({ cheats: true })));
-// The 256-colour answer, added 23 September 2026. Two bits of byte 1 that
+// The 256-color answer, added 23 September 2026. Two bits of byte 1 that
 // TDelverApp::PostInitMac writes from its startup dialog and no control of
-// the Preferences dialog touches, so they are the one thing in the record this
-// page sets that the game's stored default never has. Pinned by value because
-// a file that answers the question wrongly is worse than one that leaves it.
-check('the 256-colour answer is byte 1 bits 5 and 4', hex(prefRecord({ switch256: true })) === '18b00000', hex(prefRecord({ switch256: true })));
+// the Preferences dialog touches, so they are the one thing in the record from
+// this page that is never in the game's stored default. Pinned by value
+// because a file with the wrong answer is worse than one without an answer.
+check('the 256-color answer is byte 1 bits 5 and 4', hex(prefRecord({ switch256: true })) === '18b00000', hex(prefRecord({ switch256: true })));
 check('it touches nothing else',
       (function () { const a = prefRecord({ smooth: true, cheats: true }), b = prefRecord({ smooth: true, cheats: true, switch256: true });
         return a.length === 4 && b.length === 4 && a.every((v, i) => i === 1 ? (v ^ b[i]) === 0x30 : v === b[i]); })());
@@ -204,14 +205,13 @@ check('the cheat gate is bit 0 of byte 3 and touches nothing else',
         return a.length === 4 && b.length === 4 && a.every((v, i) => i === 3 ? (v ^ b[i]) === 1 : v === b[i]); })());
 // The other keys. Until v1.151.0 this writer made one resource; the file it
 // makes now has one per key the visitor moved, and only those -- an ordinal
-// left where a fresh install would read it is not written, so the file records
-// only what it means to. Exactly four bytes each, because GetOrdinal
-// hands its caller the fallback for a resource with more longs than the
-// index requests.
+// left where a fresh install would read it is not written, so only the
+// intended ones are in the file. Exactly four bytes each, because from
+// GetOrdinal comes the fallback for a resource with more longs than the index.
 const forkNames = o => ctx.openResourceFork(ctx.buildCytheraPreferences(o)).all().map(x => `${x.entry.name}`);
 const ordBytes = (o, name) => { const f = ctx.openResourceFork(ctx.buildCytheraPreferences(o));
   const e = (f.resourcesByType['Pref'] || []).find(x => x.name === name); return e ? [...f.dataOf('Pref', e)] : null; };
-check('a file that changes nothing else has only the record', forkNames({}).join() === 'UI Prefs', forkNames({}).join());
+check('a file without another change is only the record', forkNames({}).join() === 'UI Prefs', forkNames({}).join());
 check('an ordinal left at what a fresh install reads is not written',
       forkNames({ Volume: 5, Music: 2, Ambient: 1, Backdrop: 0 }).join() === 'UI Prefs',
       forkNames({ Volume: 5, Music: 2, Ambient: 1, Backdrop: 0 }).join());
@@ -236,9 +236,9 @@ const bin = ctx.writeMacBinary({ name: 'Cythera Preferences', type: 'pref', crea
 check('it wraps as MacBinary', bin.length > 128 && bin[1] === 'Cythera Preferences'.length, `${bin.length} bytes`);
 const dsk = ctx.buildPrefsDiskImage({ smooth: true, cheats: true });
 check('it builds a disk image with two files on it', dsk.length > 0 && dsk.length % 512 === 0, `${dsk.length.toLocaleString('en-US')} bytes`);
-check('the install script gives the file and the volume',
+check('the file and the volume are in the install script',
       /Cythera Preferences/.test(ctx.prefsInstallScript({})) && /Cythera Prefs/.test(ctx.prefsInstallScript({})));
-} else console.log('  skip the preferences file: its record is read out of the application, and no data fork was given');
+} else console.log('  skip the preferences file. Its record is read out of the application, and no data fork was given');
 
-if (failed) { console.log(`\n${failed} of ${checks} checks failed`); process.exit(1); }
+if (failed) { console.log(`\n${failed} failure(s) in ${checks} checks`); process.exit(1); }
 console.log(`  ${realForks} shipped fork(s) rewritten byte for byte: ${realResources} resources across ${realTypes} types`);

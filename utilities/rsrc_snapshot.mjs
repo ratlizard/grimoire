@@ -17,7 +17,7 @@
 //
 // Prints one line per resource type plus a total hash. Any change to a hash is
 // a regression unless you intended it. DUMP=1 prints every resource line,
-// PIXSTATS=1 adds colour counts to canvases.
+// PIXSTATS=1 adds color counts to canvases.
 
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -132,7 +132,7 @@ function describe(type, entry, data) {
     /* LINF and the rest of DATA arrived on 14 September 2026, and the way they
        arrived is the warning. Both were given decoders in exportArtifacts
        first, the suite was run, and this hash did not move -- which read as
-       "the change is safe" and actually meant "this file has a separate switch
+       "the change is safe" and actually meant "there is a separate switch here
        and neither type is in it". Nine DATA resources and all three LINF were
        being decoded by nothing that guarded them, exactly as Lite was before
        7 September. If a decoder is added to the page, add it here in the same
@@ -184,7 +184,7 @@ for (const forkPath of forkPaths) {
     lines.push(...per);
   }
   // The cursor gallery collapses acur sets into animations; it is the one
-  // view built from several resources at once, so it has a separate line.
+  // view of several resources together, so it has a separate line.
   try {
     const items = G.cursorGalleryItems(fork);
     const desc = items.map(i => i.anim ? `anim#${i.id}[${i.ids.join('/')}]=${i.frames.length}frames`

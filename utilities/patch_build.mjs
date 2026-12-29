@@ -1,12 +1,13 @@
-/* The machinery the patch builders use to turn edits into one Magpie patch,
-   run inside the page's vm sandbox exactly as the page runs it.
+/* The patch builders' machinery for one Magpie patch out of edits, run
+   inside the page's vm sandbox exactly as on the page.
 
    Until 28 September 2026 the edit machinery itself was here, as a string of
-   page code the sandbox ran. It is js/delv-datapatch.js now, so that the
-   Patches section can build a patch from the fixes a visitor chooses, and
+   page code the sandbox ran. It is js/delv-datapatch.js now, so that a
+   patch can be built in the Patches section from the fixes chosen by a
+   visitor, and
    the fixes themselves are js/delv-datafixes.js; what is left here is the
-   wrapping: the sandbox, the files, and the check that the patch merged
-   back onto the shipped file gives the patched file.
+   wrapping: the sandbox, the files, and the check of the patch merged
+   back onto the shipped file against the patched file.
 
    buildPatch({ htmlPath, dataPath, outDir, name, description, edits,
                 dataEdits, textEdits })
@@ -18,13 +19,13 @@
    buildFixes({ htmlPath, dataPath, outDir, name, description, ids, stages,
                 communityTypos })
      For the fixes: applyDataFixes with the ids chosen (every fix, if none are
-     given), keeping the parts of `stages` alone when given, which is how the
-     builders write the patches that were made one stage each.
+     given), keeping the parts of `stages` alone when given, the way to the
+     patches that were made one stage each.
 
    Both write "<name>" (the bare patch), "<name>.bin" (MacBinary, DelP) and
    the patched "Cythera Data.data" into outDir, and return false when the
-   patch merged back onto the shipped file does not give the patched file
-   byte for byte. What they write is the game's data changed and goes in
+   patch merged back onto the shipped file is not the patched file byte
+   for byte. Their output is the game's data changed and goes in
    no repository. */
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import vm from 'node:vm';
@@ -42,10 +43,11 @@ export function pageContext(htmlPath = 'index.html', dataPath) {
 }
 
 // A patch's description is a Pascal string, 255 bytes at most, and
-// writeDelverPatch cuts a longer one without a word. Three builders did
-// exactly that until 27 September 2026 ("Community Fixes" lost its last
-// sixty characters), and only the further and combined builders checked
-// for themselves; here every builder is checked. Mac Roman has a curly
+// writeDelverPatch cuts a longer one without a word. That was so in
+// three builders until 27 September 2026 (the last sixty characters of
+// "Community Fixes" were gone), with a check only in the further and
+// combined builders; here every builder is checked. Mac Roman has a
+// curly
 // quote in one byte, so the length in characters is the length.
 function checkDescription(name, description) {
   if (String(description).length > 255) throw new Error(name + ': the description is ' + String(description).length + ' characters, and a patch has room for 255');
@@ -66,7 +68,7 @@ function writeOut(out, outDir, name) {
   writeFileSync(outDir + '/' + name + '.bin', Buffer.from(out.bin));
   writeFileSync(outDir + '/Cythera Data.data', Buffer.from(out.patched));
   for (const l of out.log) console.log('  ' + l);
-  console.log(`  patch: ${out.resids.length} resources, ${out.patch.length} bytes; merged onto the shipped file it ${out.same ? 'gives the patched file byte for byte' : 'does NOT give the patched file (' + out.mergeInfo + ')'}`);
+  console.log(`  patch: ${out.resids.length} resources, ${out.patch.length} bytes. Merged onto the shipped file it ${out.same ? 'gives the patched file byte for byte' : 'does NOT give the patched file (' + out.mergeInfo + ')'}`);
   return out.same;
 }
 
@@ -98,11 +100,11 @@ export function buildFixes({htmlPath = 'index.html', dataPath, outDir, name, des
 }
 
 // The ids of every fix, and of every option of the text's, with the spelling
-// named: what the builders that write the whole of a stage choose.
+// named: the choice in the builders of the whole of a stage.
 export function everyFix(htmlPath = 'index.html', spelling = 'us') {
   const {ctx} = pageContext(htmlPath);
   // A choice that starts unpicked on the page (the Oxford commas) is left as
-  // the game has it here too.
+  // in the game here too.
   return JSON.parse(vm.runInContext(`JSON.stringify(DATA_FIXES.filter(f => (f.choice !== 'spelling' || f.id === ${JSON.stringify('spelling-' + spelling)})
     && !(DATA_FIX_CHOICES.find(c => c.id === f.choice) || {}).unpicked).map(f => f.id))`, ctx));
 }

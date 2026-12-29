@@ -8,39 +8,41 @@
    is the archive's writer spec with every changed resource in it, the
    resources that differ from the file given, and a line for each edit.
    Anything that does not match what an edit expects throws, naming the fix
-   and the place, and nothing is returned: a patch applied in part is a
-   file nobody has read. writeDelverPatch(spec, changed, ...) is then the
+   and the place, and nothing is returned: a patch in part is a file
+   nobody has read. writeDelverPatch(spec, changed, ...) is then the
    Magpie patch, which is what the Patches section hands out.
 
    This was the inside of utilities/patch_build.mjs, which ran it in the
-   page's sandbox for the Node builders of 24 to 28 September 2026. It
-   moved here on 28 September 2026 so that the page could build a patch
-   from the fixes a visitor chooses, and patch_build.mjs runs this now; the
+   page's sandbox for the Node builders of 24 to 28 September 2026. It is
+   here since 28 September 2026 so that a patch can be built on the page
+   from a visitor's chosen fixes, and it is the code behind patch_build.mjs
+   too; the
    builders' outputs were compared byte for byte, before and after, on the
    patched data file (the patch itself has a fresh identity each time).
 
    THE THREE KINDS OF EDIT, one stage's worth at a time (applyDataEdits):
      edits: [{ what, resid, at, to?, expect: {offset: 'listing text'},
                code }]  -- code in the raw listing's notation; `to`
-             omitted means insert at `at`, otherwise replace at..to. The
+             omitted is an insertion at `at`, otherwise at..to is replaced. The
              offsets are the resource's as it stands when the edit is
              applied, so edits to one resource are applied in the order
              given: put the higher offsets first, or keep the earlier
              edits the same length. `shiftAt: true` sends a jump that
              lands exactly at `at` past the new code rather than into it
-             (dvmRelink's opts.shiftAt): what a `return` put after an
-             answer needs, since the jump there is the previous keyword
-             test skipping to the next one, and must still reach it.
+             (dvmRelink's opts.shiftAt): right for a `return` put after
+             an answer, since the jump there is the previous keyword
+             test skipping to the next one. The next one must still be
+             its target.
              `replaceOp: true` replaces the one instruction at `at`.
      dataEdits: [{ what, resid, fn, create? }] -- fn (b) => string | Uint8Array,
              run on the decrypted bytes (a copy); it edits b in place and
              returns a log line, or returns a new array to replace the
              resource, or throws when the bytes are not what it expects.
-             `create: true` makes a resource the file does not have: fn
-             receives the bytes made for it so far in the session, or
-             none, and returns the new array; finishDataPatch adds it to
+             `create: true` makes a resource that is not in the file: fn
+             receives the new bytes for it so far in the session, or none,
+             and returns the new array; in finishDataPatch it is added to
              the archive, encrypted as every resource below 0x8000 is (the
-             rule delv-archive.js's scenario builder gives a new piece).
+             rule for a new piece in delv-archive.js's scenario builder).
              The gong's painting class was the first (25 October 2026).
      textEdits: [{ what, resid, find, replace, count?, mid?, at?, optional? }]
              -- every occurrence of the text `find` in the resource (count
@@ -62,7 +64,7 @@
              answering (the olde spelling's "ye" for "the"; 29 September
              2026).
    Within a stage the code edits go first, then the data edits, then the
-   text: a resource laid out afresh by a data edit (the name table) must be
+   text: a resource laid out again by a data edit (the name table) must be
    whole before a text edit looks for a word in it.
 
    STAGES. The fixes were built as separate patches, and the order they were
@@ -82,7 +84,7 @@ function dataPatchScriptResids(spec) {
 /* One archive being edited: the resources as they stand after every edit so
    far, decrypted, and the log. Sets the disassembler's symbols to this
    archive's, which the expectations are written in (`word Character.Hector`);
-   applyDataFixes puts back what the page had. */
+   after applyDataFixes the page's are back. */
 function dataPatchSession(bytes) {
   const arc = openDelverArchive(bytes);
   dvmSetResourceSymbols(loadResourceSymbolsFrom(arc));
@@ -92,7 +94,8 @@ function dataPatchSession(bytes) {
     bytes, arc, spec, plain, log: [], listings: new Map(), stage: null, textDone: [],
     // Every splice made in a resource, in order, so that a place in the
     // resource as it stands can be taken back to the file the session began
-    // on (dataPatchOrigin); a resource laid out afresh cannot be.
+    // on (dataPatchOrigin); that is impossible for a resource laid out
+    // again.
     splices: new Map(), relaid: new Set(),
     // The `late` edits made so far, a resource's in the order made: code a
     // fix put at the head of a routine after everything else in its stage
@@ -105,10 +108,10 @@ function dataPatchSession(bytes) {
 }
 
 // A place in a resource as it stands, in the file the session began on: each
-// splice undone, last first; a place inside new bytes goes to where they were
-// put, and is `touched`, since the file there shows what the edit replaced (a
-// hyphen put into a word a fix respelt, a "the" in a To Do line a fix wrote
-// afresh). `at` null for a resource laid out afresh.
+// splice undone, last first; for a place inside new bytes the result is their
+// place in the file and `touched`, since in the file there is what the edit
+// replaced (a hyphen put into a word respelled in a fix, a "the" in a To Do
+// line that is new in a fix). `at` null for a resource laid out again.
 function dataPatchOrigin(s, resid, at) {
   if (s.relaid.has(resid)) return { at: null, touched: true };
   const list = s.splices.get(resid) || [];
@@ -183,8 +186,8 @@ function dataPatchTexts(s) {
 // One stage's edits, applied to the session.
 function applyDataEdits(s, { edits = [], dataEdits = [], textEdits = [] }) {
   const log = s.log;
-  // An edit a fix brought (applyDataFixes tags it) gives the fix's name when it
-  // fails, since its `what` names only the place.
+  // For an edit out of a fix (tagged in applyDataFixes) the fix's name is in
+  // the failure, since its `what` names only the place.
   const named = (e, err) => e.fixTitle ? new Error(e.fixTitle + '. ' + err.message) : err;
   /* A `late` edit goes after every other of its stage, its place carried
      past whatever those spliced in below it in the same resource. An edit
@@ -208,7 +211,7 @@ function applyDataEdits(s, { edits = [], dataEdits = [], textEdits = [] }) {
     const b = s.bytesOf(e.resid);
     for (const [at, expected] of Object.entries(e.expect || {})) {
       const actual = dataPatchOpAt(b, e.resid, +at);
-      if (!actual || !actual.text.startsWith(expected)) throw new Error(e.what + ': at 0x' + (+at).toString(16) + ' the listing has ' + (actual && actual.text) + ', not ' + expected);
+      if (!actual || !actual.text.startsWith(expected)) throw new Error(e.what + ': at 0x' + (+at).toString(16) + ' in the listing is ' + (actual && actual.text) + ', not ' + expected);
     }
     let to = e.to;
     if (e.replaceOp) { const g = dataPatchOpAt(b, e.resid, e.at); if (!g) throw new Error(e.what + ': no instruction at 0x' + e.at.toString(16)); to = g.next; }
@@ -220,16 +223,16 @@ function applyDataEdits(s, { edits = [], dataEdits = [], textEdits = [] }) {
     s.plain.set(e.resid, rl.bytes);
     log.push(e.what + ': 0x' + e.resid.toString(16).toUpperCase() + ', ' + (rl.delta >= 0 ? '+' : '') + rl.delta + ' bytes, ' + rl.moved + ' offsets moved');
   } catch (err) { throw named(e, err); }
-  const toBytes = t => Uint8Array.from(t, c => { const v = c.charCodeAt(0); if (v >= 0x80) throw new Error('text edit has a byte above 0x7F: ' + t); return v; });
+  const toBytes = t => Uint8Array.from(t, c => { const v = c.charCodeAt(0); if (v >= 0x80) throw new Error('a byte above 0x7F in a text edit, ' + t); return v; });
   const findAll = (b, needle) => { const out = []; for (let i = 0; i + needle.length <= b.length; i++) { let k = 0; while (k < needle.length && b[i + k] === needle[k]) k++; if (k === needle.length) out.push(i); } return out; };
-  // Data edits first: a resource laid out afresh (the name table) must
+  // Data edits first: a resource laid out again (the name table) must
   // be whole before a text edit looks for a word in it.
   for (const d of dataEdits) try {
     const b = d.create ? (s.plain.get(d.resid) || new Uint8Array(0)).slice() : s.bytesOf(d.resid).slice();
     if (d.create && !s.plain.has(d.resid) && getResourceBytes(s.arc, d.resid)) throw new Error('0x' + d.resid.toString(16).toUpperCase() + ' is in the file already');
     const res = d.fn(b);
     if (d.create && !(res instanceof Uint8Array)) throw new Error('a resource made new must be returned whole');
-    // A data edit may return a new array (a resource laid out afresh) or a
+    // A data edit may return a new array (a resource laid out again) or a
     // line about the array it edited in place.
     const line = res instanceof Uint8Array ? 'laid out again, ' + b.length + ' to ' + res.length + ' bytes' : res;
     s.plain.set(d.resid, res instanceof Uint8Array ? res : b);
@@ -283,8 +286,9 @@ function applyDataEdits(s, { edits = [], dataEdits = [], textEdits = [] }) {
        came out the same bytes (compared); the olde spelling's three
        thousand "the"s took four seconds that way. A site past a place moves
        by the difference in length once for each place before it; a site
-       pointing into the text replaced is rejected; `moved` counts a site
-       once for each place that moved it, as the one-at-a-time loop did. */
+       pointing into the text replaced is rejected; in `moved` a site
+       counts once for each place that moved it, the same as in the
+       one-at-a-time loop. */
     const len = needle.length, delta = repl.length - len;
     const asc = hits.slice().sort((x, y) => x - y);
     for (let k = 1; k < asc.length; k++) if (asc[k] < asc[k - 1] + len) throw new Error(e.what + ': two of its places overlap in 0x' + e.resid.toString(16));
@@ -311,7 +315,7 @@ function applyDataEdits(s, { edits = [], dataEdits = [], textEdits = [] }) {
     const again = dvmOffsetSites(out, e.resid);
     const bad = again.filter(site => expect.has(site.at) && expect.get(site.at) !== site.value);
     const lost = [...expect.keys()].filter(q => !again.some(site => site.at === q));
-    if (bad.length || lost.length) throw new Error(e.what + ' in 0x' + e.resid.toString(16) + ': the resource does not read back, ' + bad.length + ' offsets wrong, ' + lost.length + ' no longer found');
+    if (bad.length || lost.length) throw new Error(e.what + ' in 0x' + e.resid.toString(16) + '. The resource is wrong when read back, with ' + bad.length + ' wrong offsets and ' + lost.length + ' no longer found');
     // The splices from the right, as they were once made one at a time.
     for (let k = asc.length - 1; k >= 0; k--) dataPatchSplice(s, e.resid, asc[k], len, repl.length);
     b = out;
@@ -330,8 +334,9 @@ function finishDataPatch(s) {
   const changed = [];
   for (const [resid, data] of s.plain) {
     let r = s.spec.resources.find(x => x.resid === resid);
-    // A resource a fix made (`create`) is added, as a Magpie patch adds a
-    // gremlin's script that the shipped file lacks.
+    // A new resource from a fix (`create`) is added, the same as a
+    // gremlin's script from a Magpie patch that is not in the shipped
+    // file.
     if (!r) { r = { resid, data, encrypted: resid < 0x8000 }; s.spec.resources.push(r); s.spec.resources.sort((a, b) => a.resid - b.resid); changed.push(resid); continue; }
     const was = smartDecrypt(getResourceBytes(s.arc, resid), resid).data;
     r.data = data;
@@ -346,8 +351,8 @@ function finishDataPatch(s) {
    when the maintainer had the text's box dropped: its edits are in its
    parent's stages, which run for it without the parent's edits (the
    text's plans require 'text' itself).
-   opts.stages limits the run to the parts of those stages, which is how the
-   builders write the patches that were made separately; opts.communityTypos
+   opts.stages limits the run to the parts of those stages, the way to the
+   patches that were made separately; opts.communityTypos
    stands in for DATA_FIX_COMMUNITY_TYPOS (community_text_patch.mjs hands in
    what it read out of the collection). */
 function dataFixesChosen(ids) {
@@ -422,18 +427,18 @@ function applyDataFixes(bytes, ids, opts) {
   }
 }
 
-/* Every change the text fix makes to a file, with the text's options
-   chosen in `ids`, as the Patches section shows them under it: the edits
-   applied to the file as a patch would apply them, so the community's list,
-   which is found in the text as the earlier stages leave it, is what the
-   patch would do and not an estimate. One row an edit, in the order applied,
+/* Every change to a file from the text fix, with the text's options chosen
+   in `ids`, the list under it in the Patches section: the edits applied to
+   the file the same as in a patch, so the community's list, which is found
+   in the text after the earlier stages, is the patch's true effect and not
+   an estimate. One row an edit, in the order applied,
    under the part of the fix it came from ('text', an option's id,
    'community', or the spelling's id); an edit made in several resources (a
    word misspelt in seven, a British stem over every script) is one row with
    the resources it was made in and the places counted. Each row has
    every place it changes, as offsets in the file given (`at`, null where a
-   resource was laid out afresh; `touched` where an earlier edit wrote the
-   words there), which the Patches section links to. */
+   resource was laid out again; `touched` where the words there are from an
+   earlier edit), the targets of the links in the Patches section. */
 function dataFixTextChanges(bytes, ids) {
   const chosen = dataFixesChosen(['text'].concat(ids || []));
   const done = applyDataFixes(bytes, [...chosen], { stages: ['text', 'community-text', 'spelling'] });

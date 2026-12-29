@@ -89,7 +89,7 @@ for (const ref of REF) {
   try { actual = ctx.decodeResource(arc, raw, subindex, resid); }
   catch (e) {
     viewerFailed++;
-    problems.push(`0x${resid.toString(16).toUpperCase()} (sub ${subindex}) the viewer threw: ${e.message}`);
+    problems.push(`0x${resid.toString(16).toUpperCase()} (sub ${subindex}) the viewer threw. The error was ${e.message}`);
     continue;
   }
   const warning = peek('decompressDCG') && ctx.decompressDCG.lastWarning;
@@ -97,11 +97,12 @@ for (const ref of REF) {
 
   // Compare what each one hands to a caller for display: delvmod's
   // get_image(), the viewer's decodeResource(). Both crop the decompression
-  // buffer from logical_width down to the width the engine draws, which for
+  // buffer from logical_width down to the width drawn by the engine, which
+  // for
   // the 8Fxx "sized" resources differs by up to three pixels.
   if (actual.W !== ref.width || actual.H !== ref.height) {
     sized++;
-    problems.push(`0x${resid.toString(16).toUpperCase()} (sub ${subindex}) size: viewer ` +
+    problems.push(`0x${resid.toString(16).toUpperCase()} (sub ${subindex}) size, viewer ` +
                   `${actual.W}x${actual.H}, delvmod ${ref.width}x${ref.height} ` +
                   `(buffer ${ref.logical_width}x${ref.logical_height})`);
     continue;
@@ -110,7 +111,7 @@ for (const ref of REF) {
   if (actualHash === ref.sha256) same++;
   else {
     differed++;
-    problems.push(`0x${resid.toString(16).toUpperCase()} (sub ${subindex}) pixels differ: ` +
+    problems.push(`0x${resid.toString(16).toUpperCase()} (sub ${subindex}) pixels differ. Found ` +
                   `viewer ${actualHash}, delvmod ${ref.sha256} (${actual.image.length} bytes). ` +
                   `Dump both with delv_graphics_ref.py and diff them to find the differing pixels.`);
   }
@@ -123,9 +124,9 @@ if (sized) console.log(`  different size   : ${sized}`);
 if (differed) console.log(`  different pixels : ${differed}`);
 if (viewerFailed) console.log(`  viewer failed    : ${viewerFailed}`);
 if (refFailed) console.log(`  delvmod failed   : ${refFailed}`);
-if (notFound) console.log(`  not in this archive: ${notFound}`);
+if (notFound) console.log(`  ${notFound} not in this archive`);
 if (divergedByDesign.length) {
-  console.log(`  read differently on purpose: ${divergedByDesign.length} ` +
+  console.log(`  read differently on purpose, ${divergedByDesign.length} ` +
     `(${divergedByDesign.map(r => '0x' + r.toString(16).toUpperCase()).join(', ')})`);
   console.log('    subindex-141 resources whose first four bytes are a {width,height} header and');
   console.log('    whose sixteen tile ids have no attributes in 0xF002 -- a sized picture filed');
@@ -148,8 +149,9 @@ if (warned.size) {
 
 // The four places the two readings deliberately part company are all in
 // opcodes delvmod treats as fatal or undefined. Whether that matters is not a
-// matter of opinion -- it depends on whether any image in the archive reaches
-// them -- so walk every opcode stream and count. Pixel agreement above plus an
+// matter of opinion -- it depends on whether they are ever used for an image
+// in the archive -- so walk every opcode stream and count. Pixel agreement
+// above plus an
 // empty count here is what makes the divergence safe to keep, and both halves
 // are needed: agreement alone would also be explained by a divergent opcode
 // that simply never fires, which is exactly what this turns out to be.
@@ -164,7 +166,7 @@ if (warned.size) {
     // there is one, so the walk starts on a real opcode.
     if (ref.subindex === 137) continue;
     const d = ref.subindex === 142 ? raw.subarray(4) : raw;
-    // Step exactly as decompressDCG does, using its bit helpers. A walker
+    // The same steps as in decompressDCG, with its bit helpers. A walker
     // that computes the operand widths independently desyncs and starts
     // counting pixel data as instructions -- the first version of this
     // reported all 256 byte values as opcodes, which is the giveaway.
@@ -190,9 +192,9 @@ if (warned.size) {
   };
   const divergences = [
     ['0xD4-0xDF', range(0xD4, 0xDF), 'literal count: the viewer reads the low 2 bits (the wiki\'s "1101 BB CC" split), delvmod reads the whole low nibble'],
-    ['0xF1-0xF7', range(0xF1, 0xF7), 'the viewer decodes these as Long Run; delvmod raises'],
+    ['0xF1-0xF7', range(0xF1, 0xF7), 'the viewer decodes these as Long Run. Delvmod raises'],
     ['0xFE     ', range(0xFE, 0xFE), 'the viewer treats it as a terminator alongside 0xFF'],
-    ['0xF8-0xFD', range(0xF8, 0xFD), 'the viewer returns a partial image; delvmod raises'],
+    ['0xF8-0xFD', range(0xF8, 0xFD), 'the viewer returns a partial image. Delvmod raises'],
   ];
   console.log('\n  Where the two readings deliberately differ, and how often this archive');
   console.log('  reaches them:');
@@ -206,8 +208,8 @@ if (warned.size) {
   // parameters into the opcode byte itself), so 225 distinct values is the
   // most a well-formed stream can show; near 256 would mean desync.
   console.log(`\n  Census self-check: ${opsSeen.length} distinct opcode bytes (225 is the maximum a`);
-  console.log(`  well-formed stream can use); ${walked} images walked, ${ranOff} ran past the end.`);
-  console.log(`  Short Data 0xD0-0xD3, which the corpus does use: ${range(0xD0, 0xD3)} seen.`);
+  console.log(`  well-formed stream can use). ${walked} images walked, ${ranOff} ran past the end.`);
+  console.log(`  Short Data 0xD0-0xD3, ${range(0xD0, 0xD3)} seen in the corpus.`);
   console.log(`  Terminator 0xFF: ${range(0xFF, 0xFF)} seen.`);
 }
 

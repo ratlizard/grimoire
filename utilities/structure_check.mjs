@@ -29,12 +29,13 @@
 // condition. The two must be identical, for every function in the archive. Equal
 // sets mean the recovery moved the braces and did nothing else.
 //
-// WITH ONE CORRECTION, which this check found rather than being written with.
+// WITH ONE CORRECTION, found by running this check rather than there from the
+// start.
 // An if-else's `goto Lend` at the end of its then-branch, and a loop's
 // `goto Lhead` at the end of its body, are ABSORBED: they exist only to reach a
 // place the braces now say, and they are not rendered. So the recovered graph is
 // legitimately one node shorter for each, and demanding raw equality failed 363
-// functions for a reason that was correct behaviour. A jump with exactly one
+// functions for a reason that was correct behavior. A jump with exactly one
 // outgoing edge can be contracted out of a graph without changing what reaches
 // what, so the flat graph is contracted at those nodes before the comparison --
 // and only at those, which the recovery reports. Contracting a node the recovery
@@ -75,11 +76,12 @@
 //     cannot be caught overreaching is not one to trust, and that is this
 //     check's whole reason for existing.
 //   --control=merge merges any two conditionals in a row, whatever they jump
-//     to: 161 functions lose an edge, and 218 merged conditions go somewhere
+//     to: an edge is missing in 161 functions, and 218 merged conditions go
+//     somewhere
 //     their text does not say.
 //   --control=or joins a merged condition's parts with the wrong operator; all
-//     152 fail their truth table, and the edge check passes, which is why the
-//     truth table exists.
+//     152 fail their truth table, with no failure in the edge check, which is
+//     why the truth table exists.
 //   --control=exits prints every `break` as `continue` and every `continue` as
 //     `break`; 306 of the 307 are caught. The one that is not is in 0x1879,
 //     whose conversation is seven `loop`s nested one inside the next: there the
@@ -98,8 +100,8 @@
 //   --control=guard drops the merge's guard (a second test nothing else jumps
 //     to). Again the archive does not notice, since no pair in it fails the
 //     guard; the other synthetic function merges a pair whose second test is a
-//     jump target, and the edge check reports a jump into the middle of a
-//     condition.
+//     jump target, and in the edge check there is a jump into the middle
+//     of a condition.
 //
 // TWO SYNTHETIC FUNCTIONS, since 24 September 2026, because two of the
 // assertions had no control on this archive and stating it was all that could
@@ -118,13 +120,13 @@
 // normal run asserts the recovery DECLINES both (no block built for the first,
 // nothing merged in the second), and the two controls above assert that without
 // the test in question it accepts them and the assertion sees it. They count
-// towards no floor.
+// toward no floor.
 
 // FOUR MORE, added on 22 September 2026 with the three things the listing
 // learned to print that day, and each of them a claim a reader takes on trust.
 //
 //   A MERGED CONDITION MEANS WHAT ITS PARTS DID. `if_not A -> L; if_not B -> L`
-//   is printed `if (A && B)`, and the edge check cannot distinguish `&&` from `||`: both
+//   is printed `if (A && B)`, and in the edge check `&&` and `||` are the same: both
 //   leave the same node for the same two places. So every merged condition is
 //   run both ways for every truth assignment of its parts -- once through the
 //   flat statements, a part jumping when it is an `if` and its value is true or
@@ -160,7 +162,7 @@
 //   put a label on; those are counted and reported, not failed, since they are
 //   the disassembler's question and not the recovery's. Since 25 September
 //   2026 the fold tier splits such a run at the target (dvmSplitTextAtTargets,
-//   which is what dvmDisassembleFolded adds to the disassembly), so the count
+//   the addition to the disassembly in dvmDisassembleFolded), so the count
 //   is zero on the archive; the report stays for a hand-edited one.
 //
 // THE MERGE'S GUARD is exercised by the second synthetic function above and by
@@ -178,7 +180,7 @@
 // jump's offset must be the target's printed text. The edge `jump>target`
 // is contracted out of the flat graph for the comparison, an end having no
 // successor; that is the one edge a folded statement had. --control=ended folds
-// a jump onto a statement that is not a return, and must fail this.
+// a jump onto a statement that is not a return. It must fail this.
 
 import {readFileSync, existsSync} from 'node:fs';
 import vm from 'node:vm';
@@ -196,7 +198,7 @@ const fail = (what, why, key) => { failures++; if (key) failed.add(key); console
 const ok = (what, detail) => console.log(`  ok   ${what}${detail ? '  — ' + detail : ''}`);
 
 if (!dataPath || !existsSync(dataPath)) {
-  console.log(`  (no archive at ${dataPath || '<none given>'}; this check needs one)`);
+  console.log(`  (no archive at ${dataPath || '<none given>'}, and one is necessary for this check)`);
   process.exit(0);
 }
 
@@ -231,7 +233,7 @@ const CONTROLS = {
     code: `(() => { const was = dvmLoopExits;
       dvmLoopExits = function (tree, ctx) { const r = was(tree, ctx);
         for (const [k, v] of r.exits) r.exits.set(k, v === 'break' ? 'continue' : 'break'); return r; }; })();`},
-  for: {mustFail: 'for', description: 'every for loop gives its variable one slot along',
+  for: {mustFail: 'for', description: 'the variable of every for loop one slot along',
     code: `(() => { const was = dvmForEach;
       dvmForEach = function (p, w, ctx) { const f = was(p, w, ctx);
         if (f) f.variable = 'Var' + (parseInt(f.variable.slice(3), 16) + 1).toString(16).toUpperCase().padStart(2, '0');
@@ -273,15 +275,15 @@ const CONTROLS = {
     };`},
 };
 if (control) {
-  if (!CONTROLS[control]) { console.error(`no control called ${control}; there are ${Object.keys(CONTROLS).join(', ')}`); process.exit(2); }
+  if (!CONTROLS[control]) { console.error(`no control called ${control}. There are ${Object.keys(CONTROLS).join(', ')}`); process.exit(2); }
   ev(CONTROLS[control].code);
   console.log(`  (control: ${CONTROLS[control].description})`);
 }
 
-// How much of the archive comes out structured. Not a target and not a ceiling:
+// The structured share of the archive. Not a target and not a ceiling:
 // a pinned floor, so that a change which quietly stops recovering anything is a
 // failure rather than a number nobody read. Set just under the measurement.
-// Measured at 376 of the 589 functions that have any jump in them on
+// Measured at 376 of the 589 functions with any jump in them on
 // 22 September 2026, and at 420 later that day once a jump out of a loop or round
 // it was printed as `break` or `continue`. Recovering less is allowed by design
 // -- declining is always safe -- but recovering a lot less means a pattern
@@ -354,13 +356,14 @@ function parseStructured(text) {
 ev(parseStructured.toString());
 
 /* The two synthetic functions, in the raw listing's notation with local
-   labels. Each is the one shape its assertion exists for and the shipped
-   archive never has. `entry`: the `branch Mid` at the end jumps into the
+   labels. Each is the one shape its assertion exists for, found nowhere
+   in the shipped archive. `entry`: the `branch Mid` at the end jumps
+   into the
    middle of the range the first `if_not` would make a block of, so the block
    may not be built. `guard`: `branch Second` jumps to the second of two tests
    that go to the same place, so the two may not be merged. Assembled and
-   given the three-byte function header (0x81, arguments, locals) a class
-   script's function has, at offset 0 of a separate resource. */
+   given the three-byte function header (0x81, arguments, locals) of a
+   class script's function, at offset 0 of a separate resource. */
 const SYNTHETIC = {
   entry: `
     if_not
@@ -599,7 +602,7 @@ const report = ev(`(() => {
             stats.truthRows++;
             if (where2 === 'elsewhere' || fall(...vals) !== (where2 === 'fall') || taken(...vals) !== (where2 === 'jump')) {
               out.truthBad.push(where + ' ' + hex(m.abs) + ': with ' + names.map((x, k) => x + '=' + vals[k]).join(' ') +
-                ' the listing goes to ' + where2 + ' but it prints (' + fallText + ')');
+                ' in the listing the target is ' + where2 + ' and not (' + fallText + ')');
               break;
             }
           }
@@ -625,7 +628,8 @@ const report = ev(`(() => {
       for (const f of parseStructured(text)) {
         const visit = list => {
           for (const n of list) {
-            // (5) a break or continue goes where its innermost loop points
+            // (5) the target of a break or continue is its innermost
+            // loop's
             if (n.type === 'stmt' && n.word && flatAt.has(n.at)) {
               stats[n.word === 'break' ? 'breaks' : 'continues']++;
               const s = flatAt.get(n.at);
@@ -655,7 +659,7 @@ const report = ev(`(() => {
               else if (a2.join() !== [a0[0], 'byte 0x02'].join()) bad('the step is not ' + n.name + '(the same state, 2)');
               else if (slotName(start) !== n.variable || slotName(step) !== n.variable)
                 bad('the loop variable is printed ' + n.variable + ' and set in ' + slotName(start) + ' and ' + slotName(step));
-              else if (through(test.targets[0]) !== n.after) bad('the test leaves for ' + at4(through(test.targets[0])) + ', not ' + at4(n.after));
+              else if (through(test.targets[0]) !== n.after) bad('the test’s way out is to ' + at4(through(test.targets[0])) + ', not ' + at4(n.after));
               else if (!back || back.kind !== 'jump' || back.targets[0] !== test.abs) bad('the step is not followed by a jump back to the test');
             }
             for (const k of ['then', 'els', 'body']) if (n[k]) visit(n[k]);
@@ -683,8 +687,8 @@ const report = ev(`(() => {
   }
   // The synthetic functions, each as a separate one-function resource,
   // under a resource id the archive does not use so nothing here reads as
-  // the archive's. A site the assembler writes counts from the text's
-  // start; the three header bytes move each by three.
+  // the archive's. A site from the assembler counts from the text's
+  // start; with the three header bytes each is three further on.
   const SYN = ${JSON.stringify(SYNTHETIC)};
   for (const [name, text] of Object.entries(SYN)) {
     const resid = 0x0FFF;
@@ -706,7 +710,7 @@ const cap = (l, n) => l.slice(0, n).join('; ') + (l.length > n ? ` (+${l.length 
 if (!r.functions) fail('the recovery', 'no function was walked, so nothing was measured');
 
 if (!r.edgeBad.length && !r.mergeBad.length)
-  ok('the recovered nesting has exactly the control flow the listing has',
+  ok('the control flow of the recovered nesting is exactly the listing’s',
      `${r.functions} functions, ${r.blocks} blocks built, ${r.merged} merged conditions`);
 else
   fail('the recovery changed the control-flow graph',
@@ -716,7 +720,7 @@ if (!r.entryBad.length)
   ok('every block has one way in, and it is the block\'s first statement');
 else
   fail('a block is entered in the middle',
-       `${r.entryBad.length}, so the braces claim a region the jumps contradict: ${cap(r.entryBad, 3)}`, 'entry');
+       `${r.entryBad.length}, so the braces claim a region the jumps contradict. Found ${cap(r.entryBad, 3)}`, 'entry');
 
 if (!r.exitBad.length)
   ok('every block leaves only for its continuation, or out of its loop');
@@ -760,11 +764,11 @@ else
 {
   const syn = r.synthetic, why = [];
   if (!syn.entry || syn.entry.functions !== 1) why.push('the entry function was not measured');
-  else if (syn.entry.blocks !== 0) why.push(`the entry function came out with ${syn.entry.blocks} block(s), so a jump into a block's middle was accepted`);
+  else if (syn.entry.blocks !== 0) why.push(`there are ${syn.entry.blocks} block(s) in the entry function, so a jump into a block's middle was accepted`);
   if (!syn.guard || syn.guard.functions !== 1) why.push('the guard function was not measured');
-  else if (syn.guard.merged !== 0) why.push(`the guard function came out with ${syn.guard.merged} merged condition(s), so a jumped-to second test was merged`);
+  else if (syn.guard.merged !== 0) why.push(`there are ${syn.guard.merged} merged condition(s) in the guard function, so a jumped-to second test was merged`);
   if (!why.length)
-    ok('the two synthetic functions are declined: no block for the jump into a middle, no merge over a jumped-to test',
+    ok('the two synthetic functions are declined, with no block for the jump into a middle, no merge over a jumped-to test',
        `${syn.entry.gotosLeft + syn.guard.gotosLeft} gotos left between them`);
   else
     fail('a synthetic function the recovery must decline was accepted', why.join('; '), 'synthetic');
@@ -776,7 +780,7 @@ if (r.whole >= WHOLE_FLOOR && r.fors >= FOR_FLOOR && r.merged >= MERGE_FLOOR)
 else
   fail('the recovery stopped recovering',
        `${r.whole} functions fully structured (floor ${WHOLE_FLOOR}), ${r.fors} for loops (floor ${FOR_FLOOR}), ` +
-       `${r.merged} merged conditions (floor ${MERGE_FLOOR}); ${r.partial} partial, ${r.gotosLeft} gotos left`, 'floor');
+       `${r.merged} merged conditions (floor ${MERGE_FLOOR}). ${r.partial} partial, ${r.gotosLeft} gotos left`, 'floor');
 
 if (r.offEnd) console.log(`  note: ${r.offEnd} statement(s) fall off the end of a function with nowhere to go`);
 

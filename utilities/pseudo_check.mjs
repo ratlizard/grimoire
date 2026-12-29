@@ -1,27 +1,29 @@
 #!/usr/bin/env node
 // A routine's pseudo-code (exePseudo in js/page-views.js) over the whole
-// application: how many arguments each routine has (exeArgCount), held to
-// the routines' demangled names, and what the pseudo-code prints.
+// application: the number of each routine's arguments (exeArgCount), held
+// to the routines' demangled names, and the text of the pseudo-code.
 //
 //   node utilities/pseudo_check.mjs index.html "$TMPDIR/Cythera.data" [--control]
 //
 // WHY. Until 8 November 2026 a call in the pseudo-code was taken to read r3
 // to r10 and was printed with the argument registers its block happened to
 // set. So `TickCount()` could read `TickCount(arg1, arg2)`, and every
-// register line before a call stayed in the listing whether a later
-// instruction read it or no instruction did. exeArgCount works the number
-// out from the code: the registers a routine reads before it sets them,
+// register line before a call was still in the listing whether it was
+// read by a later instruction or by none. In exeArgCount the number is
+// worked out from the code: the registers read in a routine before they
+// are set,
 // with its callees' counts, all solved together.
 //
-// THE RULE. The traceback tables give no count (their fixedparms is 0 in
-// every routine of this program), and no other part of the files has one.
+// THE RULE. There is no count in the traceback tables (their fixedparms
+// is 0 in every routine of this program), nor in any other part of the
+// files.
 // The names do, in part: `TViewer::SetStage(short, short)` has two
 // arguments and `this`. Where a name lists only whole numbers, pointers and
 // references, each of those is one register, so the count may be lower
 // (an argument nothing reads, at the end of the list, does not count) and
 // never higher than the list plus two: `this`, and one hidden argument the
 // name does not show. A destructor has one (a flag for whether to free the
-// object, 145 of them), and so does a routine that returns a struct by
+// object, 145 of them), and so does a routine with a struct returned by
 // value (the address to write it to, as the tree's find and
 // TApWindow::SelfWidget have), whose return type the name leaves out. A
 // count above that is a fault of the liveness: a register taken as read
@@ -38,7 +40,7 @@
 // how a call into another library read before 8 November. The rule above
 // must then fail, or it is a rule no count breaks.
 //
-// The figures are printed for the suite to pin: the routines checked, how
+// The figures are printed for the suite to pin: the checked routines, how
 // many count exactly the list (a function) or the list plus one (a method),
 // the lines of the pseudo-code over the whole program and the register lines
 // among them, and the routines at eight, which are mostly the ones with
@@ -58,7 +60,7 @@ const ctx = vm.createContext(sandbox);
 new vm.Script(pageSource(htmlPath), { filename: htmlPath }).runInContext(ctx);
 ctx.APP_DATA = new Uint8Array(readFileSync(dataPath));
 const pef = ctx.appPef();
-if (!pef || !pef.routines || !pef.routines.length) { console.log('FAIL the application has no routines'); process.exit(1); }
+if (!pef || !pef.routines || !pef.routines.length) { console.log('FAIL there are no routines in the application'); process.exit(1); }
 if (control) {
   const real = ctx.exeImportArgs();
   pef.importArgs = new Map([...real.keys()].map(k => [k, 8]));

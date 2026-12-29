@@ -3,21 +3,22 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
    the page after the last of these. File 8 of 14. */
 
 // --- Cross-references ------------------------------------------------------
-// Knowing a resource's bytes is not the same as knowing what it is for. The
-// other half of the answer is who loads it: a resource referenced from six
-// item classes is a shared method, and a resource nothing references is dead
-// weight left in the file. That question was previously unanswerable in this
-// tool, so resources like 0x0301 sat as anonymous hex.
+// A resource's bytes are one half of the answer to what it is. The other
+// half is the scripts in which it is loaded: a resource referenced from six
+// item classes is a shared method, and one without a reference is dead
+// weight left in the file. Without this half a resource like 0x0301 is only
+// anonymous hex.
 //
 // Naive byte-scanning for a resource id does not work -- it drowns in false
 // positives, because Delver bytecode is full of byte pairs that look like
@@ -59,8 +60,9 @@ function buildXrefIndex() {
         const list = Object.keys(seen).map(k => seen[k]);
         if (list.length) outbound[resid] = list;
         for (const e of list) {
-          // `at` is where in `from` the first of them is, so Referenced by can
-          // open that script ringed at the line rather than at its head.
+          // `at` is where in `from` the first of them is, so a link in
+          // Referenced by opens that script with the ring on the line rather
+          // than at its head.
           (inbound[e.target] = inbound[e.target] || []).push({ from: resid, via: e.via, kind: e.kind, detail: e.detail, count: e.count, at: e.first });
         }
       }
@@ -70,46 +72,45 @@ function buildXrefIndex() {
 }
 
 // --- Script view -----------------------------------------------------------
-// A resource once came as one undifferentiated wall of text: class header,
-// cross-references, disassembly, extracted strings and a hex dump, all in the
-// same <pre>. It was impossible to see what had been read from the file, what
-// had been inferred, and what any of it was for. Everything below exists to
-// separate those: what this resource IS, how it was read, who uses it, and
-// only then the code.
+// The parts of a script page are separate: what this resource IS, how it was
+// read, where it is used, and only then the code. In one <pre> with the class
+// header, cross-references, disassembly, extracted strings and a hex dump all
+// together, a reader could not see what was read from the file, what was
+// inferred, and the purpose of each part.
 //
 // Descriptions are the wiki's words where it has any, and say plainly when
 // it has none. An invented purpose would be worse than admitting none.
 const SUBINDEX_PURPOSE = {
   0:   ['Symbol table', 'One resource (0x0101) that names numbered things. The names are the developers’ and do not always match the released game.'],
-  1:   ['Data lists and the game’s writing', 'Lists of things: character names and the global values the symbol table in subindex 0 names. It also has Cythera’s in-game writing such as the bookshelf histories, the bestiaries, the prophecies, the scrolls, the letters, the signs, the gravestones, and the ring inscriptions. Each passage is one entry in a list. A thing in the world picks its entry with the number in its Data1. The Mechanics page covers them under The Game’s Writing.'],
+  1:   ['Data lists and the game’s writing', 'Lists of things: character names and the global values the symbol table in subindex 0 names. It also has Cythera’s in-game writing such as the bookshelf histories, the bestiaries, the prophecies, the scrolls, the letters, the signs, the gravestones, and the ring inscriptions. Each passage is one entry in a list. A thing in the world picks its entry with the number in its Data1. They are also under The Game’s Writing on the Mechanics page.'],
   2:   ['Global store', '0x301 has the quality of each inn (four values that any script can read and write). 0x33F is four bytes that nothing uses.'],
-  3:   ['AI combat scripts', 'Named behaviors: Attack Nearest, Defend, Beserk [sic], and Healer. The file stores each unencrypted as a name followed by a body that is not script code like the rest of the file.'],
-  4:   ['Archetypes', '0x501 is the nine characters a new game offers. Their names are in 0x203 (Explorer, Fighter, Swordsman, Beserker [sic], Mage, Wizard, Mystic, Storyteller, and Rogue) and their descriptions in 0x204 in that order. Each has body, reflex, and mind. The skills it starts with follow. Each is the skill’s number plus 1,024 for each level. A level of 0 means an aptitude for the skill rather than the skill itself. The dialog that creates a character reads this table. 0x500 and 0x540 contain only zeros.'],
+  3:   ['AI combat scripts', 'Named behaviors: Attack Nearest, Defend, Beserk [sic], and Healer. Each is a name and an unencrypted body. The body is not script code like the rest of the file.'],
+  4:   ['Archetypes', '0x501 is the nine characters for a new game. Their names are in 0x203 (Explorer, Fighter, Swordsman, Beserker [sic], Mage, Wizard, Mystic, Storyteller, and Rogue) and their descriptions in 0x204 in that order. Each has body, reflex, and mind. The skills it starts with follow. Each is the skill’s number plus 1,024 for each level. A level of 0 means an aptitude for the skill rather than the skill itself. This table is for the dialog where the player creates a character. 0x500 and 0x540 contain only zeros.'],
   7:   ['Group dialogue', 'Dialogue shared by a faction or a place rather than spoken by one character.'],
-  8:   ['Combat AI tests and actions', 'The half of the combat AI’s vocabulary that lives in this file (six tests at 0x901 and thirteen actions at 0x981). They are in the order of the program’s lists (STR# 9307 and 9308). This page shows those lists’ names when the game is open. The compiled AI rules that come with the game call them. Four dialogues call two of them directly.'],
+  8:   ['Combat AI tests and actions', 'The half of the combat AI’s vocabulary that lives in this file (six tests at 0x901 and thirteen actions at 0x981). They are in the order of the program’s lists (STR# 9307 and 9308). With the game open the names on this page are from those lists. The calls to them are in the game’s compiled AI rules. Four dialogues have direct calls to two of them.'],
   9:   ['Effect scripts', 'Eight scripts (0xA00 to 0xA07) with no text in them. On the wiki they are eating and potion effects.'],
-  10:  ['Stub', 'One function seven bytes long that answers 0. Nothing in the file or the program calls it.'],
-  11:  ['Task helpers', 'Scripts that give a character something to do such as the innkeeper’s service lines (0xC80), opening and closing doors (0xC81 to 0xC83), the tavern barks (0xC84 and 0xC85), the blacksmith’s work (0xC86), and the spell-cast announcements (0xC4B and 0xC4C).'],
-  12:  ['Party and inventory helpers', 'Scripts that go through the party’s possessions. They total the party’s goods and their weight, count money (0xD04), react to theft (0xD06), and spill coins when a purse is too heavy (0xD09).'],
-  13:  ['Rule helpers', 'The scripts the page reads the rules from, for lock picking (0xE43), combat (0xE84 to 0xE89), experience and levels (0xE86 and 0xE8B), spells (0xEA1), shops (0xEA5), training (0xEB1), and damage (0xEB8).'],
+  10:  ['Stub', 'One function seven bytes long with a result of 0. There is not a call to it in the file or in the program.'],
+  11:  ['Task helpers', 'A character’s tasks, such as the innkeeper’s service lines (0xC80), opening and closing doors (0xC81 to 0xC83), the tavern barks (0xC84 and 0xC85), the blacksmith’s work (0xC86), and the spell-cast announcements (0xC4B and 0xC4C).'],
+  12:  ['Party and inventory helpers', 'The party’s possessions: the total of the goods and their weight, the money (0xD04), the reaction to theft (0xD06), and the coins spilled when a purse is too heavy (0xD09).'],
+  13:  ['Rule helpers', 'The scripts behind the rules on this page, for lock picking (0xE43), combat (0xE84 to 0xE89), experience and levels (0xE86 and 0xE8B), spells (0xEA1), shops (0xEA5), training (0xEB1), and damage (0xEB8).'],
   14:  ['Character helpers', 'Twenty-two scripts of one function each. Every one acts on a single character. They set, clear, and test a flag (0xF00 to 0xF02). Hundreds of lines of dialogue call those three. They handle behavior, health, poison, attributes, experience, level, and karma. Two of them make a character.'],
   15:  ['Item classes', 'The name of each kind of item and what happens when the hero uses it.'],
   16:  ['Object classes', 'Objects with data and scripts and the text in them that the hero can read.'],
-  19:  ['Zone entry scripts', 'One for each map. It runs as the hero enters the zone and has the zone names that the game shows.'],
+  19:  ['Zone entry scripts', 'One for each map. It runs as the hero enters the zone. The zone names on the screen in play are in it.'],
   20:  ['Sub-zone scripts', 'For maps that hold several zones in one 0x80xx resource and show one part at a time.'],
   23:  ['Character dialogue', 'A named character’s lines when the hero talks to them.'],
-  24:  ['Monster classes', 'What each kind of monster is. The script that sets one up receives the monster and the thing that represents it. Entry 0x1D sets what happens when it dies.'],
+  24:  ['Monster classes', 'What each kind of monster is. The setup script’s arguments are the monster and the thing it is on the map. Entry 0x1D is what happens when it dies.'],
   25:  ['Skill & spell classes', 'Descriptions and scripts for spells, skills, and actions. Each is usually several small functions. One gives the name and another the description.'],
-  26:  ['Room scripts', 'One for each room at id 0x1B00 plus the room number. Each has the description the game shows the first time the hero enters. Some have an Enter that does more. A room is a rectangle that an egg marks on the map. An egg is a trigger with nothing to see.'],
+  26:  ['Room scripts', 'One for each room at id 0x1B00 plus the room number. In each is the description the player reads the first time the hero enters. In some the Enter is longer. A room is a rectangle marked on the map with an egg. An egg is a trigger with nothing to see.'],
   27:  ['Room scripts', 'Rooms 256 to 511 are here in the same form as 0x1Bxx. The file has rooms 301 to 454.'],
   29:  ['Room scripts', 'Room 800 is the one room numbered past 511. Entering it changes zone.'],
   47:  ['Character actions', 'Scripts with the lines for stealing, a bite, a burn, sleep, combat cries, hunger, and the reminder to register.'],
-  127: ['Maps', 'The grid of tiles that makes up a map with its size and its four exits (one to each point of the compass).'],
+  127: ['Maps', 'The size, the grid of tiles, and the four exits of a map (one to each point of the compass).'],
   128: ['Prop lists', 'One for each map with a 16-byte record placing every object, door, and container on it.'],
   131: ['Landscapes', 'Backdrop artwork: 18 images the maps share.'],
   135: ['Portraits', 'Character portrait graphics.'],
   137: ['Graphics', 'One 32 by 16 icon for each skill and spell. Icon n is for 0x1A00 plus n.'],
-  141: ['Tile sheets', 'The terrain and object tiles that make up the maps.'],
+  141: ['Tile sheets', 'The terrain and object tiles of the maps.'],
   142: ['Graphics', 'Sprite and animation frames.'],
   143: ['Music', 'The music as QuickTime Music tunes.'],
   144: ['Sounds', 'Sound effects.'],
@@ -143,17 +144,17 @@ function jumpToResource(resid) {
   return true;
 }
 
-/* A link from one thing to a related thing, everywhere the site draws one.
+/* A link from one thing to a related thing, for every such link on the
+   site.
 
-   These were once monospace chips with the hex id first -- "0x8801
-   Portrait" -- which read as code rather than as a way to the thing. A
-   relation chip reads the other way round: the icon of the tab the target
-   lives under, then what it is called, then what it is, and the hex id as
-   a quiet tail for the reader who wants it. The icon is the same game tile
-   the tab bar draws, so a chip to a portrait wears the mirror and a chip to
-   a map wears the town, and a reader learns where a click will land before
-   making it. Data URLs, cached per tile, so a strip of thirty chips costs
-   one small draw per distinct icon and not thirty canvases. */
+   The parts of a relation chip, in order: the icon of the tab the target is
+   under, its name, what it is, and the hex id as a quiet tail. With the hex
+   id first, in monospace -- "0x8801 Portrait" -- a chip looks like code
+   rather than a way to the thing. The icon is the same game tile as in the
+   tab bar, the mirror for a portrait and the town for a map, so a reader
+   learns where a click will land before making it. Data URLs, cached per
+   tile, so a strip of thirty chips is one small draw per distinct icon and
+   not thirty canvases. */
 const _relIconURLs = derivedMap('_relIconURLs');
 function relIconURL(spec) {
   const key = spec && spec.tile !== undefined ? 't' + spec.tile : spec && spec.icon !== undefined ? 'p' + spec.icon : '';
@@ -167,9 +168,9 @@ function relIconURL(spec) {
 function relChip(o) {
   const hex = o.resid !== undefined ? '0x' + o.resid.toString(16).toUpperCase().padStart(4, '0') : '';
   const onclick = o.js || ('jumpToResource(' + o.resid + ')');
-  // A chip shows the thing's picture when the caller has one (a sprite, a
-  // face); the icon of the tab it leads to went on 2 October 2026, at the
-  // maintainer's word, as one more picture beside every link that meant nothing.
+  // The picture on a chip is the thing's, where the caller has one (a sprite, a
+  // face). It is without the icon of the tab it leads to, at the maintainer's
+  // word: one more picture beside every link, with no meaning.
   const icon = o.icon || '';
   return '<button class="relChip" onclick="' + onclick + '"' +
     (o.title ? ' title="' + svEsc(o.title) + '"' : '') + '>' +
@@ -215,12 +216,13 @@ function svChip(resid, note, js) {
    subindex's purpose, a grid of facts, "How this was read" in five steps and
    "How to read the decoded view" -- and none of it was ever on a screen:
    the stylesheet had `#scriptView { display:none }` and this function set
-   the inline display to '', which hands the element back to that rule. The
-   stub-driven checks saw it built, since the stub reads no stylesheet. The
-   purpose line repeated the gallery's caption just above it, the steps
-   described the loader rather than this resource, and the legend named
-   mnemonics (push_byte, call_method) the listing does not print; so what
-   came back is the part that shows something about this one resource. */
+   the inline display to '', which hands the element back to that rule. In
+   the stub-driven checks it was built all the same, since there is no
+   stylesheet in the stub. The purpose line was the gallery's caption from
+   just above it, the steps were about the loader rather than this
+   resource, and the mnemonics in the legend (push_byte, call_method) are
+   not the ones in the listing. What is here is only the part about this
+   one resource. */
 function buildScriptView(o) {
   const host = document.getElementById('scriptView');
   if (!host) return;
@@ -262,11 +264,11 @@ function buildScriptView(o) {
 // --- Concept search --------------------------------------------------------
 // Cross-references answer "who loads resource X", which is the right question
 // only when one resource actually names another. It is not how Cythera links
-// most behaviour together. Checked against this archive: all eight eating and
+// most behavior together. Checked against this archive: all eight eating and
 // potion effect scripts in subindex 9 have ZERO inbound references -- nothing
 // anywhere has their ids. Yet 0x0A06 plainly runs an effect ("You feel
-// cooler.") and calls StatusEffect. The engine reaches these by method
-// dispatch, not by id.
+// cooler.") and calls StatusEffect. The way to these in the engine is
+// method dispatch, not an id.
 //
 // So the link between an effect and the objects it is part of is SEMANTIC, not
 // structural: shared syscalls (StatusEffect), shared methods (TakeDamage,
@@ -303,15 +305,15 @@ function buildScriptTextIndex() {
 }
 
 // --- Linked view -----------------------------------------------------------
-// The disassembly is honest but unreadable as a description of behaviour:
+// The disassembly is honest but unreadable as a description of behavior:
 // `call_resource 0x1806` gives an address, not that the script is starting
 // Hector's conversation. Every piece needed to say so is already loaded --
 // labels, the character table, the cross-reference index -- it was just never
 // joined up at the point where a reference is printed.
 //
-// This does NOT rewrite the code or invent structure. It annotates references
-// that resolve to something real, and leaves everything it cannot prove
-// exactly as the raw view shows it. Numeric constants stay numeric constants:
+// This does NOT rewrite the code or invent structure. The only annotations
+// are on references that resolve to something real, and everything unproved
+// is exactly as in the raw view. Numeric constants stay numeric constants:
 // a byte pushed before `sys PlaySound` is usually computed at runtime, so
 // inventing a sound name for it would be fiction.
 window.LAST_DECODED = null;
@@ -402,9 +404,10 @@ function renderLinked(text, resid, raw) {
     // A Slideshow picture opens the Screens view, which has Cythera Data's PICTs.
     h = h.replace(/picture PICT (\d+) of Cythera Data/g, (m, id) =>
       'picture <a class="reflink" onclick="showCategory(\'SCREENS\')">PICT ' + id + '</a> of Cythera Data');
-    // A routine of the program a comment names (MissileFX's bits name
-    // TGameViewer::DoMissile), a link to its listing and note. First of the
-    // comment's links, so no title another link puts in the line is matched.
+    // A routine of the program named in a comment (TGameViewer::DoMissile in
+    // the bits of MissileFX), as a link to its listing and note. It is first
+    // of the comment's links, so that the title of another link in the line
+    // is never matched.
     h = h.split('\n').map(line => {
       const c = line.indexOf('   // ');
       return c < 0 ? line : line.slice(0, c) + line.slice(c).replace(/\b(T[A-Za-z]+::[A-Za-z]\w*)(?![\w:])/g, (m, nm) => {
@@ -452,10 +455,10 @@ function renderLinked(text, resid, raw) {
   if (handlers.size) h = h.replace(/\bsys ([A-Za-z_]\w*)/g, (m, nm) => handlers.has(nm) ? 'sys ' + handlerLink(nm, handlers.get(nm)) : m);
   return h;
 }
-/* Each syscall's handler in the program, by the name the listings show
-   (dvmSyscallShown), with its entry. The handler's note describes what
-   each argument does, so the call's name links to it. Empty with no
-   application open. */
+/* Each syscall's handler in the program, by its name in the listings
+   (dvmSyscallShown), with its entry. The handler's note is about what
+   each argument does, so it is the target of the link on the call's
+   name. Empty with no application open. */
 function syscallHandlers() {
   const out = new Map();
   try {
@@ -471,8 +474,8 @@ function handlerLink(name, at) {
   const r = exeRoutineAt(at);
   return '<a class="reflink" title="' + svEsc(r ? r.name : name) + '" onclick="jumpToExeAt(' + at + ')">' + name + '</a>';
 }
-// What a link in the folded views shows on hover, since those have no room
-// for the note the raw listing prints after one.
+// The hover text of a link in the folded views, since there is no room
+// there for the note printed after one in the raw listing.
 function refTitle(rid) {
   const hex = '0x' + rid.toString(16).toUpperCase().padStart(4, '0');
   const d = refDescription(rid);
@@ -502,11 +505,11 @@ function setScriptPane(p) {
 function paintDecodedPane() {
   const pane = document.getElementById('textContent');
   const d = window.LAST_DECODED;
-  /* A script has one row of views, `#listingSwitch`, directly above whichever
-     is showing. Until 22 September 2026 it had three: the Decoded / Strings /
-     Hex bar, a Linked / Raw code switch and the Raw / Folded / Structured
-     switch -- and on the many scripts that open on their words, all three
-     stood over no pane at all, the listing hidden behind a separate button.
+  /* One row of views for a script, `#listingSwitch`, directly above whichever
+     is on screen. With three rows (the Decoded / Strings / Hex bar, a Linked
+     / Raw code switch and the Raw / Folded / Structured switch) all three
+     were over no pane at all on the many scripts whose first view is their
+     words, with the listing hidden behind a separate button.
      Linking is always on now, since it only annotates, and a script's
      readable strings are its Text; so the row is words, code three ways,
      bytes. Everything else has the tab bar. */
@@ -553,22 +556,22 @@ function paintDecodedPane() {
   }
   pane.classList.remove('scriptRead');
   pane.classList.add('scriptCode');
-  // A line ringed by jumpToScriptAt.
+  // The line with the ring from jumpToScriptAt.
   const at = window.LISTING_AT && window.LISTING_AT.resid === d.resid ? window.LISTING_AT.at : null;
   const body = listingJumps(renderLinked(dvmShowSyscalls(d.text, mode === 'raw'), d.resid, mode === 'raw' ? null : d.raw), mode === 'raw',
                             mode === 'structured' ? d.exits : null);
   pane.innerHTML = at === null ? body : listingRing(body, d.text, at);
 }
 
-/* A resource id in the Read view's words is a link to the resource. The
-   Read view prints a resource as its id where it has no name: a helper
-   called ("go to L00A7 (0xF02)"), the scripts that set a state or a word
-   ("0x1401 sets state 3 to 1"), the resource a far word is in ("word 0x10
-   of 0x0500"). Anything else in hex there is short (an offset, "word 0x10")
-   or follows "tile"; a number of three or four digits naming no resource
-   stays plain. Quoted game text is left alone. A square a signal reaches
-   ("the portcullis at 15,41 in zone 25", dvmFoldArgNotes) opens the map
-   there, as it does in the listings (renderLinked). */
+/* A resource id in the Read view's words is a link to the resource. A
+   resource without a name is an id there: a helper called ("go to L00A7
+   (0xF02)"), the scripts for a state or a word ("0x1401 sets state 3 to
+   1"), the resource a far word is in ("word 0x10 of 0x0500"). Anything else
+   in hex there is short (an offset, "word 0x10") or follows "tile", and a
+   number of three or four digits naming no resource stays plain. Quoted
+   game text is left alone. A square at the end of a signal ("the portcullis
+   at 15,41 in zone 25", dvmFoldArgNotes) is a link to the map there, as in
+   the listings (renderLinked). */
 function readLinkHex(html) {
   return html.split(/(&quot;.*?&quot;|"[^"]*")/).map((part, i) => i % 2 ? part : part.replace(/(^|[^\w.])0x([0-9A-Fa-f]{3,4})\b(?!\w)/g, (m, pre, hx, at, all) => {
     if (/\btile $/.test(all.slice(Math.max(0, at - 5), at + pre.length))) return m;
@@ -583,8 +586,8 @@ function readLinkHex(html) {
    contains. */
 function readViewHtml(fns, resid) {
   const hex4 = v => v.toString(16).toUpperCase().padStart(4, '0');
-  // A prompt as the player types it and as the game stores it, as the
-  // conversation view words it (convIntendedFor).
+  // A prompt as the player types it and as it is stored in the game, in
+  // the words of the conversation view (convIntendedFor).
   const prompt = kw => kw === '*' ? 'When asked about anything else:' : 'When asked about ' + String(kw).split(',').map(k => {
     const w = typeof convIntendedFor === 'function' ? convIntendedFor(k, { resid, kw }) : [];
     return (w[0] || k).toUpperCase() + ' (' + k + ')';
@@ -605,7 +608,7 @@ function readViewHtml(fns, resid) {
     if (f.answers && !f.clauses) return '<div class="readFn">' + head + '<div class="readProse">Answers ' + f.answers + ' prompt' + (f.answers === 1 ? '' : 's') +
       '. The Text view lays them out.</div></div>';
     const sum = f.summary ? '<div class="readSum">' + svEsc(f.summary.charAt(0).toUpperCase() + f.summary.slice(1)) + '.</div>' : '';
-    return '<div class="readFn">' + head + sum + (f.bad ? '<div class="readProse">The page could not decode part of this. The Raw view shows it.</div>' : '') + list(f.clauses || []) + '</div>';
+    return '<div class="readFn">' + head + sum + (f.bad ? '<div class="readProse">Part of this is not in plain words. All of it is in the Raw view.</div>' : '') + list(f.clauses || []) + '</div>';
   }).join('');
 }
 
@@ -617,8 +620,8 @@ function readViewHtml(fns, resid) {
    what the ring counts in (listingLineFor), so a tap rings the statement at
    the target and scrolls to it without leaving the page.
 
-   A `break` or `continue` in the structured listing has no label, so where
-   it goes comes from the renderer (`exits`, by the offset in its gutter) and
+   A `break` or `continue` in the structured listing is without a label, so
+   its target is from the renderer (`exits`, by the offset in its gutter) and
    the word itself is the link: a break rings the statement after its loop, a
    continue the place the loop goes round. */
 function listingJumps(html, raw, exits) {
@@ -647,33 +650,36 @@ function ringListingAt(at) {
 /* ---- The tab tree ------------------------------------------------------
    Three levels, and the split at the top is the one that matters: Entities
    is what the game assembles -- a character, a creature, a place, a rule --
-   and Components is what the archive stores to assemble them from -- text,
+   and Components is what is in the archive to assemble them from -- text,
    pictures, sound, code. Data is the files themselves, fork by fork, and
-   where an edit leaves the page. The old bar mixed the two kinds in one row
-   ("Characters" beside "Graphics"), so a portrait and the person wearing it
-   were siblings; here the person is a tab under Entities and the portrait a
-   gallery under Components > Graphics, and a detail view can point from one
-   to the other.
+   where an edit leaves the page. With the two kinds mixed in one row
+   ("Characters" beside "Graphics") a portrait and the person wearing it
+   would be siblings. Here the person is a tab under Entities and the
+   portrait is in a gallery under Components > Graphics, with a link from
+   one detail view to the other.
 
-   A leaf gives its galleries by the <select>'s values, which
-   stays the single source of truth for what is open; the tabs only choose.
-   A leaf with several galleries shows them as a chip row under the tabs. The
-   values every gallery had before are all still here, so no deep link broke.
+   A leaf gives its galleries by the <select>'s values, and the <select>
+   stays the single source of truth for what is open. The tabs are only for
+   choosing. The galleries of a leaf with several are a chip row under the
+   tabs. The value of every gallery from before the tree is still here, so
+   every old deep link is good.
 
    `wip` fades a tab whose join to the rest is not traced yet -- nothing maps
    a sound to where it plays, nothing reads the PEF or the Combat AI files.
    They stay in the tree because the shape is worth seeing whole, and a faded
-   tab still opens: Music and SFX are the raw galleries they always were.
+   tab is still a working one: Music and SFX are the raw galleries they
+   always were.
 
    Icons are game tiles, one per tab, chosen by looking at the tiles rather
    than by their names (the "palette" is planks; the "statue" is a blob). The
    two fork pairs share the half disk on purpose -- 0x237 is the left half,
-   0x238 the right -- because a fork is half of a file and the archive draws
-   exactly that. Frame n of sheet 0x8Exx is tile ((0x8Exx & 0xFF) << 4) | n.
+   0x238 the right -- because a fork is half of a file and that is the
+   picture on those tiles. Frame n of sheet 0x8Exx is tile ((0x8Exx & 0xFF)
+   << 4) | n.
 
    Since 14 September 2026 a tab may also name the icon of the FILE it shows,
    which outranks its tile once the application is open: `finder` is a Finder
-   type out of the application's bundle, `crsr` a colour cursor in its
+   type out of the application's bundle, `crsr` a color cursor in its
    resource fork. The half-disk pair above still stands for Cythera Data's two
    forks; the application's two wear crsr 257 and 259, the maintainer's pick. */
 // Build a Patch's icon, worn by its row on Tools now it has no tab (see the
@@ -705,14 +711,12 @@ const TAB_TREE = [
       /* Mechanics is not a table: the rules the code implies, read out of the
          scripts on the spot (renderMechanicsSheet).
 
-         It was one sheet of twenty-five folding sections under six headings
-         until 14 September 2026, when the maintainer asked for a tab each and
-         gave the order. The headings were already MECH_GROUPS, so a group
-         became a tab rather than a new idea: the group has the tab's
-         value and tile beside its title, and renderMechanicsSheet shows one
-         group at a time. Nothing about a section changed -- the ids are the
-         link targets and are untouched, which is what lets mechLink keep
-         working by looking up which tab a section is now on. */
+         Each group of the twenty-five sections in MECH_GROUPS is a tab, in
+         the order the maintainer gave (14 September 2026). The tab's value
+         and tile are in the group beside its title, and one group at a time
+         is on screen (renderMechanicsSheet). The section ids are the link
+         targets, the same as when all six groups were one sheet, so in
+         mechLink the tab is looked up by the section. */
       { id: 'mechanics',  label: 'Mechanics',  tile: 0x82F, children: [   // dice
           { id: 'mechprogress', label: 'Progress',     tile: 0x240, values: ['MECH_PROGRESS'] },   // the blue book, the maintainer's pick, 16 September 2026; it was a ladder (0x380)
           { id: 'mechstatus',   label: 'Status',       tile: 0x3CE, values: ['MECH_STATUS'] },     // a sundial, the maintainer's pick, 16 September 2026; it was the purple potion (0x22C)
@@ -722,14 +726,15 @@ const TAB_TREE = [
           { id: 'mecheconomy',  label: 'Economy',      tile: 0x82E, values: ['MECH_ECONOMY'] } ] },// a scale
       /* Hackery is the machinery under the scenario rather than a rule of
          play: how a record is laid out, what a use can be aimed at, what an
-         egg does, what calls what, and the places the file does not add up.
+         egg does, what calls what, and the places where the file is
+         inconsistent.
          It was the seventh group on the Mechanics sheet.
 
-         Cheats is its second value rather than a separate tab (it was under
-         Data > Cythera (App) until 14 September 2026). A leaf may have
-         several values and syncTabsTo draws a chip for each, which is how
-         Misc has three galleries -- so the tab is one tab with one icon,
-         as asked, and the #c=CHEATS deep link still lands. */
+         Cheats is its second value rather than a separate tab. For a leaf
+         with several values there is a chip for each (syncTabsTo), as in
+         Misc with its three galleries -- so the tab is one tab with one
+         icon, as the maintainer asked, and the #c=CHEATS deep link still
+         lands. */
       { id: 'hackery', label: 'Hackery', tile: 0x207, values: ['HACKERY', 'CHEATS'] } ] },   // the hatchet, the picture no class owns, the maintainer's pick, 16 September 2026; it was the strange device (0x266), which Puzzles wears now
   { id: 'components', label: 'Components', tile: 0x301, tileOpen: 0x300, children: [  // the crate
       { id: 'text', label: 'Text', tile: 0x4D5, children: [                                   // graffiti, the maintainer's pick, 16 September 2026; it was the tombstone's second frame (0x3AE)
@@ -753,7 +758,7 @@ const TAB_TREE = [
           // script, out of the resource fork, and the styles that assign them.
           { id: 'fonts',    label: 'Fonts',    tile: 0x264, values: ['FONTS'] },                              // the inkwell, the maintainer's pick, 27 September 2026; it was 0x180
           // The short lines a character says over their head, read out of
-          // every script that sets one (buildBarkCatalog).
+          // every script with one in it (buildBarkCatalog).
           { id: 'barks',    label: 'Barks',    tile: 0x185, values: ['BARKS'] } ] },                          // the maintainer's pick, 8 September; it was the bell (0x488)
       // A schedule is something a character is MADE OF -- where they are at
       // each hour -- rather than a separate thing in the scenario, so it
@@ -771,8 +776,8 @@ const TAB_TREE = [
          record and the record links on to the fork (the maintainer,
          20 September 2026). */
       // EDITOR is what the map editor left in the forks beyond its stamps
-      // and brushes: its saved game states, its tile names, the color
-      // cycles and the ResEdit templates (FORK_VIEWS).
+      // and brushes: the game states saved with it, the tile names, the
+      // color cycles and the ResEdit templates (FORK_VIEWS).
       { id: 'records', label: 'Records', tile: 0x265, values: ['RECORDS', 'EDITOR'] },                       // the magic map, the maintainer's pick, 27 September 2026; it was the tome (0x227)
       /* The program's menus, dialogs and windows, cursors and icons, a
          chip each, the home outside Data the maintainer asked every kind of
@@ -805,9 +810,9 @@ const TAB_TREE = [
           { id: 'actors',  label: 'Actions', tile: 0x572, values: ['47', '24', '3', '8', '25'] },   // the skill and spell classes (25) are here too, so a link to one has a tab                  // the fighter mid-swing: something that acts (prop 116)
           { id: 'objects', label: 'Objects', tile: 0x28B, values: ['16', '15'] },                             // a key: a thing that is used (prop 66)
           // The zone entry scripts, the sub-zone scripts, and the room
-          // scripts that used to sit under Writings: 0x1Bxx and 0x1Cxx are
-          // rooms 1 to 511 and 0x1Exx is room 800, all of them a place's
-          // script, which is what this tab is for.
+          // scripts: 0x1Bxx and 0x1Cxx are rooms 1 to 511 and 0x1Exx is
+          // room 800, all of them a place's script, the subject of this
+          // tab.
           { id: 'places',  label: 'Places',  tile: 0x4A0, values: ['19', '20', '26', '27', '29'] },   // a signpost
           { id: 'effects', label: 'Effects', tile: 0x183, values: ['9'] },                              // the distiller's flasks: eating and potion effects (prop 233)
           // The program's PowerPC routines, the sheet of Data > Cythera
@@ -821,12 +826,12 @@ const TAB_TREE = [
           { id: 'program', label: 'Program', tile: 0x16E, values: ['ROUTINES', 'ENGINE'] },   // the maintainer's pick, 8 December 2026
           { id: 'shared',  label: 'Shared',  tile: 0x3B8, values: ['0', '14', '2', '10', '11', '12', '13'] } ] } ] },// the well, the maintainer's pick, 9 September 2026
   // Data opens on Cythera Data (`last`), whatever comes first in the row:
-  // the installer is first because it is where the rest came from, not the
-  // thing most visits are for.
+  // the installer is first because it is where the rest came from, though
+  // most visits are not about it.
   { id: 'data', label: 'Data', tile: 0x262, tileOpen: 0x263, last: 'cytheradata', children: [   // paper, and paper written on when open: the maintainer's pick, 16 September 2026; it was the red book (0x242, 0x243)
       /* The Data tabs wear the icons of the files themselves where the file
          has one (the maintainer, 14 September 2026). `finder` is the Finder
-         type whose icon is in the application's bundle, `crsr` a colour
+         type whose icon is in the application's bundle, `crsr` a color
          cursor id in its resource fork; the tile beside each stays as the
          fallback, because the row is drawn long before any application is
          open and most visits never open one.
@@ -859,25 +864,23 @@ const TAB_TREE = [
           // whichever came first in the tree and lit the wrong branch.
           { id: 'apprsrc', label: 'Resource Fork', tile: 0x238, crsr: 259, values: ['APPRSRC'] } ] },
       // The sheet of paper was chosen from 0xF004's name table rather than by
-      // looking at a sheet of candidates, which is how every other icon here
-      // was picked -- so it was the one to check on a screen. With the
-      // application open the tab shows the Finder's icon for a saved game
-      // instead, and the tile is only what stands in before that.
+      // looking at a sheet of candidates, as for every other icon here, so it
+      // was the one to check on a screen. With the application open the tab's
+      // icon is the Finder's for a saved game, and the tile is only for the
+      // time before that.
       { id: 'savegame', label: 'Saved Game', tile: 0x263, finder: 'DelP', values: ['SAVEGAME'] },
-      // The game's settings file, a separate tab since 27 September 2026
-      // (it was a section of Tools). Its type is `pref`, and the bundle has
-      // no icon for that: the Finder drew its generic preferences icon out of
-      // the System. It wore the scratch file's `Temp` icon for an hour, and
-      // wears tile 0x1AC now, four round grey knobs, the maintainer's pick
-      // (0xF004 names it "pyramid").
+      // The game's settings file, a separate tab. Its type is `pref`, and the
+      // bundle has no icon for that: in the Finder it is the generic
+      // preferences icon, out of the System. Its tile is 0x1AC, four round
+      // gray knobs, the maintainer's pick ("pyramid" in 0xF004).
       { id: 'prefs', label: 'Preferences', tile: 0x1AC, values: ['PREFS'] },
       // The registration file, beside the settings file it sits beside on a
       // Mac (the maintainer's list of 6 October 2026: a stub, with a link to
       // Decoder Ring). Its type and creator are Ambrosia's, `Alic` and
       // `Areg`, so Cythera's bundle has no icon for it. It wears Register
-      // Cythera's icon, out of the installer, the program that makes one
-      // (the maintainer, 17 October 2026), and the ring, prop 307, before
-      // an installer is open.
+      // the icon of Register Cythera, the program for making one, out of
+      // the installer (the maintainer, 17 October 2026), and the ring,
+      // prop 307, before an installer is open.
       { id: 'license', label: 'License', tile: 0x221, installed: 'app:Register Cythera', values: ['LICENSE'] },
       // The folder's icon, a folder with an axe across it, drawn in 1999
       // for these files and no others; the rolling pin stands in before a
@@ -887,11 +890,10 @@ const TAB_TREE = [
           { id: 'airules',   label: 'Rules',   tile: 0x811, wip: true, values: ['AIRULES'] } ] } ] },  // the hay target
   // Every tool on the site by name, each a link to where it is, and the
   // sister pages, which are not part of the archive.
-  // Build a Patch was a tab under Data from 27 September 2026, and is
-  // reached from a row of Tools since 17 October 2026, at the maintainer's
-  // word ("move out completely"): its value lights Tools, as does CHANGES,
-  // the Changes tab that became its Patch Generator the same day. Since
-  // 19 October 2026 the page is named Patch Generator and CHANGES opens its
+  // Build a Patch is opened from a row of Tools and is not a tab under
+  // Data, at the maintainer's word ("move out completely"). Its value
+  // lights Tools, as does CHANGES, which is part of the same page. The page
+  // is named Patch Generator, and CHANGES opens its
   // Patch in Progress. Its icon, worn by
   // that row (BUILD_A_PATCH_ICON), is Magpie's DelP when a Magpie archive has been opened on this
   // device (magpieIcon) and the fishing pole (0x29A) otherwise.
@@ -903,8 +905,8 @@ const PLACEHOLDER_TABS = {
   APPPEF: 'The program’s data fork is the PowerPC executable (a PEF container). Once the program is open ' +
     'this shows its sections, the shared libraries it uses, and the routines it names. ' +
     'The 68K CODE resources are in its resource fork under Resource Fork.',
-  AISCRIPTS: 'The Combat AI scripts come with the game as separate .ai text files outside ' +
-    'Cythera Data. The game runs the compiled ' +
+  AISCRIPTS: 'The Combat AI scripts are separate .ai text files beside the game. They are outside ' +
+    'Cythera Data. The scripts in use during play are the compiled ' +
     'versions in subindex 3 (AI Combat Scripts) under Components › Functions › Actions.',
   AIRULES: 'The rules for writing those scripts (the AI Scripting Document) ' +
     'come with the game as a separate text file outside Cythera Data.',
@@ -916,44 +918,46 @@ PLACEHOLDER_TABS.ROUTINES = PLACEHOLDER_TABS.APPPEF;
 // installer and the page was opened from something smaller.
 const NO_INSTALLER_HINT = ' Open the game from its installer (Cythera.bin under Settings) to see it here.';
 
-// The Combat AI tabs are faded until the files they show are actually in the
-// page, which is whenever the archive came in through the installer.
+// The Combat AI tabs are faded until their files are actually in the page,
+// which is after the visitor opens the installer.
 function syncInstallerTabs() {
   const on = !!window.INSTALLER;
   for (const id of ['combatai', 'aiscripts', 'airules']) {
     const n = TAB_BY_ID.get(id);
-    // Rules has half its content -- the vocabulary -- in the application's
-    // fork, so it is unfaded as soon as that fork is here from anywhere.
+    // Half the content of Rules -- the vocabulary -- is in the
+    // application's fork, so it is unfaded as soon as that fork is here
+    // from anywhere.
     if (n) n.wip = !(on || (id === 'airules' && window.APP_RSRC));
   }
   // The application's data fork is read (renderAppPefSheet) once it is here,
   // from the installer or with the fork.
   const pef = TAB_BY_ID.get('apppef');
   if (pef) pef.wip = !window.APP_DATA;
-  // A bare Cythera Data file fills the rest of the site; what needs the
-  // installer or the application's fork is faded until one is here.
+  // A bare Cythera Data file is enough for the rest of the site.
+  // Whatever is from the installer or the application's fork is faded
+  // until one is here.
   const inst = TAB_BY_ID.get('installer');
   if (inst) inst.wip = !on;
   /* `cheats` left this list on 14 September 2026 with the tab itself. It is a
      value of Hackery now, and Hackery must NOT fade: its other five sections
      are read off the archive and stand up with no application open, where the
-     Cheats view's figures are the program's. Fading the tab would grey out
+     Cheats view's figures are the program's. Fading the tab would gray out
      five readings that work. The id is simply gone, rather than repointed. */
   for (const id of ['apprsrc', 'interface']) { const n = TAB_BY_ID.get(id); if (n) n.wip = !window.APP_RSRC; }
 }
 
-/* Which tabs have something to show for the open file. A saved game has 8
-   of the scenario's 34 subindexes and no world map, and a Magpie patch
-   opened alone has a handful of resources, so without this most of the
-   tree opens onto "This subindex has no indexed resources in this file" or
-   a sheet of noughts. A tab whose views all have nothing is a disabled
-   button (renderTabRow), and a branch whose tabs all have nothing is one
-   too.
+/* The tabs with something in them for the open file. In a saved game there
+   are 8 of the scenario's 34 subindexes and no world map, and in a Magpie
+   patch opened alone a handful of resources, so without this most of the
+   tree would open onto "This subindex has no indexed resources in this
+   file" or a sheet of noughts. A tab with nothing in any of its views is a
+   disabled button (renderTabRow), and so is a branch with nothing in any
+   of its tabs.
 
    A numbered view is a subindex, and it has data when the master index
    gives it an offset, the test the gallery itself makes
    (onCategoryChangeImpl). A named view is tested by the resource or the
-   reader its sheet starts from:
+   reader at the start of its sheet:
 
    - the world map, the character table (0xF009), the unit table (0xF008)
      and the composition table (0xF013) by the resource;
@@ -963,8 +967,8 @@ function syncInstallerTabs() {
    - Spells by the casting script (0xEA1), which spellRules reads first;
    - Skills, Schedules and Barks by their readers, which are cached on
      DERIVED and so cost nothing when the tab is opened afterwards;
-   - the rules sheets by any script at all, since each reads rules out of
-     whatever scripts the file has;
+   - the rules sheets by any script at all, since each is built from the
+     rules in whatever scripts are in the file;
    - the resource fork's views by the fork, and the installer's by the
      installer.
 
@@ -1069,7 +1073,7 @@ function tabTrail(node) {
 // `spec` is either {tile} -- an exact tile id -- or {icon} -- a prop type,
 // whose fullest early frame is used.
 /* The application's art for a tab: the Finder icon its bundle gives a file
-   type, or a colour cursor out of its resource fork. Null until the
+   type, or a color cursor out of its resource fork. Null until the
    application is open, which is most of the time -- the tab row is drawn at
    startup and the fork loads later, if at all -- so every caller falls back
    to the game tile named beside it. loadApplicationFork calls syncTabsTo once
@@ -1181,9 +1185,9 @@ function renderTabRow(row, nodes, selectedId) {
     b.setAttribute('aria-selected', n.id === selectedId ? 'true' : 'false');
     if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = 'Nothing in the open file for this tab'; }
     else if (n.wip) b.title = 'Not yet linked to the rest. Shows the raw view where there is one';
-    // The whole icon spec, not just the tile: a Data tab may give the file
-    // type or the cursor its picture comes from, with the tile as the
-    // fallback for before the application is open.
+    // The whole icon spec, not just the tile. For a Data tab it may
+    // include the file type or the cursor its picture comes from, with the
+    // tile as the fallback for before the application is open.
     b.appendChild(navIconCanvas(tabPicture(n, n.id === selectedId), 18));
     const t = document.createElement('span');
     t.textContent = n.label;
@@ -1255,16 +1259,18 @@ function syncTabsTo(v) {
   refreshChangesBadge();
   const sel = document.getElementById('categorySelect');
   const have = new Set(Array.from(sel.options).map(o => o.value));
-  // CHANGES lights Tools and has no chip: it opens the Patch Generator's
-  // Patch in Progress, which that page's chip reaches (19 October 2026).
+  // CHANGES lights Tools and is without a chip: it opens the Patch
+  // Generator's Patch in Progress, and there is a chip for that on the
+  // page itself.
   const vals = leaf ? leaf.values.filter(x => have.has(x) && x !== 'CHANGES') : [];
   const sub = document.getElementById('navSub');
   if (sub) {
-    /* A chip shows the section's name and, smaller, its id range; the whole
-       label is its title. "Character Action Scripts (0x30xx)" put five chips
-       one to a line on a phone; the word Scripts means nothing where every
-       section is scripts, and the range is for the reader who wants it
-       (the maintainer, 23 September 2026). */
+    /* On a chip are the section's name and, smaller, its id range, with the
+       whole label as its title. With the whole label on it, as in "Character
+       Action Scripts (0x30xx)", five chips were one to a line on a phone.
+       The word Scripts means nothing where every section is scripts, and the
+       range is a small extra for the few readers it is useful to (the
+       maintainer, 23 September 2026). */
     const chipLabel = x => {
       const full = optionLabel(x);
       const m = /^(.*?)\s*\((0x[0-9A-Fa-f]+x*)\)\s*$/.exec(full);
@@ -1310,9 +1316,10 @@ function pickCategory(v) {
 
 /* A count in a sentence that opens the things it counted, when no search
    query finds exactly them ("127 characters have alignment 0"). The caller
-   hands over the chips, one per thing; the link opens the search panel on
-   that list, titled with the sentence's words. Kept by title and size,
-   so a sheet drawn again reuses its entry rather than adding one. */
+   hands over the chips, one per thing. A click opens the search panel on
+   that list, titled with the sentence's words. The entry is stored by
+   title and size, so it is reused, not added again, when a sheet is drawn
+   again. */
 window.COUNT_LISTS = window.COUNT_LISTS || [];
 function countLink(label, title, chips) {
   if (!chips || !chips.length) return svEsc(label);
@@ -1321,16 +1328,16 @@ function countLink(label, title, chips) {
   else COUNT_LISTS[id].chips = chips;
   return svLink(label, 'showCountList(' + id + ')');
 }
-// One chip per resource, named as the rest of the site names it.
+// One chip per resource, with the same name as in the rest of the site.
 function resChips(resids) {
   return [...resids].sort((a, b) => a - b).map(r => relChip({ resid: r, main: labelFor(r) || selfNameFor(r) || ('0x' + r.toString(16).toUpperCase()), title: trailForResid(r) }));
 }
-/* A count's list opens in a dialog (the maintainer, 28 October 2026). It
-   opened in the search panel with the box emptied, which read as a search
-   that had found these, when no query finds exactly them; a count one
-   query does find is a searchFor link and puts the query in the box. A
-   chip followed closes the dialog. Where the browser has no <dialog> (the
-   harnesses' DOM), the list goes to the search panel. */
+/* The list for a count is in a dialog (the maintainer, 28 October 2026).
+   In the search panel with the box emptied it looked like the result of a
+   search, when no query is an exact match for these. A count with an
+   exact query is a searchFor link, with the query in the box. A chip
+   followed closes the dialog. Where the browser has no <dialog> (the
+   harnesses' DOM), the list is in the search panel. */
 function showCountList(id) {
   const c = COUNT_LISTS[id];
   if (!c) return;

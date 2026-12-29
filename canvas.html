@@ -52,8 +52,8 @@ html{font-size:112%}
 /* Double-tap-to-zoom is off, because it fights every tap on a drawing tool. And nothing
    here scrolls, so no swipe in any direction may be handed to the browser --
    a stray drag up or down was reloading the page and taking the picture with
-   it. `overscroll-behavior:none` on both elements stops the pull gesture; a
-   touchmove guard in the script catches what that misses. */
+   it. `overscroll-behavior:none` on both elements stops the pull gesture;
+   for what that misses there is a touchmove guard in the script. */
 html,body{height:100%; touch-action:manipulation; overscroll-behavior:none}
 html{overflow:hidden}
 body{margin:0; background:var(--ground); color:var(--ink);
@@ -144,7 +144,7 @@ code{font-family:"DM Mono",monospace; font-size:.92em; color:var(--ink-2)}
 /* ---------- the toolbox ------------------------------------------------
  * Seven tools in two columns of icons, and the two creatures under them.
  * The icon changes with the ink -- a tool holding a ramp is a different
- * tool from one holding a colour, and the pictures say which.
+ * tool from one holding a color, and the pictures say which.
  */
 .tools{display:flex; flex-direction:column; gap:10px; padding:8px 7px; border-right:1px solid var(--line);
   background:var(--surface); overflow-y:auto}
@@ -155,7 +155,7 @@ code{font-family:"DM Mono",monospace; font-size:.92em; color:var(--ink-2)}
 .tb[aria-pressed="true"]{background:var(--aqua); border-color:var(--aqua); color:var(--aqua-ink)}
 .tb svg{width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
 /* the creatures: the game's sprites. Off, an outline in the muted ink;
-   on, the sprite in the game's colours, moving. */
+   on, the sprite in the game's colors, moving. */
 .fxBox{display:grid; grid-template-columns:repeat(2,36px); gap:4px; padding-top:8px; border-top:1px solid var(--line-soft)}
 .fx{display:flex; align-items:center; justify-content:center; width:36px; height:36px; padding:0; cursor:pointer;
   background:var(--raise); border:1px solid var(--line); border-radius:3px}
@@ -177,8 +177,8 @@ code{font-family:"DM Mono",monospace; font-size:.92em; color:var(--ink-2)}
 /* More options below the edge: the last 40 px fade out, the cue that the
    list scrolls. On a phone held sideways four options sat below the fold
    with nothing to show it (the review of 12 October 2026). `more` is set
-   by optsCue at the end of the script and goes once the list reaches its
-   end. */
+   by optsCue at the end of the script and removed at the end of the
+   list. */
 .opts.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent);
   mask-image:linear-gradient(to bottom,#000 calc(100% - 40px),transparent)}
 .optHd{display:flex; flex-direction:column; gap:1px; margin-bottom:2px}
@@ -303,8 +303,8 @@ dialog h4{margin:14px 0 5px; font-size:0.7812rem}
   .transport .btn{min-height:40px}
   /* The Advanced controls wrapped the row to two lines and pushed the
      picture down (the review of 12 October 2026). On a phone the frame dots
-     and the rate slider go, since the status line shows the frame and the
-     number box sets the rate, and the row never wraps. Undo, Redo and Clear
+     and the rate slider go, since the frame is in the status line and the
+     rate in the number box, and the row never wraps. Undo, Redo and Clear
      come straight after Pause, so turning Advanced on moves none of them,
      and on a narrow phone the end of the row, the rate, scrolls sideways
      under the same fade as the options (.more, set by edgeCue). */
@@ -668,7 +668,7 @@ dialog h4{margin:14px 0 5px; font-size:0.7812rem}
 <dialog id="dReg" aria-label="Registers"><div class="dh"><span class="eyebrow">Registers &amp; ramps</span>
   <button type="button" class="btn pri" data-close>Done</button></div>
   <div class="db">
-    <p class="rh">Cythera's five come first. The rest cycle here. The game would draw them without moving.
+    <p class="rh">Cythera's five come first. The rest cycle here. In the game they would be still.
       Switching one on turns its colors from flat paint into cycling ones.</p>
     <div id="regList"></div>
     <h4>Build a ramp</h4>
@@ -739,7 +739,7 @@ dialog h4{margin:14px 0 5px; font-size:0.7812rem}
       leave imported colors exactly as they are. Mixed colors go on the end and the palette can grow to thousands.
       What matters for GIF and PNG is the number of distinct colors on the canvas. The status bar counts them.</p>
     <p><strong>The GIF is the save file.</strong> A GIF saved here contains the whole project in a comment block.
-      The page reads any other cycling GIF from its motion. Between two frames every moving color steps
+      For any other cycling GIF the source is its motion. Between two frames every moving color steps
       from one slot to another. The cycles those steps form become the registers.</p>
     <p>Cythera™ is copyright ©1993–9 Ambrosia Software, Inc. This is an unofficial fan-made tool.
       Alaric, the scroll, the texture, the slug, the polyp, the harpy, and the undead are pictures from the game.</p>
@@ -892,7 +892,7 @@ function buildFooterScene(bare) {
   };
 
   // ---- the light field ----------------------------------------------------
-  // Five sources, three colours. Every surface in the scene reads the light at
+  // Five sources, three colors. Every surface in the scene reads the light at
   // its place from this, and that is why the rock, the water and
   // the gate read as one place rather than three drawings side by side.
   const LIGHTS = [
@@ -922,7 +922,7 @@ function buildFooterScene(bare) {
     segDist(x,y,CASC_X,CASC_TOP,CASC_X,SURF), segDist(x,y,212,SURF,508,SURF));
 
   // A lit surface. The tone comes from the static ramp of whichever
-  // source is winning; then live cycling colours are dithered over it in
+  // source is winning; then live cycling colors are dithered over it in
   // proportion to the light. Those dithered pixels are the point of the whole
   // exercise: they are what makes stone near the lava breathe, and stone near
   // the water swim, without redrawing a thing.
@@ -932,7 +932,7 @@ function buildFooterScene(bare) {
     const t = clamp(tone*0.56 + 0.34*lead, 0, 0.95);
     let v;
     // The lit ramp is dithered in over the cool one as the light rises, so a
-    // source's colour fades into the rock with no edge.
+    // source's color fades into the rock with no edge.
     // Where two sources meet, the pixels are shared between them.
     const k = 0.5*bay(x+1, y+2) + 0.5*rnd(x+41, y+3), q = rnd(x+13, y+29)*(w+c+m);
     if (bare) v = pick(ROCK_COOL, t*0.66, x, y);
@@ -957,7 +957,7 @@ function buildFooterScene(bare) {
     const depth = 0.13 + 0.07*smooth(120, 10, y) + 0.09*fbm(x, y*1.7, 58);
     const haze = depth + 0.20*lead*(0.72 + 0.5*fbm(x*0.7, y*0.7, 30));
     let v;
-    // Air is coloured only where a source is genuinely near it. Tinting on
+    // Air is colored only where a source is genuinely near it. Tinting on
     // the mere sign of w-versus-c turned half the cave maroon.
     const k = bay(x+3, y+1);
     if (bare || k >= smooth(0.26, 0.70, lead)) v = pick(ROCK_COOL, haze*0.86, x, y);
@@ -1011,8 +1011,8 @@ function buildFooterScene(bare) {
 
   if (!bare) {
   // ---- 4. ore veins: the earth ramp ---------------------------------------
-  // A vein stores its phase as distance travelled, so the cycle runs along the
-  // seam the way a charge would, out from the deep rock towards the air.
+  // A vein stores its phase as distance traveled, so the cycle runs along the
+  // seam the way a charge would, out from the deep rock toward the air.
   function vein(x0, y0, ang, len, spread, branch) {
     let x=x0, y=y0, a=ang;
     for (let i=0; i<len; i++) {
@@ -1051,7 +1051,7 @@ function buildFooterScene(bare) {
       continue;
     }
     const dep = y - surf;
-    const u = Math.pow(dep, 1.5)*0.85;                    // ripples widen towards us
+    const u = Math.pow(dep, 1.5)*0.85;                    // ripples widen toward us
     const lat = 2.2*Math.sin(x*0.09 + dep*0.22) + 3.4*fbm(x*0.6, dep*2, 22);
     // Rings: phase falls with distance from where a fall lands, so as the cycle
     // turns they spread outwards. The pool lies flat, so depth counts for more.
@@ -1100,7 +1100,7 @@ function buildFooterScene(bare) {
     for (let x=Math.floor(cx-hw); x<=cx+hw; x++) {
       const t = Math.abs(x-cx)/hw;
       if (t > 1) continue;
-      // Phase falls with y, so as the ramp turns the colour runs downwards: it pours.
+      // Phase falls with y, so as the ramp turns the color runs downwards: it pours.
       // The per-column jitter is what stops that reading as horizontal bands --
       // every strand of the sheet starts somewhere else in the ramp.
       const ph = -y*1.0 - t*1.2 + 8*noise(x*4, 3, 6) + 5*fbm(x*1.6, y*0.10, 10);   // slow, in thick ropes
@@ -1214,10 +1214,10 @@ function buildFooterScene(bare) {
       if (!bare && Math.abs(x-GATE_X) < 3 && y > GATE_Y-GATE_R-GATE_T) v = magic(y*0.6);
       put(x, y, v);
     }
-  // The field: a spiral wound about the gate's centre. Every pixel of it is
+  // The field: a spiral wound about the gate's center. Every pixel of it is
   // on the magic ramp and one arm is one turn of the ramp, so the cycle turns
   // the whole figure about the eye. Nothing still marks out an arm: the dark
-  // dithered in thickens towards the rim alike all the way round.
+  // dithered in thickens toward the rim alike all the way round.
   if (!bare) for (let y=GATE_Y-GATE_R-1; y<SURF+2; y++) for (let x=GATE_X-GATE_R; x<=GATE_X+GATE_R; x++) {
     const dx = x-GATE_X, dy = y-GATE_Y;
     const r = Math.hypot(dx,dy);
@@ -1514,7 +1514,7 @@ return { build: buildFooterScene, W: FS_W, H: FS_H, falls: buildFalls, FW: FL_W,
 })();
 /* ================= palette ==============================================
  * The palette is a growable list, not a fixed 256. A base palette seeds it --
- * Cythera's CLUT, or a generated one at whatever colour depth you pick --
+ * Cythera's CLUT, or a generated one at whatever color depth you pick --
  * and anything mixed or built is appended past the end. Canvas indices are
  * 16-bit, so there is room for tens of thousands.
  */
@@ -1525,34 +1525,34 @@ function clut8(h) {
 var PAL = PALETTE.map(clut8);
 var CLUT = PAL.slice();                           // a copy of Cythera's, for reference
 var CLUT_N = PAL.length;                          // where the base palette ends
-// The scene builder has one of these inside its closure; the studio needs
-// a second, and both are the same three lines.
+// There is one of these inside the scene builder's closure and a second
+// here for the studio, and both are the same three lines.
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function css(i) { var c = PAL[i] || [0, 0, 0]; return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
 function hex2rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
 function rgb2hex(c) { return '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
 
-/* ---- colour depth -------------------------------------------------------
- * `depth` is the grid every colour snaps to. 'cythera' is the game's
+/* ---- color depth -------------------------------------------------------
+ * Every color is snapped to the `depth` grid. 'cythera' is the game's
  * 6-bit Mac CLUT; 1..16 is that many bits spread across the channels, the
  * way a real indexed mode would. Mixing, importing and ramp building all
- * quantise to it, so the whole picture stays inside the mode you chose.
+ * quantize to it, so the whole picture stays inside the mode you chose.
  */
 var depth = 'cythera';
 function bitSplit(b) {                            // bits per channel, green favoured
-  if (b <= 2) return [0, 0, 0];                   // greys
+  if (b <= 2) return [0, 0, 0];                   // grays
   var g = Math.ceil(b / 3), r = Math.ceil((b - g) / 2), bl = b - g - r;
   return [r, g, bl];
 }
 function quant(rgb) {
   // 'direct' is the mode an imported picture lands in: no grid at all, so the
-  // colours that came out of the file are the colours that stay.
+  // colors that came out of the file are the colors that stay.
   if (depth === 'direct') return [clamp(Math.round(rgb[0]), 0, 255),
                                   clamp(Math.round(rgb[1]), 0, 255),
                                   clamp(Math.round(rgb[2]), 0, 255)];
   if (depth === 'cythera') { var i = nearestIn(CLUT, rgb, 1); return CLUT[i].slice(); }
   var s = bitSplit(depth);
-  if (!s[1]) {                                    // 1 or 2 bits: pure greys
+  if (!s[1]) {                                    // 1 or 2 bits: pure grays
     var n = (1 << depth) - 1, v = Math.round((rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11) / 255 * n);
     var w = Math.round(v / n * 255); return [w, w, w];
   }
@@ -1562,7 +1562,7 @@ function quant(rgb) {
   });
 }
 function basePalette(d) {
-  if (d === 'direct') return [[0, 0, 0]];         // only transparent; every other colour comes from the picture
+  if (d === 'direct') return [[0, 0, 0]];         // only transparent; every other color comes from the picture
   if (d === 'cythera') return CLUT.slice();
   // Index 0 is transparent, so black needs a slot too. It is the last one,
   // which leaves the numbers in a GIF saved before 28 December 2026 as they
@@ -1639,7 +1639,7 @@ function relut() {
 }
 function rlut(i) { return (i >= 0 && i < RLUT.length) ? RLUT[i] : -1; }
 function rampOf(i) { var k = rlut(i); return k < 0 ? null : ramps()[k]; }
-// Append a run of colours and register it as a separate ramp.
+// Append a run of colors and register it as a separate ramp.
 function makeRamp(cols, name, hint) {
   var base = PAL.length;
   cols.forEach(function (c) { PAL.push(quant(c)); });
@@ -1696,14 +1696,14 @@ function rebuildLoop() {
   if (frame >= LOOP) frame = 0;
   buildFrameDots();
 }
-// The whole of the animation, per frame: where each palette entry reads from.
+// The whole of the animation, per frame: the source of each palette entry.
 var _mapF = -1, _map = null;
 function frameMap(f) {
   if (_mapF === f && _map && _map.length === PAL.length) return _map;
   var m = new Int32Array(PAL.length), i;
   for (i = 0; i < PAL.length; i++) m[i] = i;
   if (FX.slug) {
-    // One body: Fire's last colour feeds into the start of Water.
+    // One body: Fire's last color feeds into the start of Water.
     var ch = chainList(), T = ch.length;
     if (T > 1) {
       var o = ((f % T) + T) % T;
@@ -1726,9 +1726,9 @@ function frameMap(f) {
 function invalidateMap() { _mapF = -1; }
 /* Switching Giant Slug changes what every palette entry reads as,
  * so the picture would otherwise jump. Instead the change is *baked*: each
- * pixel is handed whichever index shows, under the new arrangement, the colour
- * it was showing under the old one. Turning the slug off therefore leaves the
- * colours exactly where they had got to and breaks the joins it made -- a run
+ * pixel is handed the index whose color, under the new arrangement, is its
+ * color under the old one. Turning the slug off therefore leaves the
+ * colors exactly where they had got to and breaks the joins it made -- a run
  * that had wandered out of Fire and into Water genuinely lives in Water now,
  * and the two go back to turning separately from there.
  */
@@ -1754,7 +1754,7 @@ function bakeCycling(change) {
 }
 
 /* Switching depth rebuilds the base palette and re-snaps the picture through
- * it. A ramp is a run of colours, not a set of CLUT offsets, so every ramp
+ * it. A ramp is a run of colors, not a set of CLUT offsets, so every ramp
  * that was turning is rebuilt in the new grid. Cythera's five only exist
  * in Cythera's palette and stand down anywhere else. The rebuilt copy of one
  * has `of`, the id of the first, so a change back to Cythera's palette turns
@@ -1775,7 +1775,7 @@ function setDepth(d) {
   if (d === depth) return;
   snapshot(true);
   var oldPal = PAL, inRamp = {}, moved = null;
-  // What was turning, as colours -- plus every hand-built ramp, on or off.
+  // What was turning, as colors -- plus every hand-built ramp, on or off.
   var carry = allRegs().filter(function (r) {
     return CUSTOM.indexOf(r) >= 0 || (r.on && d !== 'cythera');
   }).map(function (r) {
@@ -1813,7 +1813,7 @@ function setDepth(d) {
     for (var i = 0; i < k.cols.length; i++) remap[k.from + i] = r.base + i;
   });
   relut(); invalidateMap();
-  // Every pixel finds its nearest colour in the palette it now lives in.
+  // Every pixel finds its nearest color in the palette it now lives in.
   var cache = {};
   for (var p = 0; p < idx.length; p++) {
     var v = idx[p];
@@ -1846,13 +1846,13 @@ var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 function bay(x, y) { return (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16; }
 
 /* ================= canvas state =========================================
- * Seven tools in two families, and every one of them is a single behaviour
+ * Seven tools in two families, and every one of them is a single behavior
  * wearing two names -- which one you get depends on what the ink is loaded
- * with, so the ids are the behaviour and the names come from the ink:
+ * with, so the ids are the behavior and the names come from the ink:
  *
  *   create
  *     flow    Flow     / Paint    drag to lay ink
- *     burst   Vortex   / Shape    press at a centre and drag out
+ *     burst   Vortex   / Shape    press at a center and drag out
  *     spray   Sparkle  / Spray    scatter
  *     pool    Pool     / Fill     flood a region
  *   modify
@@ -1871,7 +1871,7 @@ var idx = new Uint16Array(W * H), imgData = ctx.createImageData(W, H);
 var undoStack = [], redoStack = [];
 var tool = 'flow', ramp = ENGINE[1], still = 222;
 // Nothing is selected to begin with, and while nothing is, everything works
-// on the whole canvas -- which is the behaviour there has always been.
+// on the whole canvas -- which is the behavior there has always been.
 var sel = null, clip = null, selMode = 'box';
 var inkMode = 'ramp';      // 'ramp' | 'still'
 function inkIsRamp() { return inkMode === 'ramp' && !!ramp; }
@@ -2028,7 +2028,7 @@ addEventListener('resize', fitCanvas);
  * Everything writes through lay(), so Opacity works for every tool. In an
  * indexed mode there is no alpha to blend, so partial opacity is an ordered
  * dither: at 40% a fixed 4x4 pattern lets four pixels in ten through. The
- * flat colour can be Transparent, which is how you rub something out.
+ * flat color can be Transparent, which is how you rub something out.
  */
 function put(x, y, v) { if (x >= 0 && x < W && y >= 0 && y < H) idx[y * W + x] = v; }
 /* place() is the one door every tool's paint goes through, which makes it the
@@ -2085,7 +2085,7 @@ function dab(cx, cy, dx, dy, arc) {
     }
 }
 // Burst: with a ramp it is phase from the radius wound round by the angle --
-// rings closing in, or a spiral. With a flat colour it is simply that shape,
+// rings closing in, or a spiral. With a flat color it is simply that shape,
 // filled, at whatever size you drag out.
 function burst(cx, cy, rad) {
   var flat = !inkIsRamp();
@@ -2103,19 +2103,19 @@ function burst(cx, cy, rad) {
       lay(x, y, phase(k, ramp));
     }
 }
-/* Divert: what is already on the canvas, pushed about.
+/* Divert: pushing what is already on the canvas.
  *   push    displaces along the drag -- an ordinary smudge
  *   gather  draws the surroundings inward, so bands crowd together
- *   part    pushes them outward, and the gap that opens at the centre is
- *           filled with the flat colour. That is how you split a flow open
+ *   part    pushes them outward, and the gap that opens at the center is
+ *           filled with the flat color. That is how you split a flow open
  *           and let a solid shape through.
  */
 function divert(cx, cy, dx, dy, src) {
   var rad = brush / 2 + 1, str = (amt() * 1.4 + 0.4) * (brush / 14 + 0.6);
-  // Part opens a gap and something has to go in it. With a flat colour that is
-  // the flat colour; with a ramp loaded it is the ramp, ringing out from the
-  // centre of the split -- a tool in the ramp family never reaches for the
-  // flat colour behind your back.
+  // Part opens a gap and something has to go in it. With a flat color that is
+  // the flat color; with a ramp loaded it is the ramp, ringing out from the
+  // center of the split -- a tool in the ramp family never reaches for the
+  // flat color behind your back.
   var gap = function (x, y, ex, ey) {
     if (!inkIsRamp()) return still;
     var k = -(Math.hypot(ex, ey) * ramp.len / lam);
@@ -2141,8 +2141,8 @@ function divert(cx, cy, dx, dy, src) {
       lay(x, y, src[qy * W + qx]);
     }
 }
-/* Melt: walk the cursor over the picture and every new colour it meets
- * becomes a stop. Let go and those stops are strung into a ramp, quantised
+/* Melt: walk the cursor over the picture and every new color it meets
+ * becomes a stop. Let go and those stops are strung into a ramp, quantized
  * to the current depth, switched on and loaded into the ink.
  */
 var meltStops = [], meltTook = [], meltPath = [], meltMoved = false, meltSteps = 0, meltFlow = true, meltBounce = true;
@@ -2167,14 +2167,14 @@ function meltSample(x, y) {
   var v = idx[y * W + x];
   if (!v) return;
   // Every still slot the cursor crosses is noted, whether or not it earns a
-  // separate stop -- those are the exact colours that will be handed over to
+  // separate stop -- those are the exact colors that will be handed over to
   // the ramp afterwards, so nothing the drag never touched is ever disturbed.
   if (rlut(v) < 0 && meltTook.indexOf(v) < 0 && meltTook.length < MELT_TOOK_MAX) meltTook.push(v);
-  // what the pixel is *showing* this frame, not the colour in its slot: melting
-  // is done by eye, and a pixel inside a turning register does not show its index's colour
+  // what the pixel is *showing* this frame, not the color in its slot: melting
+  // is done by eye, and a pixel inside a turning register does not show its index's color
   var c = PAL[frameMap(frame % LOOP)[v]]; if (!c) return;
   if (meltStops.length >= MELT_MAX) return;
-  // A dithered picture flips colour every other pixel, so a colour has to be
+  // A dithered picture flips color every other pixel, so a color has to be
   // properly unlike everything already collected before it earns a stop.
   for (var i = 0; i < meltStops.length; i++) {
     var s = meltStops[i];
@@ -2338,7 +2338,7 @@ function rampFromStops(stops, n) {
  */
 function region(sx, sy, tol) {
   var seed = idx[sy * W + sx], sc = PAL[seed] || [0, 0, 0];
-  // A body of water is many indices of one register, not one flat colour, so
+  // A body of water is many indices of one register, not one flat color, so
   // seeding on a flow includes every step of that same flow.
   var sreg = rlut(seed);
   var mask = new Uint8Array(W * H), dist = new Int32Array(W * H);
@@ -2617,7 +2617,7 @@ function begin(x, y) {
     var v = idx[y * W + x];
     if (v && rampOf(v)) {
       // That index is in a turning register, so flat paint has no place in it.
-      // Take the colour it is showing this frame and give it a still slot.
+      // Take the color it is showing this frame and give it a still slot.
       still = addColor((PAL[frameMap(frame % LOOP)[v]] || [0, 0, 0]).slice());
       showStatus('that color is turning. Copied it flat as ' + still);
     } else {
@@ -2929,8 +2929,8 @@ addEventListener('beforeunload', function (e) {
 
 /* ================= tool icons ===========================================
  * Two sets. Which one you see depends on what the ink is loaded with, since
- * the same tool does a visibly different thing with a ramp than with a
- * single colour, and a bucket icon for a flow that follows a shoreline was
+ * the effect of the same tool is visibly different with a ramp than with a
+ * single color, and a bucket icon for a flow that follows a shoreline was
  * never telling the truth.
  */
 var I = {
@@ -2978,12 +2978,12 @@ var I = {
  * frames of them waving, the harpy is prop type 291 on sheet 0x8E5B, its
  * first eight tiles, and the undead is prop type 288 at tile 0x708, the
  * second eight of sheet 0x8E70 (the file's name for it is "undead"). Each travels here as its indexed pixels, deflated
- * and base64'd exactly as the example scenes do, and is drawn through the
- * game's CLUT rather than the studio's palette, so a depth change never
- * recolours the toolbox.
+ * and base64'd exactly as the example scenes do. It is drawn through the
+ * game's CLUT rather than the studio's palette, so the toolbox is the
+ * same after a change of depth.
  *
  * Off, a creature is its outline: the silhouette's edge pixels in the muted
- * ink, idle. On, it is the sprite in colour, and it moves -- the slug crawls
+ * ink, idle. On, it is the sprite in color, and it moves -- the slug crawls
  * on its two east-facing frames, the polyp waves through its four.
  */
 var CREATURES = {
@@ -3016,7 +3016,7 @@ function drawCreature(cv, id, on, f) {
       d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = 255;
       continue;
     }
-    // an edge: a filled pixel with an empty four-neighbour, or the sheet's rim
+    // an edge: a filled pixel with an empty four-neighbor, or the sheet's rim
     var edge = x === 0 || y === 0 || x === w - 1 || y === h - 1 ||
                !px[i - 1] || !px[i + 1] || !px[i - w] || !px[i + w];
     if (!edge) continue;
@@ -3045,8 +3045,8 @@ var EFFECTS = [
   { id: 'undead', name: 'Undead',
     help: 'Every register turns at a separate pace and the paces change over time. When it goes off again each color stays where it is.' }
 ];
-/* Each slot is one behavior with two names, in one of the two
-   families the picker is split by. */
+/* Each slot is one behavior with two names, in one of the picker's two
+   families. */
 var TOOLS = [
   { id: 'flow', cat: 'create',
     ramp:  { name: 'Flow', icon: 'flow', help: 'Drag and the color travels the way of the drag.' },
@@ -3100,8 +3100,8 @@ var USES = {
     b.type = 'button'; b.className = 'tb'; b.dataset.tool = t.id;
     b.setAttribute('aria-pressed', 'false');
     b.innerHTML = '<svg viewBox="0 0 24 24"></svg>';
-    // On a phone a second tap on the tool in hand opens its options, as the
-    // Options button beside the tools does.
+    // On a phone a second tap on the tool in hand opens its options, the
+    // same as with the Options button beside the tools.
     b.addEventListener('click', function () {
       if (t.id === tool && sheetButtonShown()) { setSheet(!sheetOpen()); return; }
       setTool(t.id);
@@ -3123,7 +3123,7 @@ var USES = {
 })();
 function toggleFX(id) {
   var flip = function () { FX[id] = FX[id] ? 0 : 1; };
-  // The slug changes what every colour reads as, so the switch is baked into
+  // The slug changes what every color reads as, so the switch is baked into
   // the pixels rather than allowed to jump them.
   if (id === 'slug') { bakeCycling(flip); gotoFrame(frame); }
   // Undead leaves every register some way off the frame count. Switched off,
@@ -3164,7 +3164,7 @@ function refreshTool() {
     b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
   });
   var use = USES[tool][inkIsRamp() ? 'ramp' : 'still'];
-  // A box does not care how alike two colours are; only Region does.
+  // A box does not care how alike two colors are; only Region does.
   if (tool === 'select' && selMode !== 'region')
     use = use.filter(function (k) { return k !== 'brush' && k !== 'global'; });
   [].forEach.call(document.querySelectorAll('.fld[data-for]'), function (l) {
@@ -3335,14 +3335,14 @@ document.getElementById('meltPour').addEventListener('change', function (e) { me
 document.getElementById('meltBounce').addEventListener('change', function (e) { meltBounce = e.target.checked; paintMeltPreview(); });
 document.getElementById('fillAll').addEventListener('change', function (e) { fillGlobal = e.target.checked; });
 
-/* ================= ink: a ramp, or one flat colour ====================== */
+/* ================= ink: a ramp, or one flat color ====================== */
 document.getElementById('inkSeg').addEventListener('click', function (e) {
   var b = e.target.closest('button[data-ink]'); if (!b) return;
   setInk(b.dataset.ink);
 });
 function setInk(m) {
   // With every register switched off there is no flow to paint with, so the
-  // ink falls back to flat colour rather than offering an empty picker.
+  // ink falls back to flat color rather than offering an empty picker.
   if (m === 'ramp' && !ramps().length) { m = 'still'; showStatus('Turn on a cycling register first.'); }
   if (m === 'ramp' && !ramp) ramp = ramps()[0];
   inkMode = m;
@@ -3487,13 +3487,13 @@ function paintRegs() {
   });
 }
 // Stops: as many as you like, evenly spaced along the ramp. One of them is
-// the target, and clicking a colour off the picture drops it in there.
+// the target, and clicking a color off the picture drops it in there.
 var STOPS = ['#2a5c8a', '#8fd4e8'], stopTarget = 1;
 function paintStops() {
   var host = document.getElementById('stops'); host.innerHTML = '';
   if (stopTarget > STOPS.length) stopTarget = STOPS.length;
   // When the mark has run off the end, the Add button is where the next
-  // colour lands, so the ring goes on it.
+  // color lands, so the ring goes on it.
   document.getElementById('stopAdd').classList.toggle('target', stopTarget >= STOPS.length);
   STOPS.forEach(function (v, i) {
     var box = document.createElement('span');
@@ -3526,9 +3526,9 @@ document.getElementById('stopClear').addEventListener('click', function () {
   STOPS = ['#2a5c8a', '#8fd4e8']; stopTarget = 0;
   paintStops(); previewBuilder();
 });
-// Every colour actually on the canvas, commonest first. Click one and it
+// Every color actually on the canvas, commonest first. Click one and it
 // lands in whichever stop is the target -- so a ramp can be built out of the
-// picture rather than approximated in a colour wheel.
+// picture rather than approximated in a color wheel.
 function paintCanvasColors() {
   var host = document.getElementById('fromArt'); if (!host) return;
   host.innerHTML = '';
@@ -3586,11 +3586,11 @@ document.getElementById('rbAdd').addEventListener('click', function () {
   showStatus('added ' + name + ', palette is now ' + PAL.length + ' colors');
 });
 
-/* ================= flat palette + colour depth ========================== */
+/* ================= flat palette + color depth ========================== */
 function paintPal() {
   var host = document.getElementById('pal'); host.innerHTML = '';
   var cap = Math.min(PAL.length, 4096);
-  // Transparent is a colour you can paint with: that is what erasing is now.
+  // Transparent is a color you can paint with: that is what erasing is now.
   var t = document.createElement('button');
   t.type = 'button'; t.className = 'sw clear'; t.title = 'Transparent. Paint with this to rub out';
   t.setAttribute('aria-current', String(still === 0));
@@ -3886,7 +3886,7 @@ function setAdvanced(on) {
  * it was: nothing is refitted, nothing is squeezed, and the first touch on the
  * picture puts the panel away instead of painting under it.
  */
-/* The button that opens it is named for the tool in hand ("Flow options"),
+/* Its button is named for the tool in hand ("Flow options"),
  * in the tool row. Until October 2026 it was a bare "≡" at the end of the
  * ink row, which nobody took for the way to a tool's settings. */
 function setSheet(on) {
@@ -3906,9 +3906,10 @@ function sheetButtonShown() {
 })();
 addEventListener('orientationchange', function () { setTimeout(fitCanvas, 250); });
 
-/* ================= colour matching + import ============================= */
+/* ================= color matching + import ============================= */
 function chroma(c) { return Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]); }
-// `useRegs` lets an imported picture land on the live registers, so a
+// With `useRegs` an imported picture may land on the live registers, so
+// a
 // photograph of embers comes in already burning instead of being held back to
 // still paint.
 function snapStill(rgb, useRegs) {
@@ -3942,7 +3943,7 @@ async function takeFile(f, how) {
     try { bytes = new Uint8Array(await f.arrayBuffer()); } catch (err) { /* unreadable */ }
     if (bytes) {
       // One of ours is marked as such, and its note has names and depth that
-      // no amount of watching the colours could reveal.
+      // no amount of watching the colors could reveal.
       try {
         var cfg = gifFindConfig(bytes);
         if (cfg) { snapshot(true); await decodeCanvas(cfg); showStatus('opened with its palette and registers'); return; }
@@ -4030,13 +4031,13 @@ async function copyCanvas() {
 }
 
 /* ================= reading the motion ===================================
- * A colour-cycling GIF is a strange animation: the pixels are the same in
- * every frame and only the colour table differs. That is the whole trick, and it means
+ * A color-cycling GIF is a strange animation: the pixels are the same in
+ * every frame and only the color table differs. That is the whole trick, and it means
  * the cycling needs no note to describe it -- it is sitting
  * there in the file, in what moved. So rather than trusting a note we left
  * ourselves inside our exports, this reads any GIF, watches which palette
  * entries change from frame to frame, and works out the registers from the
- * shape of the movement: a run of slots whose colours are the same list,
+ * shape of the movement: a run of slots whose colors are the same list,
  * rotated by one more step each frame, IS a cycling register.
  *
  * It reads DPaint files, Living Worlds mosaics, Mark Ferrari's scenes and our
@@ -4143,19 +4144,19 @@ function gifParse(b) {
   return frames.length ? { w: w, h: h, frames: frames } : null;
 }
 /* The detector -------------------------------------------------------------
- * Naively you would look for a run of neighbouring slots that shift along by
+ * Naively you would look for a run of neighboring slots that shift along by
  * one each frame, and for a picture straight out of Deluxe Paint that works.
  * It falls over the moment anything has renumbered the palette -- our
- * exports do, because they pack the canvas down to the colours it actually
+ * exports do, because they pack the canvas down to the colors it actually
  * uses -- and then a register is five slots scattered across the table in no
  * order at all.
  *
  * So look at it as movement instead of as layout. Between frame 0 and frame 1
- * every moving colour goes from one slot to another, and that is a
+ * every moving color goes from one slot to another, and that is a
  * permutation. Its cycles ARE the registers: not an estimate of them, the thing
  * itself. Follow each ring round and it hands you the ramp in order, however
  * the file happened to number it. Then every remaining frame has to match --
- * frame f must show each slot the colour f places back round that slot's ring --
+ * frame f must show each slot the color f places back round that slot's ring --
  * or it is an ordinary animation that merely repaints its palette, and we say
  * so rather than inventing registers for it.
  */
@@ -4170,12 +4171,12 @@ function detectCycles(frames) {
     for (f = 1; f < tabs.length; f++)
       if (!same(tabs[f][i], tabs[0][i])) { moving.push(i); break; }
   if (moving.length < 2) return [];
-  // Where was the colour this slot is showing in frame 1 sitting in frame 0?
+  // Where was the color this slot is showing in frame 1 sitting in frame 0?
   var home = {};
   moving.forEach(function (k) { var q = key(tabs[0][k]); (home[q] || (home[q] = [])).push(k); });
   var taken = {}, next = {};
   // Not every moving slot need find a source: a register that is only partly
-  // present rotates colours in from slots the file never wrote down. Those
+  // present rotates colors in from slots that are not in the file. Those
   // slots simply never close a ring, which is the honest answer for them.
   moving.forEach(function (k) {
     var list = home[key(tabs[1][k])];
@@ -4195,7 +4196,7 @@ function detectCycles(frames) {
   });
   return rings.filter(function (ring) {
     var L = ring.length, varied = false, k;
-    // A ring of one repeated colour turns without anything appearing to move.
+    // A ring of one repeated color turns without anything appearing to move.
     for (k = 1; k < L && !varied; k++) if (!same(tabs[0][ring[0]], tabs[0][ring[k]])) varied = true;
     if (!varied) return false;
     for (f = 0; f < tabs.length; f++)
@@ -4204,7 +4205,7 @@ function detectCycles(frames) {
     return true;
   });
 }
-/* Bringing one in. The file's colours become the palette exactly as they
+/* Bringing one in. The file's colors become the palette exactly as they
  * are -- no snapping, or a scene built for a 6-bit CLUT would come in with its
  * ramps flattened into each other -- and each ring is laid out in the order it
  * turns, which is what makes it a register here rather than a note about one.
@@ -4294,7 +4295,7 @@ function b64bytes(s) {
 
 /* ================= share ================================================
  * Everything the drawing needs travels with it: size, which registers are
- * live and which way each turns, any colours mixed past the CLUT, any ramp
+ * live and which way each turns, any colors mixed past the CLUT, any ramp
  * built by hand, and the pixels.
  */
 async function encodeCanvas() {
@@ -4304,7 +4305,7 @@ async function encodeCanvas() {
   u8(6); u16(W); u16(H);
   // 0 is Cythera's CLUT, 31 is 'direct'; 1..16 are bit depths.
   u8(depth === 'cythera' ? 0 : depth === 'direct' ? 31 : depth);
-  // A direct palette cannot be regenerated from its name, so every colour in
+  // A direct palette cannot be regenerated from its name, so every color in
   // it travels as an extra rather than being assumed.
   var baseN = depth === 'direct' ? 1 : CLUT_N;
   u16(baseN);
@@ -4366,7 +4367,7 @@ async function decodeBytes(b) {
     all.forEach(function (r) { r.dir = u8() - 1; });
   }
   // Registers come back exactly as they were saved -- including Cythera's
-  // own five switched off, which is a legitimate thing to have painted with.
+  // five switched off, which is legitimate in a painting.
   all.forEach(function (r, i) { r.on = (onMask >> i) & 1; });
   PAL.length = CLUT_N;
   var extra = u16();
@@ -4386,7 +4387,7 @@ async function decodeBytes(b) {
   resize(w, h, false);
   for (var q = 0; q < w * h; q++) idx[q] = bpp === 2 ? (raw[p + q * 2] | (raw[p + q * 2 + 1] << 8)) : raw[p + q];
   // The ramp in hand may be one the saved file had switched off; fall back
-  // to whatever is live, or to flat colour if nothing is.
+  // to whatever is live, or to flat color if nothing is.
   if (!ramps().some(function (r) { return r === ramp; })) {
     var live = ramps();
     ramp = live.length ? live[0] : null;
@@ -4403,8 +4404,8 @@ function compact() {
   var slot = new Map([[0, 0]]), list = [0], i;
   for (i = 0; i < idx.length; i++) if (!slot.has(idx[i])) { slot.set(idx[i], list.length); list.push(idx[i]); }
   /* A register that is only partly used would go into the file as a ring with
-   * a gap in it, and a gapped ring cannot be read back off the motion -- the
-   * colours turning through the missing steps have nowhere to have come from.
+   * a gap in it, and a gapped ring cannot be read back off the motion --
+   * there is no source for the colors turning through the missing steps.
    * So the whole of any register the picture touches goes in, while there is
    * room. That is what lets one of these GIFs explain itself to anything that
    * watches it move, instead of only to us reading our note inside it.
@@ -4486,7 +4487,7 @@ async function pngOut() {
     extra = [chunk('PLTE', pl), chunk('tRNS', new Uint8Array([0]))];
   } else {
     // More than 256 distinct indices on the canvas: no indexed PNG can hold
-    // it, so this frame goes out as full colour.
+    // it, so this frame goes out as full color.
     var m = frameMap(frame % LOOP);
     raw = new Uint8Array((W * 4 + 1) * H);
     for (var y3 = 0; y3 < H; y3++) {
@@ -4574,7 +4575,7 @@ async function gifOut(delayCs) {
   var c = compact();
   if (!c) { gifWhy = 'over 256 distinct indices on the canvas (more than a GIF can have)'; return null; }
   var data = lzw(c.px, 8);
-  // Cycling costs a whole frame each: only the colour table differs, but GIF
+  // Cycling costs a whole frame each: only the color table differs, but GIF
   // has nowhere else to put it. Long ramps mean long loops mean big files.
   var est = LOOP * (data.length + 800) + 1024;
   if (est > 15 * 1024 * 1024) {
@@ -4743,7 +4744,7 @@ function ell(cx, cy, rx, ry, fn) {
     }
 }
 // Take the moving parts out of a picture: every pixel sitting in a cycling
-// register is repeatedly replaced by its commonest still neighbour, so the
+// register is repeatedly replaced by its commonest still neighbor, so the
 // scenery closes over where the water was and you can paint your own.
 function bareify() {
   for (var pass = 0; pass < 26; pass++) {
@@ -4847,7 +4848,7 @@ async function loadScene(s) {
  * 'grimoire.handoff' and opens this page; the picture is opened unscaled,
  * and Send back to Grimoire puts this frame under 'grimoire.return',
  * which that page's storage listener passes to its ditherizer, aimed at
- * the resource the picture came from. Same origin, no server. */
+ * the picture's source resource. Same origin, no server. */
 var fromGrimoire = null;
 async function takeGrimoireHandoff() {
   var raw = null;
@@ -4882,7 +4883,7 @@ async function sendBackToGrimoire() {
   try {
     localStorage.setItem('grimoire.return', JSON.stringify({ resid: fromGrimoire.resid, subn: fromGrimoire.subn, name: fromGrimoire.name, png: 'data:image/png;base64,' + btoa(bin), idx: nums, w: W, at: Date.now() }));
     showStatus('sent back to Grimoire. It is in the ditherizer there');
-  } catch (e) { showStatus('could not send it back: ' + (e.message || e)); }
+  } catch (e) { showStatus('could not send it back. The error was ' + (e.message || e)); }
 }
 
 /* ================= boot ================================================= */
@@ -4929,7 +4930,7 @@ function firstScene() {
   undoStack.length = 0; redoStack.length = 0; refreshHistory();
   dirty = false;                                  // the example is not your work
   fitCanvas(); requestAnimationFrame(loop);
-  try { await loadCreatures(); } catch (e) { /* the buttons stay blank, and still work */ }
+  try { await loadCreatures(); } catch (e) { /* the buttons are blank and still work */ }
 })();
 
 </script>

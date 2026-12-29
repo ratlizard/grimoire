@@ -18,9 +18,10 @@
    with a warning; the set is the panpipes with Data1 2, so they play the
    notes of every set but Philinus's, and his flag 0 is set, so he answers
    with "I hope you enjoyed them" once they have played. Play them (Use) in Odemia, his
-   town and his harbour, and four tentacles come up through the ground
-   around the party and fight; play them anywhere else and a line reads
-   something in Odemia's harbour heard. Killing the last tentacle closes it
+   town and his harbor, and four tentacles come up through the ground
+   around the party and fight; play them anywhere else and there is a line
+   that something in Odemia's harbor heard. Killing the last tentacle
+   closes it
    with a line. Played again with none left, they come again.
 
    HOW, ALL OF IT THE ENGINE'S ROUTES, as Sour Grapes:
@@ -60,13 +61,13 @@ const [htmlPath = 'index.html', dataPath, outDir] = process.argv.slice(2);
 if (!dataPath || !outDir) { console.error('usage: deep_pipes_patch.mjs index.html <Cythera Data.data> <out dir>'); process.exit(2); }
 const NAME = 'Cythera Pipes of the Deep';
 const TLEPOLEMUS = 0x1837, PIPES = 0x1099, ODEMIA = 2, TENTACLE = 205, PRICE = 15, EVENING = 18, SET = 2;
-// The behaviour a hatched creature is given (byte 22): 8, as Sour Grapes'.
+// The behavior a hatched creature is given (byte 22): 8, as Sour Grapes'.
 const ATTACK = 8;
 const TENTACLES = [146, 147, 148, 149];
 // On the four diagonals: a tentacle does not walk (run of 3 October 2026:
 // raised two squares off, they swayed where they stood for twenty turns), so
 // they rise next to the party, and the four straight squares are left free
-// to walk away by.
+// as a way out.
 const AROUND = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 
 const stringOp = s => { if (!/^[\x20-\x7E\n]+$/.test(s) || /\s\/\//.test(s)) throw new Error('a line the listing cannot carry: ' + s); return 'string(implicit) ' + JSON.stringify(s); };

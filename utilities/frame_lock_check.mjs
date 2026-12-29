@@ -2,25 +2,25 @@
 /* The undither must not average a portrait's frame.
  *
  * Every Cythera portrait is a face inside a frame. The face is continuous
- * tone dithered into 256 colours -- the thing the filter exists to undo. The
- * frame is pixel art, and where it alternates two colours it means to: the
+ * tone dithered into 256 colors -- the thing the filter exists to undo. The
+ * frame is pixel art, and where it alternates two colors it means to: the
  * vintner's portrait (0x8811) has grape clusters drawn as a checkerboard of
  * two magentas, and the filter turned them into two flat blobs. Nothing local
  * distinguishes the two cases, so js/delv-graphics.js draws its evidence from
  * the archive: a frame is drawn once and reused across the portraits that
  * share it, a face never is.
  *
- * This check tests that rule from both ends, because a lock that is too eager
+ * That rule is checked here from both ends, because a lock that is too eager
  * is as wrong as no lock at all and neither shows up in a snapshot:
  *
  *   the frame is held EXACTLY -- every locked pixel comes back byte for byte,
- *   and the grapes in particular are still two colours rather than one;
+ *   and the grapes in particular are still two colors rather than one;
  *
  *   the face is NOT locked -- the dithered interior must still be reduced, or
- *   the filter has quietly stopped working on the half it is for.
+ *   the filter has quietly stopped working on its half.
  *
  * It also pins the corpus rule itself: a portrait compared against an empty
- * corpus must lock nothing, since with no evidence the old behaviour is the
+ * corpus must lock nothing, since with no evidence the old behavior is the
  * right answer.
  *
  *   node utilities/frame_lock_check.mjs index.html "$TMPDIR/Cythera Data.data"
@@ -49,7 +49,7 @@ const epilogue = '\n;' + EXPORT.map(n => `try{window.__${n}=${n}}catch(e){}`).jo
   '\n;window.__shared=(arc,img,w,h)=>sharedArtMask(arc,img,w,h);\n';
 try {
   new vm.Script(pageSource(htmlPath) + epilogue, { filename: htmlPath }).runInContext(ctx);
-} catch (e) { console.error('FATAL: script body threw while loading: ' + e.message); process.exit(1); }
+} catch (e) { console.error('FATAL: script body threw while loading. The error was ' + e.message); process.exit(1); }
 
 const arc = ctx.__bind(archive);
 const PAL = ctx.__PAL_RGB, PRE = ctx.__UD_PRESETS;
@@ -101,16 +101,16 @@ for (const resid of SUBJECTS) {
   console.log(`  ${resid.toString(16)}: ${n} frame pixels held (${pct}%), ${changedFace}/${faceN} of the rest reduced`);
 }
 
-/* The grapes, stated as pixels rather than as a count of colours -- which was
-   the first thing tried here and is backwards: averaging a two-colour
-   checkerboard into a gradient RAISES the colour count. What matters is that
+/* The grapes, stated as pixels rather than as a count of colors -- which was
+   the first thing tried here and is backwards: averaging a two-color
+   checkerboard into a gradient RAISES the color count. What matters is that
    the cluster comes back as the artist drew it. */
 {
   const p = portrait(0x8811);
   const locked = ctx.__locked(arc, p.image, PRE.original, p.rgba, p.W, p.H);
   const r = ctx.__undither(p.rgba, p.W, p.H, PRE.original, locked);
   const out = new Uint8ClampedArray(r.out);
-  // The cluster is named by its colours rather than by a rectangle: the
+  // The cluster is named by its colors rather than by a rectangle: the
   // four magentas of palette indices 146, 152, 156 and 159, which in the
   // top-left corner of this portrait are grapes and nothing else.
   const GRAPE = new Set([146, 152, 156, 159]);
@@ -130,8 +130,8 @@ for (const resid of SUBJECTS) {
   else console.log(`  the vintner's grapes: ${held}/${held + moved} pixels exactly as drawn`);
 }
 
-/* Without a corpus there is no evidence and no lock. This is what a harness that hands bytes
-   straight to the decoders receives, and it must be the filter as it always was. */
+/* Without a corpus there is no evidence and no lock. That is so in a harness where bytes are
+   handed straight to the decoders. The filter must be the same there as it always was. */
 {
   const p = portrait(0x8811);
   const m = ctx.__shared(null, p.image, p.W, p.H);   // no archive behind the pixels

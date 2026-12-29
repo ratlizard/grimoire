@@ -13,7 +13,7 @@
    this tree would deploy a page different from the one on origin/main while
    claiming the same version number. That is the whole rule, and it is
    decidable -- if any file a visitor receives differs from the deployed copy,
-   the number must differ too, and must be the greater of the two.
+   the number must differ too, as the greater of the two.
 
    Three things it deliberately does not do:
 
@@ -37,7 +37,7 @@
    version), which is what lets the negative control below exercise every
    verdict on made-up input rather than needing a doctored checkout. It runs on
    every invocation: a check that cannot fail is worth nothing, and this file
-   exists because of a rule that had nothing enforcing it. */
+   exists because of a rule without anything to enforce it. */
 
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -68,7 +68,7 @@ function cmpVersion(a, b) {
 // changed: the visitor-facing paths that differ from the baseline.
 // here/base: the version this tree claims and the one the baseline claims.
 function versionVerdict(changed, here, base) {
-  if (!SEMVER.test(here)) return { ok: false, why: 'the version is not major.minor.patch: ' + here };
+  if (!SEMVER.test(here)) return { ok: false, why: 'the version is not major.minor.patch, ' + here };
   if (!changed.length) return { ok: true, why: 'nothing a visitor receives has changed' };
   if (here === base) return { ok: false,
     why: changed.length + ' visitor-facing file' + (changed.length === 1 ? '' : 's') +
@@ -80,9 +80,9 @@ function versionVerdict(changed, here, base) {
 }
 
 /* ---- the negative control ------------------------------------------------
-   Every verdict, on input this file makes up, so the decision cannot quietly
+   Every verdict, on made-up input, so the decision cannot quietly
    stop settling it. The case that matters is the third: it is the exact shape of
-   the bug this check was written for. */
+   the bug behind this check. */
 {
   const control = [
     ['a clean tree passes',            versionVerdict([], '1.0.0', '1.0.0').ok === true],
@@ -163,10 +163,11 @@ try {
   base = m ? m[1] : '';
 } catch (e) {
   // Not a skip. The ref exists -- rev-parse just verified it -- so anything
-  // failing here is this check breaking, and a broken check that reports a
-  // skip is indistinguishable from a clean tree, which is the whole failure
+  // failing here is this check breaking, and a broken check with a skip in
+  // its output is indistinguishable from a clean tree, which is the whole
+  // failure
   // this file was written to stop.
-  console.error('version: ' + ref + ' exists but could not be read: ' +
+  console.error('version: ' + ref + ' exists but could not be read, ' +
                 (e.message || '').split('\n')[0]);
   process.exit(1);
 }
@@ -179,7 +180,7 @@ if (!base) {
 const verdict = versionVerdict(changed, here, base);
 console.log('version ' + here + ' against ' + ref + ' at ' + base + ': ' + verdict.why);
 if (!verdict.ok) {
-  console.error('The version is bumped by hand in the commit that changes what a visitor sees:');
+  console.error('Bump the version by hand in the commit that changes what a visitor sees.');
   console.error('the middle number for a feature, the last for a fix.');
   process.exit(1);
 }

@@ -11,8 +11,9 @@
      before `now` is written;
    - caves: new code. The site's bytes (`was`) become a bra.l to the cave and
      nops; the cave goes at CODE 1's end, rounded up to four, or for any other
-     segment where its relocation table begins, which moves up by the cave's
-     length (the long at 8 of the segment). Caves are laid out in the order
+     segment at the place of its relocation table, which moves up by the
+     cave's length (the long at 8 of the segment). Caves are laid out in the
+     order
      here. A cave is parts: 'hex' bytes, ':name' a label, 'bXX name' a short
      branch whose opcode byte is XX, 'bra.l 0x..' and 'bsr.l 0x..' a long one
      to an offset in the segment, 'pcrel 0x.. k' a long holding that offset

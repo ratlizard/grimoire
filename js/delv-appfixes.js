@@ -5,15 +5,16 @@
    and `utilities/app_patch.mjs` write out. This is the file to edit: add
    an entry, change a line, drop one, and the applier and its check
    (`utilities/app_patch_check.mjs`) do the rest. Nothing here is the
-   program's bytes except the words each site expects to find, which is
-   what makes a wrong application, or a wrong address, stop rather than
+   program's bytes except the words expected at each site, which is what
+   makes a wrong application, or a wrong address, stop rather than
    patch.
 
    WHICH PROGRAM. Cythera 1.0.4's PowerPC slice: the PEF container in the
-   data fork, which SheepShaver, a real PowerPC Mac and the fork's PowerPC
-   route run. The 68K slice, in the resource fork's CODE resources, is not
-   touched, so a 68K Mac, and the fork and the player on their default
-   route, run none of the code changes. The resource edits (the menu bar,
+   data fork, for SheepShaver, a real PowerPC Mac and the fork's PowerPC
+   route. The 68K slice, in the resource fork's CODE resources, is not
+   touched, so nothing in the code is different on a 68K Mac, or in the
+   fork and the player on their default route. The resource edits (the
+   menu bar,
    the two STR# strings) are read by both slices. The workbench's
    `doc/executable-fixes.md` has the reading behind each entry.
 
@@ -32,11 +33,12 @@
      script      a hook's method and what it is sent, for a script's
                  writer, shown under the fix; the title states what it lets a
                  script do (19 October 2026)
-     played      where and how the fix was seen working in the game, the
-                 unpatched program beside it showing the bug; with none the
-                 Patches section marks the fix "(untested)". The maintainer
-                 asked for the mark on 30 September 2026, after a fix that
-                 read right and assembled clean hung the game when played.
+       played      where and how the fix was seen working in the game, the
+                 unpatched program beside it showing the bug; a fix with
+                 none has the mark "(untested)" in the Patches section. The
+                 maintainer asked for the mark on 30 September 2026, after
+                 a fix that read right and assembled clean hung the game
+                 when played.
      sites       [{ at, was: [words], asm: [lines] }]: a code address, the
                  words there now, and one line for each word that replaces
                  them
@@ -54,24 +56,24 @@
    as bare numbers), with `@0x...` for a code address, `@Name` for a
    routine by its mangled name and `@label` for a label in the entry's
    cave. `beq`, `bne` and the rest stand for the decoder's `bt` and `bf`.
-   `;` begins a comment. js/mac-ppc-asm.js lists what else it accepts.
+   `;` begins a comment. The rest of the accepted forms are listed in
+   js/mac-ppc-asm.js.
 
    HOOKS. A hook is a call from the program into the game's scripts,
    so that what happens at that point can be changed by a Magpie patch to
    Cythera Data rather than by another change to the program. Each calls
-   `TInterp::DoInterp` with a method number no class table uses (241 up;
-   the keys 241 to 251 appear in none) on an object, the way the program
-   already calls OnDeath (29) on a dying creature. The object's class
-   answers if it defines the method, and failing that the default method
-   script, resource 0x3000 plus the number (0x30F1 for 241), which the
-   shipped Cythera Data does not have; with no script added the
-   interpreter answers None and the program goes on as it did. A character
+   `TInterp::DoInterp` with a method number that is in no class table (241
+   up; the keys 241 to 251 appear in none) on an object, the same call as
+   for OnDeath (29) on a dying creature. The object's class answers if it
+   defines the method, and failing that the default method script,
+   resource 0x3000 plus the number (0x30F1 for 241), which is not in the
+   shipped Cythera Data; without such a script the interpreter answers
+   None and nothing in the game is different. A character
    is the object 0x4040nnnn (type 0x40, nnnn its character entry), a thing
    0x4000nnnn. None, True and False are the interpreter's words, read
    from the globals `__sinit_THeap_cp` sets (0x5000FFFF, 0x50000001,
-   0x50000000; None was written 0x5001FFFF here until 15 October 2026,
-   a misreading of `lis 0x5001; addi -1`); a number is any word whose top
-   four bits are 0.
+   0x50000000; `lis 0x5001; addi -1` is 0x5000FFFF, not 0x5001FFFF); a
+   number is any word whose top four bits are 0.
 
    A CAVE IS FAR from the code it serves, more than the 32 KB a
    conditional branch reaches, so a site branches to it unconditionally
@@ -92,12 +94,12 @@ const APP_FIXES_TARGET = {
 const APP_FIXES = [
   // ---- In place ------------------------------------------------------------
   { id: 'option-p', kind: 'fix', title: 'Option-p prints the prop record and stops, without toggling regeneration',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. With cheat mode on, Option-p for prop 1 prints the record and the saved hero’s regeneration stays off (byte 7 0x01), where the stock program turns it on (0x11)',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. With cheat mode on, Option-p for prop 1 prints the record and the saved hero’s regeneration stays off (byte 7 0x01), and on the stock program it is on (0x11)',
     bug: 'option-p also toggles regeneration',
     sites: [{ at: 0x4448C, was: [0x60000000], asm: ['b @0x446B4            ; the exit the other cases take'] }] },
 
   { id: 'drag-northwest', kind: 'fix', title: 'A one-square drag to the north-west slides the thing, as the other seven directions do',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A paper dragged one square north-west slides there with “North West”, where the stock program leaves it on its square and prints nothing. The same drag north moves it on the stock program',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A paper dragged one square north-west slides there with “North West”, and on the stock program it stays on its square with no message. The same drag north moves it on the stock program',
     bug: 'A one-square drag to the north-west does nothing',
     sites: [{ at: 0x28838, was: [0x41820064], asm: ['beq @0x28858          ; cursor 22 slides too'] }] },
 
@@ -126,7 +128,7 @@ const APP_FIXES = [
            'li 3, 0                ; not a control, so not handled', 'b @0x732E4',
            'ctl:', 'b @0x732A8'] },
 
-  { id: 'theft-moved', kind: 'fix', title: 'The theft check catches the hero taking someone else’s stuff after moving it along the ground',
+  { id: 'theft-moved', kind: 'fix', title: 'Taking someone else’s stuff counts as theft after the hero moves it along the ground',
     bug: 'Moving an item before taking it avoids the theft check',
     played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. In Cademia, with the skill for the question given to the hero, someone else’s hand mirror is dragged one square and then taken. The question with Take and Leave comes up, against no question on the stock program. For a second mirror taken from its first square, it comes up on all three',
     sites: [
@@ -140,18 +142,20 @@ const APP_FIXES = [
   // 0x55198). The default method 25 (0x3019) deletes a thing whose
   // ClassFlags have 0x10: the plate, the glass and the bell, the four bells
   // of the Tyrant's Tomb puzzle among them. From the hero's pack the two
-  // points are one square, so the test never passes. From a companion's
-  // pack it measures the companion, and the thing vanishes wherever it
+  // points are one square, so the test is never true. From a
+  // companion's pack it measures the companion, and the thing vanishes
+  // wherever it
   // lands, silently. Played on 16 November 2026 (grimoire/puzzles-kzwaiu):
   // Hector's plate dropped from three squares off was deleted, his glass
-  // dropped from beside the hero stayed. The three classes have no method
-  // 25 but the default and no broken picture, and the game's breakages
+  // dropped from beside the hero stayed. In the three classes there is no
+  // method 25 but the default and no broken picture, and the game's
+  // breakages
   // (the mirrors, a crate) go through TakeDamage with a message, so this
   // is taken for a check that misfires, not a design: the branch past the
   // call is made unconditional, and nothing a drop moves is sent method 25.
   { id: 'drop-vanish', kind: 'fix', title: 'A plate, glass or bell dropped from a companion’s pack lands where it is dropped, instead of vanishing when the companion stands more than a square from the hero',
     bug: 'A plate, glass or bell dropped from a companion’s pack vanishes',
-    played: 'fork, PowerPC and 68K, 16 November 2026, alone and with every fix. Hector waited three squares from the hero in Land King Hall, and his plate was dragged to the square beside the hero. The stock program deletes it, and the patched one leaves it there. His glass dropped from beside the hero lies there on both. On Mac OS 8.5 on 18 November 2026, alone, the same drag left the plate on the square, and the stock program deleted it',
+    played: 'fork, PowerPC and 68K, 16 November 2026, alone and with every fix. Hector waited three squares from the hero in Land King Hall, and his plate was dragged to the square beside the hero. On the stock program it is gone, and on the patched one it stays there. His glass dropped from beside the hero lies there on both. On Mac OS 8.5 on 18 November 2026, alone, the same drag left the plate on the square, and on the stock program it was gone',
     sites: [{ at: 0x55168, was: [0x40810038], asm: ['b @0x551A0            ; was ble, method 25 to a thing dropped from afar'] }] },
 
   { id: 'weight-contents', kind: 'fix', title: 'The scale and the shops weigh only the item, not the contents of an unrelated character or thing',
@@ -166,17 +170,17 @@ const APP_FIXES = [
   // (zone 37) and no other, that is length 0, and to a segment file a
   // segment of length 0 is one that is not there: TSegFileIterator steps
   // over it, so SaveToFile never copies it into the player's file, and
-  // the player's file retains the list it had. A save made on the island
-  // puts the carried things in that list; after a save anywhere else the
-  // island's list is read from the player's file again, and going back
-  // loads the old things beside the ones in hand. Here a list that would
+  // the old list stays there. A save made on the island puts the carried
+  // things in that list; after a save anywhere else the island's list is
+  // read from the player's file again, and going back loads the old
+  // things beside the ones in hand. Here a list that would
   // be empty is written as one free slot (flags 0xFF, what the routine's
   // own trimming loop treats as unused), 16 bytes, which is copied like
   // any other and replaces what was there.
   { id: 'empty-zone-save', kind: 'fix', title: 'Saving at the clearing of the hidden fortress no longer doubles everything in the hero’s inventory',
     bug: 'Saving and reverting around Tavara\u2019s ring duplicates everything carried',
-    played: 'Mac OS 8.5, 11 October 2026, the program with the fix alone and with every fix beside the stock one, the hero given stairs to the fortress and to Land King Hall: a save on the island without the fortress, the hall and a save, the island again, and the save then has 36 carried records on the stock program, the hero\u2019s six things twice, and 18 with the fix alone and with every fix. The board\u2019s route on foot (the island and a save, the ring on, the Stronghold, the ring off and a save, Revert To Saved, out by the west edge and onto the fortress\u2019s square): 34 carried on the stock program, 17 with the fix alone. Fork, PowerPC, 12 October 2026: after the save in the hall the stock program\u2019s save still holds the island\u2019s list with the 18 carried records and the fixed ones\u2019 do not; the step back to the island did not land there, so the doubled count is not shown in the fork. Mac OS 8.5, 12 October 2026, ten rounds of the island, a save, the hall, a save: the stock program stops on the tenth return with "Sorry - there has been a fatal error:Out of space for new props!", 288 carried records after four rounds; the program with the fix alone ends the ten with 18',
-    sites: [{ at: 0x6EF8, was: [0x54062036], asm: ['bl @cave               ; was slwi 6, 0, 4: the length, 16 a record'] }],
+    played: 'Mac OS 8.5, 11 October 2026, the program with the fix alone and with every fix beside the stock one, the hero given stairs to the fortress and to Land King Hall. A save on the island without the fortress, the hall and a save, the island again, and the save then has 36 carried records on the stock program, the hero\u2019s six things twice, and 18 with the fix alone and with every fix. The board\u2019s route on foot (the island and a save, the ring on, the Stronghold, the ring off and a save, Revert To Saved, out by the west edge and onto the fortress\u2019s square) gave 34 carried on the stock program and 17 with the fix alone. Fork, PowerPC, 12 October 2026. After the save in the hall the stock program\u2019s save still holds the island\u2019s list with the 18 carried records and the fixed ones\u2019 do not. The step back to the island did not land there, so the doubled count is not shown in the fork. Mac OS 8.5, 12 October 2026, ten rounds of the island, a save, the hall, and a save. On the stock program it ends on the tenth return with "Sorry - there has been a fatal error:Out of space for new props!", with 288 carried records after four rounds. With the fix alone there are 18 after the ten',
+    sites: [{ at: 0x6EF8, was: [0x54062036], asm: ['bl @cave               ; was slwi 6, 0, 4 (the length at 16 a record)'] }],
     cave: ['slwi 6, 0, 4', 'cmpwi 6, 0', 'bnelr', 'li 0, 255             ; the first slot after the characters, marked free',
            'stb 0, 0(5)', 'li 6, 16', 'blr'] },
 
@@ -190,8 +194,8 @@ const APP_FIXES = [
   // from the pack, as a player lost the mystic spear (the workbench's
   // bugs.md, and tools/save-runs/save-crash/sweep-two-zones.sh, which
   // stops the fork between the two writes). Here every segment written to
-  // a file other than the scratch file goes to the end, as a longer one
-  // does. The old table then points at the old segments, whole, until
+  // a file other than the scratch file is written at the end, like a
+  // longer one. The old table is still for the old segments, whole, until
   // SaveTOC writes the new table, and a crash leaves the previous save as
   // it was. TSegFile::Compact, which Command-S runs after every save,
   // copies the file without the space the old segments had. The scratch
@@ -201,11 +205,11 @@ const APP_FIXES = [
   // written by the save path alone.
   { id: 'save-whole', kind: 'fix', title: 'A crash in the middle of a save leaves the save before it whole, instead of losing a thing taken into another zone since',
     bug: 'A crash during a save loses a thing taken into another zone since the save before, as a player lost the mystic spear',
-    played: 'fork, PowerPC, 1 December 2026, alone. The hero picked up Cademia’s bread, jumped to Odemia and saved, and the fork was stopped every 10,000 instructions across the save. On the stock program the file stopped from 2,639,900K to 2,639,920K has the bread in neither zone’s list, and the game opens it and saves it with the bread gone. With the fix every file stopped before the new table reads as the save before, the bread on its square, and the game opens the one stopped at 2,639,960K and saves it with the bread on its square. A finished save is the stock program’s byte for byte after compaction. Mac OS 8.5, 1 December 2026, alone, two saves in Cademia written and read back, the file compacted to its size',
+    played: 'fork, PowerPC, 1 December 2026, alone. The hero picked up Cademia’s bread, jumped to Odemia and saved, and the fork was stopped every 10,000 instructions across the save. On the stock program a stop from 2,639,900K to 2,639,920K leaves the bread in neither zone’s list, and after opening and saving the file the bread is gone. With the fix every file stopped before the new table reads as the save before, the bread on its square, and after opening and saving the one stopped at 2,639,960K the bread is on its square. A finished save is the stock program’s byte for byte after compaction. Mac OS 8.5, 1 December 2026, alone, two saves in Cademia written and read back, the file compacted to its size',
     sites: [{ at: 0x7A570, was: [0x7C030000, 0x40810078],
               asm: ['b @cave               ; was cmpw 3, 0, the new length against the entry’s', 'nop                   ; was ble @0x7A5EC, in place'] }],
     cave: ['lwz 12, -30028(2)     ; the scratch file’s pointer, as SaveToFile reads it', 'lwz 12, 0(12)', 'cmplw 30, 12',
-           'bne @move             ; any other file goes to the end', 'cmpw 3, 0', 'bgt @move',
+           'bne @move             ; to the end for any other file', 'cmpw 3, 0', 'bgt @move',
            'b @0x7A5EC            ; the scratch file, no longer, in place as before', 'move:',
            'b @0x7A578            ; to the end of the file'] },
 
@@ -230,8 +234,8 @@ const APP_FIXES = [
   // halfword of the record's first word, as GetPropParent reads it for
   // every contained state; it is read before the record is rewritten and
   // its window marked first, which is only an invalidation, so the order
-  // does not matter. The nop after each call goes (the calls are local, so
-  // nothing is restored there) and the reload of the first word is the
+  // does not matter. The nop after each call is gone (the calls are local,
+  // so nothing is restored there) and the reload of the first word is the
   // register already holding it, which makes room for the one call more.
   { id: 'take-window', kind: 'fix', title: 'Moving a thing redraws the window of whatever held it',
     bug: 'A ring handed to Thersites still drawn in an open chest',
@@ -245,7 +249,7 @@ const APP_FIXES = [
             'mr 3, 27              ; the giver, as before', 'li 4, 2', 'bl @Invalidate__16TInventoryWindowFss',
             'addi 3, 29, 0         ; the receiver, as before', 'li 4, 2', 'bl @Invalidate__16TInventoryWindowFss'] }] },
 
-  // In TActiveMonster::DoMove, behaviour 113, which the destructor gives to
+  // In TActiveMonster::DoMove, behavior 113, which the destructor gives to
   // every character whose combat target has gone. All three branches (a
   // party member back to following, anyone else to their post or their
   // schedule) end in one tail that sets nutrition to 30 and the timing
@@ -253,8 +257,8 @@ const APP_FIXES = [
   // party left an area mid-fight, and one fed past 30 was cut back. The
   // tail's two middle words swap places, so the timing store has a separate
   // entry, and the party member's branch is taken; the others, and
-  // behaviour 146, which enters the tail at its start, are unchanged.
-  { id: 'target-hunger', kind: 'fix', title: 'A companion whose target is gone goes back to following, and the game leaves its hunger alone instead of setting it to 30',
+  // behavior 146, which enters the tail at its start, are unchanged.
+  { id: 'target-hunger', kind: 'fix', title: 'A companion whose target is gone goes back to following, with its hunger left alone instead of set to 30',
     played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone. Hector, with food set to 200, killed a ratlizard hatched beside the party, and the save after it had his food at 30 on the stock program and at 200 with the fix. Timon, who did not fight, kept his 5 on both. In the fork, PowerPC, 30 September 2026, two companions saved at behavior 113 followed again with their food as it was',
     bug: 'Followers\' hunger and poison clear on their own',
     sites: [
@@ -276,7 +280,7 @@ const APP_FIXES = [
   // In TStatusWindow::DrawCharStatus. A living member's figure in the party
   // bar is the tile of the type in their record's appearance word plus
   // element 1 of property 55 of the character, read by GetProperty at
-  // 0x34134; a type whose class has no property 55 hands back None
+  // 0x34134; for a type without a property 55 in its class that is None
   // (0x5000FFFF), which the shift pair here, a 28-bit sign extension, made
   // -1: the tile before the type's sheet. So Aeneas, the corpse type, was
   // drawn as the golem's last frame, and Omen, type 0, as the 1,024 bytes
@@ -288,12 +292,12 @@ const APP_FIXES = [
   // free: the clrlwi. before sets cr0 for the branch at 0x34170, and both
   // ways from it write r0 before reading it (workbench GRIMOIRE-NOTES,
   // grimoire/roster-art-fnlojp).
-  { id: 'roster-pose', kind: 'fix', title: 'The game draws a party member whose type has no figure frame at its first frame, or blank, instead of the tile before its sheet',
+  { id: 'roster-pose', kind: 'fix', title: 'A party member whose type has no figure frame is drawn at its first frame, or blank, instead of as the tile before its sheet',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. With Aeneas and Omen put in the party, the party bar draws Aeneas as his corpse and Omen as an empty box, against a golem and static on the stock program',
     sites: [{ at: 0x34160, was: [0x54632036, 0x7C632670, 0x7C630734],
       asm: ['srwi 0, 3, 23          ; 0 for a number, 160 for None, True or False', 'slw 3, 3, 0           ; the frame, or 0 when the shift is 32 or more', 'extsh 3, 3'] }] },
 
-  { id: 'tab-pane', kind: 'fix', title: 'A click on the last pixel of a character window’s tabs opens the right-hand tab, instead of blanking the window',
+  { id: 'tab-pane', kind: 'fix', title: 'A click on the last pixel of the tabs in a character window goes to the right-hand tab, instead of blanking the window',
     played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A click on the last column of the hero window’s tab strip opens Abilities, where the stock program blanks the window and its tabs',
     bug: 'Clicking one pixel blanks the status window',
     sites: [{ at: 0x2F17C, was: [0x54030FFE, 0x7C001A14, 0x7C000734, 0xB0010098, 0x7FE3FB78, 0xA8810098],
@@ -305,16 +309,15 @@ const APP_FIXES = [
       asm: ['li 0, 255', 'clrlwi. 3, 24, 24     ; the post on the party’s level?', 'beq @0x6608', 'li 0, 66', 'stb 0, 0(30)', 'b @0x661C', 'nop', 'nop', 'nop'] }] },
 
   // RepositionChar, for a character in sight with a creature, sends the
-  // creature to the new hour's post with SetWaypoint (0x6708), and the path
-  // search reads the viewer's stage for which squares are taken
+  // creature to the new hour's post with SetWaypoint (0x6708), and in the
+  // path search the taken squares are those on the viewer's stage
   // (TGameSys::CanMove through TryMove). The stage is rebuilt by SetStage,
   // which DrawRoutine and TActiveMonster::MoveAll call. BeginPlay draws, then
   // runs HeartBeat(15) and only then MoveAll, so an hour turning in a load's
   // ticks is searched on the stage of the draw before them. Halos, in his
   // chair at (22,111) at that draw, steps to (22,112) in the ticks. His old
   // square still reads taken (stage bit 0x200), and it is his only way out,
-  // so the search finds no path, SetWaypoint clears the walk (byte +76 0),
-  // and he stands there eating for the hour (workbench GRIMOIRE-NOTES, under
+  // so there is no path for him, SetWaypoint clears the walk (byte +76 0),
   // grimoire/stranded-egg-esaar1, 4 December 2026, traced in the fork). The
   // stage is now rebuilt first, at the viewer's origin (+8 and +10), as
   // MoveAll calls it, so the search sees where everyone stands. The branch
@@ -333,8 +336,8 @@ const APP_FIXES = [
   // (0xFF). A dead one is passed over and its record left as it was. A
   // character killed in play had it hidden by TActiveMonster::Die (the 0xFF
   // at 0x46CE8). For one never alive, Peirithous (96) and the empty records
-  // from 130 up, it is the blank record a new game starts with, flags 0 at
-  // (0,0) with type 0: a body in the north-west corner of every zone, named
+  // from 130 up, it is the blank record of a new game, flags 0 at (0,0)
+  // with type 0: a body in the north-west corner of every zone, named
   // "Nothing" by the blank tile. The dead are hidden now as the living
   // elsewhere are. Record 0 is dead and so was always passed over, and the
   // first pass of the loop is for record 1, so that it still is (its first
@@ -347,39 +350,39 @@ const APP_FIXES = [
       { at: 0x805C, was: [0x3BE00000], asm: ['li 31, 1              ; from character 1'] },
       { at: 0x8088, was: [0x418200C8], asm: ['beq @0x813C           ; dead: hidden'] }] },
 
-  { id: 'gamepad-keys', kind: 'fix', title: 'A gamepad’s Use, Attack, Look and Talk buttons each send a separate key',
+  { id: 'gamepad-keys', kind: 'fix', title: 'The Use, Attack, Look and Talk buttons of a gamepad are each a separate key',
     sites: [
       { at: 0xACB70, was: [0x3800004C], asm: ['li 0, 85              ; Use: U'] },
       { at: 0xACBA0, was: [0x38000055], asm: ['li 0, 65              ; Attack: A'] },
       { at: 0xACBD0, was: [0x38000054], asm: ['li 0, 76              ; Look: L'] },
       { at: 0xACC00, was: [0x38000041], asm: ['li 0, 84              ; Talk: T'] }] },
 
-  // The multi-button mouse switch (UI Prefs byte 1 bit 2, which nothing in
-  // the game sets; the workbench's cheats.md, *Bit 2 of byte 1*): with it on,
-  // TDelverApp::MyGetEvent tests which button went down and adds a modifier
-  // to the click, Command for button 2, Control for 3, Option for 4, Shift
-  // for 5. A two-button mouse's right button is button 2, and SheepShaver
-  // sends a right-click as the second button and a middle click as the third
-  // (its SDL front end, ADBMouseDown(1) and (2)), so as shipped a right-click
-  // is a Command-click, which nothing in the game answers, and the contextual
-  // menu is on the middle button. The two constants swapped put Control, the
-  // contextual menu at once, on button 2. Does nothing unless the switch is
-  // on in the preferences file (grimoire's Preferences tab, Extra mouse
-  // buttons), and nothing where the emulator passes one button only, as
-  // Infinite Mac's SheepShaver does; whether Mac OS's mouse driver hands
-  // the game a second button at all is untried.
+  // The multi-button mouse switch (UI Prefs byte 1 bit 2, never set anywhere
+  // in the game; the workbench's cheats.md, *Bit 2 of byte 1*): with it on,
+  // TDelverApp::MyGetEvent tests which button is down and adds a modifier to
+  // the click, Command for button 2, Control for 3, Option for 4, Shift for
+  // 5. A two-button mouse's right button is button 2, and SheepShaver sends a
+  // right-click as the second button and a middle click as the third (its SDL
+  // front end, ADBMouseDown(1) and (2)), so as shipped a right-click is a
+  // Command-click, which does nothing in the game, and the contextual menu is
+  // on the middle button. The two constants swapped put Control, the
+  // contextual menu without a wait, on button 2. Does nothing unless the
+  // switch is on in the preferences file (grimoire's Preferences tab, Extra
+  // mouse buttons), and nothing where there is only one button from the
+  // emulator, as in Infinite Mac's SheepShaver; whether the game is handed a
+  // second button at all by Mac OS's mouse driver is untried.
   { id: 'right-click', kind: 'fix', title: 'With Extra mouse buttons on, a right-click opens the contextual menu, as Control-click does, and the middle button clicks with Command',
     sites: [
       { at: 0x12D20, was: [0x60000100], asm: ['ori 0, 0, 4096        ; button 2: Control, the contextual menu'] },
       { at: 0x12D34, was: [0x60001000], asm: ['ori 0, 0, 256         ; button 3: Command'] }] },
 
-  // A menu a script shows (TPickMode, the "Where Is" lists above all) draws
-  // its rows 4 pixels apart: DrawTheList offsets each row by the tallest
-  // item's height at 28 of the mode plus 4. The code that makes the scroll
-  // bar (0x3F9DC on, before its NewControl) counts the rows that fit by the
-  // height alone, the box's bottom minus its top of 20 over 20 pixels, so it
-  // needs 11 rows to fit where 9 are drawn and sets the bar's maximum two
-  // short: the last two entries of any list longer than the box are never
+  // In a menu from a script (TPickMode, the "Where Is" lists above all) the
+  // rows are 4 pixels apart: DrawTheList offsets each row by the tallest
+  // item's height at 28 of the mode plus 4. For the scroll bar (0x3F9DC on,
+  // before its NewControl) the rows that fit are counted by the height
+  // alone, the box's bottom minus its top of 20 over 20 pixels, so it needs
+  // 11 rows to fit where 9 are drawn and sets the bar's maximum two short:
+  // the last two entries of any list longer than the box are never
   // shown. That is the board's "the last two" missing from Land King Hall's,
   // Odemia's and Pnyx's lists, Catamarca's 9 of 10, and Cademia's 18 (its 22
   // cut to 20 by menu-items' limit, then two). The count is the height plus
@@ -390,7 +393,7 @@ const APP_FIXES = [
   // the plus 4 goes in there too, in place of an extsh of the quotient that
   // a row count cannot need, since the halfword store uses the low half.
   { id: 'menu-scroll', kind: 'fix', title: 'Long lists of dialogue choices (like Where Is\u2026) now scroll to the last entry instead of stopping two short',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, with menu-items and with every fix. Antenor’s Where Is list in Cademia, 21 places, scrolls to its last, Kosha, where the stock program stops at Catamarca, the 18th',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, with menu-items and with every fix. Antenor’s Where Is list in Cademia, 21 places, scrolls to its last, Kosha, and on the stock program it stops at Catamarca, the 18th',
     bug: '"Where Is" lists stop short',
     sites: [
       { at: 0x3F9DC, was: [0xA81F001C, 0xA8810048, 0xA8630004, 0x833F0014, 0x7C641850],
@@ -403,13 +406,13 @@ const APP_FIXES = [
   // an imported combat AI into User Custom Data, freed the cached copy of
   // entry 0 of the segment's page instead of the segment's, and kept the last
   // archive it found the segment in, the oldest, so the scenario's default for
-  // user slots 1 to 7 came back. The first site finds the entry before the
-  // free; the second stops at the first archive found, the newest, as AddFile
-  // orders them (the workbench's bugs.md, Found reading the program's archive
-  // code).
-  { id: 'ai-import', kind: 'fix', title: 'A combat AI imported in the user behavior editor is used at once, instead of after the game starts again, and replaces the old copy in memory',
+  // user slots 1 to 7 came back. At the first site it is the entry before the
+  // free; at the second the search ends at the first archive with the segment,
+  // the newest, as AddFile orders them (the workbench's bugs.md, Found reading
+  // the program's archive code).
+  { id: 'ai-import', kind: 'fix', title: 'A combat AI imported in the user behavior editor is in effect immediately, instead of after a restart of the game, and replaces the old copy in memory',
     bug: 'A combat AI imported into user slots 1 to 7 is not used until the game is started again, and a recompiled AI can keep its old copy',
-    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone. Aethon was in the party on user strategy 1 in Cademia, with a ruffian hatching beside the hero, and Pass AI was imported into the first row of Edit User Strategies before the fight. Both programs printed "Combat AI #1 compiled.". On the stock program the row still read "Attack Nearest" and Aethon killed the ruffian. With the fix the row read "Pass AI", Aethon never struck in forty turns, and the save had the ruffian at 20 of 20 health. In the fork, both halves, 30 November 2026, alone and with every fix, Aethon was in the party on user strategy 1 in Cademia, with a ruffian hatching beside the hero. A file with one line, Pass(10), was imported into the first row of Edit User Strategies, and then the fight began. The stock program printed "Combat AI #1 compiled." and still named the strategy "Attack Nearest", and Aethon killed the ruffian. With the fix the strategy was named "Pass AI", Aethon never struck, and the ruffian ended at 20 of 20 health. On PowerPC the fix also replaces an AI that combat has already read. Aethon fought on user strategy 8 with a copy of Attack Nearest, and then a file of the same length that only passes went into that row. The stock program went on with the old copy, and Aethon kept striking (the ruffian from 213 to 142 health). With the fix he stopped. On 68K the same test left the ruffian at 69 of 250 health on the stock program, and at 198 with the fix alone and 190 with every fix',
+    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone. Aethon was in the party on user strategy 1 in Cademia, with a ruffian hatching beside the hero, and Pass AI was imported into the first row of Edit User Strategies before the fight. The message "Combat AI #1 compiled." was the same on both programs. On the stock program the row still read "Attack Nearest" and Aethon killed the ruffian. With the fix the row read "Pass AI", Aethon never struck in forty turns, and the save had the ruffian at 20 of 20 health. In the fork, both halves, 30 November 2026, alone and with every fix, Aethon was in the party on user strategy 1 in Cademia, with a ruffian hatching beside the hero. A file with one line, Pass(10), was imported into the first row of Edit User Strategies, and then the fight began. On the stock program the message was "Combat AI #1 compiled." and the strategy was still "Attack Nearest", and Aethon killed the ruffian. With the fix the strategy was named "Pass AI", Aethon never struck, and the ruffian ended at 20 of 20 health. On PowerPC the fix also replaces an AI that combat has already read. Aethon fought on user strategy 8 with a copy of Attack Nearest, and then a file of the same length that only passes went into that row. On the stock program the old copy was still in use and Aethon kept striking (the ruffian from 213 to 142 health). With the fix he stopped. On 68K the ruffian ended the same test at 69 of 250 health on the stock program, and at 198 with the fix alone and 190 with every fix',
     sites: [
       { at: 0x7D9BC,
         was: [0x801B0000, 0x28000000, 0x41820020, 0x807C0000, 0x38A00001, 0x809B0000, 0x4BFFEF7D, 0x60000000,
@@ -427,9 +430,9 @@ const APP_FIXES = [
   // than 100%" (the workbench's bugs.md, Found reading the combat AI's
   // compiler; seen on Mac OS 8.5). The loop's store is a call to a cave.
   // When the sum, still a full word in r0, passes 100, the cave stores 101
-  // instead, every later digit leaves 101 there, and the test after the
-  // loop gives the error. The routine saved its return address on entry,
-  // so the bl is free.
+  // instead, every later digit leaves 101 there, and the error is from the
+  // test after the loop. The return address is saved on entry, so the bl
+  // is free.
   { id: 'ai-weight', kind: 'fix', title: 'A combat AI file with a weight over 100 gives an error when imported, instead of compiling with the weight wrapped around (300 as 44)',
     played: 'Mac OS 8.5, PowerPC, 28 October 2026, a file with #300 imported in the user behavior editor gave “Weight higher than 100%”, where the stock program compiled it as 44',
     bug: 'An imported combat AI weight over 255 wraps round instead of giving an error',
@@ -438,12 +441,13 @@ const APP_FIXES = [
 
   // SCombatAIEntry::CompileLine counted the modifiers of a chain such as
   // enemy.ByStrongest.ByRange.Pick and gave "Maximum number of modifiers
-  // exceeded" at the fourth, though a compiled line has four bytes for
-  // them, 4 to 7, the evaluator (CalculateObject) applies four and
+  // exceeded" at the fourth, though there are four bytes for them in a
+  // compiled line, 4 to 7, the evaluator (CalculateObject) applies four
+  // and
   // DecompileObject reads four (bugs.md, as above). The modifier goes into
   // byte 3 plus the count, so a fourth fills byte 7. The test is for a fifth.
   { id: 'ai-mods', kind: 'fix', title: 'A combat AI file may chain four modifiers, as a compiled rule has room for, instead of three',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, a file with enemy.ByStrongest.ByRange.ByDamage.Pick imported in the user behavior editor compiled, and the rule the game wrote has all four modifiers, where the stock program gave “Maximum number of modifiers exceeded”. With status-wrap, a fifth modifier still gave that error',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, a file with enemy.ByStrongest.ByRange.ByDamage.Pick imported in the user behavior editor compiled, and the rule the game wrote has all four modifiers, and on the stock program it was “Maximum number of modifiers exceeded”. With status-wrap, a fifth modifier still gave that error',
     bug: 'An imported combat AI file with four modifiers in a chain gives "Maximum number of modifiers exceeded"',
     sites: [{ at: 0xAE72C, was: [0x2C000004], asm: ['cmpwi 0, 5            ; was cmpwi 0, 4, so a fifth modifier is the error'] }] },
 
@@ -468,15 +472,16 @@ const APP_FIXES = [
   // GetToken copied a word of an AI file's line into its caller's buffer
   // with no bound. CompileLine's buffer at 77(1) has 67 bytes before the
   // registers it saved and CompileHeader's at 56(1) 64, so a long word ran
-  // over the frame: one of 200 letters in an imported file stopped the Mac
-  // with the letters in the program counter (bugs.md, as above). GetToken
+  // over the frame: after one of 200 letters in an imported file the Mac
+  // was dead with the letters in the program counter (bugs.md, as above).
+  // GetToken
   // is a leaf with its return address in the link register, so both sites
   // branch, not call. The first sets r7, free in the routine, to the 64th
   // byte of the buffer. The second moves the copy's pointer on only while
   // it is below r7, so a longer word is cut to 63 characters, the line
   // goes on after it, and the 0 the routine ends with is the 64th byte.
   { id: 'ai-token', kind: 'fix', title: 'A very long word in an imported combat AI file is cut short, instead of crashing the Mac',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with status-wrap, a file with a word of 200 letters gave “Unknown action” and the game went on, where the stock program stopped the Mac. A file whose first word, in place of NAME, has 200 letters gave “Expecting Script NAME”, where the stock program stopped the Mac the same way',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with status-wrap, a file with a word of 200 letters gave “Unknown action” and play went on, and on the stock program the Mac stopped. A file whose first word, in place of NAME, has 200 letters gave “Expecting Script NAME”, and on the stock program the Mac stopped the same way',
     bug: 'A very long word in an imported combat AI file crashes the Mac',
     sites: [{ at: 0xADE38, was: [0x38000000], asm: ['b @cave               ; was li 0, 0'] },
             { at: 0xADF54, was: [0x38840001], asm: ['b @next               ; was addi 4, 4, 1'] }],
@@ -488,10 +493,10 @@ const APP_FIXES = [
   // the last row, and 0 on every fresh row. Inside Macintosh gives a
   // nonzero offset as the mark of a line's first run, the case in which a
   // word wider than the line is broken at a character. With 0 such a word
-  // broke at offset 0, so the routine added an empty row and tried the
-  // same word again, without end: a word of 60 letters in an imported AI
-  // file's error line blanked the status pane and stopped the game on
-  // Mac OS 8.5, stock and patched alike (bugs.md, Found reading the combat
+  // broke at offset 0, so there was an empty row and the same word again,
+  // without end: a word of 60 letters in an imported AI file's error line
+  // blanked the status pane and stopped the game on Mac OS 8.5, stock and
+  // patched alike (bugs.md, Found reading the combat
   // AI's compiler). The offset is 1 on every pass, so a word too wide for
   // a fresh row is split at the last character that fits.
   { id: 'status-wrap', kind: 'fix', title: 'A word too wide for the status pane is split across lines, instead of stopping the game',
@@ -506,14 +511,14 @@ const APP_FIXES = [
   // field too wide for the last row went to a new row with no test either.
   // Twenty topics filled three rows and put the field on a fourth, under
   // them and against the description below (Mac OS 8.5, 28 October 2026,
-  // with fifteen topics added to Alaric's description). Now a field whose
-  // row passes the bottom, or that would wrap to such a row, goes where the
-  // last topic was and that topic is left out, until the field fits. The
-  // routine already leaves out the topics of a row that does not fit.
+  // with fifteen topics added to Alaric's description). Here a field whose
+  // row passes the bottom, or that would wrap to such a row, is in place of
+  // the last topic, and that topic is left out, until the field fits. The
+  // topics of a row that does not fit are already left out in the routine.
   // r28 and r24 are the field's left and top, r27 the count of topics, and
   // 126(1) the area (top, left, bottom, right).
   { id: 'conv-field', kind: 'fix', title: 'The conversation’s typing field stays inside the conversation, instead of going under a full list of topics',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with fifteen topics added to Alaric’s description the field showed on the third row in place of the last two topics, and “job” typed into it had his answer, where the stock program put the field on a fourth row under the area. Alaric’s shipped conversation showed as in the stock program',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with fifteen topics added to Alaric’s description the field was on the third row in place of the last two topics, and “job” typed into it had his answer, and on the stock program the field was on a fourth row under the area. Alaric’s shipped conversation was the same on both',
     bug: 'With a long list of topics, the typing field is drawn below the conversation area',
     sites: [{ at: 0x3EF2C, was: [0x7EA30734], asm: ['b @cave               ; was extsh 3, 21'] }],
     cave: ['check:', 'add 3, 24, 22         ; the field’s row', 'lha 4, 130(1)', 'cmpw 3, 4', 'bgt @drop',
@@ -524,15 +529,15 @@ const APP_FIXES = [
            'lhax 24, 1, 3', 'addi 3, 3, 2', 'lhax 28, 1, 3', 'b @check',
            'wrap:', 'lha 28, 128(1)', 'add 24, 24, 22', 'done:', 'b @0x3EF54'] },
 
-  // TGameViewer::MagicMap, the overload the automap draws with, paints a
-  // thing on the map over the squares its picture spans. It sets one extent
-  // from the tile flag 0x80, two squares wide, and another from 0x40, two
-  // tall, and swaps them for a turned thing. The column loop reads the first
-  // at 120(1), and the row loop read the same one, so a wide thing painted a
-  // 2-by-2 block and a tall one a single square. The row loop reads the
+  // TGameViewer::MagicMap, the overload for the automap, paints a thing on
+  // the map over the squares its picture spans. It sets one extent from the
+  // tile flag 0x80, two squares wide, and another from 0x40, two tall, and
+  // swaps them for a turned thing. The column loop is by the first, at
+  // 120(1), and the row loop was by the same one, so a wide thing painted a
+  // 2-by-2 block and a tall one a single square. The row loop is now by the
   // second, at 118(1).
   { id: 'automap-span', kind: 'fix', title: 'Things two squares wide or tall show on the automap in their true shape',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with two things beside the hero given pictures two squares wide and two squares tall, the automap showed them as 2 by 1 and 1 by 2, where the stock program showed a 2-by-2 block and a single square',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with two things beside the hero given pictures two squares wide and two squares tall, they were 2 by 1 and 1 by 2 on the automap, and on the stock program a 2-by-2 block and a single square',
     bug: 'On the automap a thing two squares wide shows as a 2-by-2 block, and one two squares tall as one square',
     sites: [{ at: 0x61084, was: [0xA8010078], asm: ['lha 0, 118(1)         ; was lha 0, 120(1): the rows’ extent'] }] },
 
@@ -547,7 +552,7 @@ const APP_FIXES = [
   // row is full. 72(1) is the button's rectangle (top, left, bottom, right),
   // and r0 is the pane's edge minus 2.
   { id: 'more-button', kind: 'fix', title: 'The status pane’s "more" button is always full width, instead of narrowing to nothing after a full row',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with the map’s description cut into twenty pieces that move the row’s end toward the edge a few pixels at a pause, the button stayed 32 pixels wide against the edge and a click on it went on, where the stock program narrowed it to a sliver and then drew none, and the same click did nothing. Pauses with room to spare showed the same pixels in both',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with the map’s description cut into twenty pieces that move the row’s end toward the edge a few pixels at a pause, the button was still 32 pixels wide against the edge and a click on it went on. On the stock program it narrowed to a sliver and then vanished, and the same click did nothing. At pauses with room to spare the pixels were the same in both',
     bug: 'After a row of text that reaches the status pane’s right edge, the "more" button is a sliver or is not drawn at all',
     sites: [{ at: 0x39B8C, was: [0xB001004E, 0xA801004E, 0xA8840002, 0x7C040050, 0x2C000020, 0x40810010, 0xA881004A, 0x38040020, 0xB001004E],
       asm: ['lha 4, 74(1)          ; was sth 0, 78(1): the left edge', 'addi 4, 4, 32', 'cmpw 0, 4', 'ble @0x39BA0',
@@ -558,7 +563,7 @@ const APP_FIXES = [
   // the freed archive. The branch goes to the clearing instead of past it.
   { id: 'open-during-play', kind: 'fix', title: 'Opening another saved game during play clears every reference to the game it closes, so nothing is read from memory it freed',
     bug: 'Opening another saved game during play leaves the archive table on freed memory',
-    played: 'fork, both halves, 30 November 2026, alone and with every fix. A save with every square of Cademia marked as seen was loaded. A copy of it without that map was then opened with Open Game and Don\'t Save. Ten turns later the copy was saved. On the stock program, with the fix alone and with every fix, the copy was saved with the 116 squares in view and none of the others, as when it is opened at the start. So the stock program shows no sign of the fault in this test, and the fix changes nothing that can be seen. The 68K half gave the same result',
+    played: 'fork, both halves, 30 November 2026, alone and with every fix. A save with every square of Cademia marked as seen was loaded. A copy of it without that map was then opened with Open Game and Don\'t Save. Ten turns later the copy was saved. On the stock program, with the fix alone and with every fix, the copy was saved with the 116 squares in view and none of the others, as when it is opened at the start. So there is no sign of the fault on the stock program in this test, and no visible change with the fix. The result was the same for the 68K half',
     sites: [{ at: 0x7DC54, was: [0x41820028], asm: ['beq @0x7DC6C          ; no cached copy: clear the entry all the same'] }] },
 
   // GetGlobStr, global string 1, the part of the day the scripts' greetings
@@ -568,7 +573,7 @@ const APP_FIXES = [
   // workbench's bugs.md, Found reading the program's script callbacks).
   { id: 'afternoon', kind: 'fix', title: 'People say "Good afternoon" from noon to six, instead of "Good evening" all afternoon',
     bug: '"Good afternoon" is never printed',
-    played: 'fork, PowerPC and 68K, 24 October 2026, from the pinned save, with sixteen option-t presses to 13:00, a jump to the square south of Laodice in zone 13 and Talk. The stock program has "Good evening, citizen." and the fix alone and every fix "Good afternoon, citizen." At 19:00 the stock program and the fix alone both have "Good evening, citizen." Mac OS 8.5, 26 November 2026, the fix alone beside stock, the same steps to 13:09. Laodice\'s greeting is "Good evening, citizen." on the stock program and "Good afternoon, citizen." with the fix',
+    played: 'fork, PowerPC and 68K, 24 October 2026, from the pinned save, with sixteen option-t presses to 13:00, a jump to the square south of Laodice in zone 13 and Talk. It is "Good evening, citizen." on the stock program and "Good afternoon, citizen." with the fix alone and with every fix. At 19:00 it is "Good evening, citizen." on the stock program and with the fix alone. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the same steps to 13:09. Laodice\'s greeting is "Good evening, citizen." on the stock program and "Good afternoon, citizen." with the fix',
     sites: [{ at: 0x93D70, was: [0x2C1F0006], asm: ['cmpwi 31, 18          ; was 6'] }] },
 
   // GMSIdle, run at every idle, calls GMSTune::Idle to learn whether the spot
@@ -602,7 +607,7 @@ const APP_FIXES = [
 
   // ---- New code ---------------------------------------------------------------
   { id: 'containers-weight', kind: 'fix', title: 'A thing put in a container someone carries counts against that carrier’s weight too',
-    played: 'fork, 68K, 22 October 2026, alone. With the hero’s Body set to 1 by an edit, a sack in the pack opened by a double-click and a flatbread dragged from the floor into it, the fix answers "There isn’t room." and the bread stays on the floor, against the bread put in the sack unpatched. With the hero’s Body as it was, the fix lets the bread in. Mac OS 8.5, 26 November 2026, the PowerPC half alone beside stock, a hero of Body 0 with the worn pouch opened and a half disk dragged from the floor into it. The fix answers "There isn’t room." and the stock program puts the disk in the pouch. At Body 17 the fix lets it in',
+    played: 'fork, 68K, 22 October 2026, alone. With the hero’s Body set to 1 by an edit, a sack in the pack opened by a double-click and a flatbread dragged from the floor into it, the answer is "There isn’t room." and the bread stays on the floor. On the stock program the bread is in the sack. With the hero’s Body as it was, the bread goes in with the fix too. Mac OS 8.5, 26 November 2026, the PowerPC half alone beside stock, a hero of Body 0 with the worn pouch opened and a half disk dragged from the floor into it. The answer is "There isn’t room." with the fix, and on the stock program the disk is in the pouch. At Body 17 it goes in with the fix too',
     bug: 'Containers let the hero carry any weight',
     sites: [{ at: 0x5423C, was: [0x40810018], asm: ['b @cave               ; was ble 0x54254'] }],
     cave: [
@@ -663,7 +668,7 @@ const APP_FIXES = [
   // target is chosen, and the rejection cancels it, so a click on someone out
   // of reach now steps once and prints [Cancel], where the shipped program
   // printed [Cancel] without the step; the spell is cast again to go on.
-  // With the data fix spell-cost-after-target the cancelled cast costs no
+  // With the data fix spell-cost-after-target the canceled cast costs no
   // magic. A held click chasing the target was considered and set aside
   // (the maintainer, 4 October 2026): a held click on a thing already opens
   // the Commands popup (GetGesture's verdict 3), and one click, one step
@@ -673,19 +678,19 @@ const APP_FIXES = [
   // as MouseRoutine calls it, then FindFirstStep for the first square,
   // turned into MoveCommand's direction through the table MouseRoutine
   // turns a click's offset into a cursor with (TOC -3258, five by five,
-  // index (dy + 2) * 5 + dx + 2: the ring about the centre is the
-  // directions 0 to 7, north clockwise, the centre 9). FindPath answers
+  // index (dy + 2) * 5 + dx + 2: the ring about the center is the
+  // directions 0 to 7, north clockwise, the center 9). FindPath answers
   // 32767 when the target is more than 15 squares off or nothing nearer
   // was found, and that answer makes no step.
   // FINDFIRSTSTEP NEVER RETURNED, and the first design, played on 30
   // September 2026, hung the game on the first such click. It walks back
   // from the square FindPath reached to the start, which FindPath marks
   // with the byte -1 (li 4, -1; stb 4, 15(26)), and stops when the byte it
-  // reads with lbz and extsb equals 255 (cmpwi 0, 255 at 0x5A9AC): a
-  // sign-extended byte never does, so on the start square it walks on for
-  // ever. The compare is made against -1. Its one shipped caller, a branch
-  // of TActiveMonster::DoMove (0x4CD08), would have hung the same way; the
-  // corrected word mends that branch too.
+  // reads with lbz and extsb equals 255 (cmpwi 0, 255 at 0x5A9AC): that is
+  // never true of a sign-extended byte, so on the start square it walks on
+  // for ever. The compare is made against -1. Its one shipped caller, a
+  // branch of TActiveMonster::DoMove (0x4CD08), would have hung the same
+  // way; the corrected word mends that branch too.
   // THE HOTKEYS. A command armed by its key (U, G, A, T, L; TOC -29912)
   // goes down MouseRoutine's other branch, where Use (0x272CC) and Take
   // (0x27348) out of reach go straight to the branch's end at 0x27378 and
@@ -739,8 +744,9 @@ const APP_FIXES = [
   //   talks at any distance in sight. A shopkeeper behind a counter, whom no
   //   path reaches, is talked to from the nearest square the path finder
   //   finds.
-  // - Attack (1) on a thing attacks first, as the shipped game does, so a
-  //   missile weapon or a spell still acts from where the hero stands.
+  // - Attack (1) on a thing attacks first, the same as in the shipped
+  //   game, so a
+  //     missile weapon or a spell still acts from where the hero stands.
   //   AttackCommand(s) calls the attack script (DoInterp, method 28). When
   //   the answer is not a number and the target is a character, it prints
   //   "It is too far away to attack" (0x55408) and returns without a turn.
@@ -756,16 +762,16 @@ const APP_FIXES = [
   // The button test is the one TDroppableWindow::MouseRoutine's held walk
   // makes (0x287B0): StillDown for the mouse, or ISButton, which is
   // InputSprocket's and reads a game controller's three buttons
-  // (ISpElement_GetSimpleState), never the mouse. Until 24 November 2026
-  // the walk tested ISButton alone, so on Mac OS 8.5 a mouse press during
-  // the walk, held from 0.06 s after the click or made at 1 s, did not
-  // stop it. StillDown would not do here, since it is false once the
-  // click's mouse-up is queued, so the walk calls Button (its glue at
+  // (ISpElement_GetSimpleState), never the mouse. With ISButton alone in
+  // the walk's test, a mouse press during the walk on Mac OS 8.5, held
+  // from 0.06 s after the click or made at 1 s, did not stop it (24
+  // November 2026). StillDown would not do here, since it is false once
+  // the click's mouse-up is queued, so the walk calls Button (its glue at
   // 0xC30D8), which reads the button as it is. The walk begins while the
-  // click itself is still held, and a first build that stopped on Button
-  // alone ended every walk after one step. So the walk stops only on a
-  // press after a step has seen the button up, a flag at 68(1) of
-  // approach's frame, and a tap has to still be down when a step begins.
+  // click itself is still held, and with a stop on Button alone every
+  // walk ended after one step. So the walk stops only on a press after a
+  // step has seen the button up, a flag at 68(1) of approach's frame, and
+  // a tap has to still be down when a step begins.
   // The mouse-down of the press stays in the queue and acts as a click
   // after the walk stops. FindPath looks no further than 15 squares from the view's
   // center, which ends a long walk before the count does. A fight does not
@@ -777,7 +783,7 @@ const APP_FIXES = [
   // short of the thing; that step goes nowhere the walk could not reach.
   { id: 'walk-path', kind: 'change', title: 'A command chosen by its key and clicked on something out of reach walks the hero there one step a turn and then acts, instead of taking one step a click',
     needs: ['walk-to'],
-    played: 'Mac OS 8.5, 18 and 24 November 2026, with the walk-to fix applied too. In Land King Hall, G and a click on dough three squares off walked the hero there and took it, and the stock program did nothing. G and a click on a pail four squares off walked the hero there and took it, and a mouse press half a second into the walk stopped it short with nothing taken, where the build before 24 November walked on and took the pail',
+    played: 'Mac OS 8.5, 18 and 24 November 2026, with the walk-to fix applied too. In Land King Hall, G and a click on dough three squares off walked the hero there and took it, and on the stock program there was no response. G and a click on a pail four squares off walked the hero there and took it, and a mouse press half a second into the walk stopped it short with nothing taken, where the build before 24 November walked on and took the pail',
     sites: [{ at: 0x2722C, was: [0x80A28B28], asm: ['b @cave               ; was lwz 5, -29912(2)'] },
             { at: 0x55418, was: [0x48000014], asm: ['b @tooFar             ; was b 0x5542C'] },
             { at: 0x5542C, was: [0x800100A8], asm: ['b @attackEnd          ; was lwz 0, 168(1)'] }],
@@ -851,27 +857,27 @@ const APP_FIXES = [
   // sets 12 bytes of cell data in it, and the List Manager stores its cell
   // data at 16-bit offsets: "The List Manager cannot maintain lists that
   // occupy more than 32 KB of memory" (More Macintosh Toolbox, page 405 of
-  // the PDF), so past about 2,730 rows LSetCell fails and the new lines draw
-  // as blank rows, 453's "lots of big empty spaces". Both of AppendEntry's
-  // LAddRow calls go through a cave now that, with 2,688 rows or more, first
+  // the PDF), so past about 2,730 rows LSetCell fails and the new lines are
+  // blank rows, 453's "lots of big empty spaces". Both of AppendEntry's
+  // LAddRow calls are through a cave now that, with 2,688 rows or more, first
   // deletes the list's top entry, its header row and every text row under it
   // (the rows whose cell has 255 in its second byte), and moves the row about
   // to be added, and the caller's copy of it at 92(1) (172 from the cave's
-  // frame), up by as many. Until 28 October 2026 it deleted one row, which
-  // could leave text rows with no header above them, and a click on one made
-  // TJournal::MouseRoutine walk up past row 0 looking for its header. A
-  // cell's data is at its offset in cellArray (86 of the list, a halfword a
-  // cell, the top bit the selection) into the cells handle (80); the count
-  // stops at the last row. The cave's arguments go at 56 and up, above the
-  // parameter area, since a callee may store its arguments there. The
-  // journal file has every entry; only the window
-  // shows the newest 2,688 lines. The call replaced was a glue call, after
-  // which AppendEntry reloads its TOC from 20(1); for the first LAddRow
-  // nothing has stored it there yet, so the cave does, as a glue stub would.
+  // frame), up by as many. Deleting one row could leave text rows with no
+  // header above them, and a click on one made TJournal::MouseRoutine walk up
+  // past row 0 looking for its header. A cell's data is at its offset in
+  // cellArray (86 of the list, a halfword a cell, the top bit the selection)
+  // into the cells handle (80); the count stops at the last row. The cave's
+  // arguments go at 56 and up, above the parameter area, since a callee may
+  // store its arguments there. Every entry is in the journal file, and only
+  // the newest 2,688 lines are in the window. The call replaced was a glue
+  // call, after which AppendEntry reloads its TOC from 20(1); for the first
+  // LAddRow nothing has stored it there yet, so the cave does, as a glue stub
+  // would.
   // Packing a row into fewer bytes was the other design, and only moves the
   // limit.
   { id: 'journal-rows', kind: 'fix', title: 'In a long journal every row in the window is readable and the oldest entries leave it, instead of the oldest rows showing the wrong day, speaker and no text',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with a save given 1,500 journal notes, about 3,000 rows, the window began at note 157 and every row read right to note 1,500, and a note taken then showed at the end, where the stock program drew its top rows with "Day 0", the cave as the speaker and no text, and its later rows right',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, with a save given 1,500 journal notes, about 3,000 rows, the window began at note 157 and every row read right to note 1,500, and a note taken then was at the end. On the stock program the top rows were "Day 0", the cave as the speaker and no text, and the later rows were right',
     bug: 'The journal breaks when it gets too long',
     sites: [
       { at: 0x78684, was: [0x4804A4B5], asm: ['bl @cave              ; was bl LAddRow, the entry’s header'] },
@@ -903,7 +909,7 @@ const APP_FIXES = [
   // destructor, which reads r0 and r3 again; DisposeGWorld is called at its
   // glue, and the TOC is reloaded from the cave's frame after it.
   { id: 'window-leak', kind: 'fix', title: 'A closed bag or character window frees its drawing buffer, instead of a hundred openings running the game out of memory',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, the hero’s window opened and closed 150 times with no alert, where the stock program ran out of memory near the 95th',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, the hero’s window opened and closed 150 times with no alert, and on the stock program the memory was gone near the 95th',
     bug: 'Opening and closing bag or character windows about a hundred times runs the game out of memory',
     sites: [{ at: 0x310E0, was: [0x281E0000, 0x4182001C], asm: ['bl @cave              ; was cmplwi 30, 0, which is never 0 here', 'nop                   ; was bt 2, 0x31100'] }],
     cave: ['mflr 0', 'stw 0, 8(1)', 'stwu 1, -64(1)',
@@ -926,10 +932,10 @@ const APP_FIXES = [
   // word at 4 of its character record (field 0x24), and leaves the word at
   // 20 (field 0x25) as it was, to put back on waking. A creature is given
   // its unit once, when it is built, from its map record's type, so one
-  // built while asleep was given 264's, which the shipped table does not
-  // have (the scenario fix sleeping-units gives 264 a copy of the man's,
-  // the one unit a table can give every sleeper). Both places a sleeper is
-  // built have the real type. A named character (below 256) is built by
+  // made while asleep was given 264's, which is not in the shipped table
+  // (the scenario fix sleeping-units gives 264 a copy of the man's, the
+  // one unit possible for every sleeper in a table). Both places a sleeper
+  // is built have the real type. A named character (below 256) is built by
   // HatchEgg through the short constructor, and its record's word at 20
   // has its type. A creature from an egg is rebuilt from a saved game
   // by the stream constructor, which has just read its template's number
@@ -951,7 +957,7 @@ const APP_FIXES = [
   // never came from the unit on that path. The data fix seldane-asleep
   // swaps a Seldane on a pallet to type 209, "sleeping seldane", in the
   // same way, so 209 is looked past as 264 is, and Unhayt (type 85) has a
-  // man's body where the one unit that fix gives 209 is a woman's (the
+  // man's body where the one unit for 209 in that fix is a woman's (the
   // maintainer, 10 November 2026).
   { id: 'sleeper-unit', kind: 'fix', title: 'A character made while asleep has the right unit, so they leave their body, not a man’s or a random thing',
     played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. A sleeping guard in the Odemia barracks, killed, leaves blood and a corpse, where the stock program leaves blood and no body. Lindus asleep was played in the fork on 30 September 2026 and not on Mac OS, and the sleeping Seldane (type 209, added 10 November 2026) on neither',
@@ -989,7 +995,7 @@ const APP_FIXES = [
   // constant 0, which the first build of this did and so read record 0,
   // the night guards keeping the hero's unit until a trace showed r12 at
   // 0x3FF; add and a displacement load take r0 as the register it is.
-  { id: 'unit-guard', kind: 'fix', title: 'A creature whose type has no unit gets one (the night guard gets a guard’s), instead of reading its stats and corpse from nowhere',
+  { id: 'unit-guard', kind: 'fix', title: 'A creature whose type has no unit is given one (a guard’s for the night guard), instead of reading its stats and corpse from nowhere',
     played: 'in part, Mac OS 8.5 in SheepShaver, 2 December 2026, alone and with every fix. Odemia’s two night guards, hatched at midnight beside the hero, have 32 and 37 health, against 1 and 1 on the stock program. Their side and their body were not looked at on Mac OS. In the fork on 30 September 2026 they hatched with a guard’s side and left a guard’s body, where they left none',
     bug: 'NPCs killed in one hit or asleep turn into other objects',
     sites: [
@@ -1009,36 +1015,35 @@ const APP_FIXES = [
            'loaded1:', 'stw 3, 4(28)', 'b @0x46098'] },
 
   // cbPickItem, the syscall behind ShowMenu (the "Where Is" lists, and every
-  // menu a script shows), fills one static array of twenty 12-byte item
-  // drawers, whose address is the TOC slot at -25704, built once through
-  // the runtime's array constructor (0xBE3E4, with 12 and 20) behind the
+  // menu from a script), fills one static array of twenty 12-byte item
+  // drawers, whose address is the TOC slot at -25704, built once through the
+  // runtime's array constructor (0xBE3E4, with 12 and 20) behind the
   // guard byte at TOC -25700, and it stops at the twentieth item
   // (cmpwi 0, 20 at 0x96924): Cademia's has 23, of which 22 can show
   // (Pnyx's two, upstairs and down, hold 16 and 15). The menu itself
   // (TPickMode) draws from the vector it is handed until its box is full
   // and scrolls, with no separate count (how many rows its scroll bar
   // needs to fit is menu-scroll's, above). Now the first call allocates
-  // 64 drawers (operator new, 0xBE7C8, as the routine's vector does),
-  // puts the address in the TOC slot, where every later call reads it, and
-  // in r24, and builds them; the guard byte records the capacity (it only had
-  // to be nonzero) and the loop's test reads it. If the allocation fails, the
-  // program builds the shipped array of 20 unchanged. r25 is free until
-  // 0x96AAC sets it.
+  // 64 drawers (operator new, 0xBE7C8, as the routine's vector does), puts
+  // the address in the TOC slot, for every later call, and in r24, and builds
+  // them. The capacity is in the guard byte (in which any nonzero value
+  // does), for the loop's test. If the allocation fails, the shipped array of
+  // 20 is built unchanged. r25 is free until 0x96AAC sets it.
   { id: 'menu-items', kind: 'fix', title: 'Long lists of dialogue choices (like Where Is\u2026) now show up to 64 entries instead of stopping at 20',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, with menu-scroll and with every fix. Antenor’s Where Is list in Cademia offers all 21 places, to Kosha, where the stock program stops at Catamarca, the 18th',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, with menu-scroll and with every fix. Antenor’s Where Is list in Cademia offers all 21 places, to Kosha, and on the stock program they end at Catamarca, the 18th',
     bug: '"Where Is" lists stop short',
     sites: [
       { at: 0x968A4, was: [0x80828D9C], asm: ['b @init               ; was lwz 4, -29284(2)'] },
       { at: 0x96924, was: [0x2C000014], asm: ['b @cap                ; was cmpwi 0, 20'] }],
     cave: ['init:', 'li 3, 768              ; 64 drawers of 12 bytes', 'bl @0xBE7C8', 'li 25, 20', 'cmplwi 3, 0', 'beq @build              ; no memory: the shipped array',
-           'mr 24, 3', 'stw 3, -25704(2)      ; where every later call finds it', 'li 25, 64',
+           'mr 24, 3', 'stw 3, -25704(2)      ; the slot for every later call', 'li 25, 64',
            'build:', 'lwz 4, -29284(2)', 'mr 3, 24', 'li 5, 0', 'li 6, 12', 'mr 7, 25', 'bl @0xBE3E4',
            'lwz 3, -25700(2)', 'stb 25, 0(3)          ; built, and how many', 'b @0x968CC',
            'cap:', 'lwz 3, -25700(2)', 'lbz 3, 0(3)', 'cmpw 0, 3', 'b @0x96928'] },
 
-  // The neighbourhood (THood) is the list of prop records the game ticks
+  // The neighborhood (THood) is the list of prop records the game ticks
   // and draws: the whole zone while it has fewer than 1,536 records, and
-  // past that a window round the party. It is one static object, a flag
+  // past that a window around the party. It is one static object, a flag
   // byte, three halfwords and 2,048 halfword entries, reached only through
   // the TOC slot at -30392, and AddToHood and ResetHood each throw "Too
   // many objects in the neighborhood." once it has 2,048, which ends the
@@ -1046,12 +1051,12 @@ const APP_FIXES = [
   // the window, and a trader's stock of flax bought a bale at a time (flax
   // does not stack) reached it [Theo Nean Donly@t373]. The prop table
   // itself has room for 16,384 records (NewProp throws there), so that is the
-  // size given now: the static initialiser requests from NewPtrClear a
-  // neighbourhood of 16,384 entries, puts its address in the TOC slot,
+  // size given now: the static initializer requests from NewPtrClear a
+  // neighborhood of 16,384 entries, puts its address in the TOC slot,
   // where every reader loads it from at each use, and marks it in the
-  // constructor's unused byte at 1; the two tests read the mark. If the
-  // memory is not there the shipped object is built and kept, 2,048 and
-  // all. Allocated at startup, before any reader, so the address never
+  // constructor's unused byte at 1, for the two tests. If the memory is
+  // not there the shipped object is built and kept, 2,048 and all.
+  // Allocated at startup, before any reader, so the address never
   // changes under a routine holding it in a register. The viewer's
   // list of what to draw stops at 4,096 without a throw (SetStage), so a
   // square piled past that draws some of its things and not others.
@@ -1068,9 +1073,9 @@ const APP_FIXES = [
            'add:', 'mr 3, 31', 'bl @limit', 'b @0x6C9E4',
            'reset:', 'mr 3, 30', 'bl @limit', 'b @0x6C934',
            'limit:', 'lbz 3, 1(3)            ; r0 the count, r3 the neighborhood, free at both', 'cmplwi 3, 0', 'li 3, 2048', 'beq @cmp', 'li 3, 16384',
-           'cmp:', 'cmpw 0, 3', 'blr     ; both routines saved LR on entry'] },
+           'cmp:', 'cmpw 0, 3', 'blr     ; LR is saved on entry in both routines'] },
 
-  { id: 'widget-renumber', kind: 'fix', title: 'A scripted window’s buttons follow their owner to its new number on a zone change',
+  { id: 'widget-renumber', kind: 'fix', title: 'The buttons of a scripted window follow their owner to its new number on a zone change',
     bug: 'The hero has to reopen the strange device after changing zones',
     played: 'Mac OS 8.5 in SheepShaver, 27 December 2026, alone and with every fix. The strange device is opened outside Cademia and its first button pressed, and the hero steps into Cademia with it open. There the lights are different after a press of the second and of the third button, against the same lights on the stock program',
     sites: [{ at: 0x87B94, was: [0x4E800020], asm: ['b @cave               ; was a bare blr'] }],
@@ -1114,7 +1119,7 @@ const APP_FIXES = [
   // lock and every path through it, music-revert's too, are unchanged.
   // Read, not reproduced (no moved block was forced): the board's "wrong instruments, distorted timing"
   // after long play fits it and nothing here shows it is the cause.
-  { id: 'music-lock', kind: 'fix', title: 'The game holds the music a zone starts in place before it lets the old tune go, so it never plays music from memory that has moved',
+  { id: 'music-lock', kind: 'fix', title: 'The music of a new zone is locked in place before the old tune is let go, so the music is never played from memory that has moved',
     bug: 'Music stops after a revert, and MIDI gets corrupted in long play',
     sites: [{ at: 0x1BBE4, was: [0x4BFFEF75], asm: ['b @hold               ; was bl GMSPlayAmbient'] }],
     cave: ['hold:', 'lwz 3, -30396(2)      ; the cache, as GMSPlayAmbient finds it', 'lwz 3, 0(3)', 'lwz 3, 0(3)', 'mr 4, 31              ; the tune\'s data',
@@ -1124,13 +1129,13 @@ const APP_FIXES = [
   // TViewer::SetStage empties the creature grid and fills it again from the
   // neighborhood on every turn and redraw. Its two stores (0x65A18, four cells
   // of the finer grid, and 0x65B40, the square) write over the cell's old
-  // value, so the creature later in the list ends up in the square. The first
-  // form of this fix changed only SetMonstStage, the store of a single step,
-  // which the next SetStage undid; on 68K it was played three times and never
-  // showed (cross-check of 28 October 2026). The two SetStage stores now pass
-  // over a cell with the player's creature in it.
+  // value, so the creature later in the list ends up in the square. A change
+  // to SetMonstStage alone, the store of a single step, is undone by the next
+  // SetStage; on 68K it was played three times with no effect (cross-check of
+  // 28 October 2026). So the two SetStage stores pass over a cell with the
+  // player's creature in it.
   { id: 'hero-square', kind: 'fix', title: 'The hero stays in its square of the creature grid when a follower stands on it, so a press there picks up the hero',
-    played: 'Mac OS 8.5, PowerPC, 28 October 2026, from RULEZ TRADEMARK with Hector set to wait and the hero walked onto his square, Look there gave “you see RULEZ TRADEMARK” and a press dragged east walked the hero, where the stock program gave “you see Hector” and the drag moved nobody. With the hero elsewhere both gave Hector',
+    played: 'Mac OS 8.5, PowerPC, 28 October 2026, from RULEZ TRADEMARK with Hector set to wait and the hero walked onto his square, Look there gave “you see RULEZ TRADEMARK” and a press dragged east walked the hero, and on the stock program it was “you see Hector” and the drag moved nobody. With the hero elsewhere both gave Hector',
     bug: 'The player cannot drag the hero onto a follower\'s square',
     sites: [
       { at: 0x6B14C, was: [0x40820008], asm: ['b @one                ; was bne 0x6B154'] },
@@ -1146,21 +1151,21 @@ const APP_FIXES = [
            'stage1:', 'lha 0, 0(4)', 'lwz 3, -30356(2)', 'lha 3, 0(3)', 'cmpw 0, 3', 'beq @kept1', 'sth 29, 0(4)', 'kept1:', 'b @0x65B44'] },
 
   // In cbCastSpellFX, before ShowMagic: a character entry of 256 or more (a
-  // hatched creature) is mapped to the creature's map record. Nothing goes on
-  // the stack across the call to GetCharacter. The routine's frame is 64
-  // bytes, and 56(1) and 60(1) are where it saved its caller's r30 and r31,
-  // so the first form of this fix, which put r0 and r4 there, handed the
-  // script interpreter the glow's color and the prop number in those two
-  // registers, and on Mac OS 8.5 the game stopped at a lich's first spell
-  // (5 December 2026). r31 points at the argument list from 0x9972C on, and
-  // the call does not change it, so the color and the number are read again
-  // from it after the call, as 0x99744 to 0x99750 read them.
-  { id: 'spell-glow', kind: 'fix', title: 'The game draws a creature’s spell glow on the creature, not on an unrelated thing that shares its number',
+  // hatched creature) is mapped to the creature's map record. Nothing is put
+  // on the stack across the call to GetCharacter. The routine's frame is 64
+  // bytes, and 56(1) and 60(1) are its caller's saved r30 and r31, so with r0
+  // and r4 put there the script interpreter was handed the glow's color and
+  // the prop number in those two registers, and on Mac OS 8.5 that was a
+  // crash at a lich's first spell (5 December 2026). r31 points at the
+  // argument list from 0x9972C on, and is the same after the call, so the
+  // color and the number are read again from it after the call, as 0x99744 to
+  // 0x99750 read them.
+  { id: 'spell-glow', kind: 'fix', title: 'A creature’s spell glow is on the creature, not on an unrelated thing that shares its number',
     bug: 'A lich\'s spell glow and lightning come out of a chair',
-    played: 'Mac OS 8.5, 5 December 2026, a lich hatched two squares from the hero in Omen’s Test, thirty turns passed. With the zone’s first thing turned into a rug, the stock program crashed at the lich’s first spell, the registers filled with the glow’s checkerboard. The program with the fix alone went through about twenty spells, Fear and Paralyze, to the hero’s death, with the rug and without it',
+    played: 'Mac OS 8.5, 5 December 2026, a lich hatched two squares from the hero in Omen’s Test, thirty turns passed. With the zone’s first thing turned into a rug, there was a crash on the stock program at the lich’s first spell, the registers filled with the glow’s checkerboard. With the fix alone there were about twenty spells, Fear and Paralyze, to the hero’s death, with the rug and without it',
     sites: [{ at: 0x99750, was: [0x7C640734], asm: ['b @cave               ; was extsh 4, 3'] }],
     cave: ['extsh 4, 3', 'rlwinm 3, 3, 16, 24, 31 ; the reference\'s type', 'cmpwi 3, 64', 'bne @as', 'cmpwi 4, 256', 'bge @creature',
-           'as:', 'b @0x99754            ; a thing, or a character: its number is its record',
+           'as:', 'b @0x99754            ; for a thing or a character the number is the record',
            'creature:', 'lwz 3, -30352(2)      ; the character table', 'slwi 4, 4, 5', 'add 3, 3, 4',
            'bl @GetCharacter__14TActiveMonsterFP9CharEntry',
            'lwz 0, 4(31)          ; the color again', 'slwi 0, 0, 4', 'lwz 4, 0(31)          ; the number again', 'extsh 4, 4',
@@ -1173,7 +1178,7 @@ const APP_FIXES = [
   // 74; r23 is dead once the routine has set its port, and stores the size to
   // put back. The imports are called at their glue: TextWidth 0xC2AC0,
   // TextSize 0xC35B8, CharExtra 0xC3630; 0xB6CE8 is strlen. The limit is 90
-  // pixels: a name centred on x 64 then ends by 110 with its outline, short
+  // pixels: a name centered on x 64 then ends by 110 with its outline, short
   // of the clears from 111 (name-clear) and 112 (speech-clear). It was 104
   // until 21 October 2026, which reached 116 and lost its end to both, and
   // to the shipped clears.
@@ -1187,7 +1192,7 @@ const APP_FIXES = [
            'measure:', 'addi 3, 1, 56', 'bl @0xB6CE8', 'mr 5, 3', 'addi 3, 1, 56', 'li 4, 0', 'bl @0xC2AC0', 'lwz 2, 20(1)',
            'extsh 3, 3', 'cmpwi 3, 90', 'ble @fits               ; ends by x 110, clear of every clear and the speech',
            'lha 3, 74(28)', 'cmpwi 3, 9', 'ble @squeeze', 'addi 3, 3, -1', 'bl @0xC35B8', 'lwz 2, 20(1)', 'b @measure',
-           'squeeze:', 'addi 3, 1, 56', 'li 4, 90', 'bl @FitText__FPCcs    ; at 9 points and still too wide: the shipped squeeze',
+           'squeeze:', 'addi 3, 1, 56', 'li 4, 90', 'bl @FitText__FPCcs    ; the shipped squeeze, when 9 points is still too wide',
            'fits:', 'b @0x3DE98',
            'restore:', 'li 3, 0', 'bl @0xC3630', 'lwz 2, 20(1)', 'mr 3, 23', 'bl @0xC35B8', 'lwz 2, 20(1)', 'b @0x3DF74'] },
 
@@ -1201,7 +1206,7 @@ const APP_FIXES = [
   // TTextOut::LDEFDraw does in the message pane), and TJournalList::LDEFDraw
   // has no such test, so the "@" is still in a journaled line: "the famous
   // bard @Demodocus", Bryaxis's line in the 2013 MyshPlays video (workbench
-  // doc/mysh-2013-video.md). Each call goes through the cave now, which
+  // doc/mysh-2013-video.md). Each call is through the cave now, which
   // copies the text into a frame of the cave without the "@"s (1,040 bytes;
   // either text is at most 1,024 before its NUL) and makes the same call on
   // the copy. The conversation's text is not changed, so it still draws
@@ -1229,14 +1234,13 @@ const APP_FIXES = [
   // the Spanish on 29 September 2026; the English does it too). The clear
   // now starts three pixels further left, at 112, a pixel to spare. The
   // names under the portraits lie inside the same rectangle: fitted to 84
-  // pixels about x 64 they end by 107 with their outline, and at the 90
-  // pixels the name-fit fix allows, by 110, so neither is reached. (The
-  // fix allowed 104 until 21 October 2026, which this clear and the
-  // shipped one from 115 both cut.) The copy to 2136(31) is written as the
-  // constants it always
-  // was (top 12, left 115, bottom 80, right 500) in the same eight words,
-  // so the text stays in place; r3 and r4 are the OffsetRect arguments
-  // that follow, and r5 and r6 were only the copy's.
+  // pixels about x 64 they end by 107 with their outline, and at the
+  // name-fit fix's 90 pixels, by 110, so neither is reached. (At 104 they
+  // would be cut by this clear and by the shipped one from 115.) The copy
+  // to 2136(31) is written as its constants (top 12, left 115, bottom 80,
+  // right 500) in the same eight words, so the text stays in place; r3 and
+  // r4 are the OffsetRect arguments that follow, and r5 and r6 were only
+  // the copy's.
   { id: 'speech-clear', kind: 'fix', title: 'The conversation box clears the ink a line’s first letter draws left of the text',
     bug: 'A sliver of a letter stays at the start of a line in the conversation box',
     sites: [
@@ -1268,11 +1272,11 @@ const APP_FIXES = [
     sites: [
       { at: 0x3C988, was: [0x38000068], asm: ['li 0, 113             ; was 104: the work area\'s left edge'] },
       { at: 0x3D714, was: [0x38800067], asm: ['li 4, 111             ; was 103: the clear with no speech, from 111'] }],
-    played: 'Mac OS 8.5, 26 November 2026, the program with the fix alone beside the stock one. The hero stood west of Hadrian in Land King Hall, talked to him and typed "train". At the menu and after "Attack" the stock program drew "Bellerophor", and the fixed one drew "Bellerophon" whole and left nothing of the menu behind' },
+    played: 'Mac OS 8.5, 26 November 2026, the program with the fix alone beside the stock one. The hero stood west of Hadrian in Land King Hall, talked to him and typed "train". At the menu and after "Attack" the name was "Bellerophor" on the stock program, and on the fixed one "Bellerophon" whole with nothing of the menu left behind' },
 
   // ---- Hooks ----------------------------------------------------------------
   { id: 'hook-take', kind: 'hook', method: 241, title: 'Scripts can refuse a thing being moved somewhere, or let it in without weighing it',
-    script: 'Method 241, sent to where a thing is going, with the thing, before the game weighs it: False refuses the move, True lets it in unweighed',
+    script: 'Method 241, sent to where a thing is going, with the thing, before it is weighed. The move is off for False and unweighed for True',
     sites: [{ at: 0x541EC, was: [0x5740063F], asm: ['b @cave               ; was clrlwi. 0, 26, 24'] }],
     cave: [
       'extsh. 5, 28', 'ble @none             ; nowhere to call', 'stwu 1, -64(1)', 'cmpwi 5, 256', 'bge @prop', 'oris 5, 5, 16448      ; a character, 0x4040', 'b @thing',
@@ -1285,8 +1289,8 @@ const APP_FIXES = [
       'taken:', 'b @0x54254            ; anything else: taken, unweighed',
       'none:', 'clrlwi. 0, 26, 24', 'b @0x541F0'] },
 
-  { id: 'hook-corpse', kind: 'hook', method: 242, title: 'Scripts can choose the corpse a creature or character leaves, or leave none',
-    script: 'Method 242, sent to the one dying: a number returned is its corpse’s type and aspect word, 0 for none',
+  { id: 'hook-corpse', kind: 'hook', method: 242, title: 'A choice of corpse for a creature or character in a script, or none',
+    script: 'Method 242, sent to the one dying. A number returned is its corpse’s type and aspect word, or 0 for none',
     sites: [{ at: 0x46B70, was: [0x807F0004], asm: ['b @cave               ; was lwz 3, 4(31)'] }],
     cave: [
       'lhz 5, 80(1)          ; its character entry, as Die stores it', 'stwu 1, -64(1)', 'oris 5, 5, 16448',
@@ -1296,7 +1300,7 @@ const APP_FIXES = [
 
   { id: 'hook-load', kind: 'hook', method: 243, title: 'Scripts can act each time the player begins, opens or reverts to a game',
     script: 'Method 243, sent to the hero',
-    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone, a saved game opened. With a 0x30F3 script that sets state flag 250 in Cythera Data, the save after it had the flag set with the fix and clear on the stock program. The fix without the script opened and saved the game with the flag clear. The new-game and revert paths were not played. In the fork, PowerPC, 28 September 2026, a 0x30F3 script set a flag',
+    played: 'Mac OS 8.5 in SheepShaver, 5 December 2026, alone, from a saved game. With a 0x30F3 script that sets state flag 250 in Cythera Data, the save after it had the flag set with the fix and clear on the stock program. With the fix and no script, the flag was clear after an open and a save. The new-game and revert paths were not played. In the fork, PowerPC, 28 September 2026, a flag was set by a 0x30F3 script',
     sites: [{ at: 0x14654, was: [0x80010068], asm: ['b @cave               ; was lwz 0, 104(1)'] }],
     cave: [
       'stwu 1, -64(1)', 'stw 3, 60(1)          ; OpenPlayerFile returns what BeginPlay leaves',
@@ -1329,21 +1333,21 @@ const APP_FIXES = [
     rsrc: [{ type: 'MBAR', id: 128, was: [0x00, 0x02, 0x00, 0x80, 0x00, 0x81], now: [0x00, 0x04, 0x00, 0x80, 0x00, 0x81, 0x00, 0x83, 0x00, 0x88] }] },
 
   // ---- Design changes ------------------------------------------------------
-  // Not bugs: each makes the game behave otherwise than it was made to, the
-  // maintainer's call to offer, and is off unless chosen.
+  // Not bugs: each is a deliberate difference from the original game, the
+  // maintainer's call to offer, off unless chosen.
 
   // Entering a level tidies it (1 October 2026), and these two turn the
   // tidying's halves off, each alone or both. THE SHIPPED RULE:
   // LoadLevelProps, given a level's list from a save or a patch and its
   // third argument set (TGameViewer::GoToLocation, entering a level in play,
   // and TDelverApp::NewModel, a new game), streams Cythera Data's list
-  // beside it. A record flagged 0x20, made or moved in play (a corpse, what
+  // beside it. A record with 0x20 set, made or moved in play (a corpse, what
   // an egg hatched, a thing dropped or slid that is not of a carried class),
   // is overwritten whole by the scenario's record at that index when that is
   // a thing of the same type on the map; a door of the six ClassFlags 0x200
   // classes whose aspect differs from the scenario's has its method 0 run,
   // which restores the scenario's aspect. Then ChainFreeProps, with the same
-  // argument, DELETES every record still flagged 0x20 (flags 0xFF, its
+  // argument, DELETES every record with 0x20 still set (flags 0xFF, its
   // storage released by THeapObj::DecRef). So a level entered is set back
   // (doors, things the level began with) and cleared (everything else play
   // left there). cythera-workbench's doc/executable-fixes.md has the
@@ -1363,14 +1367,14 @@ const APP_FIXES = [
       { at: 0x7588, was: [0x80610060, 0x80010064, 0x907F0000, 0x901F0004, 0x80610068, 0x8001006C, 0x907F0008, 0x901F000C],
         asm: ['lbz 3, 0(31)', 'andi. 3, 3, 223       ; clear the moved-in-play flag instead of the copy', 'stb 3, 0(31)',
               'nop', 'nop', 'nop', 'nop', 'nop'] },
-      { at: 0x75B4, was: [0x408200D4], asm: ['b @0x7688             ; never the door path: skip its record in the stream'] }] },
+      { at: 0x75B4, was: [0x408200D4], asm: ['b @0x7688             ; skip its record in the stream, never the door path'] }] },
   { id: 'level-keep-made', kind: 'change', title: 'Entering a level leaves in place what play made or left there, corpses among them, instead of removing what the level did not begin with',
-    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone. After a cheat jump out of Land King Hall and back, a thing made in play stays where the stock program removes it. The patched program sets the door and the slid chair back, as the stock one does',
+    played: 'Mac OS 8.5 in SheepShaver, 2 December 2026, alone. After a cheat jump out of Land King Hall and back, a thing made in play stays, and on the stock program it is gone. The door and the slid chair are set back on both',
     sites: [{ at: 0x788C, was: [0x41820038], asm: ['b @0x78C4             ; never delete what play made or moved'] }] },
   /* A seat of two or four squares seats a person on any of them (the
      maintainer, 9 November 2026, for Deiphobus and Paris, whose schedules
-     sit them on the left half of a bed at 8 am, with the seats-on-beds data
-     fix that makes the bed a seat).
+     sit them on the left half of a bed at 8 am, with the bed made a seat by
+     the seats-on-beds data fix).
 
      TViewer::InteractProps seats a person from the seat's side: for each
      prop whose type has a Chair value (the byte table at toc -29636), it
@@ -1451,9 +1455,9 @@ const APP_FIXES = [
   // for the things below, as for a key. They can be dropped, slid, stored
   // and picked up again as before, and nothing tidies them away.
   //
-  // WHICH THINGS. Each is a thing a script looks for with WhoHasItem or
-  // removes with RemoveItem or TakeItem, by type, picture and Data1 as
-  // cbwhohas matches them (Data1 0 there is any): the Sapphire Books (book,
+  // WHICH THINGS. Each is a thing in a WhoHasItem, RemoveItem or TakeItem
+  // call of some script, by type, picture and Data1 as cbwhohas matches
+  // them (Data1 0 there is any): the Sapphire Books (book,
   // picture 0, Data1 11 to 20, Selinus 0x1851) and Charax's book (Data1 5,
   // 0x184F); deep-sea kelp (270) and the eartheart mushroom (271), any
   // (0x184F); Eudoxus's note (paper, picture 0, Data1 1, Halos 0x183E);
@@ -1474,24 +1478,24 @@ const APP_FIXES = [
   // which changes a line of his and nothing else (0x1CC3).
   //
   // A CONTAINER with a quest thing anywhere inside it, a sack in a sack
-  // included, counts as a quest thing too. A
-  // thing inside another has flags 8 to 11 and its container's index in
-  // the low half of its first word (GetPropParent reads it so), and is
-  // never marked itself, so a sack cleared away with the level took the
-  // kelp in it out of reach. The test walks the level's records from 256,
-  // the first that is not a character's, up to the count at TOC -30276,
-  // and for each quest thing inside something follows its containers up
-  // while they are inside something too, as far as the thing dropped.
+  // included, counts as a quest thing too. A thing inside another has
+  // flags 8 to 11 and its container's index in the low half of its first
+  // word (GetPropParent reads it so). It is never marked itself, so the
+  // kelp in a sack cleared away with the level was out of reach. In the
+  // test the level's records are walked from 256, the first that is not a
+  // character's, up to the count at TOC -30276, and for each quest thing
+  // inside something its containers are followed up while they are inside
+  // something too, as far as the thing dropped.
   //
   // The cave's test is a separate routine, called with the record in r3,
   // and answers with cr0 not equal for a quest thing. It changes r0 and r3
   // to r12. Both routines write r0 and r3 to r6 again before reading them,
   // and read none of r7 to r12 before their next call (AddToHood,
-  // FindSurface), read 3 November 2026. The link register goes to r12
-  // while the test calls the type test, and both routines saved theirs on
-  // entry, since both make calls.
+  // FindSurface), read 3 November 2026. The link register is in r12 during
+  // the call to the type test, and both routines saved theirs on entry,
+  // since both make calls.
   { id: 'quest-items-kept', kind: 'change', title: 'A quest item or a person’s body that the hero drops stays where the hero left it, instead of being cleared away with the level',
-    played: 'fork, PowerPC, 1 and 3 November 2026, alone and with every fix. Kelp dragged from the inventory to the floor of Omen’s Test, or slid a square west, is still there after a jump to Land King Hall and back, where the stock program removes it. A paper slid the same way goes back to its place on both programs. Aethon’s body slid a square in Omen’s Test is still there after the same jumps, and the amulet raises him from it (played alone). Kelp slid a square in Cademia is still there after a walk of 40 squares north and back, where the stock program deletes it. A sack with kelp in it, dragged from the inventory to the floor of Omen’s Test, is still there with the kelp in it after the jumps, where the stock program and this fix without its container test remove the sack and leave the kelp inside a freed record. Mac OS 8.5, 18 November 2026, alone. Kelp slid a square west in Omen’s Test is still there after the jumps to Land King Hall and back, where the stock program frees its record',
+    played: 'fork, PowerPC, 1 and 3 November 2026, alone and with every fix. Kelp dragged from the inventory to the floor of Omen’s Test, or slid a square west, is still there after a jump to Land King Hall and back, and on the stock program it is gone. A paper slid the same way goes back to its place on both programs. Aethon’s body slid a square in Omen’s Test is still there after the same jumps, and the amulet raises him from it (played alone). Kelp slid a square in Cademia is still there after a walk of 40 squares north and back, and on the stock program it is gone. A sack with kelp in it, dragged from the inventory to the floor of Omen’s Test, is still there with the kelp in it after the jumps, and on the stock program, and with this fix without its container test, the sack is gone and the kelp is inside a freed record. Mac OS 8.5, 18 November 2026, alone. Kelp slid a square west in Omen’s Test is still there after the jumps to Land King Hall and back, where the stock program frees its record',
     sites: [
       { at: 0x5502C, was: [0x40820010], asm: ['b @cave               ; was bne 0x5503C, DropCommand’s class flag'] },
       { at: 0x5308C, was: [0x40820010], asm: ['b @slide              ; was bne 0x5309C, SlideItemCommand’s class flag'] }],
@@ -1558,15 +1562,15 @@ const APP_FIXES = [
   // retains what the thing's x left there (saves have 0 to 3 and 0x42).
   // Die, as it moves a thing into the corpse, writes 255 there for a worn
   // thing and 0 for the rest. SetField's write of a thing's flags (field
-  // 0), when a script writes 16 to a thing inside something (kind 9) whose
-  // byte 1 is 255, writes 24 and clears the byte. Both raise scripts write
-  // the container first and the flags second. SetField's write of the
+  // 0), when it is 16 for a thing inside something (kind 9) whose byte 1 is
+  // 255, writes 24 and clears the byte. In both raise scripts the container
+  // is written first and the flags second. SetField's write of the
   // container (field 11) ORs the value's low 24 bits into the old byte 1,
   // and a character's value has its class, 0x40, there, so the mark stays
   // 255 and the 0 of a thing not worn becomes 0x40 (played: the kelp beside
-  // the worn belt). A script's x of a thing inside something
-  // reads its outermost container's square, so the scripts cannot read the
-  // mark themselves. TakeCommand writes the new holder into the low 16 bits
+  // the worn belt). A script's x of a thing inside something is its
+  // outermost container's square, so there is no way to read the mark in a
+  // script. TakeCommand writes the new holder into the low 16 bits
   // at both its writes (a character, a container), and with this fix it
   // clears byte 1 there as well, so a thing taken out of the corpse and
   // put back is in the inventory when the person is raised. WieldCommand,
@@ -1578,7 +1582,7 @@ const APP_FIXES = [
   // argument in r3; r5 is free, and the call that follows ends r5 and cr0
   // anyway.
   { id: 'worn-at-death', kind: 'fix', title: 'A character raised by Resurrection or the Land King Amulet wears again what they wore when they died, instead of having it in the inventory',
-    played: 'fork, PowerPC, 3 November 2026, alone and with every fix. Aethon, wearing a belt and with kelp in his inventory, killed by the hero and raised with the Land King Amulet, wears the belt again and has the kelp in his inventory, where the stock program puts both in his inventory. The belt in his body has byte 1 at 255 and the kelp 0. The belt taken out of the body into the hero’s inventory has byte 1 at 0. Taken out and put back into the body, it is in Aethon’s inventory after the raise, not worn. Mac OS 8.5, 18 November 2026, alone. Aethon wore the belt and carried kelp, died of poison and was raised with the amulet. The fix gave the belt back worn and the kelp carried, and the stock program gave both back carried',
+    played: 'fork, PowerPC, 3 November 2026, alone and with every fix. Aethon, wearing a belt and with kelp in his inventory, killed by the hero and raised with the Land King Amulet, wears the belt again and has the kelp in his inventory, and on the stock program both are in his inventory. The belt in his body has byte 1 at 255 and the kelp 0. The belt taken out of the body into the hero’s inventory has byte 1 at 0. Taken out and put back into the body, it is in Aethon’s inventory after the raise, not worn. Mac OS 8.5, 18 November 2026, alone. Aethon wore the belt and carried kelp, died of poison and was raised with the amulet. With the fix the belt was worn again and the kelp carried, and on the stock program both were carried',
     sites: [
       { at: 0x46C98, was: [0x981C0000], asm: ['b @death               ; was stb 0, 0(28), the kind made 9'] },
       { at: 0x54410, was: [0x5405021E], asm: ['li 5, 0                ; was rlwinm 5, 0, 0, 8, 15, byte 1 left as it was'] },
@@ -1598,22 +1602,23 @@ const APP_FIXES = [
   // corpse for the Resurrection fix (the data fix resurrection), which puts
   // a companion back in the party. TActiveMonster::Die clears the party
   // bit, byte 8's 0x40, and rebuilds the party (0x46B38 to 0x46B68) before
-  // it makes the corpse, so nothing after the death had the membership, and
-  // the data fix had read a party behavior at death, 1 to 13, which the
-  // hero's attacks also give a joiner outside the party (8 for Aethon). Die
+  // it makes the corpse, so nothing after the death had the membership, and a
+  // party behavior at death, 1 to 13, is no sign of it, since the hero's
+  // attacks also give one to a joiner outside the party (8 for Aethon). Die
   // writes the corpse's Data2, byte 7, as 0 (0x46BE8); here it is 2 for a
-  // character in the party and 1 for one outside it, and the data fix reads
-  // 0 as a corpse made without this fix. A corpse's Data2 is read by no script
-  // (the classes of types 78 and 283 have no method that does).
+  // character in the party and 1 for one outside it, and in the data fix 0 is
+  // a corpse made without this fix. A corpse's Data2 is read by no script
+  // (there is no method for it in the classes of types 78 and 283).
   //
   // THE SLOT. Die's frame word at 100(1) is written once, at 0x46B54 on the
-  // party branch, read at once and never again, so the answer stays there
-  // across the two calls between (RebuildParty, NewProp). 0x46B3C, which
+  // party branch, read immediately and never again, so the answer stays
+  // there across the two calls between (RebuildParty, NewProp). 0x46B3C,
+  // which
   // every character below 256 passes, writes 1 there; the party branch
   // writes 2 after its clear. r0 is loaded again after each site before it
   // is read (0x46B44, the call at 0x46B68, 0x46BEC).
-  { id: 'party-at-death', kind: 'fix', title: 'A character’s corpse records whether they were in the party when they died, which the Resurrection fix reads to put a companion back in the party',
-    played: 'fork, PowerPC, 3 November 2026, alone and with every fix, with the Resurrection fix. Aethon killed by the hero outside the party leaves a body with Data2 1, and the Land King Amulet raises him outside the party. Aethon in the party, poisoned to death, leaves a body with Data2 2, and the amulet raises him into the party. Mac OS 8.5, 18 November 2026, alone. Aethon, in the party and poisoned, died with a body of Data2 2, where the stock program left 0',
+  { id: 'party-at-death', kind: 'fix', title: 'A character’s corpse records whether they were in the party when they died, for the Resurrection fix to put a companion back in the party',
+    played: 'fork, PowerPC, 3 November 2026, alone and with every fix, with the Resurrection fix. Aethon killed by the hero outside the party leaves a body with Data2 1, and the Land King Amulet raises him outside the party. Aethon in the party, poisoned to death, leaves a body with Data2 2, and the amulet raises him into the party. Mac OS 8.5, 18 November 2026, alone. Aethon, in the party and poisoned, died with a body of Data2 2, and on the stock program it was 0',
     sites: [
       { at: 0x46B3C, was: [0x90010068], asm: ['b @start               ; was stw 0, 104(1)'] },
       { at: 0x46B64, was: [0x98030008], asm: ['b @left                ; was stb 0, 8(3), the party bit cleared'] },
@@ -1628,8 +1633,9 @@ const APP_FIXES = [
   // before a key is taken. So a save opened is not the moment it was saved:
   // a ruffian three squares off is beside the hero, a shopkeeper has
   // stepped from his post, and each reload moves the clock on again. The
-  // call stays, since HeartBeat is also what runs MoveAll once and leaves
-  // the turn with the player; it is handed 0. Read and measured 9 October
+  // call to HeartBeat is still there, since it is also what runs MoveAll
+  // once and leaves the turn with the player; it is handed 0. Read and
+  // measured 9 October
   // 2026 (the workbench's log, under grimoire/fixable-bugs-1adxav): the
   // hero's timing byte is 15 in a save written as the game opens and the
   // clock is fifteen on in one written a moment later. A choice and not a
@@ -1638,10 +1644,11 @@ const APP_FIXES = [
   // caller, OpenPlayerFile, which calls it for the start board (RunStart,
   // which a new game goes through), Open and a revert, and not for Save As.
   // Nothing in play comes through it: a change of zone, a sleep, a death and
-  // every command hand HeartBeat their costs elsewhere. A new game opens
-  // on the king's welcome with it as without (the two frames are the same).
-  { id: 'load-cost', kind: 'change', title: 'Starting or opening a game costs no time, so a game opens on the moment it was saved, instead of fifteen ticks later with everyone moved',
-    played: 'fork, PowerPC, 9 October 2026: a save of Cademia opened and saved again has the same clock, where the unpatched program writes it fifteen units on; a new game opens on the king\u2019s welcome as before. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the same save opened and saved twice with no key between. The clock stayed at 37527 units with the fix, and the stock program saved 37542 both times',
+  // every command hand HeartBeat their costs elsewhere. The king's welcome
+  // at the start of a new game is the same with it as without (the two
+  // frames are the same).
+  { id: 'load-cost', kind: 'change', title: 'Starting or opening a game costs no time, so play resumes at the moment of the save, instead of fifteen ticks later with everyone moved',
+    played: 'fork, PowerPC, 9 October 2026. A save of Cademia opened and saved again has the same clock, and on the unpatched program it is fifteen units on. The first scene of a new game is still the king\u2019s welcome. Mac OS 8.5, 26 November 2026, the fix alone beside stock, the same save opened and saved twice with no key between. The clock stayed at 37527 units with the fix, and on the stock program it was 37542 both times',
     sites: [{ at: 0x14634, was: [0x3880000F], asm: ['li 4, 0                ; nothing for HeartBeat to spend'] }] },
   // The difficulty level, as the game was made to have it. Alaric's
   // keywords (0x1802) set the script global DifficultyLevel, 17, to 0 for
@@ -1657,7 +1664,7 @@ const APP_FIXES = [
   //
   // THE SHIPPED FAULT. SetGlobal stores 12 (karma, into the short at
   // TOC +8560, beside the difficulty's) and 14 (the languages) and drops
-  // every other number, and GetGlobal's jump table sends 17 to its default,
+  // every other number, and in GetGlobal's jump table 17 is the default,
   // None. So the keywords change nothing, a level-up gives 6 minus None,
   // which is 6, the very easy figure (seen on the 2019 livestream: 6 a
   // level twice), and the short stays at the 2 every save begins with, so
@@ -1736,7 +1743,8 @@ const APP_FIXES = [
      black. So -228 is entry 228, (252, 124, 0), the palette's closest to
      orange. The keyword color becomes 30, QuickDraw's white. The red of a
      choice under the mouse (205) and the names under the portraits (30)
-     stay as shipped. PowerPC only: the 68K program has no counterpart here.
+     stay as shipped. PowerPC only: there is no counterpart in the 68K
+     program.
 
      Seen on Mac OS 8.5 in SheepShaver: the black tint and the orange speech
      and narration of Alaric's opening. The keywords and the answer choices
@@ -1970,8 +1978,8 @@ const APP_FIXES = [
    each fix is shown in, by what it does in play, since the program's fixes
    and Cythera Data's became one list (the maintainer, 16 October 2026).
    A hook, a text fix, the menus and a design change go by their kind; a
-   fix of kind `fix` is named in APP_FIX_GROUP. The smoke fails on a fix
-   that resolves to no list. */
+   fix of kind `fix` is named in APP_FIX_GROUP. A fix that resolves to
+   no list is a failure in the smoke. */
 const APP_FIX_KIND_GROUP = { hook: 'hidden', text: 'text', menu: 'interface', change: 'design' };
 const APP_FIX_GROUP = {
   'option-p': 'interface', 'drag-northwest': 'interface', 'alert-keys': 'interface', 'books-window': 'interface',

@@ -14,8 +14,9 @@
 //
 // Was sit13_check.mjs until Arsenic landed on 16 September 2026.
 //
-// THE ORACLE IS `unar`, which is The Unarchiver's command line tool and
-// therefore the implementation ours descends from. Every method-13 and
+// THE ORACLE IS `unar`, The Unarchiver's command line tool and
+// therefore the ancestor of the implementation here. Every method-13
+// and
 // method-15 fork in the reference corpus is decompressed both ways and
 // compared byte for byte. Without `unar` the oracle half skips and the
 // snapshot half still runs.
@@ -24,18 +25,19 @@
 // the corpus twice: Arsenic-compressed inside archive.org's four-in-one
 // bundle, and stored in the MacBinary copy of the installer that came from
 // somewhere else entirely. Those two have no implementation in common, so
-// matching is evidence of a different kind from matching the code this
-// one was ported from.
+// matching is evidence of a different kind from matching the original of
+// this port.
 //
 // THE SNAPSHOT is what survives a machine with no unar and no game: the
 // Pumpkin Patch's compressed fork is small enough to keep here as a
-// literal, so the check always has at least one stream to decompress and one
-// answer to hold it to.
+// literal, so there is always at least one stream to decompress and one
+// answer for it.
 //
-// THE NEGATIVE CONTROL is the part that makes any of it mean something. A
-// decompressor that returned the right number of zero bytes would pass a
-// length check; one that ignored its input would pass a "does not throw"
-// check. So a byte of a real stream is flipped and the result must change,
+// THE NEGATIVE CONTROL is the part that makes any of it mean something.
+// With the right number of zero bytes from a decompressor there is no
+// failure in a length check; with the input ignored there is none in a
+// "does not throw" check. So a byte of a real stream is flipped and the
+// result must change,
 // and the all-zero and unchanged-input answers are ruled out explicitly.
 
 import {readFileSync, readdirSync, statSync, mkdirSync, existsSync} from 'node:fs';
@@ -120,7 +122,7 @@ for (const p of files) {
 }
 for (const m of misses) fail('compressed forks', m);
 const spread = [...byMethod.entries()].sort((a, b) => a[0] - b[0]).map(([m, n]) => `${n} of method ${m}`).join(', ');
-if (!forks) console.log('  skip  no compressed forks this page reads in ' + refDir);
+if (!forks) console.log('  skip  there are no compressed forks for this page in ' + refDir);
 else if (!haveUnar) ok('every compressed fork decompresses to its stated length', `${forks} fork(s) in ${archives} archive(s) (${spread}); unar is not installed, so nothing was compared against it`);
 else if (matched) ok('every compressed fork is byte identical to unar', `${matched} of ${forks} fork(s) across ${archives} archive(s) (${spread})`);
 
@@ -156,7 +158,7 @@ else {
   if (neg.allZero) fail('negative control', 'the decompressed fork is all zeroes');
   else if (neg.echoesInput) fail('negative control', 'the output is the length of the input, so nothing was decompressed');
   else if (!neg.bentDiffers) fail('negative control', 'flipping a byte of the compressed stream changed nothing');
-  else ok('the check can fail', 'a flipped byte ' + (neg.bentThrew ? 'is rejected' : 'changes the output') + ', and the output is neither zeroes nor the input');
+  else ok('a failure is possible', 'a flipped byte ' + (neg.bentThrew ? 'is rejected' : 'means another output') + ', and the output is neither zeroes nor the input');
   // The snapshot. Deliberate changes to the decompressor move it; accidents
   // move it too, which is the point.
   const SNAPSHOT = '9e0a8844';
@@ -167,9 +169,10 @@ else {
 
 /* ---- the control, for Arsenic too -----------------------------------------
    The control above bends a method-13 stream. Arsenic is arithmetic-coded, so
-   a bent byte there does not merely change a symbol -- it desynchronises the
-   coder from that point on, and the interesting question is whether anything
-   notices rather than whether the bytes move. A decoder that swallowed a bad
+   a bent byte there does not merely change a symbol -- it desynchronizes the
+   coder from that point on, and the interesting question is whether that is
+   noticed rather than whether the bytes are others. A decoder that swallowed
+   a bad
    stream and returned the right length would be the failure worth catching. */
 const CURSORS = join(refDir, 'community', 'addons', '605_3DCursors.sit.hqx');
 if (!existsSync(CURSORS)) console.log('  skip  the Arsenic control needs the 3D Cursors add-on');
@@ -194,15 +197,15 @@ else {
   else if (neg.allZero) fail('Arsenic control', 'the decompressed fork is all zeroes');
   else if (!neg.differs) fail('Arsenic control', 'flipping a byte of an Arsenic stream changed nothing');
   else ok('an Arsenic stream cannot be bent unnoticed',
-          `${neg.name}, ${neg.len.toLocaleString()} bytes; a flipped byte ` + (neg.threw ? 'is rejected' : 'changes the output'));
+          `${neg.name}, ${neg.len.toLocaleString()} bytes. A flipped byte ` + (neg.threw ? 'is rejected' : 'changes the output'));
 }
 
 /* ---- the oracle that is not unar ------------------------------------------
    The 1.0.4 installer's resource fork is in the corpus twice and the two
-   copies share no code: Arsenic inside archive.org's bundle, and stored
-   inside a MacBinary that came from elsewhere. If the Arsenic decoder were
-   wrong in a way The Unarchiver is also wrong in, unar would match it
-   and this check would catch the error. */
+   copies share no code: Arsenic inside archive.org's bundle, stored inside
+   a MacBinary from elsewhere. If the Arsenic decoder were
+   wrong in a way The Unarchiver is also wrong in, unar would match it,
+   with the error caught here. */
 const BUNDLE = join(refDir, 'game', 'installers', 'Cythera installers (archive.org).sit');
 const MACBIN = join(refDir, 'game', 'installers', 'Cythera.bin');
 if (!existsSync(BUNDLE) || !existsSync(MACBIN))
@@ -226,7 +229,7 @@ else {
   else if (r.at >= 0 || r.len !== r.other)
     fail('the second oracle', `the Arsenic fork is ${r.len} bytes against the MacBinary copy's ${r.other}` +
          (r.at >= 0 ? `, differing at 0x${r.at.toString(16)}` : ''));
-  else ok('the Arsenic fork matches a copy with no code in common',
+  else ok('the Arsenic fork is the same as a copy with no code in common',
           `${r.len.toLocaleString()} bytes, method ${r.method} out of the bundle against stored in the MacBinary installer`);
 }
 

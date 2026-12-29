@@ -3,24 +3,26 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
    the page after the last of these. File 9 of 14. */
 
 /* ---- The backdrop behind a zone -----------------------------------------------
-   Every zone's entry script calls SetLandscapeImage once, with a literal.
+   There is one SetLandscapeImage call in every zone's entry script, with
+   a literal.
    Zero and up is a landscape strip (0x84xx); the negative numbers are the
    engine's backdrops, and -1 -- Land King Hall, and only Land King Hall
    in the shipped archive -- is the wavy space drawn behind the ethereal
    void, whose tiles are three-quarters transparent. That backdrop is the
    pair 0x8F50/0x8F51, 144x144 each and the only two general graphics in
    that range, alternating. The other negatives (-9, -12, -13, -15, -16) have
-   no image in the archive at all, so they are taken to be solid colours in the
+   no image in the archive at all, so they are taken to be solid colors in the
    engine, and nothing is drawn for them. This is a reading of the
    scripts plus the one image pair that fits, not a documented rule.
 
@@ -29,13 +31,8 @@
    negative argument and clears the outdoor flag, so -1 is landscape strip 1
    with no sky, and the strip is the picture in the status window, not
    anything behind the map (landscapeSetters, below). Nothing in that path
-   touches 0x8F50/0x8F51. The void backdrop below is still keyed on -1 and
-   still drawn, because what the game draws through Land King Hall's
-   transparent void tiles was not read; the key is a coincidence of the one
-   zone, not the rule it was taken for.
-
-   READ, 6 October 2026: zoneBackdrop, below, gives what the game draws
-   there, and the key on -1 is gone. */
+   touches 0x8F50/0x8F51. The backdrop through Land King Hall's transparent
+   void tiles is a separate matter (zoneBackdrop, below, 6 October 2026). */
 function zoneLandscapeArg(level) {
   if (!DERIVED.ZONE_BACKDROPS) DERIVED.ZONE_BACKDROPS = Object.create(null);
   if (level in DERIVED.ZONE_BACKDROPS) return DERIVED.ZONE_BACKDROPS[level];
@@ -72,17 +69,16 @@ function zoneLandscapeArg(level) {
    SetLandscapeImage is the program's cbSetZonePic, and it is two things in
    one number: a negative argument is negated and the outdoor flag cleared,
    so -9 is strip 9 with no sky and 9 is strip 9 over the sky. It stores the
-   strip in the one global TStatusWindow::ChangeOutdoor reads, and that
-   routine draws 0x8400 plus it into the 288 by 32 picture in the status
-   window, over DrawSky's sky of the hour when the flag is set and over a
-   plain fill when it is clear. Nothing else writes the global.
+   strip in the one global TStatusWindow::ChangeOutdoor reads, and there
+   0x8400 plus it is drawn into the 288 by 32 picture in the status window,
+   over DrawSky's sky of the hour when the flag is set and over a plain fill
+   when it is clear. Nothing else writes the global.
 
-   So every strip a negative number names is used, which this page missed
-   until 22 September 2026: it matched the signed argument against the
-   strip number, so -1 (Land King Hall), -9 (the caves and cellars), -10,
-   -12, -13, -15 and -16 were read as "set by no zone" and the strips they
-   name as unused. And it read only the zones' entry scripts; three sub-zone
-   scripts and one room script set a strip too. */
+   So every strip with a negative number is used. Matched signed against the
+   strip number, -1 (Land King Hall), -9 (the caves and cellars), -10, -12,
+   -13, -15 and -16 would be "set by no zone" and their strips unused (22
+   September 2026). And the zones' entry scripts are not the only ones: a
+   strip is set in three sub-zone scripts and one room script too. */
 function landscapeSetters() {
   if (DERIVED.LANDSCAPE_SETTERS) return DERIVED.LANDSCAPE_SETTERS;
   const out = [];
@@ -100,8 +96,8 @@ function landscapeSetters() {
   } catch (e) { quiet(e); }
   return (DERIVED.LANDSCAPE_SETTERS = out);
 }
-// The name for the script that sets it: the zone for an entry script, the
-// resource's label otherwise.
+// The name of the script a strip is set in: the zone for an entry script,
+// the resource's label otherwise.
 function landscapeSetterName(resid) {
   const hex = '0x' + resid.toString(16).toUpperCase();
   const hi = resid >> 8;
@@ -119,16 +115,16 @@ function landscapeZones(resid) {
   const n = resid - 0x8400;
   return landscapeSetters().filter(s => s.n === n);
 }
-/* What the game draws through the ethereal void, read from
-   TViewer::Render on 6 October 2026 (the workbench's GRIMOIRE-NOTES.md,
-   under grimoire/void-swirls-o5l0ka, has the instructions).
+/* The pictures behind the ethereal void in the game, read from
+   TViewer::Render on 6 October 2026 (the instructions are in the
+   workbench's GRIMOIRE-NOTES.md, under grimoire/void-swirls-o5l0ka).
 
-   Render clears its buffer to the viewer's erase colour, which ChangeZone
-   sets to 255, black, and a script can change (SetFillColor). Then it
-   walks the zone's records from the last to the first, and for each egg
-   (flags 0x42) of kind 10 whose byte 14 has a negative number in its
-   low six bits it loads the picture 0x8F00 plus the egg's argument and
-   copies it in QuickDraw's transparent mode, centred on the egg's square.
+   Render clears its buffer to the viewer's erase color, 255, black, from
+   ChangeZone (or another from SetFillColor in a script). Then it walks the
+   zone's records from the last to the first, and for each egg (flags 0x42)
+   of kind 10 whose byte 14 has a negative number in its low six bits it
+   loads the picture 0x8F00 plus the egg's argument and copies it in
+   QuickDraw's transparent mode, centered on the egg's square.
    Only then does it draw the ground, and a ground tile whose attribute
    word has 0x10000000 is drawn masked, so the pictures show through it;
    in the shipped file those are the ethereal void tiles and no others.
@@ -136,12 +132,12 @@ function landscapeZones(resid) {
    So the two pictures 0x8F50 and 0x8F51 are not frames of one animation
    and not a pattern: each is a swirl placed by an egg, twelve of them in
    Land King Hall and twelve more over three other zones. The byte-14
-   number is a depth. The picture's centre is 34 plus twice the depth
+   number is a depth. The picture's center is 34 plus twice the depth
    pixels from the middle of the view for each square the egg is from the
-   party, where the ground moves 32, so a swirl at -1 moves with the
-   floor and one at -11 at three eighths of it. A page that draws a whole
-   map immediately has no party to measure from, and draws each swirl where
-   it stands when the party is on its square. A depth of zero or more is
+   party, where the ground moves 32, so a swirl at -1 moves with the floor
+   and one at -11 at three eighths of it. In a drawing of a whole map there
+   is no party to measure from, and each swirl is where it stands when the
+   party is on its square. A depth of zero or more is
    drawn after the ground by a second loop; no shipped egg has one. Both
    ends were seen in the fork on 20 October 2026 (Land King Hall's void
    room, the party at (58,32)): egg 978 given +3 drew its swirl over the
@@ -185,14 +181,14 @@ function backdropCanvas(resid, phase) {
       let d = _backdropCanvases.get('img:' + resid);
       if (!d) { d = decodeResource(ARCHIVE, getResourceBytes(ARCHIVE, resid), 142, resid); _backdropCanvases.set('img:' + resid, d); }
       c = document.createElement('canvas');
-      // Index 0 is the colour transparent mode leaves out.
+      // Index 0 is the color transparent mode leaves out.
       drawToCanvas(c, d.W, d.H, d.image, 0, phase ? cycledPalette(phase) : undefined);
     } catch (e) { quiet(e, 'a picture behind the void'); c = null; }
     _backdropCanvases.set(key, c);
   }
   return c;
 }
-/* The erase colour and the swirls over squares x0..x1, y0..y1 of a map
+/* The erase color and the swirls over squares x0..x1, y0..y1 of a map
    drawn at TS pixels a square, at a phase of the palette clock. Each
    picture is cut to the rectangle by its source, so nothing is clipped
    and nothing spills onto the squares around.
@@ -203,14 +199,14 @@ function backdropCanvas(resid, phase) {
    the egg's depth, f = 2D + 34 is how far a swirl moves for each square
    the ground moves 32 pixels, measured from the middle of the view. A
    swirl stands where its egg puts it when the view is centered on the
-   egg's square, and slides slower than the ground as the view leaves it
-   (f is 32 at depth -1, in step with the ground, and 12 at -11). The
-   game adds P*c for each of the four stages of a step, P = 8 - f/4; that
+   egg's square, and away from there slides slower than the ground (f is
+   32 at depth -1, in step with the ground, and 12 at -11). Added in the
+   game is P*c for each of the four stages of a step, P = 8 - f/4; that
    is f times the fraction of a square stepped, so a view between squares
-   is the same expression with a fractional center. The main map passes
-   the middle of what is on screen (backdropView), at the maintainer's
+   is the same expression with a fractional center. For the main map it
+   is the middle of what is on screen (backdropView), at the maintainer's
    word of 30 November 2026, so the swirls move as the map scrolls, and
-   the World tab passes the middle of its screen in the zone's squares
+   for the World tab the middle of its screen in the zone's squares
    (atlasAnimateRender). Without a view each swirl is drawn centered on
    its egg's square, as a render is first drawn. */
 function paintBackdrop(ctx, backdrop, TS, phase, x0, y0, x1, y1, view) {
@@ -234,11 +230,11 @@ function paintBackdrop(ctx, backdrop, TS, phase, x0, y0, x1, y1, view) {
 }
 
 /* ---- Data > Cythera Data > Data Fork ------------------------------------
-   The file as it is: one row per subindex the master index points at, with
-   the count and the bytes behind it and, for each one this page shows
-   somewhere, the tab it shows it under. This is the map from the archive's
-   own structure to the tree above it, and it is the view to start from when
-   a subindex is not where you expected. */
+   The file as it is: one row per subindex in the master index, with the
+   count and the bytes behind it and, for each one on some other tab, a link
+   to the tab. This is the map from the archive's structure to the tree
+   above it, and it is the view to start from when a subindex is not where
+   you expected. */
 /* THE KEYS, off the program. TMapWindow::KeyRoutine(short) is the map
    window's key handler, and what the Cheats sheet states about a key is read
    out of it here rather than kept in a table:
@@ -249,11 +245,11 @@ function paintBackdrop(ctx, backdrop, TS, phase, x0, y0, x1, y1, view) {
      of comparing 32 bits: the constant is the `cmplwi` operand minus the
      `addis` operand shifted up 16. The first such test is the cheat code,
      the others the CD words.
-   - THE GATE. After the code's test the routine computes the address of a
-     global record (`addi r, 2, d`), loads one byte of it and tests one bit;
-     then it flips a byte (`lbz`, `cntlzw`, `srwi 5`, `stb`, a logical not)
-     and prints one of two strings. The flipped byte's base register is the
-     cheat flag the gated cases test first.
+   - THE GATE. After the test of the code there is the address of a global
+     record (`addi r, 2, d`), a load of one byte of it and a test of one
+     bit; then a flip of a byte (`lbz`, `cntlzw`, `srwi 5`, `stb`, a logical
+     not) and one of two strings printed. The flipped byte's base register
+     is the cheat flag the gated cases test first.
    - THE SWITCH. The key is sign-extended and searched by a binary tree of
      `cmpwi` and `bt`/`bf` on the less-than and equal bits. Rather than
      trusting the tree's shape, every key from -128 to 511 is run through it
@@ -309,7 +305,8 @@ function exeKeyRoutine() {
       on: lines[0] || null, off: lines[1] || null
     };
   }
-  // The CD words: each with the key code that does the same, and the call.
+  // The CD words: each with the key code for the same command, and the
+  // call.
   for (const w of out.words.slice(1)) {
     const alt = exeFind(ops, w.i + 2, 4, d => d.mn === 'cmpwi');
     const call = exeFind(ops, w.i + 2, 12, d => d.mn === 'bl');
@@ -371,8 +368,8 @@ function exeKeyRoutine() {
       fallsInto: tail && tail.mn !== 'b' && tail.mn !== 'blr' && next !== undefined ? ops[next].at : null
     });
   }
-  // The volume keys, tested before the switch: the step each adds and the
-  // bound it is held to.
+  // The volume keys, tested before the switch: the step each adds and its
+  // limit.
   for (let k = 0; k < root; k++) {
     const d = ops[k].d;
     if (!d || d.mn !== 'cmpwi' || !ops[k - 1] || !ops[k - 1].d || ops[k - 1].d.mn !== 'extsh' || ops[k - 1].d.rs !== out.keyReg) continue;
@@ -396,7 +393,7 @@ function exeWallMask() {
   const tiles = ix >= 0 ? ((1 << (ops[ix].d.me - ops[ix].d.mb + 1)) - 1) : null;
   return tiles ? { mask: exeVal(ops[t], ops[t].d.imm), tiles: exeVal(ops[ix], tiles) } : null;
 }
-// Every C string a routine loads through the TOC, in order.
+// Every C string loaded through the TOC in a routine, in order.
 function exeStringsOf(name) {
   const img = appImage(); if (!img || !img.toc) return [];
   return exeOpsNamed(name).map(o => {
@@ -408,14 +405,14 @@ function exeStringsOf(name) {
 }
 
 /* THE PREFERENCES RECORD, every use of it in the program. The record is the
-   global the key routine's gate tests (its TOC displacement is read there),
-   and every routine that computes its address (`addi r, 2, d`) is scanned for
-   what it does with it:
+   global in the key routine's gate (its TOC displacement is read there), and
+   every routine with a computation of its address (`addi r, 2, d`) is scanned
+   for its uses:
 
-   - a READ is a `lbz` of one of its bytes followed, within a few
-     instructions and on the same register, by an extraction of some of the
+   - a READ is a `lbz` of one of its bytes and then, within a few
+     instructions and on the same register, an extraction of some of the
      byte's bits -- a rotate-and-mask (`rlwinm`, `clrlwi`, `srwi`) or an
-     `andi.` -- which shows which bits the routine reads;
+     `andi.` -- for the numbers of the bits;
    - a WRITE is a `stb` into it preceded by an `rlwimi` (bits inserted, with
      the value when it was loaded by `li` just before, or "toggled" when it
      came out of a `cntlzw`) or an `ori`;
@@ -424,11 +421,11 @@ function exeStringsOf(name) {
      menu or dialog (the constant it hands GetMenuHandle or GetNewDialog,
      and the item it hands GetDialogItem), so the page can label the item out
      of the application's MENU and DITL resources;
-   - a Pascal string loaded after reads that initialise a control is that
+   - a Pascal string loaded after reads that initialize a control is that
      control's LABEL, for every read since the previous label.
 
    A byte loaded and not masked is not counted, so a field is only named by
-   a routine that tests it. The scan runs once per program and is kept. */
+   a routine with a test of it. The scan runs once per program and is kept. */
 function exePrefsAccess() {
   const pef = appPef(), img = appImage();
   if (!pef || !img || !img.toc || !pef.routines) return null;
@@ -575,17 +572,17 @@ function exePrefDefaults() {
 
 /* The backdrop, read out of TBackdropWind::LoadPattern. The window behind
    every other window fills itself with one pattern, and which pattern is the
-   only setting in the game that no menu item and no dialog control writes --
-   the `Backdrop` ordinal, which nothing in the program stores at all.
+   only setting in the game that is on no menu and in no dialog -- the
+   `Backdrop` ordinal, which is not stored anywhere in the program.
 
    LoadPattern branches on the stored long. Below a constant it is a general
-   graphic, whose resource id is the long plus a base the code adds with an
-   `addis`/`addi` pair; at or above it, and for every negative, it is a
-   'ppat' whose id is a base MINUS the long, made with `neg` and an `addi`.
-   All three numbers are read here, so a build that moved any of them moves
-   the choices with it. Which ids actually exist is then a question for the
-   files rather than for the program: the graphics are the archive's, the
-   pixel patterns the application fork's. */
+   graphic, whose resource id is the long plus a base from an `addis`/`addi`
+   pair; at or above it, and for every negative, it is a 'ppat' whose id is
+   a base MINUS the long, made with `neg` and an `addi`. All three numbers
+   are read here, so with any of them moved in another build the choices
+   move too. Which ids actually exist is then a question for the files
+   rather than for the program: the graphics are the archive's, the pixel
+   patterns the application fork's. */
 function exeBackdropChoices() {
   const ops = exeOpsNamed('TBackdropWind::LoadPattern');
   if (!ops.length) return null;
@@ -636,8 +633,8 @@ function exePrefKeys() {
       if (name === 'SavePrefs' || name === 'LoadPrefs') len = exeArgOf(ops, c.i, 6);
       // An ordinal is a long inside the key's resource, picked by a short:
       // GetOrdinal(key, index, default) is given the fallback in r6 as well, and
-      // that fallback is the only statement of a setting's default the
-      // program makes.
+      // that fallback is the only statement of a setting's default in the
+      // program.
       let index = null, dflt = null;
       if (name === 'GetOrdinal') { index = exeArgOf(ops, c.i, 5); dflt = exeArgOf(ops, c.i, 6); }
       else if (name === 'SetOrdinal') index = exeArgOf(ops, c.i, 5);
@@ -656,14 +653,14 @@ function exePrefKeys() {
 /* A COMPARE TREE, run for a value. A switch compiles to compares of one
    register against constants and branches on the less-than and equal bits,
    sometimes a chain (load, test, branch to the next load and test, body),
-   sometimes a binary tree; either way which body a value reaches is what
-   running the compares shows. exeCaseValues finds the tree the instruction
-   at `i` sits under -- the nearest compare before it, the compares,
-   branches and reloads of the same register above that, and then back
-   along the chain while an earlier identical test branches to this one's
-   load -- runs every value from `lo` to `hi` through it, and answers the
-   values that reach the body holding `i`, with the tested compare's
-   address, and `all` when every value reaches it (nothing chooses it). An
+   sometimes a binary tree; either way the body for a value is found by
+   running the compares. The tree around the instruction at `i` is found
+   first -- the nearest compare before it, the compares, branches and
+   reloads of the same register above that, and then back along the chain
+   while an earlier identical test branches to this one's load -- then
+   every value from `lo` to `hi` is run through it, and the answer is the
+   values for the body holding `i`, with the tested compare's address, and
+   `all` when it is the body for every value (nothing chooses it). An
    instruction the compiler put between a compare and its branch that sets
    no flags is stepped over. */
 function exeCaseValues(ops, i, lo, hi) {
@@ -745,10 +742,11 @@ function exePascalAt(op) {
   return { v: decodeMacRoman(b.subarray(p.offset + 1, p.offset + 1 + n)), exe: op.at };
 }
 
-/* THE FILES BESIDE THE GAME, and the two ways besides Magpie that a patch
-   reaches it. Read 1 October 2026 (cythera-workbench's
-   doc/engine-patch-list.md has the whole reading and the runs that showed it
-   in the fork and on Mac OS 8.5); the Patches tab's first section states it.
+/* THE FILES BESIDE THE GAME, and the two ways besides Magpie to apply a
+   patch. Read 1 October 2026 (the whole reading and the runs that showed it
+   in the fork and on Mac OS 8.5 are in cythera-workbench's
+   doc/engine-patch-list.md), and stated in the first section of the Patches
+   tab.
 
    - TDelverApp::PostInitMac makes a spec in the application's folder
      for the name in one STR resource, and opens it (Cythera Data); then
@@ -757,15 +755,15 @@ function exePascalAt(op) {
      resources of the application's fork.
    - TDelverApp::OpenScenFile reads a string list with GetIndString (`li 4,
      id`) in a loop whose index is set by a `li` before it and stopped by a
-     `cmpwi` after, and opens each name it finds in the same folder as a
+       `cmpwi` after, and opens each name it finds in the same folder as a
      patch archive. The list is in no shipped file, so the resource file of
-     the second name is where it would come from.
-   - Then it makes a spec for a name in a TOC slot (User Custom Data) and
-     opens it, the last file the game loads, with no check of its header.
+     the second name is where it would have to be.
+     - Then it makes a spec for a name in a TOC slot (User Custom Data) and
+     opens it, the last file of all, with no check of its header.
 
-   Each part is a figure with the instruction it is in, or null when the
-   shape is not found, so an edited program drops the sentence rather than
-   stating the shipped one. */
+   Each part is a number with its instruction, or null when the shape is
+   not found, so for an edited program the sentence is dropped rather than
+   stating the shipped number. */
 function exePatchFiles() {
   return exeMemo('patchFiles', () => {
     if (!appImage()) return null;
@@ -786,9 +784,9 @@ function exePatchFiles() {
     let list = null, first = null, bound = null, custom = null;
     if (gi >= 0) {
       list = exeArgOf(scen, gi, 4);
-      // The index is the register `addi 5, rX, 0` hands GetIndString; the
-      // loop sets it with a `li` ahead of the call and compares it after the
-      // call returns.
+      // The index is GetIndString's register, from `addi 5, rX, 0`; it is
+      // set with a `li` ahead of the call in the loop and compared after the
+      // call.
       const ai = exeFindBack(scen, gi, 8, d => d.mn === 'addi' && d.rd === 5 && d.imm === 0);
       const reg = ai >= 0 ? scen[ai].d.ra : null;
       if (reg !== null) {
@@ -814,25 +812,24 @@ function exePatchFiles() {
    The Cutting Room Floor has an entry for a "potential cheat mode" and stops
    there; this is why it stayed potential, and what is behind it.
 
-   EVERYTHING ABOUT THE KEYS IS READ OUT OF THE PROGRAM as the sheet opens:
-   exeKeyRoutine walks TMapWindow::KeyRoutine for the gate, the cases and the
-   CD words, exePrefFields scans the whole program for the preferences
-   record, exePrefDefaults and exeStartupWait read what the game stores and
-   waits on. What is typed here is only what the program cannot say: the
-   title of each key, a sentence around the figures, and which option-key a
-   Mac Roman character is on a US keyboard. Until 11 September 2026 the
-   tables themselves were typed from a trace made outside the page; reading
-   them corrected three things: the speed limiter is $C2 (option-l), which
-   the typed table gave as $C1; the frame-rate cap is a four-bit field that
-   the Preferences menu sets to 4, 6 or 8, not two bits; and byte 1's bits 4
-   and 5 are written, by the startup dialog that offers to switch to 256
-   colours, where the typed table called them written by nothing.
+   EVERYTHING ABOUT THE KEYS IS READ OUT OF THE PROGRAM when the visitor
+   opens the sheet: TMapWindow::KeyRoutine for the gate, the cases and the CD
+   words in exeKeyRoutine, the whole program for the preferences record in
+   exePrefFields, and the stored defaults and the startup wait in
+   exePrefDefaults and exeStartupWait. What is typed here is only what is not
+   in the program: the title of each key, a sentence around the numbers, and
+   which option-key a Mac Roman character is on a US keyboard. There were
+   three mistakes in the tables typed from an outside trace: the speed
+   limiter is $C2 (option-l), not $C1; the frame-rate cap is a four-bit field
+   that the Preferences menu sets to 4, 6 or 8, not two bits; and byte 1's
+   bits 4 and 5 are written, by the startup dialog that offers to switch to
+   256 colors.
 
-   The gate is why this page can offer the mode at all: `writeResourceFork`
-   arrived in v1.18.0 and the Preferences tab writes a `Cythera Preferences` file
-   with that bit set. Verified once in systemless on 5 September 2026, the
-   code typed, "Cheat mode activated." printed, and option-shift-/ answering
-   with the player's position in hex.
+   The gate is why the mode can be offered here at all: a `Cythera Preferences`
+   file with that bit set can be made on the Preferences tab with
+   `writeResourceFork`. Verified once in systemless on 5 September 2026, the code
+   typed, "Cheat mode activated." printed, and option-shift-/ answering with the
+   player's position in hex.
 
    `myprintf` writes to the status window and `mygetnum` reads a number typed
    there, in the base the call is handed.
@@ -844,7 +841,8 @@ function exePatchFiles() {
    maintainer's request of 22 October 2026). The code is still in both shipped builds, gated
    rather than removed, as the sheet's first sentence has it. */
 // The option layer of a US keyboard, by Mac Roman code: which keys make the
-// characters the key routine tests. Layout knowledge, not the program's.
+// characters in the key routine's tests. Layout knowledge, not the
+// program's.
 const US_OPTION_KEYS = { 0xA9: 'option-g', 0xC6: 'option-j', 0xEF: 'option-shift-j', 0xA7: 'option-s', 0xB9: 'option-p',
   0xC0: 'option-shift-/', 0xFF: 'option-shift-t', 0xA0: 'option-t', 0xC3: 'option-v', 0xBD: 'option-z', 0xB5: 'option-m',
   0xB7: 'option-w', 0xFA: 'option-h', 0xFE: 'option-shift-x', 0xA8: 'option-r', 0xC5: 'option-x', 0xCA: 'option-space',
@@ -857,7 +855,7 @@ const CHEAT_KEY_WORDS = {
   0xEF: ['Take teleporter', x => 'Prompts for ' + x.q(0) + ' ' + x.base() + ' and then ' + x.via('TeleportTo', 'sends the hero') + ' where that teleporter goes.'],
   0xA7: ['Create a prop', x => 'Prompts for ' + x.promptWords() + ' and then ' + x.via('NewProp', 'puts the thing') + ' in the hero’s pack. ' +
     'The number is type + 1,024 × aspect. So 0x0064 is a spear and 0x0864 is a spear at aspect 2. That one has the picture and name two tiles along but fights as a spear. Each item’s page under Entities › Items shows its number.'],
-  0xB9: ['What prop is this?', x => 'Prompts for ' + x.q(0) + ' ' + x.base() + ' and prints the record: class, state, position, Data1, and Data2.' +
+  0xB9: ['What prop is this?', x => 'Prompts for ' + x.q(0) + ' ' + x.base() + ' and prints the class, state, position, Data1, and Data2 in its record.' +
     (x.fallsInto ? ' A missing jump then lets it run on into ' + x.fallsInto + '.' : '')],
   0xC0: ['Where am I?', x => 'Prints the hero’s x and y as ' + x.q(0) + '.'],
   0xFF: ['What time is it?', x => 'Prints ' + x.q(0) + ', the clock, and the day.'],
@@ -865,7 +863,7 @@ const CHEAT_KEY_WORDS = {
   0x3C: ['Darken', x => x.via('DarkenLight', 'Darkens') + ' the level’s light a step.'],
   0x3E: ['Brighten', x => x.via('BrightenLight', 'Brightens') + ' the level’s light a step.'],
   0xC3: ['Magic map', x => 'Shows the ' + x.via('MagicMap', 'magic map') + ' around the hero until the next click.'],
-  0xBD: ['Show the hero’s room', x => x.via('CopyBits', 'Shows') + ' the ground the hero can reach from where they stand until the next click. The magic map starts from it.'],
+  0xBD: ['Show the hero’s room', x => x.via('CopyBits', 'Shows') + ' the ground the hero can reach from where they stand until the next click. It is the first step of the magic map.'],
   0xB5: ['Show the walls', x => x.walls()],
   0xB7: ['Walk through anything', x => 'Nothing blocks the hero while the switch is on (' + x.flip() + ').'],
   0xFA: ['Nobody is anybody’s enemy', x => x.peace()],
@@ -906,13 +904,13 @@ function shippedMenuBars() {
   return { bars, unlisted };
 }
 
-/* The numbers the jump and teleporter keys prompt for, read off the archive. A
-   level is the low byte of a map resource id, so the table is every 0x80xx
-   in the file; a teleporter is an index into 0xF00C, the zoneport table
-   loadZoneports already reads for the World tab, and the last index with a
-   destination in it is the last number that goes anywhere. Above it every
-   entry is map 0 at (0,0), which is where the community found BF and above
-   landing (web board topic 1830). */
+/* The numbers for the jump and teleporter keys' prompts, read off the archive.
+   A level is the low byte of a map resource id, so the table is every 0x80xx
+   in the file; a teleporter is an index into 0xF00C, the zoneport table of
+   loadZoneports on the World tab, and the last index with a destination in it
+   is the last number that goes anywhere. Above it every entry is map 0 at
+   (0,0), which is where the community found BF and above landing (web board
+   topic 1830). */
 function cheatLevels() {
   const out = [];
   for (let n = 0; n < 0x100; n++) {
@@ -936,7 +934,7 @@ function cheatTeleporters() {
   return { last, total: z.length, byMap };
 }
 
-/* LEVEL 0 IS THE NOTHING MAP, and its grid is a heap snapshot. The map has a
+/* LEVEL 0 IS THE NOTHING MAP, and its grid is a heap snapshot. There is a
    header (32 by 32, no roof, no exits) and no prop list; every one of its
    tile words has a zero high byte, so the grid is 1,024 bytes of memory
    widened to words. Those bytes are allocator blocks laid end to end, each
@@ -944,13 +942,13 @@ function cheatTeleporters() {
    block's size (0x20 to 0x50), a back-pointer. The size field is the
    distance to the next header, and that is the test: add it to a header's
    position and you land on the next header, 18 times of 19 on the shipped
-   file, where the same test on a real map finds no header at all (the
-   workbench's control, matching on each map's commonest byte pair,
-   scored 0 of 101, 0 of 110, 0 of 219 and 0 of 49). Two tests that look
-   decisive and are not, so they are not tried again: every word below 256
-   is true of six real maps too, and adjacent-tile agreement is 39% here
-   against 40% and 41% on real maps. The reading is the workbench's
-   (doc/cheats.md); this computes it off whatever file is open. */
+   file, with no header at all from the same test on a real map (the
+   workbench's control, matching on each map's commonest byte pair, scored 0
+   of 101, 0 of 110, 0 of 219 and 0 of 49). Two tests seem decisive and are
+   not, so they are not tried again: every word below 256 is true of six real
+   maps too, and adjacent-tile agreement is 39% here against 40% and 41% on
+   real maps. The reading is the workbench's (doc/cheats.md); this computes
+   it off whatever file is open. */
 function nothingMapHeap(resid) {
   const m = getResourceBytes(ARCHIVE, resid);
   if (!m || m.length < 48) return null;
@@ -999,7 +997,7 @@ function renderCheatsSheet() {
   const kr = appImage() ? exeKeyRoutine() : null;
   const noApp = 'Open the game from its installer under Settings to read the program’s code here.';
   let h = '<h3 class="cheatH">Cheat Mode</h3>' +
-    '<div class="mechLede">Cythera has a cheat mode that no released copy can switch on. Its code works only with a preference that nothing in the game sets.' +
+    '<div class="mechLede">There is a cheat mode in Cythera without a way to switch it on in any released copy. Its code is behind a preference that is nowhere in the game.' +
     ' Glenn Andreas wrote in the chat of Cythera Guides’ 2019 anniversary livestream that this debug mode “should have been removed” (1:42:36).' +
     (kr ? '' : ' ' + noApp) + '</div>';
 
@@ -1040,7 +1038,7 @@ function renderCheatsSheet() {
         const w = exeWallMask(); if (!w) return 'Marks each wall on every square of the level (MakeBitMap).';
         const attrs = getTileAttributes(ARCHIVE), names = new Set(); let n = 0;
         for (let t = 0; t <= w.tiles.v && t < attrs.length; t++) if ((attrs[t] & w.mask.v) === w.mask.v) { n++; const nm = terrainNameFor(t); if (nm) names.add(nm); }
-        return 'Shows the walls the room view stops at until the next click. They are every square of ' + srcNum(w.mask, n + ' kinds of terrain') + ': ' + [...names].map(svEsc).join(', ') + '.';
+        return 'Shows the walls around the room view until the next click. They are every square of ' + srcNum(w.mask, n + ' kinds of terrain') + ': ' + [...names].map(svEsc).join(', ') + '.';
       },
       peace: () => {
         if (!enemy || !enemy.peace || !enemy.peaceKey) return 'Switches a byte that the enemy check reads first.';
@@ -1100,9 +1098,9 @@ function renderCheatsSheet() {
       srcNum(g.bit, 'the preference') + ' is on the game ' + srcNum(g.flip, 'switches') + ' cheat mode and the ' +
       'status window prints ' + (g.on ? '“' + srcNum(g.on, g.on.v.replace(/\n+$/, '')) + '”' : 'that it is on') + (g.on && /[.!?]\s*$/.test(g.on.v) ? '' : '.') + '</li>' +
       (setters.length ? '<li>Written by ' + setters.map(w => srcNum(w.bits, w.routine.name.replace(/\(.*$/, ''))).join(', ') + '.</li>'
-        : '<li><b>Nothing in the game sets it</b>' + (defaults && !clear ? ' (a record the game stores at first run has it set)' : '') + '. On a copy as released typing the code does nothing.</li>') +
+        : '<li><b>It is nowhere in the game</b>' + (defaults && !clear ? ' (but it is on in the record from the first run)' : '') + '. On a copy as released there is no effect from typing the code.</li>') +
       (others.length && wait ? '<li>The preference also adds a ' + srcNum(wait.ticks, (wait.ticks.v / 60) + '-second') + ' pause at startup.</li>' : '') +
-      '<li>Typing the letters of the code also switches on targeting modes. The tab reads ATTACK afterward until the next press of <b>M</b>.</li></ul>' +
+      '<li>Typing the letters of the code also switches on targeting modes. The word on the tab is ATTACK afterward until the next press of <b>M</b>.</li></ul>' +
       '<div class="cheatNote">The preferences file from ' +
       actionChip('Data › Preferences', "showCategory('PREFS')") +
       ' sets it. Write it as a MacBinary for a real Mac or a disk image for an emulator.</div></div>';
@@ -1218,7 +1216,7 @@ function renderCheatsSheet() {
   if (heap) {
     h += '<div class="mechSec"><h4 class="cheatH4">The Nothing Map at Level 0</h4><ul class="ruleList">' +
       '<li>Map 0 is ' + heap.w + ' by ' + heap.h + ' with no roof and no exits. It has ' + (refExists(0x8100) ? 'a prop list' : 'no prop list') + ' and no name. The map window’s title reads Untitled there.</li>' +
-      '<li><b>Its grid is not tiles</b> but leftover bytes of the program’s memory. The program made the map and never filled it in.</li>' +
+      '<li><b>Its grid is not tiles</b> but leftover bytes of the program’s memory. It is an empty map with nothing filled in.</li>' +
       '<li>The hero can reach it by accident from a bed in Cademia and from beneath Pnyx. ' +
       'A character with a guard’s sprite stands there. Its name is Nothing (or Omen if killed twice). ' +
       'That character is character record 0. The record is empty and option-x writes to it. ' +
@@ -1226,7 +1224,7 @@ function renderCheatsSheet() {
   }
 
   h += '<div class="mechSec"><h4 class="cheatH4">Cheats Without Cheat Mode</h4>' +
-    '<div class="cheatNote">Changes this page can make to a file the game will open.' +
+    '<div class="cheatNote">Changes to a file for the game.' +
     '</div><ul class="ruleList">' +
     '<li><b>The party’s records.</b> Where they stand, how strong they are, how well fed they are, and how many training ' +
     'points they have. ' + actionChip('Saved Game', "showCategory('SAVEGAME')") + '</li>' +
@@ -1251,7 +1249,8 @@ function renderCheatsSheet() {
 }
 
 /* ---- Data > Saved Game ----------------------------------------------------
-   A Cythera player file read as what it is, and edited a field at a time.
+   A Cythera player file read as what it is, a field at a time, with a
+   form for editing each.
 
    The page has opened saves since September 2026 and then had almost nothing
    to say about one: a `DelP` file landed on the Data Fork sheet, which listed
@@ -1277,10 +1276,11 @@ function renderCheatsSheet() {
    health 0 in the scenario and 25 in a played game -- is the clearest
    statement of what a save actually is.
 
-   THE NAMES ARE BORROWED AND THE SHEET STATES IT. A save has no 0x0201, so
-   without the scenario opened earlier in the session every row would read
-   "Character 12"; see the comment above SCENARIO_NAMES for why having two
-   string tables is not the same as holding two archives open. */
+   THE NAMES ARE BORROWED AND THE SHEET STATES IT. There is no 0x0201 in a
+   save, so without the scenario opened earlier in the session every row
+   would read "Character 12"; the reason why two string tables are not the
+   same as two whole archives in memory is in the comment above
+   SCENARIO_NAMES. */
 window.SAVE_EDIT_OPEN = null;   // the record whose form is unfolded, kept across a rebuild
 window.SAVE_SHOW_ALL = false;   // slots that are marked but hold nobody
 
@@ -1294,7 +1294,7 @@ function savedGameParts() {
   const out = [];
   const add = (rid, what) => { if (refExists(rid)) out.push({ rid, what }); };
   add(0xF009, 'the character records with everybody’s position, stats, and condition (SaveGlobals)');
-  add(0xF00E, 'two bytes for each of 1,024 rooms. The game sets the first switch in them once the party enters a room and sees its description (SaveGlobals)');
+  add(0xF00E, 'two bytes for each of 1,024 rooms. The first switch in them is on once the party enters a room and sees its description (SaveGlobals)');
   const hero = loadCharacterTable()[1];
   if (hero && hero.zone) {
     add(0x8100 | hero.zone, 'the props of the zone the player stands in from record 256 up (SaveLevelProps)');
@@ -1302,10 +1302,10 @@ function savedGameParts() {
   }
   add(0xF306, 'the first 256 prop records (the characters as they stand on that zone) in SaveLevelProps');
   add(0x8800, 'the player’s portrait that the game writes when the player makes the character (CreatePlayer)');
-  add(0x0400, 'the live game in five tagged chunks: the quest values and flags, the active monsters with their queued activities, the spell effects in flight, the open windows, and the 256 gremlin frames (SaveToFile)');
+  add(0x0400, 'the live game in five tagged chunks. They are the quest values and flags, the active monsters with their queued activities, the spell effects in flight, the open windows, and the 256 gremlin frames (SaveToFile)');
   add(0x0401, 'the To Do list (SaveToDo)');
   add(0x0404, 'the twenty macro slots with 0xFF for an unassigned one (SaveMacros)');
-  add(0xF307, 'the lists, tables, and strings the scripts make that last from one session to the next. Each block starts with eight bytes giving its size, its number, and its kind. An empty store is one free block (THeap::Save)');
+  add(0xF307, 'the lists, tables, and strings from the scripts that last from one session to the next. Each block starts with eight bytes giving its size, its number, and its kind. An empty store is one free block (THeap::Save)');
   add(0xF308, '4,096 two-byte entries (one for each thing that has something in that store). Each gives where in the store to find it (THeap::Save)');
   for (let n = 0; n < 256; n++) add(0xE000 | n, 'a page of the journal (8 KB). Each entry is its length, the day, what kind of entry it is, who spoke, and the text (TJournalSegment::Flush)');
   return out;
@@ -1314,21 +1314,21 @@ function savedGameParts() {
 /* ---------------------------------------------------------------------------
    A saved game, every byte of it (v1.197.0, 26 September 2026)
    ---------------------------------------------------------------------------
-   The maintainer asked for every byte of a save labelled. The format was
-   nearly all read already (the workbench's save-format.md); what the page
-   lacked was a place that shows it byte by byte. saveByteMap() cuts the open
-   save into parts -- the data fork's structure, each resource, and the
-   resource fork -- and each part into fields that cover it exactly: an
-   offset, a length, what it is, and its value. A field whose meaning is not
-   read is still a field, with `unread` set and the reason in its name, so
-   "every byte labelled" is true and the page still shows which labels are
-   only structure. A record (a character, a prop, a monster) is a field
-   with `kids` covering it, which the view folds.
+   The maintainer asked for every byte of a save labeled. The format was
+   nearly all read already (the workbench's save-format.md). This is the
+   place on the page for it byte by byte. saveByteMap() cuts the open save
+   into parts -- the data fork's structure, each resource, and the resource
+   fork -- and each part into fields, exactly end to end: an offset, a
+   length, what it is, and its value. A field whose meaning is not read is
+   still a field, with `unread` set and the reason in its name, so "every
+   byte labeled" is true and it is still plain which labels are only
+   structure. A record (a character, a prop, a monster) is a field with
+   `kids` over the whole of it, which the view folds.
 
    The coverage is the check: saveByteMapGaps() returns every byte of a part
-   that no leaf field covers or two cover, and utilities/smoke_saves.mjs
-   requires none for every save on the disk. The readings each parser follows
-   are cited in its comment; the addresses are in save-format.md. */
+   that is in no leaf field or in two, and utilities/smoke_saves.mjs requires
+   none for every save on the disk. Each parser's source is cited in its
+   comment; the addresses are in save-format.md. */
 
 // A field list over one run of bytes, offsets from the part's start.
 function byteMapPart(key, title, bytes, extra) {
@@ -1371,10 +1371,10 @@ function saveByteMapGaps(p) {
   if (pos > p.size) out.push({ at: p.size, len: pos - p.size, kind: 'past the end' });
   return out;
 }
-// Fill each stretch of [from, to) that no field covers with one field
-// describing it: all zero, or bytes the file has there without any
-// index pointing to them (an older copy of a resource, in cp1-intro-done a
-// stream beginning with the tag Char).
+// Fill each stretch of [from, to) outside every field with one field
+// describing it: all zero, or bytes in the file without any index pointing
+// to them (an older copy of a resource, in cp1-intro-done a stream
+// beginning with the tag Char).
 function byteMapFillGaps(p, from, to, name) {
   const covered = byteMapLeaves(p).filter(x => x.at < to && x.at + x.len > from);
   let pos = from;
@@ -1414,14 +1414,14 @@ function byteMapPropRecord(p, at, name) {
   const b = p.bytes, rec = byteMapRecord(p, at, 16, name, { empty: byteMapAllZero(b, at, 16) });
   const flags = b[at], loc = (b[at + 1] << 16) | u16be(b, at + 2), aw = u16be(b, at + 4);
   rec.f(0, 1, 'flags: 0x01 the party can take it, 0x08 inside another prop, 0x10 carried by a character, 0xFF deleted, and for an egg 0x42 armed and 0xC2 tried', { value: '0x' + flags.toString(16).toUpperCase().padStart(2, '0') });
-  rec.f(1, 3, (flags & 0x18) ? 'who or what has it: the low 16 bits are the holder' : 'where it lies: x in the top twelve bits and y in the bottom twelve',
+  rec.f(1, 3, (flags & 0x18) ? 'who or what has it (the holder in the low 16 bits)' : 'where it lies with x in the top twelve bits and y in the bottom twelve',
         { value: (flags & 0x18) ? 'holder ' + (loc & 0xFFFF) : '(' + (loc >> 12) + ', ' + (loc & 0xFFF) + ')' });
-  rec.f(4, 2, 'its class and frame: the class in the low ten bits and the aspect above', { value: 'class ' + (aw & 0x3FF) + ', aspect ' + ((aw >> 10) & 0x3F) });
+  rec.f(4, 2, 'its class in the low ten bits and its aspect above', { value: 'class ' + (aw & 0x3FF) + ', aspect ' + ((aw >> 10) & 0x3F) });
   rec.f(6, 1, 'Data1', { value: String(b[at + 6]) });
   rec.f(7, 1, 'Data2', { value: String(b[at + 7]) });
   const s6 = ((b[at + 14] & 0x3F) << 26) >> 26;
   rec.f(8, 2, 'its slot in the frame table (0xF308) where AllocateFrame copies its frame’s reference (field 14)', { value: String(u16be(b, at + 8)) });
-  rec.f(10, 2, 'field 15 (a spare field a script could read and set). None does and nothing else found in the program uses it', { value: String(u16be(b, at + 10)) });
+  rec.f(10, 2, 'field 15 (a spare field a script could read and set). None does and there is no use of it in the program', { value: String(u16be(b, at + 10)) });
   rec.f(12, 2, 'the heap reference of its frame (a dict AllocateFrame makes the first time a script stores something on it with has_storage and storage)', { value: String(u16be(b, at + 12)) });
   rec.f(14, 1, 'how far the game shifts it along the diagonal when drawing it at four pixels a step. It is the low six bits as a signed number. Drawing adds it to both draw offsets (TViewer::Render with field 16). Every reader masks off the top two', { value: String(s6) + (b[at + 14] & 0xC0 ? ', top bits ' + (b[at + 14] >> 6) : '') });
   rec.f(15, 1, 'a spare byte that nothing found in the program reads or writes', { value: String(b[at + 15]) });
@@ -1430,19 +1430,19 @@ function byteMapPropRecord(p, at, name) {
 
 /* The data fork's structure (delvmod's load_header and load_index):
    the title at 0 and the player's name at 0x20, each a Pascal string in
-   32 bytes; three single bytes delvmod stores without names, at 0x40,
-   0x42 and 0x48; the master index's offset and length at 0x80, where the
-   index begins with that same pair; then the index's entries, the
+   32 bytes; three single bytes without names in delvmod, at 0x40, 0x42
+   and 0x48; the master index's offset and length at 0x80, the same pair
+   as at the start of the index; then the index's entries, the
    subindexes', and each resource's bytes, which are separate parts. */
 function byteMapDataFork(arc) {
-  const b = arc.bytes, p = byteMapPart('file', 'the data fork’s structure: header, indexes, and where each resource sits', b);
+  const b = arc.bytes, p = byteMapPart('file', 'the data fork’s header, indexes, and the place of each resource', b);
   p.f(0, 32, 'the scenario’s title as a Pascal string', { value: pstring(b, 0) });
   p.f(0x20, 32, 'the player’s name as a Pascal string', { value: pstring(b, 0x20) });
   // Halfwords, not the bytes delvmod stores: OpenScenFile, CheckPlayerFile,
   // NewGame and InitWorld read them (save-format.md, the header).
   const ver = v => (v >> 8) + '.' + (v & 0xFF);
-  p.f(0x40, 2, 'the Delver file format’s major and minor version. The program opens a file whose major version matches the program’s and whose minor is no higher (SegFileHeader::CompatibleVersions against 0x1300)', { value: ver(u16be(b, 0x40)) });
-  p.f(0x42, 2, 'the scenario’s version. A save copies it from its scenario when the game begins. The program opens the save only with a compatible scenario', { value: ver(u16be(b, 0x42)) });
+  p.f(0x40, 2, 'the Delver file format’s major and minor version. For the program to open it the major version has to be the program’s and the minor version no higher (SegFileHeader::CompatibleVersions against 0x1300)', { value: ver(u16be(b, 0x40)) });
+  p.f(0x42, 2, 'the scenario’s version. In a save it is the version of its scenario at the start of the game. The save opens only with a compatible scenario', { value: ver(u16be(b, 0x42)) });
   p.f(0x48, 2, 'the side in squares of the map buffer the program sets aside for a level (CreateGlobals reads 0 as 1,024)', { value: String(u16be(b, 0x48)) });
   const mi = delverMasterIndexExtent(b);
   if (mi) {
@@ -1482,14 +1482,14 @@ function byteMapStream(p) {
     const leaf = (at, n, name, o) => chunk.f(at - pos, n, name, o);
     let q = body;
     if (tag === 'Char') {
-      const shortNames = ['the party’s karma (the scripts’ global 12 named Karma)', 'the languages the party knows (global 14 named LanguagesKnown that the text drawer also reads)',
-                          'the range the game picks a created creature’s size from (2 is 50 to 149 percent)', 'the next number the scripts’ NewUniqueName call hands out (it returns this and adds one)'];
+      const shortNames = ['the party’s karma (the scripts’ global 12 named Karma)', 'the party’s languages (global 14 named LanguagesKnown and also read for drawing text)',
+                          'the range for a created creature’s size (2 is 50 to 149 percent)', 'the next number the scripts’ NewUniqueName call hands out (it returns this and adds one)'];
       for (let k = 0; k < 4; k++) leaf(body + 2 * k, 2, shortNames[k], { value: String(u16be(b, body + 2 * k)) });
       for (let v = 0; v < 32; v++) leaf(pos + 16 + v, 1, 'quest value ' + v, { value: String(b[pos + 16 + v]) });
       for (let w = 0; w < 8; w++) leaf(pos + 48 + 4 * w, 4, 'quest flags ' + (32 * w) + ' to ' + (32 * w + 31) + ' at one bit each with the first in the lowest bit', { value: byteMapHex(b, pos + 48 + 4 * w, 4) });
       leaf(pos + 80, 4, 'the game clock at 4,096 units an hour', { value: String(u32be(b, pos + 80)) });
       leaf(pos + 84, 2, 'the day (the scripts’ GameDay)', { value: String(u16be(b, pos + 84)) });
-      leaf(pos + 86, 1, 'whether the automap is on: the byte the scripts’ SetAutomapping call sets (cbEnableAutoMap)', { value: String(b[pos + 86]) });
+      leaf(pos + 86, 1, 'whether the automap is on (the byte of the scripts’ SetAutomapping call and cbEnableAutoMap)', { value: String(b[pos + 86]) });
       leaf(pos + 87, 4, 'real time played in seconds. Each save adds the time since the last look at the Mac’s clock (SaveToFile and GetDateTime)', { value: String(u32be(b, pos + 87)) });
       if (end > pos + 91) leaf(pos + 91, end - (pos + 91), 'zeros that fill the block (SaveToFile)', { value: byteMapAllZero(b, pos + 91, end - pos - 91) ? 'all zero' : byteMapHex(b, pos + 91, end - pos - 91) });
       q = end;
@@ -1514,7 +1514,7 @@ function byteMapStream(p) {
         if (q + n > end) break;
         const character = id < 256 ? characterName(id) || ('character ' + id) : 'prop ' + id;
         const rec = byteMapRecord({ fields: chunk.kids, bytes: b }, q, n, 'monster ' + m + ': ' + character);
-        rec.f(0, 1, 'property 55 of its class: 9 or 10 make it a crawling monster, 11 a dragon, 12 an octo, and anything else an ordinary one (0xFF when the class has none)', { value: String(kind) });
+        rec.f(0, 1, 'property 55 of its class. 9 or 10 make it a crawling monster, 11 a dragon, 12 an octo, and anything else an ordinary one (0xFF when the class has none)', { value: String(kind) });
         rec.f(1, 2, 'the monster’s object: a character below 256 and a prop of the level from 256', { value: String(id) });
         rec.f(3, 2, 'the frame it is showing (AdjustAspect changes it as it turns and walks)', { value: String(u16be(b, q + 3)) });
         rec.f(5, 2, 'the way it faces (HandleMove and DxDyToFace set it from the direction of each step)', { value: String(u16be(b, q + 5)) });
@@ -1526,20 +1526,20 @@ function byteMapStream(p) {
           o += 32;
         }
         rec.f(o, 1, '1 while it has a waypoint to walk to (SetWaypoint)', { value: String(b[q + o]) }); o += 1;
-        rec.f(o, 4, 'where it is going: x and y (SetWaypoint sets them and 0xA5A5 means nothing has ever sent it anywhere)', { value: '(' + u16be(b, q + o) + ', ' + u16be(b, q + o + 2) + ')' }); o += 4;
-        rec.f(o, 4, 'the next waypoint on the way there: x and y (TPathFinder::FindWaypoint)', { value: '(' + u16be(b, q + o) + ', ' + u16be(b, q + o + 2) + ')' }); o += 4;
+        rec.f(o, 4, 'where it is going in x and y (from SetWaypoint and 0xA5A5 before any destination)', { value: '(' + u16be(b, q + o) + ', ' + u16be(b, q + o + 2) + ')' }); o += 4;
+        rec.f(o, 4, 'the next waypoint on the way there in x and y (TPathFinder::FindWaypoint)', { value: '(' + u16be(b, q + o) + ', ' + u16be(b, q + o + 2) + ')' }); o += 4;
         rec.f(o, 2, 'how many activities it has queued', { value: String(cnt) }); o += 2;
         for (let a = 0; a < cnt; a++) {
           const ar = byteMapRecord({ fields: rec.kids, bytes: b }, q + o, 9, 'queued activity ' + a);
           // DoMove switches on the first queued entry's code in place of
-          // the character's behaviour (byte 22), so a code is a
-          // behaviour; scripts queue them (cbQueueAction, the one caller).
+          // the character's behavior (byte 22), so a code is a
+          // behavior; scripts queue them (cbQueueAction, the one caller).
           const beh = b[q + o];
           const behaviorWord = String(behaviorWordHTML(beh)).replace(/<[^>]+>/g, '');
           ar.f(0, 1, 'the behavior it performs first in place of the one in the character’s byte 22 (TActiveMonster::DoMove)', { value: String(beh) + (behaviorWord ? ', ' + behaviorWord : '') });
           ar.f(1, 2, 'the behavior’s first argument', { value: String(u16be(b, q + o + 1)) });
           ar.f(3, 2, 'its second argument', { value: String(u16be(b, q + o + 3)) });
-          ar.f(5, 4, 'what it is about: a reference in the scripts’ form (0x5000FFFF is none)', { value: '0x' + u32be(b, q + o + 5).toString(16).toUpperCase().padStart(8, '0') });
+          ar.f(5, 4, 'what it is about as a reference in the scripts’ form (0x5000FFFF is none)', { value: '0x' + u32be(b, q + o + 5).toString(16).toUpperCase().padStart(8, '0') });
           o += 9;
         }
         if (kind === 9 || kind === 10) {
@@ -1566,7 +1566,7 @@ function byteMapStream(p) {
       // TGremlin::SaveGremlins: 256 frames of a state and a heap reference.
       for (let g = 0; g < 256 && q + 4 <= end; g++, q += 4) {
         const r = byteMapRecord({ fields: chunk.kids, bytes: b }, q, 4, 'gremlin ' + g, { empty: u32be(b, q) === 0x00020000 });
-        r.f(0, 2, 'its state as field 20 (a script reads and sets it). 0 hears the party enter and the zone’s signals (OnEnter and OnSignal). 1 and below 0 hear neither. 2 is no gremlin. Every number without a script has 2 (ClearGremlins). In the shipped game that is all of them', { value: String((u16be(b, q) << 16) >> 16) });
+        r.f(0, 2, 'its state as field 20 (read and set in scripts). 0 hears the party enter and the zone’s signals (OnEnter and OnSignal). 1 and below 0 hear neither. 2 is no gremlin. For every number without a script it is 2 (ClearGremlins). In the shipped game that is all of them', { value: String((u16be(b, q) << 16) >> 16) });
         r.f(2, 2, 'the heap reference of its frame (0 for none)', { value: String(u16be(b, q + 2)) });
       }
     } else if (tag === 'Wind') {
@@ -1584,7 +1584,7 @@ function byteMapStream(p) {
       }
     }
     // Anything in a block past what is read above.
-    if (q < end) leaf(q, end - q, tag === 'Wind' ? 'an open window of a class whose record the page does not read' : 'the rest of the block', { value: byteMapHex(b, q, end - q), unread: true });
+    if (q < end) leaf(q, end - q, tag === 'Wind' ? 'an open window of a class with an unknown record' : 'the rest of the block', { value: byteMapHex(b, q, end - q), unread: true });
     pos += 4 + len;
     if (len < 4) break;
   }
@@ -1598,8 +1598,8 @@ function byteMapToDo(p) {
     const at = s * 8, ref = u32be(b, at + 4);
     const r = byteMapRecord(p, at, 8, 'slot ' + s, { empty: ref === 0x5000FFFF && !b[at] && !b[at + 1] && !u16be(b, at + 2) });
     r.f(0, 1, '1 once a script strikes the line off (DoneToDo)', { value: String(b[at]) });
-    r.f(1, 1, 'padding that nothing in the program writes (AddToDo and DoneToDo write byte 0)', { value: String(b[at + 1]) });
-    r.f(2, 2, 'the day the line went on the list', { value: String(u16be(b, at + 2)) });
+    r.f(1, 1, 'padding (only byte 0 is ever written by AddToDo and DoneToDo)', { value: String(b[at + 1]) });
+    r.f(2, 2, 'the day of the line’s entry on the list', { value: String(u16be(b, at + 2)) });
     r.f(4, 4, 'the line: the To Do text resource in the low half and the line’s number in the high twelve bits (0x5000FFFF for none)', { value: ref === 0x5000FFFF ? 'none' : 'line ' + ((ref >>> 16) & 0xFFF) + ' of 0x' + (ref & 0xFFFF).toString(16).toUpperCase().padStart(4, '0') });
   }
 }
@@ -1693,7 +1693,7 @@ function byteMapHeap(p) {
       }
     } else if (!free && kind === 1 && len >= 4) {
       const n = u16be(b, d);
-      r.f(o, 2, 'the list’s length', { value: String(n) }); r.f(o + 2, 2, 'two bytes the game does not read (GetItem)', { value: byteMapHex(b, d + 2, 2) }); o += 4;
+      r.f(o, 2, 'the list’s length', { value: String(n) }); r.f(o + 2, 2, 'two unread bytes (GetItem)', { value: byteMapHex(b, d + 2, 2) }); o += 4;
       for (let k = 0; o + 4 <= 8 + len; k++, o += 4) r.f(o, 4, k < n ? 'item ' + k + ' (a script value)' : 'room for another item', { value: '0x' + u32be(b, q + o).toString(16).toUpperCase().padStart(8, '0') });
     }
     if (o < step) r.f(o, step - o, free ? 'free space' + (byteMapAllZero(b, q + o, step - o) ? '' : ' with what a freed block left') : o < 8 + len ? 'the block’s data (not read)' : 'rounding to four',
@@ -1720,7 +1720,7 @@ function byteMapJournalPage(p, carry) {
     if (!len) { p.f(q, b.length - q, 'the rest of the page after the last entry', { value: byteMapAllZero(b, q, b.length - q) ? 'all zero' : byteMapHex(b, q, b.length - q), unread: !byteMapAllZero(b, q, b.length - q) }); q = b.length; break; }
     const n = Math.min(len, b.length - q);
     const r = byteMapRecord(p, q, n, 'an entry');
-    const hdr = [[2, 'the entry’s length: 6 plus the length of the text'], [1, 'the low byte of the day'], [1, 'its kind: 0 something said, 1 a line added, or 2 a note'], [1, 'the low byte of the speaker for something said'], [1, 'a zero']];
+    const hdr = [[2, 'the entry’s length: 6 plus the length of the text'], [1, 'the low byte of the day'], [1, 'its kind (0 for speech or 1 for another line or 2 for a note)'], [1, 'the low byte of the speaker for speech'], [1, 'a zero']];
     let o = 0;
     for (const [w, nm] of hdr) { if (o + w > n) break; r.f(o, w, nm, { value: w === 2 ? String(u16be(b, q + o)) : String(b[q + o]) }); o += w; }
     if (n > o) r.f(o, n - o, 'the text', { value: decodeMacRoman(b.subarray(q + o, q + Math.min(n, o + 80))) });
@@ -1737,10 +1737,10 @@ function byteMapResourceFork(raw) {
   const p = byteMapPart('rsrc', 'the resource fork: the save’s scenario and its preview picture', raw);
   let fork = null;
   try { fork = openResourceFork(raw); } catch (e) { quiet(e); }
-  if (!fork) { p.f(0, raw.length, 'a resource fork that does not parse', { value: byteMapHex(raw, 0, raw.length), unread: true }); return p; }
+  if (!fork) { p.f(0, raw.length, 'an unreadable resource fork', { value: byteMapHex(raw, 0, raw.length), unread: true }); return p; }
   const b = raw, map = fork.mapOff;
   p.f(0, 4, 'where the data area starts', { value: String(fork.dataOff) });
-  p.f(4, 4, 'where the map starts', { value: String(map) });
+  p.f(4, 4, 'the start of the map', { value: String(map) });
   p.f(8, 4, 'the data area’s length', { value: String(fork.dataLen) });
   p.f(12, 4, 'the map’s length', { value: String(fork.mapLen) });
   if (fork.dataOff > 16) p.f(16, fork.dataOff - 16, 'the room the format leaves between the header and the first resource (More Macintosh Toolbox figure 1-11)',
@@ -1777,7 +1777,7 @@ function byteMapResourceFork(raw) {
 function byteMapForkResource(p, type, id, at, len) {
   const b = p.bytes, nm = type + ' ' + id;
   if (type === 'pnot' && len === 12) {
-    p.f(at, 4, nm + ': when the game made the preview', { value: String(u32be(b, at)) });
+    p.f(at, 4, nm + ': the time of the preview', { value: String(u32be(b, at)) });
     p.f(at + 4, 2, nm + ': version', { value: String(u16be(b, at + 4)) });
     p.f(at + 6, 4, nm + ': the preview’s type', { value: String.fromCharCode(b[at + 6], b[at + 7], b[at + 8], b[at + 9]) });
     p.f(at + 10, 2, nm + ': the preview’s id', { value: String(u16be(b, at + 10)) });
@@ -1964,12 +1964,12 @@ function renderSaveSheet() {
           ? svEsc(characterName(1)) + ' is in ' + svEsc(zoneDisplayName(hero.zone)) +
             ' at (' + hero.x + ', ' + hero.y + ') with ' + hero.health + ' of ' + hero.healthMax + ' health.'
           : 'The hero is in no zone.')
-      : 'This is Cythera Data and not a saved game. These are the characters as a new game starts.') +
+      : 'This is Cythera Data and not a saved game. These are the characters at the start of a new game.') +
     '</div></div></div>';
 
   if (namesAreBorrowed())
     h += '<div class="saveNote">The names here come from the scenario opened earlier in this ' +
-      'session and not from this file. A saved game has no table of names. A character number ' +
+      'session and not from this file. There is no table of names in a saved game. A character number ' +
       'means the same person in every Cythera file.</div>';
 
   // With the scenario open, the maker comes first: it is what a visitor
@@ -2016,7 +2016,8 @@ function renderSaveSheet() {
       '<tr class="saveEditRow"><td colspan="10"><div class="propEdit" id="charEdit-' + i + '" style="display:none"></div></td></tr>';
   }
   h += '</tbody></table></div>';
-  // The rest of a save, each where the file has it (the scenario has none).
+  // The rest of a save, each part only where it is in the file (none of
+  // them is in the scenario).
   const words = saveWords();
   h += questStateHTML(words) + roomsEnteredHTML(words) + gremlinsHTML(words) + todoHTML(words);
   if (isSave) h += saveByteMapHTML();
@@ -2040,22 +2041,19 @@ function toggleSaveShowAll() { window.SAVE_SHOW_ALL = !window.SAVE_SHOW_ALL; ren
 /* One record's form, every byte of it (25 September 2026, at the
    maintainer's asking what the party and state bytes were and whether the
    eleven unnamed bytes could be named). All 32 are, now, from three
-   readings that already existed: GetField's table of the character's fields
-   19 to 40 (exeCharacterFields, which gives each field's byte and the
-   handler that loads it), the routines that use the bytes the table does
-   not serve (TActiveMonster::DoTick's move countdown and sub-move counter,
-   DoMove's behaviour switch, the unit constructor's alignment), and the
-   scripts that read a field (0xE95, the defence helper's stand-in). The
-   form groups them by what they are for, and each describes itself, links
-   to its byte of 0xF009, and with the application open to the handler
-   that serves it. What the old form got wrong: byte 8, called the "state byte"
-   and described as movement and orientation, is the character's first
-   eight flags (bit 6 is in the party); byte 18, called the "party byte"
-   and "0 before Hector joins and 5 after", is the countdown to the next
-   move, which is why it changed on every step in the saves. Byte 23 and
-   byte 31 were the two left, and were read on 26 September 2026: 23 is a
-   merchant's price (shopPriceRule) and 31 the size a created creature was
-   made at (exeCreatureSize). */
+   readings that already existed: GetField's table of the character's fields 19
+   to 40 (each field's byte and its handler, from exeCharacterFields), the
+   routines for the bytes that are not in that table (TActiveMonster::DoTick's
+   move countdown and sub-move counter, DoMove's behavior switch, the unit
+   constructor's alignment), and the scripts with a read of a field (0xE95, the
+   defense helper's stand-in). The form groups them by what they are for, and
+   each describes itself, links to its byte of 0xF009, and with the application
+   open to its handler. Two of them are easy to mistake: byte 8 is the
+   character's first eight flags (bit 6 is in the party), not movement and
+   orientation, and byte 18 is the countdown to the next move, not a party
+   byte, which is why it changed on every step in the saves. Byte 23 and byte
+   31, read on 26 September 2026: 23 is a merchant's price (shopPriceRule) and
+   31 the size a created creature was made at (exeCreatureSize). */
 /* A merchant's price, byte 23, which GetField serves as field 39. Every
    shop script hands the merchant's field 39 to the buying helper 0xEA5 or
    the selling helper 0xEA9 and stores back what it returns
@@ -2086,13 +2084,13 @@ function shopPriceRule() {
    at least 1. The band it is drawn from is picked by the third short of the
    save's Char block (TOC+8562, which only SaveToFile and RestoreModel touch
    besides): 0 to 4 give 10 to 49, 25 to 99, 50 to 149, 100 to 199 and 150
-   to 299, anything else 100, and the program starts it at 2, which every
-   save on this disk has. The 64 created creatures in the playthrough
-   saves all match: stats equal to the unit's times byte 31 over 100, byte
-   31 from 63 to 135, and none with byte 30, byte 23 or a flat 100 in its
-   place. Named characters (0 to 255) keep their stats and are not
-   given it. The reader finds the `stb` of byte 31 in the constructor, to
-   link to. */
+   to 299, anything else 100. It is 2 at the start, and in every save on
+   this disk. The 64 created creatures in the playthrough saves are all
+   consistent with it: stats equal to the unit's times byte 31 over 100,
+   byte 31 from 63 to 135, and none with byte 30, byte 23 or a flat 100 in
+   its place. Named characters (0 to 255) keep their stats and are not
+   given it. The link is to the `stb` of byte 31, found in the
+   constructor. */
 function exeCreatureSize() {
   if (!appImage()) return null;
   if (DERIVED.CREATURE_SIZE !== undefined) return DERIVED.CREATURE_SIZE;
@@ -2129,10 +2127,10 @@ const CHAR_GROUPS = [
   ]},
   { head: 'Looks', items: [
     { id: 'proptype', key: 'proptype', label: 'sprite class', off: 4, width: 2, fieldNo: 36, max: 0x3FF,
-      what: (r, v) => { const n = propDisplayName(v, (getPropTileList()[v] || 0)); return (n ? svEsc(n) + ', ' : '') + 'the prop class the game draws them as'; } },
+      what: (r, v) => { const n = propDisplayName(v, (getPropTileList()[v] || 0)); return (n ? svEsc(n) + ', ' : '') + 'the prop class of their picture'; } },
     { id: 'aspect', key: 'aspect', label: 'aspect', off: 4, width: 2, fieldNo: 36, max: 0x3F, what: () => 'the frame of that sprite' },
     { id: 'look2', raw: [20, 2], label: 'second look', base: 16, max: 0xFFFF, fieldNo: 37,
-      what: r => 'a second sprite and frame, ' + (u16raw(r, 20) === u16raw(r, 4) ? 'the same as the first here' : 'different from the first here') + ', and no script uses it' },
+      what: r => 'a second sprite and frame, ' + (u16raw(r, 20) === u16raw(r, 4) ? 'the same as the first here' : 'different from the first here') + ' and not in any script' },
   ]},
   { head: 'Stats', items: [
     { id: 'body', key: 'body', label: 'body', off: 9, max: 0xFF },
@@ -2154,7 +2152,7 @@ const CHAR_GROUPS = [
       what: () => { const t = trainingRules().points; return t && t.perLessonVal && t.masteryVal ? 'a lesson costs ' + t.perLessonVal.v + ' and a mastery ' + t.masteryVal.v : ''; } },
   ]},
   { head: 'Behavior', items: [
-    { id: 'behaviour', raw: [22, 1], label: 'behavior', fieldNo: 21, max: 0xFF,
+    { id: 'behavior', raw: [22, 1], label: 'behavior', fieldNo: 21, max: 0xFF,
       what: (r, v) => { const w = behaviorWordHTML(v);
         return (w ? '<b>' + w + '</b>, ' : '') + 'what they do each turn (112 is waiting where they stand)'; } },
     { id: 'behaviour2', raw: [30, 1], label: 'second behavior', max: 0xFF, what: () => 'a second behavior the scripts read and set' },
@@ -2165,7 +2163,7 @@ const CHAR_GROUPS = [
       what: (r, v) => { const a = appImage() ? exeAlignmentNames() : null, n = a && a.byValue[v];
         return (n ? '<b>' + srcNum(n.at, n.name) + '</b>, ' : '') + 'which side they are on and so who their enemies are'; } },
     { id: 'rating', raw: [29, 1], label: 'defense stand-in', max: 0xFF,
-      what: (r, v) => 'the defense of a character without the Defense skill: ' +
+      what: (r, v) => 'the defense of a character without the Defense skill, ' +
         ['none', 'half their level', 'their level', 'twice their level'][v & 3] },
     { id: 'b23', raw: [23, 1], label: 'price', max: 0xFF,
       what: () => { const p = shopPriceRule();
@@ -2197,28 +2195,30 @@ function toggleCharEdit(index) {
   if (!html) return;
   host.innerHTML = html;
   host.style.display = '';
-  // As wide as the part of the table that shows, not as the table: the
+  // As wide as the visible part of the table, not as the table: the
   // records table scrolls sideways on a phone, and the form in its row
   // would otherwise run off the right with it.
   const box = typeof host.closest === 'function' ? host.closest('.tableScroll') : null;
   if (box && box.clientWidth) host.style.maxWidth = Math.max(240, box.clientWidth - 12) + 'px';
   window.SAVE_EDIT_OPEN = index;
 }
-/* What uses a flag the program has no name for (the maintainer, 8 October
-   2026: "what are character bits 0-5 and 24-31?"). The program names flags
-   6 and 7 and the status flags; the rest mean what the scripts make of
-   them, and for the flags of byte 8 that differs by character, each
-   conversation keeping separate notes there. So a flag under 24 shows the
-   places in this character's script, 0x1800 plus the number, and
-   wherever another script refers to this character by number; a flag of byte
-   26 is in nobody's conversation and shows every script that touches
-   it. One link a script, to the first place, as Loose Ends does. Empty
-   when nothing uses the flag for this character. */
+/* The uses of a flag without a name in the program (the maintainer, 8
+   October 2026: "what are character bits 0-5 and 24-31?"). There are names
+   in the program for flags 6 and 7 and the status flags; the rest mean what
+   the scripts make of them, and for the flags of byte 8 that differs by
+   character, each conversation keeping separate notes there. So for a flag
+   under 24 the uses are the places in this character's script, 0x1800 plus
+   the number, and wherever there is a reference to this character by number
+   in another script; a flag of byte 26 is in nobody's conversation, and its
+   uses are in every script that touches it. One link a script, to the first
+   place, as in Loose Ends. Empty when nothing uses the flag for this
+   character. */
 function charFlagUses(index, f) {
   const words = saveWords();
   const cf = words && words.charFlags ? words.charFlags.find(x => x.flag === f) : null;
   if (!cf) return '';
-  // A link when the open file has the script, and its name alone otherwise.
+  // A link when the script is in the open file, and its name alone
+  // otherwise.
   const linked = refExists(0x1802);
   const belongsToCharacter = s => f >= 24 || s.resid === 0x1800 + index || s.character === index;
   const listPhrase = (list, verb) => {
@@ -2231,7 +2231,7 @@ function charFlagUses(index, f) {
   };
   return [listPhrase(cf.set, 'set in'), listPhrase(cf.clear, 'cleared in'), listPhrase(cf.test, 'tested in'), listPhrase(cf.effect, 'the effect of')].filter(Boolean).join(' · ');
 }
-// The form's markup, apart from where it is put, so the smoke can read it.
+// The form's markup, apart from where it is put, for a test in the smoke.
 function charEditHTML(index) {
   const rec = loadCharacterTable()[index];
   if (!rec) return '';
@@ -2249,7 +2249,7 @@ function charEditHTML(index) {
     }
     h += '</div>';
   }
-  h += '<div class="charGroup"><div class="charGroupHead">Flags</div><div class="charWhat">The character flags that the scripts set, clear, and check by number. ' +
+  h += '<div class="charGroup"><div class="charGroupHead">Flags</div><div class="charWhat">The character flags with a number in the scripts. ' +
     'Flags 0 to 7 are ' + charWhere(index, 8, 1) + ', 8 to 23 ' + charWhere(index, 6, 2) + ', and 24 to 31 ' + charWhere(index, 26, 1) +
     '. The names are the program’s' + (appImage() ? '' : '. They appear only when the program is open') + '.</div><div class="charFlags">';
   for (let f = 0; f < 32; f++) {
@@ -2265,7 +2265,7 @@ function charEditHTML(index) {
       try { u = charFlagUses(index, f); } catch (e) { quiet(e, 'what uses a character flag'); }
       if (u) rows.push('<div class="charWhat"><b>' + f + '</b> ' + u + '</div>');
     }
-    if (rows.length) h += '<div class="charWhat">The program has no name for these. A flag under 24 appears where this character’s script uses it. A flag from 24 up appears wherever any script does.</div>' + rows.join('');
+    if (rows.length) h += '<div class="charWhat">There is no name for these in the program. A flag under 24 is here if it is in this character’s script. A flag from 24 up is here if it is in any script.</div>' + rows.join('');
   }
   h += '</div>';
   return h +
@@ -2283,7 +2283,7 @@ function applyCharEditForm(index) {
     const el = document.getElementById('ce-' + index + '-' + it.id);
     if (!el) return;
     const v = formNumber(el.value, it.base || 10);
-    if (!Number.isInteger(v) || v < 0 || v > it.max) { setStatus('The page cannot use that value for ' + it.label + '. Nothing changed.', true); return; }
+    if (!Number.isInteger(v) || v < 0 || v > it.max) { setStatus('Unusable value for ' + it.label + '. Nothing changed.', true); return; }
     if (it.key) fields[it.key] = v;
     else if (it.raw[1] === 2) { raw[it.raw[0]] = v >> 8; raw[it.raw[0] + 1] = v & 0xFF; }
     else raw[it.raw[0]] = v;
@@ -2302,19 +2302,19 @@ function applyCharEditForm(index) {
 
 // Health, magic and a full stomach: the one convenience offered, because it
 // is the three fields anybody opening a save is here to change. Health and
-// magic have a maximum the record states; a full stomach is what the potion
-// that sets nutrition sets it to, read off its script (fullStomach), and
-// left alone when no script sets it.
+// magic have a maximum in the record; a full stomach is the number in the
+// script of the potion for nutrition (fullStomach). It is left alone when
+// there is none in any script.
 function healCharacterRecord(index) {
   const rec = loadCharacterTable()[index];
   if (!rec) return;
   const full = fullStomach();
   applyCharacterRecordEdit(index, Object.assign({ health: rec.healthMax, magic: rec.magicMax }, full ? { nutrition: full.v } : {}));
 }
-/* What a full stomach is: the value the potion that sets nutrition sets it
-   to (foodRules, off the potion scripts). A saved game has no scripts,
-   so the scenario's, read when it was opened, is kept and borrowed, the way
-   the character names are. */
+/* What a full stomach is: the number in the script of the potion for
+   nutrition (foodRules, off the potion scripts). There are no scripts in a
+   saved game, so the scenario's, read when it was opened, is kept and
+   borrowed, the same as the character names. */
 window.SCENARIO_FULL_STOMACH = null;
 function fullStomach() {
   let found = null;
@@ -2326,24 +2326,24 @@ function fullStomach() {
 }
 
 /* ---- Make a Save (7 October 2026) ----------------------------------------
-   A saved game made from the scenario open here, with no save chosen: the
-   maintainer's "save generator", by which he means a save with the stats,
-   the place and the point in the story chosen. This is the first half, a
-   new game with a hero of the visitor's choosing; the file it makes then
-   becomes the open file, and the forms this sheet already has for a save
-   (a record's fields, the quest values and flags, the rooms, the To Do
-   list, Give) set the rest. buildNewGameSave in js/delv-archive.js writes
-   the file and describes what is in it.
+   A saved game from the scenario open here, with no save chosen: the
+   maintainer's "save generator", by which they mean a save with the
+   stats, the place and the point in the story chosen. This is the first
+   half, a new game with a hero of the visitor's choosing; the result then
+   becomes the open file, and the rest is set on the forms for a save on
+   this sheet (a record's fields, the quest values and flags, the rooms,
+   the To Do list, Give). The writing of the file, and a description of
+   what is in it, are at buildNewGameSave in js/delv-archive.js.
 
    The hero's starting figures are the creation script's
    (heroCreationRules), and full health is the formula the Mechanics sheet
-   reads off 0xE82 with no skill counted. Three figures are the program's
-   and not the scenario's: the clock a new game starts at, its day, and the
-   fourth short of the Char block. They are what TDelverApp::NewModel
-   leaves, taken from a save the game wrote at a new game and the same in
-   every save on the disk bar the clock; reading them out of NewModel is
-   not done, so they stand here as the shipped program's, as PREF_SHIPPED
-   does for the preferences.
+   reads off 0xE82 with no skill counted. Three numbers are the program's
+   and not the scenario's: the clock at the start of a new game, its day,
+   and the fourth short of the Char block. They are the values after
+   TDelverApp::NewModel, taken from a real save of a new game and the same
+   in every save on the disk bar the clock; reading them out of NewModel is
+   not done, so they stand here as the shipped program's, like the
+   preferences in PREF_SHIPPED.
 
    THE SECOND HALF (8 October 2026): the place, the hour and the day, the
    point in the story and who is with the hero, chosen on the form.
@@ -2369,21 +2369,22 @@ function fullStomach() {
 
    Who is with the hero is anyone whose own conversation can call
    JoinParty. Each stands on a square beside him a walker can cross;
-   buildNewGameSave describes what their records are given. */
+   their records are described at buildNewGameSave. */
 const NEW_GAME_SHIPPED = { clock: 0x9000, day: 1, header4: 0x0800 };
 const SAVE_CLOCK_HOUR = 0x1000;
 /* THE ARCHETYPES (8 October 2026). The creation dialog's nine are named
-   in 0x0203 and each has a row in a table the creation script reaches by
-   `load_far_word` (0x0501 at 0x110, a word pointing at an array of nine
-   pointers): body, reflex, mind, then a word a skill, the level above bit
-   10 and the skill's prop type below, as an aspect and prop type are
-   packed anywhere. The creation script reads the three stats and leaves
-   the archetype in the hero's field 0x20. The skills come later: the
-   king's conversation (0x1802) walks the row from its fourth word and
-   calls `sys New` for each with a first byte, the hero, the level with a
-   bit set, and the type, then clears field 0x20. A new game saved before
-   he speaks has no skill (the kit's cp0), and after has them (cp1: a
-   Fighter's Attack and Defense, type 192 and 193 at aspect 0x14).
+   in 0x0203 and each has a row in a table read with `load_far_word` in
+   the creation script (0x0501 at 0x110, a word pointing at an array of
+   nine pointers): body, reflex, mind, then a word a skill, the level
+   above bit 10 and the skill's prop type below, as an aspect and prop
+   type are packed anywhere. The three stats are read in the creation
+   script, and the archetype is left in the hero's field 0x20. The skills
+   come later: in the king's conversation (0x1802) the row is walked from
+   its fourth word, with a `sys New` call for each with a first byte, the
+   hero, the level with a bit set, and the type, and then field 0x20 is
+   cleared. A new game saved before he speaks has no skill (the kit's
+   cp0), and after has them (cp1: a Fighter's Attack and Defense, type 192
+   and 193 at aspect 0x14).
 
    Read here: the names, the rows, and from the conversation the first
    byte it gives `sys New` and the bit it sets in the level. A save made
@@ -2472,17 +2473,17 @@ function saveMakerCompanions() {
   return out;
 }
 /* THE TO DO LIST AS THE STORY (8 October 2026). Past the king's welcome
-   the game has no table of how far the story has got: a quest's progress
-   is a number or a flag that the scripts concerned read, 17 of the 32
-   values and 10 of the 256 flags in use, none of them named
-   (quests-and-todo.md). What the game does name is the To Do list, each
-   line a sentence of 0x021A that some script adds to a slot and may later
-   strike off. So the form offers those lines, each to be left off, put on
-   the list, or put on it struck through, which is the story as the player
-   is shown it. It writes the list and nothing behind it: a line struck
-   here does not set the value its quest is judged by, and the forms on
-   the made save are where those are set. One row a slot and line that
-   some script adds, in slot order. */
+   there is no table of how far the story has got: a quest's progress is a
+   number or a flag that the scripts concerned read, 17 of the 32 values
+   and 10 of the 256 flags in use, none of them named
+   (quests-and-todo.md). What is named is the To Do list, each line a
+   sentence of 0x021A that is added to a slot by some script and may later
+   be struck off. So the form offers those lines, each to be left off, put
+   on the list, or put on it struck through, which is the story as the
+   player is shown it. It writes the list and nothing behind it: a line
+   struck here does not set the value its quest is judged by, and the
+   forms on the made save are where those are set. One row a slot and line
+   in any script, in slot order. */
 function saveMakerTodo() {
   const t = todoRules(), seen = new Set(), out = [];
   if (!t || t.textResid === null || !t.lines) return out;
@@ -2533,11 +2534,11 @@ function saveMakerDefaults() {
    its stats where none are given), body, reflex, mind, level, zone, x, y,
    hour, day, story (a named state), welcomed (true: the king has spoken),
    todo ([{ slot, line, done }], lines of the To Do list), party (character
-   numbers) }. Null
-   when the open file cannot make one, or the square is off the map. */
+   numbers) }. Null when one cannot be made from the open file, or the
+   square is off the map. */
 /* PLAY AS (the maintainer, 9 December 2026: "start a new game as any
-   character", the world as a new game has it and no quest under way). The
-   game plays the hero as character 1 in every save, so the made save gives
+   character", the world of a new game with no quest under way). In every
+   save the hero is character 1, so the made save gives
    the hero character i's sprite, stats, health, magic, level and
    experience, the portrait the scenario has for i (0x8800 + i - 1, which
    CreatePlayer would copy to the save's 0x8800), the name, and copies of
@@ -2674,14 +2675,14 @@ function saveMakerHTML() {
     '<label class="mkField">Day <input type="number" id="mkDay" min="1" value="' + NEW_GAME_SHIPPED.day + '"></label>' +
     (d.stories.length ? '<label class="mkField">Story <select id="mkStory">' + d.stories.map(t => '<option value="' + svEsc(t.name) + '">' + svEsc(t.name) + '</option>').join('') + '</select></label>' : '') + '</div>' +
     (d.welcome ? '<div class="mkRow"><label class="mkField"><input type="checkbox" class="mkWith" id="mkWelcomed" checked> The king has spoken</label>' +
-      '<span class="mechSub" style="display:inline">' + svEsc('After his welcome the hero has the ' + (propDisplayName(d.welcome.gift.type) || 'thing he gives') + ' and the To Do list has its first line.') + '</span></div>' : '') +
+      '<span class="mechSub" style="display:inline">' + svEsc('After the king’s welcome the hero has the ' + (propDisplayName(d.welcome.gift.type) || 'thing he gives') + ' and the first line on the To Do list.') + '</span></div>' : '') +
     (d.todo.length ? '<details class="mkTodo"><summary class="mechSub">' + svEsc('To Do list: ' + d.todo.length + ' lines to choose from') + '</summary>' +
       d.todo.map(t => '<label class="mkField mkTodoRow"><select class="mkTodoPick" data-slot="' + t.slot + '" data-line="' + t.line + '"><option value="">Off</option><option value="on">To do</option><option value="done">Done</option></select> ' + svEsc(t.text) + '</label>').join('') +
       '<div class="mechSub">' + svEsc('This sets the list the player reads and not the quests behind it.') + '</div></details>' : '') +
     (d.companions.length ? '<div class="mkRow"><span class="mkField">With</span>' + d.companions.map(k => '<label class="mkField"><input type="checkbox" class="mkWith" value="' + k.index + '"> ' + svEsc(k.name) + '</label>').join('') + '</div>' : '') +
     '<div class="mkRow"><button class="secondary" onclick="makeSaveFromForm()">Make the Save</button>' +
     '<button class="secondary" onclick="makeSaveFromForm(true)">Download It</button>' +
-    '<span class="mechSub" style="display:inline">' + svEsc('The hero starts with ') + srcNum(d.cr.training) + svEsc(' training points and nutrition ') + srcNum(d.cr.nutrition) + svEsc(' as a new game gives.') + '</span></div></div>';
+    '<span class="mechSub" style="display:inline">' + svEsc('The hero starts with ') + srcNum(d.cr.training) + svEsc(' training points and nutrition ') + srcNum(d.cr.nutrition) + svEsc(' in a new game.') + '</span></div></div>';
 }
 // A character to play as: their name, portrait and stats into the fields,
 // and a line on what else the hero takes from them.
@@ -2702,7 +2703,8 @@ function saveMakerPlayAs() {
   if (note) note.textContent = 'The hero takes their sprite and ' + r.healthMax + ' health and ' + r.magicMax + ' magic' +
     (n ? ', with copies of the ' + n + (n === 1 ? ' thing' : ' things') + ' they have' : '') + '. They stay in the world too.';
 }
-// A face clicked: the portrait's list follows, and the face is ringed.
+// After a click on a face, the portrait's list is set to it, and the
+// face is ringed.
 function saveMakerFace(rid) {
   const sel = document.getElementById('mkPortrait');
   if (sel) sel.value = String(rid);
@@ -2730,7 +2732,7 @@ function makeSaveFromForm(download) {
   const todo = [...document.querySelectorAll('.mkTodoPick')].filter(p => p.value).map(p => ({ slot: +p.dataset.slot, line: +p.dataset.line, done: p.value === 'done' }));
   const bytes = newGameSaveBytes({ name, sprite: val('mkSprite'), portrait: parseInt(val('mkPortrait'), 10), archetype: val('mkArch'), body: val('mkBody'), reflex: val('mkReflex'), mind: val('mkMind'), level: val('mkLevel'),
     zone: val('mkZone'), x: val('mkX'), y: val('mkY'), hour: val('mkHour'), day: val('mkDay'), story: val('mkStory'), welcomed: !!(behaviorWord && behaviorWord.checked), todo, party, playAs: val('mkPlayAs') });
-  if (!bytes) { setStatus('The page could not make that save. The square has to be on the zone’s map with room beside it for each companion.', true); return false; }
+  if (!bytes) { setStatus('Unusable square for a save. The square has to be on the zone’s map with room beside it for each companion.', true); return false; }
   // Body and reflex as they went into the save, back into the fields, and
   // a sentence on why when they were lowered.
   const st = saveMakerStats({ archetype: val('mkArch'), body: val('mkBody'), reflex: val('mkReflex'), mind: val('mkMind'), level: val('mkLevel') }, saveMakerDefaults());
@@ -2749,10 +2751,10 @@ function makeSaveFromForm(download) {
   setStatus('Made a save for ' + name + '. The forms here set the rest.' + heldNote);
   return true;
 }
-/* MAKE A SCENARIO (8 October 2026): the open scenario with its world
-   emptied, one zone of one tile left for the hero to stand in
-   (buildNewScenario, js/delv-archive.js, whose header describes what goes and
-   what stays). This is the half that reads and writes code.
+/* MAKE A SCENARIO (8 October 2026): the open scenario with its world emptied,
+   except for one zone of one tile for the hero to stand in (buildNewScenario,
+   js/delv-archive.js, whose header describes what goes and what stays). This
+   is the half that reads and writes code.
 
    The opening is cut from the creation script, the maintainer's choice.
    The first function of 0x1801 sets the hero up and then runs the
@@ -2819,15 +2821,15 @@ function scenarioOpeningCut() {
 /* A BATTLE AT THE START (8 October 2026, the maintainer's ask). Two lines
    of creatures stand a square apart, three squares north of the hero (or
    south, where the zone has no room north), each creature hatched from a
-   separate egg as the game opens. Nothing is staged: each starts at
-   behaviour 8, which behaviours.md reads as "attack the nearest enemy",
-   and whether two creatures are enemies is the program's table over their
-   alignments, byte 6 of a creature's 0xF008 record
-   (tremor-and-enemies.md): the same alignment, or 0 on either side, is no
-   fight, and such a pair is rejected. Four ruffians against four
-   wolflizards in the fork had "A wolflizard hit a ruffian" in the message
-   pane and corpses in the save within the first minute. The hero is
-   alignment 2 and close by, so a side that is not his may turn on him. */
+   separate egg at the start. Nothing is staged: each starts at behavior
+   8, which behaviors.md reads as "attack the nearest enemy", and whether
+   two creatures are enemies is the program's table over their alignments,
+   byte 6 of a creature's 0xF008 record (tremor-and-enemies.md): the same
+   alignment, or 0 on either side, is no fight, and such a pair is
+   rejected. With four ruffians against four wolflizards in the fork there
+   was "A wolflizard hit a ruffian" in the message pane and corpses in the
+   save within the first minute. The hero is alignment 2 and close by, so
+   a side that is not his may turn on him. */
 const SCENARIO_ATTACK_NEAREST = 8;
 function scenarioCreatureChoices() {
   const seen = new Map();
@@ -2852,22 +2854,23 @@ function scenarioBattleEggs(c, width, height, x, y) {
   return eggs;
 }
 /* A ZONE FROM MANBOROUGH'S EDITOR (8 October 2026; the "Map import from
-   Manborough editor" of the maintainer's October list). Manborough's port
-   of the game has a level editor (https://cythera2.netlify.app/?editor)
-   whose export is a zip of JSON: scenario.json, levels.json naming each
-   map, and a map a file. A map is { name, width, height, cells, spawns,
-   objects }. Read against the archive on 3 October (the workbench's
-   GRIMOIRE-NOTES.md, *Manborough's port read against the game*): a cell's
-   first `t` is the map word exactly, and its other entries are the tiles of
-   props that the objects list also has, so only the first is taken.
+   Manborough editor" of the maintainer's October list). In Manborough's
+   port of the game there is a level editor
+   (https://cythera2.netlify.app/?editor) whose export is a zip of JSON:
+   scenario.json, levels.json naming each map, and a map a file. A map is {
+   name, width, height, cells, spawns, objects }. Read against the archive
+   on 3 October (the workbench's GRIMOIRE-NOTES.md, *Manborough's port read
+   against the game*): a cell's first `t` is the map word exactly, and its
+   other entries are the tiles of props that are in the objects list too, so
+   only the first is taken.
 
    What an object becomes:
      cythera_prop_NNNN_...   prop type NNNN on its square, turned when
                              `rotated`; a name ending _aK is aspect K, any
                              other ending aspect 0, since his export has
                              no aspect number
-     a bare name (sword)     the prop type the game calls that, singular or
-                             plural, by propDisplayName
+     a bare name (sword)     the prop type with that name in the game,
+                             singular or plural, by propDisplayName
      cythera_spawn_NNN_who_xC_pP_...
                              an egg hatching C of the creature of unit
                              record NNN of 0xF008 (1 the ruffian, 7 the
@@ -2875,7 +2878,7 @@ function scenarioBattleEggs(c, width, height, x, y) {
                              record's, not a prop type's, which v1.272.0
                              took it for and so hatched his guards as
                              prop 7, the windowed door), P times in a
-                             hundred, at the behaviour the open file's
+                             hundred, at the behavior the open file's
                              eggs give that creature (0 where none does);
                              its day or night condition is not carried,
                              so it hatches at any hour
@@ -2900,7 +2903,7 @@ function manboroughMap(bytes) {
     text = read(mapEntry);
   } else text = new TextDecoder().decode(bytes);
   let m;
-  try { m = JSON.parse(text); } catch (e) { throw new Error('The map is not JSON: ' + e.message); }
+  try { m = JSON.parse(text); } catch (e) { throw new Error('JSON error: ' + e.message); }
   // A list that is not a list, or an empty entry in one, was a script error
   // on the page in place of a message.
   if (!m || typeof m !== 'object') m = {};
@@ -2942,14 +2945,13 @@ function manboroughMap(bytes) {
 
    What can be written is what his format lets a stranger name. The
    ground is every square's map word. The hero's square is player_start.
-   A zone that came from a map of his has that map's objects back exactly
-   as they came, cells and all, since they are already in his words. A battle's creatures
-   are NOT written: his hatcheries are 113 fixed definitions, one for each
-   combination the shipped game has (ruffians come four at a time at 100
-   in a hundred, wolflizards never do), and a name outside that list is
-   one his editor has no definition for. The art is his player's, whatever
-   the form's Art is set to. Returns { bytes, name, id, left: [what was left
-   out] }, or null where the choices make no zone. */
+   A zone that came from a map of Manborough's has that map's objects back exactly as
+   they came, cells and all, since they are already in the editor's words. A battle's
+   creatures are NOT written: the port's hatcheries are 113 fixed definitions, one for
+   each combination in the shipped game (ruffians come four at a time at 100 in a
+   hundred, wolflizards never do), and there is no definition in the editor for a name
+   outside that list. The art is the port's, whatever the form's Art setting. Returns {
+   bytes, name, id, left: [what was left out] }, or null where the choices make no zone. */
 function manboroughExport(c) {
   const d = scenarioMakerDefaults();
   if (!d) return null;
@@ -2986,8 +2988,9 @@ function newScenarioBytes(c) {
   const d = scenarioMakerDefaults();
   if (!d) return null;
   const int = (v, dflt) => { const n = parseInt(v, 10); return isNaN(n) ? dflt : n; };
-  // A map brought in sets the size, the ground, what stands on it and,
-  // where it has one, the hero's square; the form's name still overrides it.
+  // The size, the ground, what stands on it and, where there is one, the
+  // hero's square are all from an imported map; the form's name still
+  // overrides it.
   const im = c.map || null;
   const width = im ? im.width : int(c.width, d.width), height = im ? im.height : int(c.height, d.height);
   const name = String(c.name || (im && im.name) || '').trim();
@@ -3009,9 +3012,10 @@ function newScenarioBytes(c) {
    the game it fetched itself, so nothing of the game need be published or
    carried. A patch contains whole resources and cannot remove one, so it
    is every resource of the made file that differs from the open file's or
-   is new to it, and the zones and conversations the made file dropped
-   stay in the patched game, unreached: the hero's zone is replaced, the
-   cast and the schedules are emptied, and nothing leads anywhere else.
+   is new to it, and the zones and conversations missing from the made
+   file stay in the patched game, unreached: the hero's zone is replaced,
+   the cast and the schedules are emptied, and nothing leads anywhere
+   else.
    Returns writeDelverPatch's answer with the resource count, or null. */
 function scenarioPatch(c) {
   const bytes = newScenarioBytes(c), base = patchBaseSpec();
@@ -3027,10 +3031,10 @@ function scenarioPatch(c) {
 }
 /* Which tiles are somebody, for the redrawn art: every frame of every prop
    type that a character record or a unit record wears, by the prop-tile
-   table and the run of frames spriteBlockSize gives it. The creation
-   script's two sprites are the hero; a unit of the alignment that is
-   everybody's enemy (3, the one whose row of the enemy table has no ally)
-   is drawn as a beast; anyone else as a person. */
+   table and its run of frames from spriteBlockSize. The creation script's
+   two sprites are the hero; a unit of the alignment that is everybody's
+   enemy (3, the one without an ally in its row of the enemy table) is
+   drawn as a beast; anyone else as a person. */
 /* The art pack's side of the redraw (delv-artpack.js): which file each
    tile and portrait uses. A figure is looked up by its prop's name, any
    other tile by the name 0xF004 gives it; a tile with see-through pixels
@@ -3098,22 +3102,22 @@ function scenarioFigureTiles() {
 }
 function applyCharacterRecordEdit(index, fields, rawBytes) {
   const raw = getResourceBytes(ARCHIVE, 0xF009);
-  if (!raw) { setStatus('This file has no character table.', true); return false; }
+  if (!raw) { setStatus('There is no character table in this file.', true); return false; }
   const records = parseDelverCharacterRecords(smartDecrypt(raw, 0xF009).data);
   if (!records[index]) return false;
   const moved = ['x', 'y'].some(k => fields[k] !== undefined && fields[k] !== records[index][k]);
-  // Bytes no field of the parser covers, written into the record's raw
-  // bytes, which the writer lays down before the fields.
+  // Bytes that are in no field of the parser, written into the record's
+  // raw bytes, which the writer lays down before the fields.
   for (const [o, v] of Object.entries(rawBytes || {})) records[index].raw[+o] = v & 0xFF;
   Object.assign(records[index], fields);
   const ok = applyResourceEdit(0xF009, writeDelverCharacterRecords(records));
   /* A placed character stands in two places in a saved game: this record,
      and prop record `index` of 0xF306, the characters' prop list, which is
-     what the game places them from when the file loads. Moved here alone
-     the hero loaded where the prop record put him and was saved back there,
-     the edit gone -- which is how utilities/game_check.mjs first failed,
-     19 September 2026, the first time a save this page wrote was put in
-     front of the game. So a square edited here moves the prop record too.
+     what they are placed from when the player loads the file. Moved here
+     alone the hero loaded where the prop record put him and was saved back
+     there, the edit gone -- which is how utilities/game_check.mjs first
+     failed, 19 September 2026, the first time a save from this page was
+     opened in the game. So a square edited here moves the prop record too.
      A zone is not carried across: a character in another zone goes in
      that zone's list, which is a move this form does not make.
      The form sends the square on every Apply, so the prop record is written
@@ -3143,8 +3147,9 @@ function applyCharacterRecordEdit(index, fields, rawBytes) {
    - The quest values and flags, in the Char block at the head of 0x0400:
      32 value bytes at +16, then 256 flags as eight big-endian longs at +48,
      flag n being bit n & 31 of long n >> 5 counted from the least
-     significant (saveQuestState reads them the same way; the writer below
-     is its inverse and the smoke checks the two against each other).
+     significant (read the same way in saveQuestState; the writer below is
+     its inverse, and there is a check of the two against each other in
+     the smoke).
    - The rooms entered, 0xF00E: a halfword a room, and bit 0 is "entered
      once, description shown" (TGameSys::HeartBeat sets it and runs the
      room's LookAt only while it is clear). Only bit 0 is ever set by the
@@ -3166,15 +3171,15 @@ function applyCharacterRecordEdit(index, fields, rawBytes) {
      prop list of the zone the character stands in, flags 0x10 and the
      character's number in the low sixteen bits of the location word, which
      is how every carried thing in a played save sits (the hero's amulet in
-     cp1-intro-done is record 1121 of 0x8103, flags 0x10). A skill or spell
-     is the same record with flags 0x1C, which is what the game writes when
-     a scroll teaches one. Equipping is not offered: 0x18 on a record the
-     character does not wear-check is a state the game never made.
+       cp1-intro-done is record 1121 of 0x8103, flags 0x10). A skill or
+     spell is the same record with flags 0x1C, the same as after a scroll
+     teaches one. Equipping is not offered: 0x18 on a record the character
+     does not wear-check is a state that never comes up in play.
 
    Two loads were tried in the fork on the same day, which is what settles
-   the gating: a hero moved into a zone the save has no list for loads,
-   and the game reads the scenario's list for it and writes it into the save
-   on the next save; but a thing can only be given where a list exists,
+   the gating: a save with the hero moved into a zone it has no list for
+   loads, with the scenario's list for that zone, which is then in the save
+   after the next save; but a thing can only be given where a list exists,
    since there is nothing to append to otherwise. And a save whose Mons
    chunk has lost the hero's entry loads and then halts the game when it
    next saves, so nothing here touches Mons.
@@ -3207,9 +3212,9 @@ function scenarioSaveWords() {
     rooms.push({ n, zones: [...new Set(eggs.map(g => g.zone))], text });
   }
   rooms.sort((a, b) => a.n - b.n);
-  // Every line a script can put in a slot: the pairs the scripts state, and
-  // for the one computed site (slot 18, the Books of Wisdom) each line its
-  // count can reach that is in the text array.
+  // Every possible line of a slot: the pairs stated in the scripts, and for
+  // the one computed site (slot 18, the Books of Wisdom) each line within
+  // its count that is in the text array.
   const pairs = new Map();
   for (const a of td.adds) {
     if (!a.slot || !a.line) continue;
@@ -3223,8 +3228,9 @@ function scenarioSaveWords() {
   return { values: { writes: sites(le.writes), reads: sites(le.reads) }, flags: { writes: sites(le.flagWrites), reads: sites(le.flagReads) },
            todo: { textResid: td.textResid, lines: td.lines ? [...td.lines] : [], pairs: [...pairs.values()].sort((a, b) => a.slot - b.slot || a.line - b.line) },
            rooms, gremlins: Array.from({ length: 256 }, (_, n) => n).filter(n => refExists(0x1F00 + n)),
-           // Where the scripts use each character flag (charFlagUses), each
-           // place with its script's name for a save, which has no scripts.
+           // Where each character flag is in the scripts (charFlagUses),
+           // each place with its script's name for a save, which has no
+           // scripts.
            charFlags: characterFlagSites().flags.map(x => { const nm = l => l.map(q => ({ resid: q.resid, at: q.at, character: q.character, name: labelFor(q.resid) || propWordHex(q.resid) })); return { flag: x.flag, set: nm(x.set), clear: nm(x.clear), test: nm(x.test), effect: nm(x.effect) }; }) };
 }
 // Called by parseArchiveBytes while the scenario is still the open file and
@@ -3252,8 +3258,8 @@ function saveWords() {
   }
   return window.SCENARIO_SAVE_WORDS;
 }
-// A script named as a site: a link when the open file has the script, its
-// name alone when the name was kept from the scenario.
+// A script named as a site: a link when the script is in the open file,
+// its name alone when the name was kept from the scenario.
 function saveSiteList(list) {
   if (!list || !list.length) return '';
   return list.map(s => refExists(s.resid) ? srcNum(s, s.name) : svEsc(s.name)).join(', ');
@@ -3292,7 +3298,7 @@ function questStateHTML(words) {
   const head = '<thead><tr><th class="num">no.</th><th>value</th><th>set by</th><th>tested by</th></tr></thead>';
   let h = '<h4 class="saveH4">Quest Values and Flags</h4>' +
     '<div class="saveNote">The 32 quest values and 256 quest flags in which the scripts record the story (from the start of 0x0400). ' +
-    (words ? 'The list has the ones a script sets or checks and any that this save has set. It leaves out the rest that no script uses and this save has not changed. The files do not say what each one means. They appear as numbers.'
+    (words ? 'These are the ones in a script and any others with a value in this save. The rest are in no script and unchanged in this save. There are no names for them in the files. They appear as numbers.'
            : 'Every value is here. Open a scenario before this save to see the scripts for each one.') + '</div>' +
     '<div class="tableScroll"><table class="forkTable">' + head + '<tbody>' + valueRows.join('') + '</tbody></table></div>' +
     '<div class="tableScroll"><table class="forkTable">' + head.replace('<th>value</th>', '<th>set</th>') + '<tbody>' + flagRows.join('') + '</tbody></table></div>' +
@@ -3303,7 +3309,7 @@ function questStateHTML(words) {
 }
 function writeQuestState(values, flags) {
   const b = saveCharBlock();
-  if (!b) { setStatus('This file has no quest block.', true); return false; }
+  if (!b) { setStatus('There is no quest block in this file.', true); return false; }
   for (const [n, v] of Object.entries(values || {})) b[16 + +n] = v;
   for (const [n, on] of Object.entries(flags || {})) {
     const s = questFlagSpot(+n);
@@ -3319,7 +3325,7 @@ function applyQuestStateForm() {
     const el = document.getElementById('qv-' + n);
     if (!el) continue;
     const v = formNumber(el.value, 10);
-    if (!Number.isInteger(v) || v < 0 || v > 255) { setStatus('The page cannot use that value for quest value ' + n + '. Nothing changed.', true); return; }
+    if (!Number.isInteger(v) || v < 0 || v > 255) { setStatus('Unusable number for quest value ' + n + '. Nothing changed.', true); return; }
     values[n] = v;
   }
   for (let n = 0; n < 256; n++) { const el = document.getElementById('qf-' + n); if (el) flags[n] = !!el.checked; }
@@ -3342,7 +3348,7 @@ function roomsEnteredHTML(words) {
   const rows = [...propTiles.values()].sort((a, c) => a.n - c.n);
   const entered = rows.filter(r => b[2 * r.n + 1] & 1).length;
   return '<h4 class="saveH4">Rooms Entered</h4>' +
-    '<div class="saveNote">0xF00E has a switch for each room that the game sets the first time the player walks in. A room whose switch is clear shows its description when the player enters it. ' +
+    '<div class="saveNote">In 0xF00E there is a switch for each room. It goes on the first time the player walks in. While it is off the player sees the description of the room on entering it. ' +
     'The party has entered ' + entered + ' of the ' + rows.length + ' rooms listed.' + (words ? '' : ' These are only the rooms the party has entered. Open a scenario before this save to see every room.') + '</div>' +
     '<details><summary>Every room</summary><div class="tableScroll"><table class="forkTable">' +
     '<thead><tr><th class="num">room</th><th>entered</th><th>where</th><th>its description</th></tr></thead><tbody>' +
@@ -3358,8 +3364,8 @@ function roomsEnteredHTML(words) {
    -- so a gremlin added to Cythera Data afterwards is 2 in an older save, and
    switching it to 0 here is what lets that save run it (run in the fork,
    26 September 2026: a save with 2 left the gremlin silent, one with 0 ran
-   it). The table shows every gremlin a save has on or off, and every one
-   the scenario opened before it has a script for. */
+   it). In the table is every gremlin that is on or off in the save, and
+   every one with a script in the scenario opened before it. */
 function saveGremlinBlock(b) {
   let pos = 0;
   while (b && pos + 8 <= b.length) {
@@ -3387,7 +3393,7 @@ function gremlinsHTML(words) {
     if (st !== 2 || scripted.has(n)) rows.push({ n, st });
   }
   return '<h4 class="saveH4">Gremlins</h4>' +
-    '<div class="saveNote">A gremlin is a script the game runs when the party enters a room or a zone and when a script sends a signal. ' +
+    '<div class="saveNote">A gremlin is a script for when the party enters a room or a zone and for signals from other scripts. ' +
     'A save records each gremlin as on, off, or none at the moment of saving. A gremlin added to Cythera Data later shows as none here until switched on. ' +
     (words ? (scripted.size ? 'The scenario opened before this save has ' + scripted.size + ' gremlin' + (scripted.size === 1 ? '' : 's') + '.' : 'The scenario opened before this save has no gremlins.')
            : 'These are only the gremlins that are on or off in the save. Open a scenario before this save to see every gremlin.') + '</div>' +
@@ -3414,7 +3420,7 @@ function applyGremlinsForm() {
 // Each gremlin named, set to the state given, in the save's Grem block.
 function writeGremlinStates(changes) {
   const b = saveSegment(0x0400), g = saveGremlinBlock(b);
-  if (!g) { setStatus('This file has no gremlins block.', true); return false; }
+  if (!g) { setStatus('There is no gremlins block in this file.', true); return false; }
   const changeMap = changes instanceof Map ? changes : new Map(Object.entries(changes).map(([n, v]) => [+n, +v]));
   let changed = 0;
   for (const [n, v] of changeMap) {
@@ -3429,7 +3435,7 @@ function writeGremlinStates(changes) {
 }
 function writeRoomsEntered(changes) {
   const b = saveSegment(0xF00E);
-  if (!b) { setStatus('This file has no rooms table.', true); return false; }
+  if (!b) { setStatus('There is no rooms table in this file.', true); return false; }
   for (const [n, on] of Object.entries(changes)) {
     const p = 2 * +n + 1;
     if (p >= b.length) continue;
@@ -3464,7 +3470,7 @@ function todoHTML(words) {
   if (!live) return '';
   const lines = new Map(words ? words.todo.lines : []);
   const lineText = (resid, line) => (words && resid === words.todo.textResid && lines.has(line)) ? lines.get(line) : 'line ' + line + ' of 0x' + resid.toString(16).toUpperCase();
-  let h = '<h4 class="saveH4">The To Do List</h4><div class="saveNote">0x0401 has one entry for each of 256 slots: the line, whether it is struck off, and the day it went on the list.</div>';
+  let h = '<h4 class="saveH4">The To Do List</h4><div class="saveNote">In 0x0401 there is one entry for each of 256 slots. An entry is the line, whether it is struck off, and the day of its entry on the list.</div>';
   if (live.length)
     h += '<div class="tableScroll"><table class="forkTable"><thead><tr><th class="num">slot</th><th>line</th><th class="num">day</th><th></th></tr></thead><tbody>' +
       live.map(e => '<tr><td class="num">' + e.slot + '</td><td>' + (e.struck ? '<s>' : '') + svEsc(lineText(e.resid, e.line)) + (e.struck ? '</s>' : '') + '</td>' +
@@ -3475,13 +3481,13 @@ function todoHTML(words) {
     h += '<div class="propEdit"><label>add <select id="todo-add">' +
       words.todo.pairs.map(p => '<option value="' + p.slot + ':' + p.line + '">' + svEsc('slot ' + p.slot + ': ' + (lines.get(p.line) || 'line ' + p.line)) + '</option>').join('') +
       '</select></label>' + actionChip('Add', 'addTodoFromForm()') + '</div>' +
-      '<div class="inspDim">These are the lines the game’s scripts add to the To Do list in the slots shown. Adding a line to an empty slot sets its day to the current day. Adding a line to a slot in use replaces the old line. The day and the strike-through stay the same as in the game.</div>';
+      '<div class="inspDim">These are the lines for the To Do list in the game’s scripts with a slot for each. Adding a line to an empty slot sets its day to the current day. Adding a line to a slot in use replaces the old line. The day and the strike-through stay the same as in the game.</div>';
   }
   return h;
 }
 function writeTodoEntry(slot, fn) {
   const b = saveSegment(0x0401);
-  if (!b || slot < 0 || slot * 8 + 8 > b.length) { setStatus('This file has no such To Do slot.', true); return false; }
+  if (!b || slot < 0 || slot * 8 + 8 > b.length) { setStatus('That To Do slot is not in this file.', true); return false; }
   fn(b, slot * 8);
   return applyResourceEdit(0x0401, b);
 }
@@ -3535,16 +3541,16 @@ function giveToCharacter(index, fields) {
 function applyGiveForm(index) {
   const get = id => document.getElementById('gv-' + index + '-' + id);
   const pt = formNumber(get('pt').value, 10), aspect = formNumber(get('aspect').value, 10), d3 = formNumber(get('d3').value, 16), flags = parseInt(get('kind').value, 10);
-  if (!Number.isInteger(pt) || pt < 1 || pt > 0x3FF) { setStatus('A prop type is a number from 1 to 1023. The page gave nothing.', true); return; }
-  if (!Number.isInteger(aspect) || aspect < 0 || aspect > 31) { setStatus('An aspect is a number from 0 to 31. The page gave nothing.', true); return; }
-  if (!Number.isInteger(d3) || d3 < 0 || d3 > 0xFFFF) { setStatus('The page cannot use that data word and gave nothing.', true); return; }
+  if (!Number.isInteger(pt) || pt < 1 || pt > 0x3FF) { setStatus('A prop type is a number from 1 to 1023. Nothing changed.', true); return; }
+  if (!Number.isInteger(aspect) || aspect < 0 || aspect > 31) { setStatus('An aspect is a number from 0 to 31. Nothing changed.', true); return; }
+  if (!Number.isInteger(d3) || d3 < 0 || d3 > 0xFFFF) { setStatus('Unusable data word. Nothing changed.', true); return; }
   window.SAVE_EDIT_OPEN = index;
   giveToCharacter(index, { proptype: pt, aspect, d3, flags });
 }
 
 /* Where one resource sits in the data fork: its subindex, its entry in that
-   subindex's table, and the byte its payload starts at and its length, read
-   the way renderDataForkSheet counts them. */
+   subindex's table, and the byte its payload starts at and its length,
+   counted the same way as in renderDataForkSheet. */
 function forkEntryOf(resid) {
   if (!ARCHIVE || !ARCHIVE.index) return null;
   const subn = (resid >> 8) - 1, n = resid & 0xFF;
@@ -3557,9 +3563,10 @@ function forkEntryOf(resid) {
 }
 
 /* The step down from a component to the file (the maintainer's chain,
-   Scenario, Components, Data, of 20 September 2026, asked of every page on
-   16 October 2026). A record already had one, jumpToForkBytes; a script, a
-   picture or a sound had none, its bytes shown only by its Hex view.
+   Scenario, Components, Data, of 20 September 2026, extended to every page
+   on 16 October 2026). For a record it is jumpToForkBytes; this is for a
+   script, a picture or a sound, whose bytes are otherwise only in its Hex
+   view.
    This opens the Data Fork sheet with the resource's subindex ringed and a
    line giving where in the file it is. FORK_AT stays until the next
    jumpToResource, as LISTING_AT does: the sheet is drawn more than once on
@@ -3591,9 +3598,9 @@ function renderDataForkSheet() {
   grid.style.display = '';
   grid.innerHTML = '';
   document.getElementById('singleControls').style.display = 'none';
-  // The scenario's name, the archive's first string. The page printed it
-  // only in the line under the tabs as the file opened, which the first tab
-  // replaces (the maintainer, 28 October 2026: "where is Scenario name
+  // The scenario's name, the archive's first string. The line under the
+  // tabs is not enough for it, since that is replaced by the first tab the
+  // visitor opens (the maintainer, 28 October 2026: "where is Scenario name
   // shown").
   {
     const name = pstring(ARCHIVE.bytes, 0);
@@ -3662,19 +3669,19 @@ function renderDataForkSheet() {
   out.textContent = (window.ARCHIVE_SOURCE_NAME || 'The data fork') + ': ' + fmtBytes(ARCHIVE.bytes.length) +
     ', ' + rows.length + ' subindexes, ' + total + ' resources (' + fmtBytes(totalBytes) + ' of payload)' +
     (rsrc && rsrc.length ? ', with a resource fork of ' + fmtBytes(rsrc.length) + ' beside it'
-                         : ', and no resource fork came with it') + '.';
+                         : ', and without a resource fork') + '.';
 }
 
 /* ---- Data > Installer -----------------------------------------------------
    Every file in the installer, as the Finder shows them: path,
    type and creator, both fork sizes. Each row can be read (the text files,
    inline) or taken away as a MacBinary with both forks under the file's
-   name -- the form a real Mac needs, and the one the page already writes
-   for an edited archive. The two files the rest of the page is built on are
-   marked; opening them again from here is pointless and not offered.
+   name -- the form a real Mac needs, and the same as for an edited archive.
+   The two files the rest of the site is built on are marked; opening them
+   again from here is pointless and not offered.
 
-   The bytes come out of the installer on demand, through viseExtract, and
-   are not kept: the installer itself is what the page stores (see
+   The bytes are read out of the installer on demand, through viseExtract,
+   and are not kept: only the installer itself is stored (see
    adoptArchive), and a decoded stream is cached on it for the session. */
 function installerTextOf(entry) {
   const extracted = viseExtract(window.INSTALLER.archive, entry);
@@ -3707,7 +3714,7 @@ function showInstallerText(index) {
   }
   let text;
   try { text = installerTextOf(entry); }
-  catch (e) { text = 'The page could not read ' + entry.name + ': ' + e.message; }
+  catch (e) { text = 'Unreadable file (' + entry.name + '): ' + e.message; }
   pre.textContent = entry.path + '\n' + '─'.repeat(Math.min(entry.path.length, 60)) + '\n' + text.replace(/\r\n?/g, '\n');
   pre.scrollIntoView({ block: 'nearest' });
 }
@@ -3720,7 +3727,7 @@ function switchInstaller(name) {
   if (!inst || !inst.raw || name === inst.picked || keepsChanges(name)) return;
   setStatus('Opening ' + name + '…');
   if (!adoptArchive(inst.raw, inst.sourceName, { pick: name, store: true, url: inst.url || undefined }))
-    setStatus('The page could not open ' + name + ': ' + lastArchiveError, true);
+    setStatus('Unreadable file (' + name + '): ' + lastArchiveError, true);
   else showCategory('INSTALLER');
 }
 /* The icon the Finder shows for a file of this type, from the owning
@@ -3837,7 +3844,7 @@ function magpieIcon(type) {
   return id === undefined ? null : iconFromFork(fork, id);
 }
 
-/* Two icons that are not the game's, and are not in the game's fork either.
+/* Two icons that are neither the game's nor in the game's fork.
 
    The installer is a Macintosh file like any other and has two kinds of
    icon the tab row can use. Its application icon is in the fork it
@@ -3848,13 +3855,14 @@ function magpieIcon(type) {
    and the installer has a bundle.
 
    The other kind is a folder's custom icon, which on a classic Mac is an
-   invisible file called `Icon\r` inside the folder, holding an icon family at
-   id -16455. The installer's catalog has five of them -- the game folder,
-   CombatAI, Documentation, Screenshots and Web Site urls -- and CombatAI's is
-   a folder with an axe across it, drawn for those files and no others.
+   invisible file named `Icon\r` inside the folder, holding an icon family at
+   id -16455. There are five of them in the installer's catalog -- the game
+   folder, CombatAI, Documentation, Screenshots and Web Site urls -- and
+   CombatAI's is a folder with an axe across it, drawn for those files and no
+   others.
 
    Both are null until a file is open, like every other icon from a fork, so
-   each tab retains the game tile named beside it as the fallback. */
+   on each tab the game tile named beside it is still the fallback. */
 function installerIcon(which) {
   const inst = window.INSTALLER;
   if (!inst) return null;
@@ -3910,7 +3918,7 @@ function installerEntryIcon(e) {
   const key = e.creator + '/' + e.type;
   if (key in cache) return cache[key];
   let art = null;
-  // A folder's Icon file has the folder's icon, at -16455.
+  // A folder's icon is in its Icon file, at -16455.
   if (/\/Icon\r$/.test(e.path)) {
     try { const extracted = viseExtract(inst.archive, e); if (extracted.rsrc && extracted.rsrc.length) art = iconFromFork(openResourceFork(extracted.rsrc), -16455); } catch (err) { quiet(err, 'a folder\u2019s icon'); }
     return art;
@@ -3938,7 +3946,7 @@ function renderInstallerSheet() {
   document.getElementById('singleControls').style.display = 'none';
   const inst = window.INSTALLER;
   if (!inst) {
-    out.textContent = 'This file did not come from the installer and there is nothing else here.' + NO_INSTALLER_HINT;
+    out.textContent = 'This file is not from the installer and there is nothing else here.' + NO_INSTALLER_HINT;
     return;
   }
   const arc = inst.archive;
@@ -3955,7 +3963,7 @@ function renderInstallerSheet() {
     line.className = 'amNote';
     line.style.cssText = 'grid-column:1/-1;text-align:left;margin:0 0 6px';
     line.textContent = (v ? 'Cythera ' + v + ' is the release this page is reading. ' : '') +
-      (inst.installers && inst.installers.length > 1 ? 'The file also contains ' + inst.installers.filter(it => it.name !== inst.picked).map(it => it.name.replace(/ Installer$/, '')).join(', ') + '. Choose one below to read it instead.' : 'It is the only release in this file.');
+      (inst.installers && inst.installers.length > 1 ? 'Other releases: ' + inst.installers.filter(it => it.name !== inst.picked).map(it => it.name.replace(/ Installer$/, '')).join(', ') + '. Choose one below to read it instead.' : 'It is the only release in this file.');
     grid.appendChild(line);
   }
   if (inst.installers && inst.installers.length > 1) {
@@ -3963,7 +3971,7 @@ function renderInstallerSheet() {
     row.className = 'sv-chips installerVersions';
     const label = document.createElement('span');
     label.className = 'amNote';
-    label.textContent = 'This file contains ' + inst.installers.length + ' releases. A mark shows the open one.';
+    label.textContent = 'There are ' + inst.installers.length + ' releases in this file. The mark is on the open one.';
     row.appendChild(label);
     for (const it of inst.installers) {
       const b = document.createElement('button');
@@ -4014,7 +4022,7 @@ function renderInstallerSheet() {
     ', ' + arc.entries.length + ' files in ' + arc.dirs.length + ' folders, ' + fmtBytes(total) +
     ' once unpacked' + (c ? ', from a ' + c.kind + ' file (' + fmtBytes(arc.bytes.length) + ' of it the installer)' : '') +
     '. A .bin here is the file itself with both forks as a real Mac needs it' +
-    (inst.crcOk ? '' : '. The checksum the installer gives for the file did not match. The data may have errors') + '.';
+    (inst.crcOk ? '' : '. The checksum of the file is not the one in the installer. The data may have errors') + '.';
 }
 
 /* ---- Data > Combat AI > Scripts / Rules ----------------------------------
@@ -4029,11 +4037,11 @@ function renderCombatAISheet(which) {
   grid.style.display = '';
   grid.innerHTML = '';
   document.getElementById('singleControls').style.display = 'none';
-  // The words the combat AI is written in are string lists in the
-  // application's resource fork -- the objects, groups, tests, actions and
-  // modifiers the .ai files and the compiled scripts both use -- so the
-  // Rules tab draws them first, from the fork, and the document after, from
-  // the installer, and has the tables even when the installer is not here.
+  // The words of the combat AI are string lists in the application's
+  // resource fork -- the objects, groups, tests, actions and modifiers for
+  // both the .ai files and the compiled scripts -- so on the Rules tab they
+  // come first, from the fork, and the document after, from the installer.
+  // The tables are there even without the installer.
   if (which === 'AIRULES') {
     const app = window.APP_RSRC;
     const lists = [[9300, 'Objects'], [9301, 'Groups'], [9304, 'Tests'], [9305, 'Actions'], [9303, 'Modifiers'],
@@ -4049,14 +4057,14 @@ function renderCombatAISheet(which) {
     box.style.cssText = 'grid-column:1/-1';
     // Which of the words are the executable's and which are this file's:
     // the Tests and Actions lists are native, and the Scenario lists are
-    // Delver scripts, one resource per word, in the order the lists give.
+    // Delver scripts, one resource per word, in the order of the lists.
     const tests = [], actions = [];
     for (let i = 0; i < 6; i++) if (refExists(0x901 + i)) tests.push(svChip(0x901 + i));
     for (let i = 0; i < 13; i++) if (refExists(0x981 + i)) actions.push(svChip(0x981 + i));
     const split = (tests.length || actions.length)
       ? '<div class="changesNote" style="margin-left:0">Open a companion’s character window, then its Strategy tab, the pop-up menu at the bottom left, Edit User Strategies…, and Import to use a script in the game. ' +
-        'It goes into one of 31 user slots (176 to 206). The same dialog’s Debug button marks a slot. A companion using a marked slot opens the game’s AI debugger every time it evaluates the strategy.</div>' +
-        '<div class="changesNote" style="margin-left:0">The Tests list and the two Actions lists come from the program. The Scenario lists are scripts in this file' +
+        'It goes into one of 31 user slots (176 to 206). The Debug button of the same dialog is for marking a slot. With a marked slot the game’s AI debugger opens every time a companion evaluates the strategy.</div>' +
+        '<div class="changesNote" style="margin-left:0">The Tests list and the two Actions lists are from the program. The Scenario lists are scripts in this file' +
         (tests.length ? ': the tests ' + tests.join(' ') : '') + (actions.length ? (tests.length ? ', the actions ' : ': the actions ') + actions.join(' ') : '') +
         '. Calling <code class="aiWord">CastSpell</code> with a spell the character does not know casts nothing, and <code class="aiWord">Debug(#)</code> only prints its number.</div>'
       : '';
@@ -4076,7 +4084,7 @@ function renderCombatAISheet(which) {
     const pre = document.createElement('pre');
     pre.className = 'installerText';
     let text;
-    try { text = installerTextOf(e); } catch (err) { text = 'The page could not read it: ' + err.message; }
+    try { text = installerTextOf(e); } catch (err) { text = 'Unreadable text: ' + err.message; }
     pre.textContent = e.name + '\n' + '─'.repeat(Math.min(e.name.length, 60)) + '\n' + text.replace(/\r\n?/g, '\n');
     grid.appendChild(pre);
   }
@@ -4093,8 +4101,9 @@ function renderCombatAISheet(which) {
    A figure on a Scenario page is read out of a table, and a table is a
    component of the scenario in the same way a sprite sheet or a script is:
    the thing the fact is about, where the fork is the file the bytes
-   are in. So the tables have a separate leaf under Components and a
-   figure's link lands here, on its record, laid out field by field with
+   are in. So there is a separate leaf for the tables under Components
+   and a figure's link lands here, on its record, laid out field by
+   field with
    the byte it came from ringed. The Data Fork is one more step down and
    every record links to it.
 
@@ -4103,26 +4112,25 @@ function renderCombatAISheet(which) {
    script already did -- it lands on the script under Functions -- and the
    record tables were the ones jumping straight to the hex.
 
-   The field maps are read where the file or the program has them.
-   0xF008's offsets and field numbers come from GetField's second jump table
-   (exeMonsterFields); its names are this page's, and the page shows which
-   are which. 0xF009's are delvmod's, worked out by diffing saves, with
-   nutrition read out of the executable. A prop list's are
-   parseDelverPropList's. 0xF000 is one halfword a prop type and needs no
-   map.
+   The field maps are read from the file or the program where they are
+   there. 0xF008's offsets and field numbers come from GetField's second
+   jump table (exeMonsterFields); its names are this page's, marked as such.
+   0xF009's are delvmod's, worked out by diffing saves, with nutrition read
+   out of the executable. A prop list's are parseDelverPropList's. 0xF000 is
+   one halfword a prop type and needs no map.
 
    0xF004, the tile names, joined the tables on 24 November 2026 (the
    maintainer, closing the question of which other tables go here
    under grimoire/linking-round-jcwoaj). It is the game's name for every
-   tile, the word Look prints and the name the map gives a place, which is
+   tile, the word Look prints and the name of a place on the map, which is
    a table of things in the game like the other three. The composition
    table (0xF013) stays drawn as Composite Tiles under Scenario > Scenery,
    where the maintainer put it on 20 September 2026.
 
    Its records are not one length. Each is a big-endian halfword, the LAST
    tile of a run, then the run's name code ending in a NUL, so a table
-   with `runs` set has no stride and recordSpans walks it instead. The
-   walk stops where the values stop rising, as loadTerrainNames does: past
+   with `runs` set has no stride and is walked in recordSpans instead. As
+   in loadTerrainNames, the walk stops where the values stop rising: past
    the 0x7FFF catch-all the resource is 0x0000 padding, which is no
    record.
 
@@ -4130,26 +4138,26 @@ function renderCombatAISheet(which) {
    beside Prop tiles (the maintainer's choice over Graphics > Tilesets):
    like 0xF000 they are drawing data with one entry per prop type. Each is
    32 bytes a prop type, one byte per aspect, indexed (type << 5) + aspect
-   as propOffsetFor reads them, and a byte is the pixels the map moves the
-   sprite up or left of its square. They are read unsigned, as
-   propOffsetFor and delvmod do. Two tables rather than one record of 64
-   bytes, because a record here is one run of bytes in one resource and
-   its fork link opens that run; each record links to the other axis. */
+   as in propOffsetFor, and a byte is how many pixels the sprite is moved
+   up or left of its square. They are read unsigned, as in propOffsetFor
+   and delvmod. Two tables rather than one record of 64 bytes, because a
+   record here is one run of bytes in one resource and its fork link is
+   for that run; each record links to the other axis. */
 const DRAW_OFFSET_TABLES = { 0xF011: 'x', 0xF012: 'y' };
 function recordTables() {
   const out = [];
   const has = id => { try { return !!getResourceBytes(ARCHIVE, id); } catch (e) { return false; } };
   if (has(0xF008)) out.push({ resid: 0xF008, stride: 16, label: 'Unit statistics',
-    note: 'One record per unit: its materials, what it does, and what it leaves behind.' });
+    note: 'One record per unit with its materials, what it does, and what it leaves behind.' });
   if (has(0xF009)) out.push({ resid: 0xF009, stride: 32, label: 'Characters',
     note: 'One record per character. In a saved game it also has the current state of the world.' });
   if (has(0xF000)) out.push({ resid: 0xF000, stride: 2, label: 'Prop tiles',
-    note: 'One two-byte value per prop type: the first tile of its frames.' });
+    note: 'One two-byte value per prop type for the first tile of its frames.' });
   if (has(0xF004)) out.push({ resid: 0xF004, runs: true, label: 'Tile names',
     note: 'One record per run of tiles. Each gives the last tile of the run and the name of every tile in it. The run starts after the record before it.' });
   for (const [id, axis] of Object.entries(DRAW_OFFSET_TABLES))
     if (has(+id)) out.push({ resid: +id, stride: 32, label: 'Draw offsets ' + axis,
-      note: 'One record per prop type with a byte for each of its aspects. The game draws the sprite this many pixels ' + (axis === 'x' ? 'left of' : 'above') + ' its square.' });
+      note: 'One record per prop type with a byte for each of its aspects. The sprite is this many pixels ' + (axis === 'x' ? 'left of' : 'above') + ' its square.' });
   for (let z = 0; z < 0x100; z++) {
     if (!refExists(0x8100 + z)) continue;
     out.push({ resid: 0x8100 + z, stride: 16, label: 'Prop list, ' + (zoneDisplayName(z) || ('zone ' + z)),
@@ -4213,19 +4221,16 @@ function recordFieldMap(resid, len) {
       const f = split && off === 8 ? top : split && off === 10 ? low : mf ? mf.fields.find(x => x.offset && x.offset.v === off) : null;
       rows.push({ off, width: width[off] || 1, name: named[off] || null,
                   field: f ? f.field : null, at: f ? f.at : null,
-                  note: off === 7 ? 'no field reads it' : null });
+                  note: off === 7 ? 'not in any field' : null });
     }
     return rows;
   }
   /* A character record's rows are the character form's (CHAR_GROUPS,
-     through charRecordLayout), which name all 32 bytes. Until 8 December
-     2026 this table had a separate list written with the Records page. That
-     list named bytes 1 to 3 "Level, x, and y" and left 6, 7, 22 to 26 and
-     29 to 31 unnamed. It also had byte 8 as State and byte 18 as Party
-     where the form had the flags and the move countdown. x and y are 12
-     bits each in bytes 1 to 3 (read_xy24 in delvmod, parseDelverPropList
-     here), so each has a row, and byte 2 is in both. Its top half ends x
-     and its bottom half starts y. */
+     through charRecordLayout), which name all 32 bytes, so that there is
+     one list of names and not two that differ. x and y are 12 bits each in
+     bytes 1 to 3 (read_xy24 in delvmod, parseDelverPropList here), so each
+     has a row, and byte 2 is in both. Its top half ends x and its bottom
+     half starts y. */
   if (resid === 0xF009) {
     const rows = [];
     for (const l of charRecordLayout()) {
@@ -4283,9 +4288,9 @@ function renderRecordsSheet() {
     cell.onclick = () => showRecordDetail(t.resid, 0);
     grid.appendChild(cell);
   }
-  out.textContent = shown + ' of the tables that make up the scenario' +
+  out.textContent = shown + ' of the scenario’s tables' +
     (q ? ' matching “' + q + '”' : '') +
-    '. A number on a Scenario page opens its record here. Every record links on to its bytes in the file.';
+    '. A number on a Scenario page is a link to its record here. Every record is a link to its bytes in the file.';
 }
 
 /* One record, field by field, with the byte a jump requested ringed. The
@@ -4331,7 +4336,7 @@ function showRecordDetail(resid, byte) {
   }
   panel.innerHTML = h;
 
-  // Up to what the record describes, and down to the bytes in the fork.
+  // Up to the subject of the record, and down to the bytes in the fork.
   const ways = [];
   if (resid === 0xF008) {
     const m = parseMonsterStats()[idx];
@@ -4400,8 +4405,9 @@ function showRecordDetail(resid, byte) {
   const tbl = document.createElement('div');
   tbl.innerHTML = '<table class="mechTable" style="margin-top:12px"><thead><tr><th class="num">byte</th><th>field</th><th class="num">value</th><th class="num">hex</th></tr></thead><tbody>' + rows + '</tbody></table>';
   panel.appendChild(tbl);
-  // A unit field that reads no byte of the record has no row above, so it
-  // is named under the table (field 52, whose handler stores 0).
+  // A unit field without a byte in the record is not in a row above, so
+  // it is named under the table (field 52, whose handler is a store of
+  // 0).
   if (resid === 0xF008) {
     const mf = appImage() ? exeMonsterFields() : null;
     const fixed = mf ? mf.fields.filter(f => !f.offset && f.constant) : [];

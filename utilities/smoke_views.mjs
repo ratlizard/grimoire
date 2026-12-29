@@ -50,7 +50,7 @@ try {
     // The aspect rule, v1.31.0: art no class owns is read off the file --
     // named, drawn, no class's base, no class's state, in no prop list --
     // and the flail is the one the maintainer found by hand (mace at
-    // aspect 8, spear at aspect 2, tile 0x208). A mace's page states this
+    // aspect 8, spear at aspect 2, tile 0x208). This is on a mace's page
     // with the cheat's word for it.
     const orphans = ctx.orphanItemArt();
     const flail = orphans.find(o => o.name === 'flail');
@@ -58,34 +58,34 @@ try {
     const ihtml = (function all(el) { return (el.innerHTML || '') + (el.textContent || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
     const mace = list.find(i => i.name === 'mace');
     if (!flail || flail.tile !== 0x208 || !flail.reach.some(r => r.pt === 94 && r.aspect === 8 && r.word === 0x205E) || !flail.reach.some(r => r.pt === 100 && r.aspect === 2))
-      fail('items', 'the flail is not read as art no class owns, reached by mace 8 and spear 2: ' + JSON.stringify(flail));
+      fail('items', 'the flail is not read as art no class owns, reached by mace 8 and spear 2. Found ' + JSON.stringify(flail));
     // The swing is the class's list, read off its script: the mace plays
     // three tiles from its class, the spear its tile three times, and the
     // rolling pin, with no list, the outcome routine's default pair.
     else if (JSON.stringify((ctx.weaponSwingFrames(94) || {}).tiles) !== '[2211,2212,2213]' || !(ctx.weaponSwingFrames(94) || {}).own)
-      fail('items', 'the mace’s swing is not read as its 0x8A3-0x8A5: ' + JSON.stringify(ctx.weaponSwingFrames(94)));
+      fail('items', 'the mace’s swing is not read as its 0x8A3-0x8A5. Found ' + JSON.stringify(ctx.weaponSwingFrames(94)));
     else if (JSON.stringify((ctx.weaponSwingFrames(100) || {}).tiles) !== '[518,518,518]')
-      fail('items', 'the spear’s swing is not its tile three times: ' + JSON.stringify(ctx.weaponSwingFrames(100)));
+      fail('items', 'the spear’s swing is not its tile three times. Found ' + JSON.stringify(ctx.weaponSwingFrames(100)));
     else if (JSON.stringify((ctx.weaponSwingFrames(163) || {}).tiles) !== '[436,437]' || (ctx.weaponSwingFrames(163) || {}).own !== false)
-      fail('items', 'the rolling pin does not fall back to the outcome routine’s default: ' + JSON.stringify(ctx.weaponSwingFrames(163)));
+      fail('items', 'the rolling pin does not fall back to the outcome routine’s default. Found ' + JSON.stringify(ctx.weaponSwingFrames(163)));
     else if (orphans.some(o => o.name === 'bread' || o.name === 'lit torch' || o.name === 'closed shutters'))
-      fail('items', 'a placed variant or a scripted state is listed as an orphan: ' + orphans.map(o => o.name).join(', '));
+      fail('items', 'a placed variant or a scripted state is listed as an orphan. Found ' + orphans.map(o => o.name).join(', '));
     else if (!/Unused Art/.test(ihtml) || !/flail/.test(ihtml) || !/no item uses/.test(ihtml))
-      fail('items', 'the Items sheet does not show the art no class owns: ' + REGISTRY.get('output').textContent);
+      fail('items', 'the Items sheet is without the art of no class. Found ' + REGISTRY.get('output').textContent);
     else {
       ctx.showItemDetail(mace ? mace.pt : 94);
       const dhtml = (function all(el) { return (el.innerHTML || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
-      if (!/0x205E/.test(dhtml) || !/flail/.test(dhtml) || !/plus 1,024 for each step of aspect/.test(dhtml)) fail('items', 'the mace’s page does not state the aspect rule with the flail and its word');
-      else console.log(`  items: ${orphans.length} pictures no class owns, the flail among them at mace 8 / spear 2; the mace’s page gives 0x205E`);
+      if (!/0x205E/.test(dhtml) || !/flail/.test(dhtml) || !/plus 1,024 for each step of aspect/.test(dhtml)) fail('items', 'the mace’s page is without the aspect rule, the flail and its word');
+      else console.log(`  items: ${orphans.length} pictures of no class, the flail among them at mace 8 / spear 2. On the mace’s page is 0x205E`);
       // The prop record block, v1.33.0: the rail's 32 slots, the readout at an
-      // aspect, the other classes that reach the tile with the aspect each
-      // needs, and the two bytes' meaning -- Data1 read off the outcome
-      // routine as the enchantment, the sword classes' Examine lines found
-      // by their test, and the one placed sword that has one.
+      // aspect, the other classes with a way to the tile and the aspect
+      // for each, and the two bytes' meaning -- Data1 read off the outcome
+      // routine as the enchantment, the sword classes' Examine lines by
+      // their test, and the one placed sword with one.
       const walk = el => (el.innerHTML || '') + (el.textContent || '') + (el.children || []).map(walk).join('');
       const pw = ctx.propWordRules();
       const st = ctx.__peek('DERIVED.PROP_WORD');
-      if (!st || st.pt !== 94 || st.slots.length !== 32) fail('items', 'the prop record block did not mount on the mace’s page with 32 slots: ' + JSON.stringify(st && [st.pt, st.slots && st.slots.length]));
+      if (!st || st.pt !== 94 || st.slots.length !== 32) fail('items', 'the prop record block did not mount on the mace’s page with 32 slots. Found ' + JSON.stringify(st && [st.pt, st.slots && st.slots.length]));
       else {
         ctx.propWordSet(8);
         let html = walk(REGISTRY.get('sheetGrid'));
@@ -93,13 +93,13 @@ try {
         if (!/0x205E/.test(html) || !/8 × 1,024 \+ 94/.test(html) || !/shows tile 0x0208, <b[^>]*>flail<\/b>/.test(html) || !/damage 15, reach 1, Mace, 18 grains/.test(html))
           fail('items', 'the mace at aspect 8 does not read out as 0x205E, the flail, with the mace’s numbers');
         else if (!spearAt2) fail('items', 'the spear is not listed as reaching the flail tile at aspect 2 (0x0864)');
-        else if (!(pw.ench && pw.ench.guarded && pw.ench.added && pw.ench.magic)) fail('items', 'the enchantment was not read off the outcome routine: ' + JSON.stringify(pw.ench));
+        else if (!(pw.ench && pw.ench.guarded && pw.ench.added && pw.ench.magic)) fail('items', 'the enchantment was not read off the outcome routine. Found ' + JSON.stringify(pw.ench));
         else if (pw.examines.length !== 3 || !pw.examines.every(e => e.above2 === 'It has an extremely sharp edge.' && e.above0 === 'It is very sharp.') || !pw.examines.some(e => e.pt === 95))
-          fail('items', 'the Examine lines were not found on the dagger and the two swords: ' + JSON.stringify(pw.examines));
+          fail('items', 'the Examine lines were not found on the dagger and the two swords. Found ' + JSON.stringify(pw.examines));
         else if (!pw.placed.some(r => r.resid === 0x811A && r.pt === 281 && r.d1 === 7) || pw.placed.length !== 1 || pw.ammo.length !== 5)
-          fail('items', 'the placed enchantment is not the one sword (Data1 7) with five arrows the resolver ignores: ' + JSON.stringify([pw.placed, pw.ammo.length]));
+          fail('items', 'the placed enchantment is not the one sword (Data1 7) with five arrows the resolver ignores. Found ' + JSON.stringify([pw.placed, pw.ammo.length]));
         else if (pw.readers.length < 70 || !pw.readers.some(r => r.pt === 0x0A && r.ops.includes('get data1')) || !pw.readers.some(r => r.pt === 0x48 && r.ops.includes('get data3')) || !pw.readers.some(r => r.pt === 0x142 && r.ops.includes('set data1')) || !pw.zoneReaders.includes(0x48))
-          fail('items', 'the class readers were not found (the stone door, the stairs to ChangeZone, the bomb writing): ' + pw.readers.length);
+          fail('items', 'the class readers were not found (the stone door, the stairs to ChangeZone, the bomb writing). Found ' + pw.readers.length);
         else {
           ctx.propWordData(1, '7');
           html = walk(REGISTRY.get('sheetGrid'));
@@ -109,11 +109,11 @@ try {
             ctx.showItemDetail(95); ctx.propWordData(1, '3');
             html = walk(REGISTRY.get('sheetGrid'));
             if (!/Examine shows “It has an extremely sharp edge\.”/.test(html)) fail('items', 'the dagger at Data1 3 does not quote its Examine line');
-            else if (!/never reads its aspect<\/b>\. At any aspect it is the same dagger in every number/.test(html)) fail('items', 'the dagger’s page does not say its class never reads the aspect');
+            else if (!/never reads its aspect<\/b>\. At any aspect it is the same dagger in every number/.test(html)) fail('items', 'the dagger’s page is without the word that its aspect is never read');
             else if ((function () { ctx.renderItemSheet(); const h = walk(REGISTRY.get('sheetGrid')); return !/Weapons &amp; Armor<\/span><span class="groupNote">Anything used in a fight/.test(h) || !/Containers<\/span><span class="groupNote">Anything that contains other things/.test(h) || !/Carried Goods<\/span><span class="groupNote">Everything else the hero can carry/.test(h); })()) fail('items', 'the Items dividers do not say what puts an item under each');
             else if ((function () { ctx.showItemDetail(213); ctx.propWordSet(1); const h = walk(REGISTRY.get('sheetGrid')); return !/reads its aspect<\/b> \(2 places\)/.test(h) || !/Eating it feeds <b[^>]*>\+8<\/b> and the eater says “Yetch!”/.test(h); })()) fail('items', 'the mushroom steak at aspect 1 does not show its class reads the aspect, what the dried jellyfish feeds and what the eater says');
             else if ((function () { ctx.showItemDetail(0x1F); ctx.propWordSet(4); const h = walk(REGISTRY.get('sheetGrid')); return !/As a drink it is the <b[^>]*>Antidote Potion<\/b>: clears Poisoned/.test(h); })()) fail('items', 'the potion at aspect 4 does not show the Antidote');
-            else console.log(`  items: the word block reads the mace at 8 as 0x205E the flail, the spear reaches it at 2; Data1 is the enchantment (${pw.scripts} scripts read the bytes, ${pw.readers.length} classes), one placed sword has 7`);
+            else console.log(`  items: in the word block the mace at 8 is 0x205E the flail, and so is the spear at 2. Data1 is the enchantment (the bytes are read in ${pw.scripts} scripts, ${pw.readers.length} classes), 7 on one placed sword`);
           }
         }
       }
@@ -127,10 +127,10 @@ try {
   ctx.showCategory('141');
   const line = REGISTRY.get('output').textContent;
   const m = /Gallery: (\d+) decoded, (\d+) errors/.exec(line);
-  if (!m) fail('lazy gallery', 'no decode tally in: ' + line.slice(0, 90));
+  if (!m) fail('lazy gallery', 'no decode tally in. Found ' + line.slice(0, 90));
   else if (Number(m[1]) === 0) fail('lazy gallery', 'no tile was decoded — is the observer firing? ' + line.slice(0, 90));
   else if (/still off screen/.test(line)) fail('lazy gallery', 'tiles left undecoded: ' + line.slice(0, 90));
-  else console.log(`  lazy gallery: ${m[1]} tiles decoded, ${m[2]} errors, none left pending`);
+  else console.log(`  lazy gallery: ${m[1]} decoded tiles, ${m[2]} errors, none left pending`);
 } catch (e) { fail('lazy gallery', e); }
 
 // The resource fork: the other half of the Cythera Data file. Its Delver-only
@@ -159,27 +159,27 @@ if (!rsrcFork) {
         }
       }
       if (drawn !== tiles) fail('resource fork', `${tiles - drawn} of ${tiles} stamp/brush tiles resolve to no artwork`);
-      else if (named !== tiles) fail('resource fork', `${tiles - named} of ${tiles} tiles have no terrain name`);
+      else if (named !== tiles) fail('resource fork', `${tiles - named} of ${tiles} tiles are without a terrain name`);
       else console.log(`  resource fork: ${fork.total()} resources, ${list.length} stamps and brushes, ` +
                        `all ${tiles} tiles resolve and are named`);
       // The gallery, and a detail view reachable by URL.
       ctx.showCategory('RSRC');
       const galleryText = REGISTRY.get('output').textContent || '';
-      if (!/Resource fork: /.test(galleryText)) fail('resource fork', 'gallery showed: ' + galleryText.slice(0, 80));
+      if (!/Resource fork: /.test(galleryText)) fail('resource fork', 'the wrong text in the gallery. Found ' + galleryText.slice(0, 80));
       /* The displacement filters (25 September 2026): seven FILT resources
-         read as a period, a colour set and frames of offsets, each joined to
+         read as a period, a color set and frames of offsets, each joined to
          the tiles 0xF016 names for it. FILT 128 is the water: six frames,
-         stepped every tick, 28 colours, on the 72 water and shore tiles;
-         FILT 132 is on no tile. The sheet has a card each. */
+         stepped every tick, 28 colors, on the 72 water and shore tiles;
+         FILT 132 is on no tile. There is a card for each on the sheet. */
       const filters = ctx.rsrcDisplacementFilters();
       const f128 = filters.find(f => f.entry.id === 128), f132 = filters.find(f => f.entry.id === 132);
       const sheetHtml = (function all(el) { return (el.innerHTML || '') + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
       if (filters.length !== 7) fail('displacement filters', filters.length + ' filters read, expected 7');
       else if (!f128 || f128.period !== 0 || f128.frames !== 6 || f128.mask.length !== 28 || f128.tiles.length !== 72 || !f128.tiles.every(t => /^(water|shore)$/.test(ctx.terrainNameFor(t) || '')))
-        fail('displacement filters', 'FILT 128 is not the water filter: ' + JSON.stringify(f128 && [f128.period, f128.frames, f128.mask.length, f128.tiles.length]));
-      else if (!f132 || f132.tiles.length !== 0 || f132.period !== 1 || f132.frames !== 8) fail('displacement filters', 'FILT 132 is not the unused eight-frame filter: ' + JSON.stringify(f132 && [f132.period, f132.frames, f132.tiles.length]));
-      else if (!/Displacement filters/.test(sheetHtml) || !/shore ×64/.test(sheetHtml) || (sheetHtml.match(/FILT \d+/g) || []).length < 7) fail('displacement filters', 'the sheet does not have a card for each filter with its tiles');
-      else console.log(`  displacement filters: 7 read; 128 ripples ${f128.tiles.length} water and shore tiles over ${f128.mask.length} colours in ${f128.frames} frames, 132 is on no tile, and the sheet shows each`);
+        fail('displacement filters', 'FILT 128 is not the water filter. Found ' + JSON.stringify(f128 && [f128.period, f128.frames, f128.mask.length, f128.tiles.length]));
+      else if (!f132 || f132.tiles.length !== 0 || f132.period !== 1 || f132.frames !== 8) fail('displacement filters', 'FILT 132 is not the unused eight-frame filter. Found ' + JSON.stringify(f132 && [f132.period, f132.frames, f132.tiles.length]));
+      else if (!/Displacement filters/.test(sheetHtml) || !/shore ×64/.test(sheetHtml) || (sheetHtml.match(/FILT \d+/g) || []).length < 7) fail('displacement filters', 'the sheet is without a card for each filter with its tiles');
+      else console.log(`  displacement filters: 7 read. 128 ripples ${f128.tiles.length} water and shore tiles over ${f128.mask.length} colors in ${f128.frames} frames, 132 is on no tile, and each is on the sheet`);
       const stamp = list.find(i => i.type === 'eSTM');
       ctx.location.hash = `#c=RSRC&d=rsrc:eSTM:${stamp.entry.id}`;
       if (!ctx.applyDeepLink()) fail('resource fork', 'the deep link to a stamp was not applied');
@@ -190,8 +190,8 @@ if (!rsrcFork) {
 
       // The rest of the fork -- the ordinary Mac types, decoded by
       // js/mac-rsrc-types.js. A gallery that quietly decodes nothing looks
-      // exactly like one that works, so count what came back rather than
-      // trusting that the view rendered.
+      // exactly like one that works, so count the results rather than
+      // trusting the view.
       let drawable = 0, textual = 0, undecoded = 0;
       for (const it of ctx.macRsrcList(fork)) {
         const arts = ctx.rsrcArtifacts(fork, it.type, it.entry);
@@ -205,21 +205,22 @@ if (!rsrcFork) {
                        `${undecoded} with no decoder for their type`);
       ctx.showCategory('MACRSRC');
       const macText = REGISTRY.get('output').textContent || '';
-      if (!/resource fork: /.test(macText)) fail('mac resources', 'gallery showed: ' + macText.slice(0, 80));
+      if (!/resource fork: /.test(macText)) fail('mac resources', 'the wrong text in the gallery. Found ' + macText.slice(0, 80));
       // Grouped by kind: a heading per kind that has members, in the
-      // table's order, and every type in the fork accounted for.
+      // table's order, and every type in the fork is there.
       const heads = (REGISTRY.get('sheetGrid').children || []).filter(c => c.className === 'propHead').map(c => c.textContent);
-      if (heads.length < 5) fail('mac resources', 'the fork gallery is not grouped by kind: ' + heads.join(' / '));
+      if (heads.length < 5) fail('mac resources', 'the fork gallery is not grouped by kind. Found ' + heads.join(' / '));
       else console.log('  mac resources: grouped as ' + heads.map(h => h.split(' (')[0]).join(', '));
       // The page's face, from the file: sfntToTrueType has run on the
       // fork's sfnt and produced a font with the table a browser requires.
       const ttf = ctx.GAME_FONT_TTF;
-      if (!ttf || !ttf.length) fail('game font', 'no TrueType was made from the fork: ' + ctx.GAME_FONT_STATE);
+      if (!ttf || !ttf.length) fail('game font', 'no TrueType was made from the fork. Found ' + ctx.GAME_FONT_STATE);
       else {
         const n = (ttf[4] << 8) | ttf[5]; const tags = [];
         for (let i = 0; i < n; i++) { const p = 12 + i * 16; tags.push(String.fromCharCode(ttf[p], ttf[p + 1], ttf[p + 2], ttf[p + 3])); }
         const sorted = tags.every((t, i) => !i || tags[i - 1] < t);
-        // And a Unicode cmap subtable: the resource has only a Mac Roman one,
+        // And a Unicode cmap subtable: there is only a Mac Roman one in the
+        // resource,
         // and a browser given that alone drew ASCII and lost the rest.
         const ci = tags.indexOf('cmap');
         const cp = ci >= 0 ? ((ttf[12 + ci*16 + 8] << 24) | (ttf[12 + ci*16 + 9] << 16) | (ttf[12 + ci*16 + 10] << 8) | ttf[12 + ci*16 + 11]) >>> 0 : -1;
@@ -234,13 +235,13 @@ if (!rsrcFork) {
       if (ez[3] !== 'LKH' || !/Tomb/.test(ez[25] || '') || ez[1] !== 'World')
         fail('editor zone names', 'misaligned: 1=' + ez[1] + ' 3=' + ez[3] + ' 25=' + ez[25]);
       else console.log(`  editor zone names: ${Object.keys(ez).length} maps named; 0x8019 is “${ez[25]}” beside the script's “${ctx.zoneNameFor(0x8019)}”`);
-      // The two-fork views draw from this fork alone when the application's
-      // is not here, and say so rather than drawing nothing.
+      // The two-fork views are drawn from this fork alone when the
+      // application's is not here, and say so rather than drawing nothing.
       for (const v of ['SCREENS', 'FONTS', 'STRINGS']) {
         ctx.showCategory(v);
         const cells = (REGISTRY.get('sheetGrid').children || []).filter(c => c.className === 'cell').length;
         const txt = REGISTRY.get('output').textContent || '';
-        if (!cells || !/Cythera Data/.test(txt)) fail('fork view ' + v, cells + ' cells; showed: ' + txt.slice(0, 90));
+        if (!cells || !/Cythera Data/.test(txt)) fail('fork view ' + v, cells + ' cells. Showed: ' + txt.slice(0, 90));
       }
       const pict = ctx.macRsrcList(fork).find(i => i.type === 'PICT');
       ctx.location.hash = `#c=MACRSRC&d=macrsrc:PICT:${pict.entry.id}`;
@@ -251,8 +252,8 @@ if (!rsrcFork) {
       ctx.location.hash = '';
       /* A picture replaced from a PNG (Replace with a PNG, 21 October 2026):
          PICT 139's pixels with a block painted in, as an RGBA PNG made
-         here, go into the fork; the picture's page then has Put the
-         Original Back and the PNG's name, Your Patch counts it, Replacement Files
+         here, go into the fork; on the picture's page are then Put the Original
+         Back and the PNG's name, Your Patch counts it, Replacement Files
          has the new fork, and Put the Original Back puts the shipped bytes
          back. image_write_check.mjs covers the packing over every picture. */
       try {
@@ -285,12 +286,12 @@ if (!rsrcFork) {
                    note: (document.getElementById('patchBarNote') || {}).textContent || '' };
         })()`);
         const sameAs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-        if (!r.buttons) fail('picture replaced', 'the picture\u2019s page does not offer Replace with a PNG and Put the Original Back, or has no PNG name');
+        if (!r.buttons) fail('picture replaced', 'the picture\u2019s page is without Replace with a PNG and Put the Original Back, or without the PNG name');
         else if (!sameAs(r.drawn, Array.from(px))) fail('picture replaced', 'the replaced picture does not draw the PNG');
         else if (!r.counted) fail('picture replaced', 'Your Patch does not count the picture');
-        else if (!r.inFiles) fail('picture replaced', 'Replacement Files does not have the new picture: ' + r.note);
+        else if (!r.inFiles) fail('picture replaced', 'Replacement Files does not have the new picture. Found ' + r.note);
         else if (!sameAs(r.back, Array.from(was.d)) || r.left) fail('picture replaced', 'Put the Original Back did not put back the shipped bytes');
-        else console.log('  picture replaced: PICT 139 from a PNG with a block painted in, drawn as the PNG, counted in Your Patch, in Replacement Files, and the shipped bytes put back');
+        else console.log('  picture replaced: PICT 139 from a PNG with a block painted in, drawn as the PNG, counted in Your Patch, in Replacement Files, and the shipped bytes back after that');
       } catch (e) { fail('picture replaced', e); }
     }
   }
@@ -314,7 +315,7 @@ try {
     if (cm.roofTilesDrawn) fail('roofs',
       `0x${resid.toString(16).toUpperCase()} still drew ${cm.roofTilesDrawn} roof tiles with the toggle off`);
   }
-  if (!roofed) fail('roofs', 'no map reported any roof sections');
+  if (!roofed) fail('roofs', 'no roof sections on any map');
   else console.log(`  roofs: ${roofed} roofed maps, ${tiles} tiles drawn with the toggle on`);
 } catch (e) { fail('roofs', e); }
 
@@ -347,31 +348,31 @@ try {
   ctx.toggleWalls(true);
 } catch (e) { fail('walls', e); }
 
-// Map marks: rings sit on the record's square, exits include the open
-// edges the map header declares, and a rope square is found where there is one.
+// The marks on a map: rings sit on the record's square, exits include the open
+// edges in the map header, and a rope square is found where there is one.
 try {
   ctx.showCategory('127');
   ctx.openResource(0x8002);                       // Odemia: all four edges open
   const edges = ctx.mapExitEdges(0x8002, ctx.CUR_MAP.m);
-  if (edges.length !== 4) fail('map marks', `Odemia reported ${edges.length} open edges, expected 4`);
-  if (edges.some(e => !e.cells.length)) fail('map marks', 'an open edge marked no squares');
+  if (edges.length !== 4) fail('marks on a map', `${edges.length} open edges on Odemia, expected 4`);
+  if (edges.some(e => !e.cells.length)) fail('marks on a map', 'an open edge without squares');
   // The last row or column stood on before a step leaves, as played on 8.5
   // (mapExitEdges): row 1 on the north, the last row on the south.
   const band = side => (edges.find(e => e.side === side) || { cells: [[-1, -1]] }).cells[0];
   const mh = ctx.CUR_MAP.m.height, mw = ctx.CUR_MAP.m.width;
   if (band('N')[1] !== 1 || band('W')[0] !== 1 || band('S')[1] !== mh - 1 || band('E')[0] !== mw - 1)
-    fail('map marks', `Odemia's edge bands at N ${band('N')}, W ${band('W')}, S ${band('S')}, E ${band('E')}`);
+    fail('marks on a map', `Odemia's edge bands at N ${band('N')}, W ${band('W')}, S ${band('S')}, E ${band('E')}`);
   if (ctx.mapExitSquares(0x8000).length > 32)
-    fail('map marks', 'zoneport padding is still being read as exits on 0x8000');
+    fail('marks on a map', 'zoneport padding is still being read as exits on 0x8000');
   const ropes = ctx.ropeSquares(0x8008);          // Cademia
-  if (ropes.size !== 2) fail('map marks', `Cademia reported ${ropes.size} rope squares, expected 2`);
+  if (ropes.size !== 2) fail('marks on a map', `${ropes.size} rope squares on Cademia, expected 2`);
   for (const kind of ['doors', 'secret', 'chest', 'exits']) ctx.toggleMapMarks(kind, true);
   for (const [resid] of (ctx.CUR_RESIDS || []).slice(0, 12)) ctx.openResource(resid);
   const legend = REGISTRY.get('markLegend').innerHTML;
-  if (!/hidden ways/.test(legend)) fail('map marks', 'the legend never mentioned hidden ways');
+  if (!/hidden ways/.test(legend)) fail('marks on a map', 'the legend is without hidden ways');
   for (const kind of ['doors', 'secret', 'chest', 'exits']) ctx.toggleMapMarks(kind, false);
-  console.log('  map marks: edges, zoneports, ropes and the legend all reported');
-} catch (e) { fail('map marks', e); }
+  console.log('  marks on a map. Edges, zoneports, ropes and the legend are all there');
+} catch (e) { fail('marks on a map', e); }
 
 // The selected square has to be visible, not just described, and leaving a map
 // and coming back has to land where you left off rather than re-fitting.
@@ -404,7 +405,7 @@ try {
 // sheet's end: prop 0x141 is four crystal balls, and the board, the staves
 // and the paintings after them on the sheet are other prop types' frames.
 // Until then the block ran to the sheet's end and this pinned the four runs
-// by name; the gecko's page showed the sylph's frames that way.
+// by name; that way the sylph's frames were on the gecko's page.
 try {
   const base = ctx.getPropTileList()[0x141];
   const info = ctx.spriteFrameInfo(0, 0x141);
@@ -421,8 +422,8 @@ try {
   else if (ctx.spriteBlockSize(0x117) > 16) fail('frame blocks', 'the hydra’s body class runs past its sheet');
   // And the program is read for it in a single pass. Until 27 September 2026 every
   // prop type's frame count called exeMonsterKinds for every other prop type
-  // and the program was read again each time: the Props tab drew in half a
-  // minute here and in about as long on the maintainer's phone. With the
+  // and the program was read again each time: the Props tab was half a
+  // minute here and about as long on the maintainer's phone. With the
   // arm table and the program's answers dropped, drawing Props must
   // read CreateMonster a single time, no more and no less: none would mean the path was not
   // taken, and more that something stopped keeping the answer.
@@ -440,8 +441,8 @@ try {
   if (own.length !== 4) fail('frame runs', `0x141 claimed ${own.length} frames`);
   const cols = ctx.distinguishingColors(base, own);
   if (!cols || new Set([...cols.values()]).size < 3)
-    fail('frame runs', 'the four crystal balls were not distinguished by colour');
-  console.log(`  frame runs: 0x141 -> ${names}; balls are ${[...cols.values()].join(', ')}`);
+    fail('frame runs', 'the four crystal balls were not distinguished by color');
+  console.log(`  frame runs: 0x141 -> ${names}. Balls are ${[...cols.values()].join(', ')}`);
 } catch (e) { fail('frame runs', e); }
 
 // A filter box on every gallery, filtering by what the cells actually say.
@@ -482,23 +483,25 @@ try {
       if (html.includes('Dossier')) withPeople++;
     }
   }
-  // v1.45.0: a link that points at a coordinate lands on it -- centred, ringed,
+  // v1.45.0: a link to a coordinate lands on it -- centered, ringed,
   // and zoomed to a legible square -- once the map has settled, whichever
   // path opened it. The stub queues animation frames without running them,
   // so the opener's stamp never comes here and the landing follows the
-  // fallback wait, which is the case a map opened by another path is in.
+  // fallback wait, which is the case of a map that is opened by another
+  // path.
   {
     ctx.showSquareOnMap(0x8001, 10, 12);
     await new Promise(r => setTimeout(r, 1500));
     const sel = ctx.__peek('window.MAP_SEL'), cm = ctx.__peek('window.CUR_MAP');
     const sc = ctx.__peek('mapView.scale');
     if (!cm || cm.resid !== 0x8001 || !sel || sel.tx !== 10 || sel.ty !== 12 || sc * cm.TS < 20)
-      fail('map landing', 'showSquareOnMap did not land on (10,12) of 0x8001 at a legible zoom: ' + JSON.stringify([cm && cm.resid, sel, sc, cm && cm.TS]));
+      fail('map landing', 'showSquareOnMap did not land on (10,12) of 0x8001 at a legible zoom. Found ' + JSON.stringify([cm && cm.resid, sel, sc, cm && cm.TS]));
     else console.log(`  map landing: 0x8001 (10,12) ringed at ${Math.round(sc * cm.TS)} px a square`);
   }
   // v1.48.0: a grid on the Zones tab, drawn on the mark layer.
-  // The mark layer is drawn for the landing's ring whatever the grid shows,
-  // so the check counts the grid's line starts: a square edge per row
+  // The mark layer is drawn for the landing's ring whatever is in the grid,
+  // so the count is of the starts of the grid's lines: a square edge per
+  // row
   // and column when it is on, none of them when it is off.
   {
     const cm = ctx.__peek('window.CUR_MAP');
@@ -511,10 +514,10 @@ try {
     };
     const off = count(false), on = count(true), minLines = Math.round(cm.width / cm.TS) + Math.round(cm.height / cm.TS) + 2;
     ctx.toggleMapMarks('grid', false);
-    if (on - off < minLines) fail('map grid', 'the grid did not draw a line per square edge: ' + JSON.stringify({ off, on, minLines }));
-    else console.log('  map grid: ' + (on - off) + ' line starts over ' + Math.round(cm.width / cm.TS) + 'x' + Math.round(cm.height / cm.TS) + ' squares, none with it off');
+    if (on - off < minLines) fail('map grid', 'the grid did not draw a line per square edge. Found ' + JSON.stringify({ off, on, minLines }));
+    else console.log('  map grid: ' + (on - off) + ' starts of a line over ' + Math.round(cm.width / cm.TS) + 'x' + Math.round(cm.height / cm.TS) + ' squares, none with it off');
   }
-  if (!mapsWithProps) fail('map inspector', 'no map reported any props');
+  if (!mapsWithProps) fail('map inspector', 'no props on any map');
   else if (named !== probes) fail('map inspector', `${probes - named} of ${probes} squares did not show their prop`);
   else console.log(`  map inspector: ${probes} prop squares on ${mapsWithProps} maps, all named`);
 
@@ -565,7 +568,7 @@ try {
     const d = ctx.DETAIL_VIEW;
     if (!d || d.kind !== 'char' || d.id !== 3) fail('deep link', 'dossier state is ' + JSON.stringify(d));
   }
-  // Landing on a link: the archive load itself must honour the hash the page
+  // Landing on a link: the archive load itself must honor the hash the page
   // was opened with, not the default category it renders on the way in.
   ctx.location.hash = '#c=144&r=9103';
   ctx.parseArchiveBytes(archive, 'Cythera Data (arrived on a link)', { via: 'data fork' });
@@ -575,15 +578,15 @@ try {
   ctx.location.hash = '';
 } catch (e) { fail('deep link', e); }
 
-/* The listing toggle: is it where the listing is, and does each state change
- * the text?
+/* The listing toggle: is it where the listing is? Is the text different in
+ * each state?
  *
  * This exists because the maintainer opened the site after the three-state
  * toggle shipped and could not find it, and NOTHING in the suite could say
  * whether it was there. `css_check` had proved its classes were styled,
  * `verify_viewer` that `setScriptFold` was a declared function, and the fold and
  * structure checks that both renderers were right over the whole archive -- and
- * not one of them touched the row of buttons that reaches them. A feature whose
+ * not one of them touched the row of buttons in front of them. A feature whose
  * every part is checked and whose way in is not is a feature nobody can use.
  *
  * It was there, and it was in the wrong place: a row inside the script view
@@ -594,8 +597,8 @@ try {
  * the buttons exist somewhere is what let the first version ship unfindable.
  *
  * And each state must produce DIFFERENT text from the other two, which is the
- * clause with teeth: three buttons that all render the raw listing pass
- * everything else here.
+ * clause with teeth: with the raw listing behind all three buttons
+ * everything else here is clean.
  */
 try {
   ctx.showCategory('0');                         // Global Symbols & Scripts
@@ -605,8 +608,9 @@ try {
     /* Hide it first and require opening a script to reveal it. The markup has
        `display:none` but the DOM stub does not parse an inline style attribute,
        so a fresh element reads as `''` and a test for `'none'` can never fire,
-       and it never did: deleting the line in paintDecodedPane that shows the
-       switch failed nothing at all. Setting the sentinel makes the assertion
+       and it never did: without the line for showing the switch in
+       paintDecodedPane there was no failure at all. Setting the sentinel
+       makes the assertion
        about what the page DOES rather than about its starting state. */
     const sw = ctx.document.getElementById('listingSwitch');
     if (!sw) fail('listing toggle', 'there is no #listingSwitch in the markup');
@@ -616,7 +620,7 @@ try {
       sw.style.display = 'none';
       ctx.openResource(first[0]);
       if (sw.style.display === 'none')
-        fail('listing toggle', 'opening a script does not reveal the listing switch');
+        fail('listing toggle', 'the listing switch is still hidden after a script is opened');
       // Folded left the row the same day; its renderer stays under Structured.
       for (const id of ['listStructured', 'listRaw', 'listHex'])
         if (!ctx.document.getElementById(id)) fail('listing toggle', 'no #' + id + ' button');
@@ -635,13 +639,13 @@ try {
       }
       ctx.setScriptFold(false);
       const [raw, structured] = [texts['false'], texts['structured']];
-      if (!raw.trim() || !structured.trim()) fail('listing toggle', 'a listing came out empty');
+      if (!raw.trim() || !structured.trim()) fail('listing toggle', 'a listing is empty');
       if (raw === structured) fail('listing toggle', 'the structured listing is identical to the raw one');
 
       /* And it must be out of sight for a resource that is not a script, or it
          is a control over nothing. Effective visibility, not its `display`:
-         a tile sheet hides the whole `#textPreview` around it, which is how the
-         `Show as` switch beside it has always gone away, and asserting the inner
+         for a tile sheet the whole `#textPreview` around it is hidden, and so is
+         the `Show as` switch beside it, and asserting the inner
          element's style reported a fault that was not one. */
       ctx.showCategory('141');
       const tile = (ctx.CUR_RESIDS || [])[0];
@@ -656,21 +660,23 @@ try {
   }
 } catch (e) { fail('listing toggle', e); }
 
-/* A script's page, as the Functions tab shows it (22 September 2026). Four
+/* A script's page on the Functions tab (22 September 2026). Four
  * things, each of which shipped broken with every other check green:
  *
- *   - Leaving the World for a numbered gallery gives the panel back. The
+ *   - After leaving the World for a numbered gallery the panel is back.
+ *   The
  *     category change drew the gallery without passing setMode, which is
  *     where the atlas was once put away, so the tab lit and the world stayed
- *     on screen. The sentinel is set here because the stub reads no stylesheet
- *     and no inline style attribute: without it `display` is '' whatever the
- *     page does, and the assertion could not fail.
- *   - Under Functions a script opens on its code, under Text on its words,
+ *     on screen. The sentinel is set here because in the stub no stylesheet
+ *     and no inline style attribute is read: without it `display` is '' in
+ *     every case, and the assertion could not fail.
+ *   - Under Functions a script is first shown as code, under Text as
+ *   words,
  *     and a script's only control is the one row above whichever is showing.
  *     Nearly every script subindex can hold dialogue, and every one of them
  *     opened on its strings with the code behind a button and three rows of
  *     switches standing over no pane.
- *   - A line ringed from a figure is ringed in the folded listing too. The
+ *   - A ring from a figure is on the line in the folded listing too. The
  *     ring read only the raw gutter, and the listing chosen is remembered.
  *   - The folded listings link the resources they call. They spell a call
  *     `0x904(...)` or `CastSpell(...)`, which the raw listing's patterns never
@@ -688,17 +694,17 @@ try {
   ctx.openResource(0x1A13);                      // Awaken, which has words to show
   if (!shown('textContent') || shown('dlgWrap'))
     fail('script page', 'a script under Functions does not open on its code');
-  if (shown('viewTabs')) fail('script page', 'a script shows the Decoded / Strings / Hex bar beside its row');
+  if (shown('viewTabs')) fail('script page', 'the Decoded / Strings / Hex bar is there beside the row of a script');
   if (!ctx.document.getElementById('dlgWrap').innerHTML) fail('script page', 'Awaken has no Text to switch to');
   ctx.setScriptPane('text');
-  if (shown('textContent') || !shown('dlgWrap')) fail('script page', 'the Text button does not show the words');
+  if (shown('textContent') || !shown('dlgWrap')) fail('script page', 'there are no words after a click on the Text button');
   ctx.jumpToResource(0x180B);                    // Naxos, under Text > Dialogue
   if (!shown('dlgWrap') || shown('textContent'))
     fail('script page', 'a conversation under Text does not open on its words');
   const head = ctx.document.getElementById('scriptView');
   if (!/0x1(80B|A13)/i.test(head.innerHTML) || head.style.display === 'none')
     fail('script page', 'the script head is not built and shown');
-  /* The raw listing as a script's page shows it (dvmRender's `shown`): the
+  /* The raw listing on a script's page (dvmRender's `shown`): the
      dispatch table's name in a note on an object's header, and a line at
      each jump's target, written as the jump writes it. Directed Nexus's Use
      (0x1A00, at 0xC4) jumps to 0x00F5, which is 0x31 in its gutter. The
@@ -708,15 +714,15 @@ try {
   ctx.jumpToResource(0x1A00);
   const rawPane = ctx.document.getElementById('textContent').innerHTML;
   if (!/\nfunction obj_00C4\(1 args, 0 locals\) \{   \/\/ Use\n/.test(rawPane))
-    fail('script page', 'the header of 0x1A00\'s Use in the raw listing has no name');
+    fail('script page', 'the header of 0x1A00\'s Use in the raw listing is without a name');
   if (!/\n  0x00F5:\n  0031      return\n/.test(rawPane))
-    fail('script page', 'the raw listing has no line 0x00F5 over the op its jump lands on');
+    fail('script page', 'there is no line 0x00F5 in the raw listing over the target op of the jump');
   if (!/then -&gt; <a [^>]*ringListingAt\(245\)[^>]*>0x00F5<\/a>/.test(rawPane))
     fail('script page', 'the raw listing\'s then -> 0x00F5 is not a link');
   ctx.ringListingAt(0xF5);
   const rawHit = /class="listingHit">([^\n]*)/.exec(ctx.document.getElementById('textContent').innerHTML);
   if (!rawHit || !/^  0031      return/.test(rawHit[1]))
-    fail('script page', 'following 0x00F5 in the raw listing rings ' + (rawHit ? '"' + rawHit[1].slice(0, 40) + '"' : 'nothing'));
+    fail('script page', 'the wrong ring after a click on 0x00F5 in the raw listing. Found ' + (rawHit ? '"' + rawHit[1].slice(0, 40) + '"' : 'nothing'));
   ctx.jumpToResource(0xE95);
   if (!/cases \( <a [^>]*ringListingAt\(21\)[^>]*>0x0015<\/a>, <a [^>]*ringListingAt\(25\)[^>]*>0x0019<\/a>/.test(ctx.document.getElementById('textContent').innerHTML))
     fail('script page', 'the cases of 0xE95\'s switch are not links in the raw listing');
@@ -727,7 +733,7 @@ try {
   // falls back to the function's header line and is still a ring.
   const ringed = /class="listingHit">([^\n]*)/.exec(ctx.document.getElementById('textContent').innerHTML);
   if (!ringed || !/^    0034  /.test(ringed[1]))
-    fail('script page', 'the folded listing rings ' + (ringed ? '"' + ringed[1].slice(0, 40) + '"' : 'nothing') + ', not the line at 0x34');
+    fail('script page', 'the wrong ring in the folded listing. Found ' + (ringed ? '"' + ringed[1].slice(0, 40) + '"' : 'nothing') + ', not the line at 0x34');
   ctx.setScriptFold('structured');
   const pane = ctx.document.getElementById('textContent').innerHTML;
   // 0x904 by its id, or by the AI's name for it when the application is open.
@@ -736,7 +742,8 @@ try {
   ctx.jumpToResource(0x1A13);
   if (!/>CastSpell<\/a>/.test(ctx.document.getElementById('textContent').innerHTML))
     fail('script page', 'the structured listing does not link a named call (CastSpell)');
-  /* The view stays from one script to the next until changed (23 September
+  /* The view is the same from one script to the next until changed (23
+     September
      2026), and separately where scripts are read for their words: Hex chosen
      among the Functions carries over to the next AI action and not to a
      conversation, which opens on its words. */
@@ -760,12 +767,13 @@ try {
   if (/Rules on/.test(ctx.document.getElementById('artUsage').innerHTML))
     fail('script page', 'a script\'s usage rows are drawn above the code as well');
   /* A reference lands on its line (23 September 2026): Referenced by opens
-     the referring script ringed where it makes the reference, a label in the
-     listing rings its statement, and a search hit rings the line it matched. */
+     the referring script ringed where it makes the reference, for a label in
+     the listing the ring is on its statement, and for a search hit on the
+     matched line. */
   const hitLine = () => { const m = /class="listingHit">([^\n]*)/.exec(ctx.document.getElementById('textContent').innerHTML); return m ? m[1] : ''; };
   ctx.jumpToResource(0x904);
   const refJs = /jumpToScriptAt\(2439,(\d+)\)/.exec(ctx.document.getElementById('scriptRefs').innerHTML);
-  if (!refJs) fail('script page', 'Referenced by 0x987 on 0x904 does not open the line that makes the call');
+  if (!refJs) fail('script page', 'Referenced by 0x987 on 0x904 is not a link to the line with the call');
   else {
     ctx.jumpToScriptAt(0x987, +refJs[1]);
     if (!/0x904|UsingMeleeWeapon/.test(hitLine())) fail('script page', 'Referenced by rings "' + hitLine().slice(0, 50) + '", not the call to 0x904');
@@ -798,8 +806,8 @@ try {
   if (!/PlaySound(<\/a>)?\(48, [^\n]*\/\/ sound 48[^\n]*jumpToResource\(37168\)/.test(t1A00))
     fail('script page', 'the sound in 0x1A00 is not named in a comment with a link to 0x9130');
   // The wiki's label for 0x9130 and the board's name for status flag 9 are
-  // tables typed into the page, and must not reach these comments.
-  // A zoneport by the title its zone's entry script sets, a prop type by the
+  // typed-in tables. They must not reach these comments.
+  // A zoneport by the title in its zone's entry script, a prop type by the
   // file's name for its base tile (0xF004).
   ctx.jumpToResource(0x1001);
   if (!/teleport(<\/a>)?\(13, 141, 0\)   \/\/ zoneport 141: Cythera/.test(ctx.document.getElementById('textContent').innerHTML))
@@ -836,7 +844,8 @@ try {
     fail('script page', 'a negative byte in 0x1403 is not printed as a negative number');
   /* A goto that is left is a link to its label, and the label is printed.
      0x812's L0488 over an if was the example until 25 September 2026, when
-     the dice game came out whole; 0x80E's entry jump over the subroutine
+     the dice game was whole at last; 0x80E's entry jump over the
+     subroutine
      laid inline at its head is a goto no block can take. */
   ctx.jumpToResource(0x80E);
   const t80e = ctx.document.getElementById('textContent').innerHTML;
@@ -858,26 +867,27 @@ try {
     if (!/Worn/.test(hitLine())) fail('script page', 'a search hit rings "' + hitLine().slice(0, 50) + '", not its line');
   } else fail('script page', 'a search hit for EquipmentIterator is not a link to its line');
 
-  /* A gallery read for its code is a list of rows: name, id, and what the
-     code calls. The row has .lbl and .resid, which the filter reads. */
+  /* A gallery read for its code is a list of rows: name, id, and the
+     calls in the code. The row has .lbl and .resid, which the filter
+     reads. */
   ctx.showCategory('8');
   const grid = ctx.document.getElementById('sheetGrid');
   const rows = grid.children.filter ? grid.children.filter(c => /scriptRow/.test(c.className)) : [];
   if (!/scriptList/.test(grid.className) || rows.length < 19)
     fail('script page', 'the combat AI tests and actions are not a list of rows (' + rows.length + ')');
   else if (!/\bWorn\b/.test(rows.map(r => r.textContent || (r.innerHTML || '')).join(' ') + grid.innerHTML))
-    fail('script page', 'a row does not say what its code calls');
+    fail('script page', 'a row is without the calls in its code');
   ctx.showCategory('23');
   if (/scriptList/.test(ctx.document.getElementById('sheetGrid').className))
     fail('script page', 'the conversations under Text lost their tiles for the list');
-  // A code gallery's one-column list must not follow the visitor to a sheet
-  // that is not a gallery: Characters drew one character a row after
+  // The one column of a code gallery must not be there on a sheet that is
+  // not a gallery: Characters drew one character a row after
   // Functions until 1 October 2026 (clearSheetGridLayout).
   ctx.showCategory('8');
   ctx.showCategory('CHARACTERS');
   if (/scriptList/.test(ctx.document.getElementById('sheetGrid').className))
     fail('script page', 'Characters kept the code gallery’s one-column list');
-  console.log('  script page: the World gives the panel back, code first under Functions and words under Text, the view kept from one script to the next, rings and links in the structured listing, what names it below the code, the gallery a list');
+  console.log('  script page: the panel is back after the World, code first under Functions and words under Text, the same view from one script to the next, rings and links in the structured listing, its references below the code, the gallery a list');
 } catch (e) { fail('script page', e); }
 
 /* Landscape strips and who sets them, 22 September 2026. SetLandscapeImage
@@ -889,11 +899,11 @@ try {
   const set = n => ctx.landscapeZones(0x8400 + n);
   const lkh = set(1);
   if (!lkh.length || lkh.some(s => s.sky) || !/Land King Hall/.test(ctx.landscapeSetterName(lkh[0].resid)))
-    fail('landscapes', 'strip 1 is not set by Land King Hall with no sky: ' + JSON.stringify(lkh));
+    fail('landscapes', 'strip 1 is not set by Land King Hall with no sky. Found ' + JSON.stringify(lkh));
   else if (![12, 13, 15].every(n => set(n).length) || set(17).length)
-    fail('landscapes', 'strips 12, 13 and 15 should be set and 17 unset: ' + [12, 13, 15, 17].map(n => n + '=' + set(n).length).join(' '));
+    fail('landscapes', 'strips 12, 13 and 15 should be set and 17 unset. Found ' + [12, 13, 15, 17].map(n => n + '=' + set(n).length).join(' '));
   else if (!(set(9).some(s => s.sky) && set(9).some(s => !s.sky)))
-    fail('landscapes', 'strip 9 is set both over the sky and without it, and was not read so');
+    fail('landscapes', 'strip 9 is set both over the sky and without it. It was not read so');
   else console.log('  landscapes: strip 1 is Land King Hall with no sky, 12, 13 and 15 are set, 17 by nothing, 9 both ways');
 } catch (e) { fail('landscapes', e); }
 
@@ -911,7 +921,7 @@ try {
   const wm = ctx.renderMapUncached(0x8001).result;
   const mt = fx.get(ctx.mapTileAt(wm.m, 163, 20));
   const archRec = wm.props.find(d => d.rec.x === 163 && d.rec.y === 20);
-  if (rug < 0 || arch < 0 || rug > arch) fail('draw passes', `the carpet at (42,18) is drawn at ${rug}, the archway at ${arch}: the carpet must go first`);
+  if (rug < 0 || arch < 0 || rug > arch) fail('draw passes', `the carpet at (42,18) is drawn at ${rug}, the archway at ${arch}, and the carpet must be first`);
   else if (!mt || !archRec || !(ctx.enginePass(tl[mt.proptype] + mt.aspect, 0, false) < archRec.pass))
     fail('draw passes', 'the mountain under the arch at (163,20) is not in an earlier pass than the arch');
   else console.log('  draw passes: Land King Hall\'s carpet goes under its arch, the world\'s mountain under the arch into the hall');
@@ -920,9 +930,10 @@ try {
 /* People between the chairs and the arches, 30 November 2026
    (enginePass, drawOverPeople). A person is a kind-4 entry, drawn in pass
    4: after chair 220 (pass 3), before Land King Hall's archway at (44,33)
-   (pass 5), as frames of the fork show. drawOverPeople draws the pass-5
-   pieces on a person's square and the eight around it again over the
-   character layer: the archway's square for someone standing in it, and no
+   (pass 5), as frames of the fork show. In drawOverPeople the pass-5
+   pieces on a person's square and the eight around it are drawn again over
+   the character layer: the archway's square for someone standing in it,
+   and no
    square farther than one from them, which is the control. */
 try {
   const tl = ctx.getPropTileList();
@@ -948,15 +959,15 @@ try {
    (61,58), record 49, and the pillar at (62,57), record 1923, both have
    their corners in pass 1; the pillar's other three squares are tall. So
    the pillar's corner goes before the pool's (the later record first), and
-   its top after the whole pool, which is how the game shows it (the
-   maintainer). The page drew the pillar whole in its corner's pass until
-   then, and records first first; each of those fails one half of this. */
+   its top after the whole pool, the same as in the game (the maintainer).
+   Until then the pillar was drawn whole in its corner's pass, with the
+   first records first; each of those fails one half of this. */
 try {
   const ops = ctx.renderMapUncached(0x8008).result.drawOps;
   const at = (i, x, y) => ops.findIndex(op => op.d.i !== undefined && op.d.rec.index === i && op.x === x && op.y === y);
   const pillarFoot = at(1923, 62, 57), pillarTop = at(1923, 61, 57), pool = at(49, 61, 58), poolLast = ops.map(op => op.d.rec.index).lastIndexOf(49);
-  if ([pillarFoot, pillarTop, pool].some(v => v < 0)) fail('draw order', 'Cademia\'s pool or pillar is not drawn: ' + [pillarFoot, pillarTop, pool]);
-  else if (!(pillarFoot < pool)) fail('draw order', `the pillar's corner is drawn at ${pillarFoot}, after the pool's at ${pool}: within a pass the later record goes first`);
+  if ([pillarFoot, pillarTop, pool].some(v => v < 0)) fail('draw order', 'Cademia\'s pool or pillar is not drawn. Found ' + [pillarFoot, pillarTop, pool]);
+  else if (!(pillarFoot < pool)) fail('draw order', `the pillar's corner is drawn at ${pillarFoot}, after the pool's at ${pool}, and the later record must be first within a pass`);
   else if (!(pillarTop > poolLast)) fail('draw order', `the pillar's top at (61,57) is drawn at ${pillarTop}, before the pool is finished at ${poolLast}`);
   else console.log('  draw order: Cademia\'s pillar top over its pool, a square at a time, and within a pass the later record first');
 } catch (e) { fail('draw order', e); }
@@ -964,8 +975,8 @@ try {
 /* A record's nudge, byte 14 (20 October 2026, propRecordLift). Land
    King Hall's bust at (8,32), record 984, has 7 there and the pillar on the
    same square, record 987, has 3, which TViewer::Render makes 28 and 12
-   pixels up and to the left on top of each one's type offset; the page drew
-   both at the type's offset alone until then. The control is the hall's
+   pixels up and to the left on top of each one's type offset; until then
+   both were drawn at the type's offset alone. The control is the hall's
    archway, record 0, whose byte 14 is 0, so it is drawn at its type's offset. */
 try {
   const ops = ctx.renderMapUncached(0x8003).result.drawOps;
@@ -976,14 +987,15 @@ try {
   else if (!isAtOffset(bust, 28)) fail('record nudge', `the bust is drawn at offset ${bust.ox},${bust.oy}, not its type's plus 28`);
   else if (!isAtOffset(pillar, 12)) fail('record nudge', `the pillar is drawn at offset ${pillar.ox},${pillar.oy}, not its type's plus 12`);
   else if (!isAtOffset(arch, 0)) fail('record nudge', `the archway is drawn at ${arch.ox},${arch.oy}, not its type's offset`);
-  else console.log('  record nudge: Land King Hall\'s bust and pillar at (8,32) are drawn 28 and 12 pixels up and left of their types\' offsets, by byte 14; the archway at its type\'s');
+  else console.log('  record nudge: Land King Hall\'s bust and pillar at (8,32) are drawn 28 and 12 pixels up and left of their types\' offsets, by byte 14. The archway at its type\'s');
 } catch (e) { fail('record nudge', e); }
 
 /* The game's tile animation, 0xF001 (23 September 2026, tileAnimTable). The
-   fountain in Cademia at (48,30) is tile 0x386, which the table runs through
-   0x386..0x389 a phase a frame. It stands on a floor that does not cycle, so
-   only the table makes its square one the animation repaints (Land King
-   Hall's fountains stand in water and cannot show that); drawn at phase 2 it
+   fountain in Cademia at (48,30) is tile 0x386, which goes through
+   0x386..0x389 by the table, a phase a frame. It stands on a floor that does
+   not cycle, so only by the table is its square one of the repainted ones
+   (Land King Hall's fountains stand in water and cannot show that); drawn at
+   phase 2 it
    is 0x388. The control is the same draw with no phase, which a gallery
    makes: the tile's art. */
 try {
@@ -999,7 +1011,7 @@ try {
   else if (!r.animCells.some(([x, y]) => x === 48 && y === 30)) fail('tile animation', 'the fountain square at (48,30) is not repainted');
   else if (!r.animReplay.some(b => b[0] === 0x386)) fail('tile animation', 'the fountain is not replayed over its floor');
   else if (drawn[0] !== 0x388 || drawn[1] !== 0x386) fail('tile animation', 'the fountain at phase 2 and with no phase drew ' + drawn.map(t => t.toString(16)));
-  else console.log('  tile animation: 0xF001 animates ' + tab.size + ' tiles; Cademia\'s fountain repaints its square and shows 0x388 at phase 2');
+  else console.log('  tile animation: 0xF001 animates ' + tab.size + ' tiles. Cademia\'s fountain repaints its square and shows 0x388 at phase 2');
 } catch (e) { fail('tile animation', e); }
 
 /* Data Label Precedence (28 October 2026). With the community's names on, a
@@ -1042,8 +1054,9 @@ try {
   const off = ['chkBarks'].every(id => REGISTRY.get(id) && !REGISTRY.get(id).checked) && !peek('window.SHOW_BARKS');
   ctx.toggleBarks(true);
   /* Barks are part of Walk the Day (28 October 2026). The switch is off
-     to the hand while the day stands still, and a speaker's line shows
-     where the schedule fits it. Thersites calls at six while eating
+     to the hand while the day stands still, and a speaker's line is
+     shown where the schedule fits it. Thersites calls at six while
+     eating
      (147), so not at noon sitting nor at six walking. Alaric's "Yum"
      needs him eating, which his schedule never has. */
   ctx.toggleMapWalk(false);
@@ -1058,7 +1071,7 @@ try {
   else if (none.length) fail('barks', 'character ' + silent + ', who has no lines, said ' + JSON.stringify(none));
   else if (!off) fail('barks', 'the Zones switch did not turn the barks off');
   else if (!stillOff || !walkingOn) fail('barks', 'the Barks switch is not disabled with the day standing still and enabled with it walking');
-  else if (fits.join() !== 'true,false,false,false') fail('barks', 'the lines do not follow the schedule (Thersites at six eating, at noon sitting and walking, and Alaric on his throne) ' + fits.join());
+  else if (fits.join() !== 'true,false,false,false') fail('barks', 'the lines are not by the schedule (Thersites at six eating, at noon sitting and walking, and Alaric on his throne) ' + fits.join());
   else console.log('  barks: ' + by.size + ' characters speak their own lines; ' + ctx.characterName(vendor[0]) + ' says "' + one[0] + '", character ' + silent + ' nothing');
 } catch (e) { fail('barks', e); }
 
@@ -1098,27 +1111,27 @@ try {
     const line = (h, re) => (re.exec(plain(h)) || ['no line'])[0];
     const kosha = pane(0x1417), lever = pane(0x10C1), task = pane(0xC86), burst = pane(0x1A16), cd = pane(0x1174), cry = pane(0xD06);
     if (!/signal 130 is tested in the GetMessage of 0x180A/.test(plain(kosha)) || !/onclick="jumpToResource\(6154\)">0x180A<\/a>/.test(kosha))
-      fail('call comments', 'Kosha Grotto\'s signal 130 does not lead to the GetMessage of 0x180A, and the line reads ' + line(kosha, /[^\n]*SendSignal\(130\)[^\n]*/));
+      fail('call comments', 'Kosha Grotto\'s signal 130 does not lead to the GetMessage of 0x180A. Found ' + line(kosha, /[^\n]*SendSignal\(130\)[^\n]*/));
     else if (!/signal 34 reaches the portcullis at 15,41 in zone 25/.test(plain(lever)) || !/atlasOpenSquare\(32793,15,41\)/.test(lever))
-      fail('call comments', 'the lever\'s signal 34 does not lead to its portcullis, and the line reads ' + line(lever, /[^\n]*SendSignal\(34\)[^\n]*/));
+      fail('call comments', 'the lever\'s signal 34 does not lead to its portcullis. Found ' + line(lever, /[^\n]*SendSignal\(34\)[^\n]*/));
     else if (!/behavior 78: no case in DoMove, so method 33 runs[^;\n]*default script 0x3021, which calls script 0x0C4E/.test(plain(task)) || !/onclick="jumpToResource\(3150\)">0x0C4E<\/a>/.test(task))
-      fail('call comments', 'behavior 78 does not lead to 0x0C4E through 0x3021, and the line reads ' + line(task, /[^\n]*behavior 78[^\n]*/));
+      fail('call comments', 'behavior 78 does not lead to 0x0C4E through 0x3021. Found ' + line(task, /[^\n]*behavior 78[^\n]*/));
     else if (!/bits 0x28: missile kind 0 \(TGameViewer::DoMissile\), no line walk, burst type 2 \(TGameViewer::DoBurst\)/.test(plain(burst)) || !/jumpToExeAt\(\d+\)">TGameViewer::DoBurst<\/a>/.test(burst))
-      fail('call comments', 'MissileFX\'s bits 40 are not split with links, and the line reads ' + line(burst, /[^\n]*MissileFX[^\n]*/));
+      fail('call comments', 'MissileFX\'s bits 40 are not split with links. Found ' + line(burst, /[^\n]*MissileFX[^\n]*/));
     // Signal 320 reaches no prop and no GetMessage compares it; the default
     // GetMessage, 0x3015, passes it on to 0xD07, which does (11 November 2026).
     else if (!/signal 320 is tested in [^\n]*0x0D07 from the GetMessage of 0x3015/.test(plain(cry)) || !/onclick="jumpToResource\(3335\)">0x0D07<\/a>/.test(cry))
-      fail('call comments', 'signal 320 does not lead to 0xD07 through the default GetMessage, and the line reads ' + line(cry, /[^\n]*SendSignal\(320\)[^\n]*/));
+      fail('call comments', 'signal 320 does not lead to 0xD07 through the default GetMessage. Found ' + line(cry, /[^\n]*SendSignal\(320\)[^\n]*/));
     else if (!/CD_Tool\(10, None\)\s+\/\/ Command 10 ejects the disc/.test(plain(cd)))
-      fail('call comments', 'CD_Tool(10) is not read as ejecting the disc, and the line reads ' + line(cd, /[^\n]*CD_Tool\(10[^\n]*/));
+      fail('call comments', 'CD_Tool(10) is not read as ejecting the disc. Found ' + line(cd, /[^\n]*CD_Tool\(10[^\n]*/));
     else console.log('  call comments: signals to their receivers, behavior 78 through 0x3021 to 0x0C4E, MissileFX\'s bits, CD_Tool\'s commands');
   }
 } catch (e) { fail('call comments', e); }
 
 /* A helper's inputs named along the file's calls (dvmArgKindTable,
-   `grimoire/script-views-38nbht`, 10 November 2026). The task 0xC81 does
-   nothing with its first input that shows its kind, and every call passes
-   the character whose script it is, so it is a character.
+   `grimoire/script-views-38nbht`, 10 November 2026). In the task 0xC81
+   there is no use of its first input by which its kind is clear. In every
+   call it is the character whose script it is, so it is a character.
    The combat helper 0xE88 passes its first two inputs on to helpers that
    read them as characters, and its third to 0xE87's weapon. Before the
    table both read "input 1", which is this block's negative control. */
@@ -1162,26 +1175,26 @@ try {
   const on = REGISTRY.get('listRead') && REGISTRY.get('listRead').classList.contains('active');
   ctx.setScriptFold('structured');
   const back = REGISTRY.get('textContent').innerHTML;
-  if (!on || !/readList/.test(read)) fail('read view', 'the Read view did not show on a script');
+  if (!on || !/readList/.test(read)) fail('read view', 'there is no Read view on a script');
   // Flag 22 by the program's name for it since v1.382.0, "Sleep (flag 22)".
-  else if (!/Remove ability the target, (\w[\w ]* \(flag 22\)|22)/i.test(read) || !/is awoken/.test(read)) fail('read view', 'Awaken\'s UseOn is not written, and the view reads ' + read.replace(/<[^>]+>/g, ' ').slice(0, 200));
+  else if (!/Remove ability the target, (\w[\w ]* \(flag 22\)|22)/i.test(read) || !/is awoken/.test(read)) fail('read view', 'Awaken\'s UseOn is not written. Found ' + read.replace(/<[^>]+>/g, ' ').slice(0, 200));
   // A method's first argument is the object it is called on, written "it"; a
-  // behaviour the game's Look text names is written with that word; and
+  // behavior the game's Look text names is written with that word; and
   // each function heads with what it does.
   // A function heads "UseOn (it, the target) means:" since 9 November 2026.
   else if (!/UseOn \(it, the target\) means:/.test(read) || !/145 \(sleeping\)/.test(read) || !/readSum">Cast spell FX, play sound, remove ability/i.test(read))
-    fail('read view', 'Awaken is not read with "it", the behaviour\'s word or its summary: ' + read.replace(/<[^>]+>/g, ' ').slice(0, 300));
+    fail('read view', 'Awaken is not read with "it", the behavior\'s word or its summary. Found ' + read.replace(/<[^>]+>/g, ' ').slice(0, 300));
   else if (/readList/.test(back) || !/function UseOn/.test(back)) fail('read view', 'Structured did not bring the listing back');
   // Opcode 0x82 with an operand of 0x30 up stores an argument
   // (TInterp::DoInterpAt, read 23 September 2026), so Awaken's cast is an
   // assignment to Arg01 in the listing and to the target in the Read view.
   else if (!/Arg01 = Character\(Arg01\)/.test(back.replace(/<[^>]+>/g, '')) || !/set the target to the target as character/i.test(read.replace(/<[^>]+>/g, '')))
-    fail('read view', 'an assignment to an argument is not spelt as one: ' + (/set [^<]{0,80}as character/.exec(read) || [read.slice(read.indexOf('awoken'), read.indexOf('awoken') + 400)])[0]);
+    fail('read view', 'an assignment to an argument is not written as one. Found ' + (/set [^<]{0,80}as character/.exec(read) || [read.slice(read.indexOf('awoken'), read.indexOf('awoken') + 400)])[0]);
   else console.log('  read view: Awaken written in sentences, "it" for the object the method is called on, 145 as sleeping by the game\'s Look text, a summary at its head, and Structured brings the listing back');
 } catch (e) { fail('read view', e); }
-/* A conversation read in full: Aethon's Talk shows each answer under the
-   prompt as the player types it and as the game stores it, and the test
-   inside an answer as a clause; a UseOn's second argument is the target. */
+/* A conversation read in full: in Aethon's Talk each answer is under the
+   prompt as the player types it and in its stored form, and the test inside
+   an answer is a clause; a UseOn's second argument is the target. */
 try {
   ctx.jumpToResource(0x1861);
   ctx.setScriptPane('read');
@@ -1190,7 +1203,7 @@ try {
   ctx.setScriptPane('read');
   const f = REGISTRY.get('textContent').innerHTML;
   ctx.setScriptFold('structured');
-  if (!/When asked about DEMODOCUS \(demo\):/.test(h) || !/partyjoin (?:97|Aethon \(97\))/i.test(h)) fail('read view', 'Aethon\'s conversation is not read in full: ' + h.replace(/<[^>]+>/g, ' ').slice(0, 300));
+  if (!/When asked about DEMODOCUS \(demo\):/.test(h) || !/partyjoin (?:97|Aethon \(97\))/i.test(h)) fail('read view', 'Aethon\'s conversation is not read in full. Found ' + h.replace(/<[^>]+>/g, ' ').slice(0, 300));
   // Helpers read through (0xF02, SetCharacterFlag), a character by its
   // number named from the table, and a state's setters beside its test.
   // The resource ids in the Read view's words are links (readLinkHex), so
@@ -1198,7 +1211,7 @@ try {
   // must be one.
   else if (!/Halos \(62\)\u2019s bit flags has bit 3(?:, then)?: \([^)]*0xF02\)/.test(h.replace(/<[^>]+>/g, '')) || !/Set bit 7 of its bit flags \(SetCharacterFlag\)/.test(h) ||
            !/Berossus\u2019 conversation[^;]* sets? (?:it|state 3) to 2/.test(h) || !/Halos\u2019 conversation, asked about [A-Z][^;]*? sets bit 3 of Halos\u2019 bit flags/.test(h))
-    fail('read view', 'Aethon\'s helpers, Halos or state 3 are not read through: ' + h.replace(/<[^>]+>/g, ' ').slice(0, 400));
+    fail('read view', 'Aethon\'s helpers, Halos or state 3 are not read through. Found ' + h.replace(/<[^>]+>/g, ' ').slice(0, 400));
   else if (!/onclick="jumpToResource\(3842\)">0xF02<\/a>/.test(h)) fail('read view', 'the helper 0xF02 in the Read view is not a link to it');
   else if (!/UseOn \(it, the target\) means:/.test(f) || !/the target as character/.test(f)) fail('read view', 'a UseOn\'s second argument is not the target');
   else console.log('  read view: Aethon\'s conversation read in full under its prompts, and a UseOn\'s second argument is the target');
@@ -1207,7 +1220,8 @@ try {
        2026). "glau" is Glaucus, whom no response marks with an @, so the
        name comes from the character table. The greeting's "ine", which a
        hero's branch jumps over, reads "hero(ine)" on one line. "if Var00"
-       gives the value the script stores in Var00. Each fails on the page
+       is shown with the value stored in Var00 in the script. Each fails
+       on the page
        before that day, which showed GLAU, "ine." on a line alone and a
        bare Var00. */
     const naxos = ctx.conversationFor(0x180B);
@@ -1255,11 +1269,13 @@ try {
   }
 } catch (e) { fail('read view', e); }
 
-/* Walking, as the engine does it, 23 September 2026 (buildPropBlockers,
+/* Walking, the same as in the engine, 23 September 2026
+   (buildPropBlockers,
    findPath, keepApart). Cademia's portcullis at (52,35) is flagged 0x80 --
-   raised -- so the engine neither draws it nor stops at it; the page did
-   both, and Naxos could not reach the hall behind it. The control is the
-   same leg with the 0x80 record counted: it does not reach the end. */
+   raised -- so in the engine it is neither drawn nor in the way; on the
+   page it was both, and Naxos could not reach the hall behind it. The
+   control is the same leg with the 0x80 record in the count: it does not
+   reach the end. */
 try {
   const e = ctx.renderMapUncached(0x8008), m = e.result.m, W = m.width;
   ctx.CUR_MAP = { resid: 0x8008, level: 8, m };
@@ -1280,7 +1296,8 @@ try {
   });
   const port = e.result.props.some(d => d.rec.x === 52 && d.rec.y === 35 && d.rec.flags === 0x80);
   const naxos = ctx.findPath(m, 29, 45, 51, 24, null);
-  // The control: the portcullis's square blocked as the old rule had it.
+  // The control: the portcullis's square blocked, the same as by the old
+  // rule.
   bl.add(35 * W + 52); peek('pathCache').clear();
   const shut = ctx.findPath(m, 29, 45, 51, 24, null);
   bl.delete(35 * W + 52); peek('pathCache').clear();
@@ -1289,24 +1306,25 @@ try {
   if (crossed) fail('walking', crossed + ' squares of Cademia\'s routes are blocked ones');
   else if (reached < legs * 0.9) fail('walking', 'only ' + reached + ' of ' + legs + ' of Cademia\'s legs get there');
   else if (port) fail('walking', 'the raised portcullis at (52,35) is drawn');
-  else if (!naxos.reached || shut.reached) fail('walking', 'Naxos\'s way to the hall does not turn on the portcullis: open ' + naxos.reached + ', shut ' + shut.reached);
+  else if (!naxos.reached || shut.reached) fail('walking', 'Naxos\'s way to the hall does not turn on the portcullis. Found open ' + naxos.reached + ', shut ' + shut.reached);
   else if (two[1].x !== 4) fail('walking', 'a walker stepped onto a square somebody stands on');
-  else console.log('  walking: ' + reached + ' of ' + legs + ' of Cademia\'s legs get there, none through a blocked square; the raised portcullis is not drawn and not in the way; a walker waits behind someone standing');
+  else console.log('  walking: ' + reached + ' of ' + legs + ' of Cademia\'s legs get there, none through a blocked square. The raised portcullis is not drawn and not in the way. A walker waits behind someone standing');
 } catch (e) { fail('walking', e); }
 
 /* Hidden ways, 23 September 2026 (mapEggWays, ravineWayAt). A secret or
    tight passage travels by the egg drawn under it, which the ways out of a
    map never read: Catamarca's secret passage to the Underground was nowhere
-   on the World tab or the square's panel. The Harpy Abyss's cracks lead to
-   the rock outcropping the rope is tied to. The control is a crack's square
+   on the World tab or the square's panel. The way on from the Harpy Abyss's
+   cracks is the rock outcropping with the rope. The control is a crack's
+   square
    off the ravine, which leads nowhere. */
 try {
   const cat = [...Array(0x30).keys()].map(l => 0x8000 + l).find(r => ctx.refExists(r) && ctx.zoneNameFor(r) === 'Catamarca');
   const ways = cat ? ctx.mapDescents(cat) : [];
   const secret = ways.find(d => d.egg && d.kind === 'secret passage');
   const rv = ctx.ravineWayAt(0x8029, 20, 13), off = ctx.ravineWayAt(0x8029, 5, 5);
-  if (!secret || ctx.zoneNameFor(secret.dest.resid) !== 'Underground') fail('hidden ways', 'Catamarca\'s secret passage is not a way to the Underground: ' + JSON.stringify(ways.map(w => w.kind)));
-  else if (!rv || rv.kind !== 'rock outcropping' || !/Caves/.test(rv.name) || off) fail('hidden ways', 'the Harpy Abyss\'s crack does not lead to the outcropping: ' + JSON.stringify([rv, off]));
+  if (!secret || ctx.zoneNameFor(secret.dest.resid) !== 'Underground') fail('hidden ways', 'Catamarca\'s secret passage is not a way to the Underground. Found ' + JSON.stringify(ways.map(w => w.kind)));
+  else if (!rv || rv.kind !== 'rock outcropping' || !/Caves/.test(rv.name) || off) fail('hidden ways', 'the Harpy Abyss\'s crack does not lead to the outcropping. Found ' + JSON.stringify([rv, off]));
   else console.log('  hidden ways: Catamarca\'s secret passage leads to the ' + ctx.zoneNameFor(secret.dest.resid) + ', and the abyss\'s cracks to the rock outcropping and the ' + rv.name);
 } catch (e) { fail('hidden ways', e); }
 
@@ -1320,10 +1338,10 @@ try {
   // The groups are built as elements (carriedPanel), so their words are
   // text and not markup; both are gathered.
   const html = (function all(el) { return (el.innerHTML || '') + ' ' + ((el.children || []).length ? '' : (el.textContent || '')) + ' ' + (el.children || []).map(all).join(''); })(REGISTRY.get('sheetGrid'));
-  if (!names.includes('mace') || !names.includes('round shield')) fail('carries', 'Deiphobus does not carry his mace and shield: ' + JSON.stringify(names));
+  if (!names.includes('mace') || !names.includes('round shield')) fail('carries', 'Deiphobus does not carry his mace and shield. Found ' + JSON.stringify(names));
   else if (!/Equipped|Carried/.test(html) || !/mace/.test(html)) fail('carries', 'his dossier does not show what he wears and carries');
   else if (ctx.carriedByCharacter(14).some(it => it.equipped) !== /Equipped/.test(html)) fail('carries', 'his dossier’s Equipped group does not follow whether he has anything equipped');
   else if (ctx.carriedByCharacter(14).some(it => !it.equipped) !== /Carried/.test(html)) fail('carries', 'his dossier’s Carried group does not follow whether he carries anything unequipped');
   else if (ctx.carriedByCharacter(2).length) fail('carries', 'Alaric carries something');
-  else console.log('  carries: Deiphobus\'s dossier shows ' + names.join(', ') + '; Alaric carries nothing');
+  else console.log('  carries: Deiphobus\'s dossier shows ' + names.join(', ') + '. Alaric carries nothing');
 } catch (e) { fail('carries', e); }

@@ -1,6 +1,7 @@
 // smoke_atlas.mjs -- one part of the UI smoke: the arrival on a link, the conversation and detail views, the atlas and the world tab end to end, the gate, the brand line, the square card, skills and spells, the GIF and dither tools, the animation modes.
-// Cut out of viewer_smoke.mjs on 18 September 2026 at a point where the open
-// file changes, so it runs from a fresh boot (smoke_boot.mjs) as a separate
+// Cut out of viewer_smoke.mjs on 18 September 2026 at a point where another
+// file is opened, so it runs from a fresh boot (smoke_boot.mjs) as a
+// separate
 // process. Run alone with
 //   node utilities/viewer_smoke.mjs index.html "$TMPDIR/Cythera Data.data" "" <installers .sit> <saved game> atlas
 // and with the other parts by naming them; with none named the runner drives
@@ -10,8 +11,8 @@ import { htmlPath, dataPath, onlyCat, visePath, savePath, html, js, archive, rsr
          ctx, peek, fail, t0, status, A, readFileSync, existsSync, tally } from './smoke_boot.mjs';
 
 
-// "Where is this art used?" — the reverse index has to match the forward
-// one: every sheet it claims a map uses must really appear in that map.
+// "Where is this art used?" — reverse and forward must be the same:
+// every sheet listed for a map must really be in that map.
 try {
   const t = Date.now();
   const idx = ctx.buildTileSheetUsage();
@@ -49,7 +50,7 @@ try {
   ctx.showCategory('141');
   ctx.openResource(sheet);
   const panel = REGISTRY.get('artUsage').innerHTML;
-  if (!/Maps|Prop types|Composite/.test(panel)) fail('art usage', 'panel showed: ' + panel.slice(0, 80));
+  if (!/Maps|Prop types|Composite/.test(panel)) fail('art usage', 'the wrong text in the panel. Found ' + panel.slice(0, 80));
 } catch (e) { fail('art usage', e); }
 
 // The conversation view: a dialogue resource must render structured topic
@@ -66,28 +67,28 @@ try {
   if (chips < 10) fail('conversation', 'keyword chips missing');
   if (!/>0x804<\/button>/.test(wrap.innerHTML)) fail('conversation', 'inheritance chain chips missing');
   if (!/convLink/.test(wrap.innerHTML)) fail('conversation', '@keyword links missing');
-  // A card shows what its answer depends on as the Read view words it, a
-  // helper's test included: Aethon's "demo" calls 0xF13 to test whether he is in the
-  // party (bit 0x40 of byte 8), which the old badge, a list of test names,
-  // missed.
+  // On a card are the conditions of its answer in the words of the Read view, with a
+  // helper's test among them: in Aethon's "demo" there is a call of 0xF13 to test
+  // whether he is in the party (bit 0x40 of byte 8), missing from the old badge, a
+  // list of test names.
   ctx.jumpToResource(0x1861);
   const demo = (/id="conv-6241-651"[\s\S]*?<\/div>/.exec(REGISTRY.get('dlgWrap').innerHTML) || [''])[0];
   if (!/convBadge">if its bit flags has bit 6 \(InParty\)</.test(demo) || /calls InParty/.test(demo))
-    fail('conversation', 'Aethon\u2019s "demo" card does not say its condition: ' + demo.replace(/<[^>]+>/g, ' ').slice(0, 200));
-  // And each line shows the conditions that pick it, an otherwise as the
+    fail('conversation', 'Aethon\u2019s "demo" card does not say its condition. Found ' + demo.replace(/<[^>]+>/g, ' ').slice(0, 200));
+  // And with each line are its conditions, an otherwise as the
   // negation of the if before it, without a double negative.
   const aeText = REGISTRY.get('dlgWrap').innerHTML.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"');
   if (!/if not \(its bit flags has bit 6 \(InParty\)\): "Fine, be that way\."/.test(aeText) || !/if its bit flags has bit 6 \(InParty\): "Maybe it is time/.test(aeText) || /not \(not/.test(aeText))
-    fail('conversation', 'Aethon\u2019s lines are not tied to their conditions: ' + (/[^\n]{0,80}Fine, be that way[^\n]{0,80}/.exec(aeText) || [''])[0]);
+    fail('conversation', 'Aethon\u2019s lines are not tied to their conditions. Found ' + (/[^\n]{0,80}Fine, be that way[^\n]{0,80}/.exec(aeText) || [''])[0]);
   ctx.jumpToResource(0x801);                      // the Human archetype
   if (!/Generic prompts/.test(REGISTRY.get('dlgWrap').innerHTML))
     fail('conversation', 'the Human generic-prompt page did not render as a conversation');
   const found = ctx.convFindEntry(ctx.conversationFor(0x801).entries, 'Alaric');
   if (!found) fail('conversation', 'four-letter prefix lookup found nothing for "Alaric"');
-  console.log('  conversation: Naxos renders ' + cards + ' topics; generic prompts and prefix lookup work');
+  console.log('  conversation: Naxos renders ' + cards + ' topics. Generic prompts and prefix lookup work');
 } catch (e) { fail('conversation', e); }
 
-/* Everything at once (23 September 2026, convEverythingHtml): Aethon's view
+/* Everything together (23 September 2026, convEverythingHtml): Aethon's view
    includes his groups' topics under an "Answers as" heading, a group topic he
    answers himself is not repeated (Cademia's "job" never shows under
    Cademia when Aethon has one), and a stored four-letter keyword is shown
@@ -100,10 +101,10 @@ try {
   const groupHtml = h.slice(h.indexOf('class="convAs"'));
   const repeated = [...own].filter(k => k !== '*' && new RegExp('<span class="convKw"[^>]*>' + k.replace(/[^a-z]/gi, '') + '</span>').test(groupHtml));
   if (!/Answers as/.test(h) || !conv.groups.every(g => h.includes('jumpToResource(' + g + ')'))) fail('conversation', 'Aethon\'s groups are not in his view');
-  else if (repeated.length) fail('conversation', 'topics Aethon answers are repeated under his groups: ' + repeated.join(', '));
+  else if (repeated.length) fail('conversation', 'topics Aethon answers are repeated under his groups. Found ' + repeated.join(', '));
   else if (!/convAsk">DEMODOCUS</.test(h)) fail('conversation', '"demo" is not shown as DEMODOCUS');
   else if (!/convFace/.test(h)) fail('conversation', 'Aethon\'s portrait is not at the head of his conversation');
-  else console.log('  conversation: Aethon answers ' + (h.match(/convCard/g) || []).length + ' topics at once, his groups\' under their names, none twice; demo is DEMODOCUS');
+  else console.log('  conversation: Aethon answers ' + (h.match(/convCard/g) || []).length + ' topics together, his groups\' under their names, none twice. The word demo is DEMODOCUS');
 } catch (e) { fail('conversation', e); }
 
 // The detail lens: zoomed into the world map (whose base canvas is budgeted
@@ -172,7 +173,7 @@ try {
     mv.scale = 8;
     peek('scheduleLensPaint')(0);                 // the repaint is a timer; inspect the slide now
     if (lens.style.display === 'none')
-      fail('detail lens', 'a zoom hid the lens instead of scaling the painted pixels');
+      fail('detail lens', 'the lens is hidden after a zoom instead of the painted pixels being scaled');
     else if (!/scale\(2\b/.test(lens.style.transform || ''))
       fail('detail lens', `zoom 4x -> 8x should slide at scale(2), got "${lens.style.transform}"`);
     else {
@@ -194,8 +195,8 @@ try {
 
 /* The atlas: the world as one scene rather than a sequence of views.
 
-   What is worth checking is exactly what the old renderer needed 425 lines to
-   arrange, and what it therefore must NOT need here: no crossing, no landing,
+   What is worth checking is exactly the 425 lines of arrangements in the old
+   renderer, and what must NOT be necessary here: no crossing, no landing,
    no stack, no held gateway. A place is a node that got big, "which place am
    I in" is read off the view, and every position on screen comes from one
    transform -- so the checks are about that transform being the only one. */
@@ -204,7 +205,7 @@ try {
      share one, and this snapshot is the requirement -- "Entities > Regions
      does not change" -- stated as something a machine can check. It has to be
      taken here, before the first showCategory('WORLD'): taken later it would
-     be comparing two post-atlas states, which is a test that cannot fail. */
+     be comparing two post-atlas states, a test without a way to fail. */
   const watch = ['mapLabel', 'mapParts', 'charControls', 'markLegend', 'mapSaveRow',
                  'singleControls', 'propFilterWrap', 'resourceNav', 'mapCanvasWrap',
                  'mapPreview', 'mapViewport', 'mapStage', 'mapInspect'];
@@ -230,7 +231,7 @@ try {
     const all = (function walk(el) { return (el.innerHTML || '') + (el.textContent || '') + (el.children || []).map(walk).join(''); })(REGISTRY.get('atlasPanel') || { children: [] });
     const insp = ctx.document.getElementById('atlasInspect');
     if (/Full resolution|Keep every place/.test(all) || ctx.document.getElementById('atlasSettings') && !missingIds.has('atlasSettings')) fail('atlas', 'the memory switches are still offered');
-    else if (!insp || !/Nothing selected/.test(insp.innerHTML || '')) fail('atlas', 'the selection bar does not say Nothing selected before a pick: ' + (insp && insp.innerHTML || '').slice(0, 60));
+    else if (!insp || !/Nothing selected/.test(insp.innerHTML || '')) fail('atlas', 'the selection bar does not say Nothing selected before a pick. Found ' + (insp && insp.innerHTML || '').slice(0, 60));
     else if (!/#atlasBar \.wbWhere \{ color:#fff/.test(html)) fail('atlas', 'the atlas bar’s place name is still gold');
     else if (!ctx.atlasEggAt({ resid: 0x8013 }, 8, 38) || !ctx.atlasEggAt({ resid: 0x8013 }, 27, 37) || ctx.atlasEggAt({ resid: 0x8013 }, 9, 38)) fail('atlas', 'the eggs at Hall of Truth (8,38) and (27,37) are not both read as eggs');
     else if (!/if \(card && card\.person\) appendFaceOrSprite/.test(js)) fail('atlas', 'the hover still reads card.person on a square with only an egg');
@@ -245,8 +246,8 @@ try {
     const before = peek('window.VIEW_TRAIL').length;
     ctx.openVia('ITEMS', () => ctx.showItemDetail(151));
     const trail = peek('window.VIEW_TRAIL'), dv = peek('window.DETAIL_VIEW');
-    if (peek('window.CUR_SUBN') !== 'ITEMS' || !dv || dv.kind !== 'item' || dv.id !== 151) fail('open via', 'Open cloth in Items from the World tab did not open the item: ' + JSON.stringify([peek('window.CUR_SUBN'), dv]));
-    else if (!worldHash || trail[trail.length - 1] !== worldHash || trail.slice(before).some(h => /c=ITEMS(&|$)/.test(h))) fail('open via', 'the trail did not record the World page as the one step back: ' + JSON.stringify([worldHash, trail.slice(-3)]));
+    if (peek('window.CUR_SUBN') !== 'ITEMS' || !dv || dv.kind !== 'item' || dv.id !== 151) fail('open via', 'the item is not open after Open cloth in Items from the World tab. Found ' + JSON.stringify([peek('window.CUR_SUBN'), dv]));
+    else if (!worldHash || trail[trail.length - 1] !== worldHash || trail.slice(before).some(h => /c=ITEMS(&|$)/.test(h))) fail('open via', 'the trail did not record the World page as the one step back. Found ' + JSON.stringify([worldHash, trail.slice(-3)]));
     else {
       ctx.showCategory('WORLD');
       const sc2 = peek('atlasScene')(), av2 = peek('atlasView');
@@ -257,9 +258,9 @@ try {
       const s1 = peek('window.ATLAS_SEL');
       ctx.atlasInspect(rr.x + rr.w / 2, rr.y + rr.h / 2);
       const s2 = peek('window.ATLAS_SEL'), insp = ctx.document.getElementById('atlasInspect');
-      if (!s1 || s1.resid !== cad.resid || s2 !== null || !/Nothing selected/.test(insp.innerHTML || '')) fail('atlas pick', 'the picked square is not ringed and cleared by a second tap: ' + JSON.stringify([s1, s2]));
+      if (!s1 || s1.resid !== cad.resid || s2 !== null || !/Nothing selected/.test(insp.innerHTML || '')) fail('atlas pick', 'the picked square is not ringed and cleared by a second tap. Found ' + JSON.stringify([s1, s2]));
       else if (!/spoilers abound!!/.test(html)) fail('gate', 'the gate lacks the spoiler line');
-      else console.log('  atlas: Open in Items from the World tab is one step back; a tap picks a square and a second clears it; the gate warns of spoilers');
+      else console.log('  atlas: Open in Items from the World tab is one step back. A tap picks a square and a second clears it. The gate warns of spoilers');
     }
   }
   // 11 September 2026: lifting out of a pinch is not a tap. Every pointerdown
@@ -319,10 +320,10 @@ try {
       on.pointerup(ev(1, spot.x, spot.y));
       afterPinch = peek('window.ATLAS_SEL');
     }
-    if (!on.pointerdown || !on.pointerup || !on.pointermove) fail('atlas pinch', 'the World tab wired no pointer handlers: ' + Object.keys(on).join(', '));
+    if (!on.pointerdown || !on.pointerup || !on.pointermove) fail('atlas pinch', 'the World tab wired no pointer handlers. Found ' + Object.keys(on).join(', '));
     else if (!spot) fail('atlas pinch', 'no open ground on the fitted world to tap');
-    else if (!picked || cleared !== null) fail('atlas pinch', 'a one-finger tap did not pick and a second clear, so the pinch check proves nothing: ' + JSON.stringify([picked, cleared]));
-    else if (afterPinch !== null) fail('atlas pinch', 'lifting out of a pinch picked a square: ' + JSON.stringify(afterPinch));
+    else if (!picked || cleared !== null) fail('atlas pinch', 'a one-finger tap did not pick and a second clear, so the pinch check proves nothing. Found ' + JSON.stringify([picked, cleared]));
+    else if (afterPinch !== null) fail('atlas pinch', 'lifting out of a pinch picked a square. Found ' + JSON.stringify(afterPinch));
     else console.log('  atlas: a tap picks, a second clears, and lifting out of a pinch picks nothing');
     // A double tap on open ground zooms in twice about the point; a drag let
     // go moving flings on past where the finger stopped, and stops; one let
@@ -373,8 +374,9 @@ try {
         const rc = peek('atlasRect')(cadT, av3);
         peek('atlasZoomAround')(av3.Z * 1.5, rc.x + rc.w / 2, rc.y + rc.h / 2);
       }
-      // A town is drawn, and ringed, from its miniature, which the stub's
-      // canvas cannot draw; so the list a paint leaves is set as a paint
+      // A town and its ring are drawn from its miniature, which the
+      // stub's canvas cannot draw; so the list a paint leaves is set as a
+      // paint
       // with Cademia on screen leaves it, and nothing paints before the tap.
       drainRaf();
       const cadR = peek('atlasRect')(cadT, av3);
@@ -416,22 +418,23 @@ try {
   const vpA = REGISTRY.get('mapViewport');
   if (!sc) fail('atlas', 'no scene was built');
   else if (sc.nodes.some(n => n.depth && !ctx.mapIsSurface(n.resid)))
-    /* The scene places what the archive puts on the surface and no more: a
-       map whose edge leads to the world, whose entry script sets a horizon
-       rather than an indoor backdrop, and which the world map draws as a
-       place rather than a way in (mapIsSurface). A stair or a cave mouth
+    /* In the scene are the places on the surface in the archive and no
+       more: a map whose edge leads to the world, with a horizon rather
+       than an indoor backdrop in its entry script, and drawn on the world
+       map as a place rather than a way in (mapIsSurface). A stair or a
+       cave mouth
        shows where you go in, not where the place reaches, so drawing the
        Sewers under nine squares of Cademia, or the Temple beside its cave,
        was a claim the archive does not support. */
-    fail('atlas', 'the scene places a map the archive does not put on the surface: ' +
+    fail('atlas', 'there is a map in the scene that is not on the surface in the archive. Found ' +
                   sc.nodes.filter(n => n.depth && !ctx.mapIsSurface(n.resid))
                      .map(n => n.name).join(', '));
   else {
     const cad = sc.nodes.find(n => n.resid === 0x8008);
     const b = peek('contentBox')(0x8008);
     const gwC = ctx.worldGateways().find(g => g.destResid === 0x8008);
-    /* One transform, and it is the same one the miniature and the country and
-       the landing were three separate expressions of. Cademia's built part
+    /* One transform, the same one as in the three separate expressions for
+       the miniature, the country and the landing. Cademia's built part
        has to land on Cademia's pictogram: that is the whole claim, and in the
        old renderer it was made three times and two of them disagreed. */
     const cx = cad.ox + ((b.x0 + b.x1 + 1) / 2) * cad.s;
@@ -440,7 +443,7 @@ try {
       fail('atlas', `Cademia's middle sits at world ${cx.toFixed(2)}, its icon at ${expected}`);
     else if (Math.abs((b.x1 - b.x0 + 1) * cad.s - (gwC.x1 - gwC.x0 + 1)) > 1.2)
       fail('atlas', 'Cademia does not cover its pictogram');
-    else console.log('  atlas: ' + sc.nodes.length + ' nodes; Cademia sits on its icon ' +
+    else console.log('  atlas: ' + sc.nodes.length + ' nodes. Cademia sits on its icon ' +
                      'through one transform');
 
     // Fit, then zoom: the view is three numbers and a node's place on screen
@@ -451,7 +454,7 @@ try {
     const close = peek('atlasRect')(cad, av);
     if (!(close.w > wide.w * 3.5))
       fail('atlas', `zooming 4x grew Cademia from ${wide.w.toFixed(0)} to ${close.w.toFixed(0)}`);
-    else console.log('  atlas: zoom is one number; Cademia goes ' + wide.w.toFixed(0) +
+    else console.log('  atlas: zoom is one number. Cademia goes ' + wide.w.toFixed(0) +
                      'px to ' + close.w.toFixed(0) + 'px with nothing entered');
 
     /* "Which place am I in" is read off the view rather than stored. Put
@@ -492,8 +495,8 @@ try {
         if (!sc.nodes.some(q => q.resid === rid))
           fail('atlas', `0x${rid.toString(16)} is on the surface by the archive and missing from the scene`);
       } else if (pairs.has(rid)) {
-        // Another state of a place on the surface is offered from that
-        // place's card, and is no ring (28 September 2026).
+        // For another state of a place on the surface there is a link
+        // on that place's card and no ring (28 September 2026).
         states++;
         if (worldMouths.some(m => m.dest.resid === rid))
           fail('atlas', `0x${rid.toString(16)} is another state of 0x${pairs.get(rid).place.toString(16)} and still a ring`);
@@ -502,11 +505,11 @@ try {
       } else {
         edgeMouths++;
         if (!worldMouths.some(m => m.dest.resid === rid))
-          fail('atlas', `0x${rid.toString(16)} is located but not on the surface, and is not a mouth anywhere on the surface`);
+          fail('atlas', `0x${rid.toString(16)} is located but not on the surface. It is not a mouth anywhere on the surface either`);
       }
     }
-    if (ctx.mapIsSurface(0x801A)) fail('atlas', 'the Temple is on the surface: its script sets an indoor backdrop');
-    if (ctx.mapIsSurface(0x8026)) fail('atlas', 'the bridge is on the surface: the world draws nothing for it');
+    if (ctx.mapIsSurface(0x801A)) fail('atlas', 'the Temple is on the surface, with an indoor backdrop in its script');
+    if (ctx.mapIsSurface(0x8026)) fail('atlas', 'the bridge is on the surface, with nothing drawn for it in the world');
     if (!ctx.mapIsSurface(0x8008) || !ctx.mapIsSurface(0x8016)) fail('atlas', 'Cademia or the Flax Farm is off the surface');
     if (new Set(sc.nodes.map(n => n.key)).size !== sc.nodes.length)
       fail('atlas', 'two nodes share a key');
@@ -514,7 +517,7 @@ try {
                      ' maps it puts on the surface; ' + edgeMouths + ' located maps are mouths instead, the Temple and the bridge among them, and ' + states + ' another state of a place there');
     /* Tavara's island: the fortress (0x8024) is drawn, and the island
        without it (0x8025) is its other state, read from the fortress's
-       Enter (0x1424): flag 28, the hero's, and the line the game prints.
+       Enter (0x1424): flag 28, the hero's, and the printed line.
        Its card offers the other, which is drawn in the same place and
        back again. Putting the ring back on the world fails the loop above. */
     {
@@ -523,7 +526,7 @@ try {
       if (!tv || tv.place !== 0x8024 || !tv.flag || tv.flag.v !== 28 || tv.flag.resid !== 0x1424 || !tv.without || !/shimmers and then fades/.test(tv.message))
         fail('atlas', 'Tavara No Fortress is not read as the fortress\'s other state: ' + JSON.stringify(tv));
       else if (!/Show Tavara No Fortress/.test(card) || !/jumpToScriptAt|srcNum/.test(card) || !/ring gives the flag/.test(card))
-        fail('atlas', 'the fortress\'s card does not offer the island without it, link the flag, and say what gives it: ' + card.replace(/<[^>]+>/g, ' '));
+        fail('atlas', 'the fortress\'s card does not offer the island without it, link the flag, and say what gives it. Found ' + card.replace(/<[^>]+>/g, ' '));
       else {
         const surf = peek('DERIVED').ATLAS_SCENE;       // the page's, which the swap edits
         const before = surf.nodes.find(q => q.resid === 0x8024);
@@ -540,17 +543,17 @@ try {
     // The roofs fade over a band rather than cut at a step.
     const rt = peek('atlasRoofT');
     if (!(rt(200) === 1 && rt(700) === 0 && rt(450) > 0.3 && rt(450) < 0.7 && rt(400) > rt(500)))
-      fail('atlas', 'the roof fade is not a band around the old step: ' + [200, 400, 450, 500, 700].map(w => rt(w).toFixed(2)).join(' '));
-    else console.log('  atlas: roofs fade from 360 to 540 px across, centred on the old 448 px step');
+      fail('atlas', 'the roof fade is not a band around the old step. Found ' + [200, 400, 450, 500, 700].map(w => rt(w).toFixed(2)).join(' '));
+    else console.log('  atlas: roofs fade from 360 to 540 px across, centered on the old 448 px step');
     // The version, at the top.
     const brand = REGISTRY.get('brand');
     if (!brand || !/Grimoire/.test(brand.innerHTML) || !/v\d+\.\d+\.\d+/.test(brand.innerHTML))
-      fail('brand', 'the page does not say its name and version at the top: ' + (brand && brand.innerHTML));
+      fail('brand', 'the page does not say its name and version at the top. Found ' + (brand && brand.innerHTML));
     else console.log('  brand: ' + brand.innerHTML.replace(/<[^>]+>/g, ''));
 
     /* The 17 it does not locate are reached through a mouth: a ring on the
-       square the archive gives, and a step rather than a zoom, because a
-       the file gives a doorway and no position. */
+       square from the archive, and a step rather than a zoom, because in
+       the file there is a doorway and no position. */
     {
       const cadN = sc.nodes.find(n => n.resid === 0x8008);
       const mouths = peek('atlasMouths')(cadN);
@@ -578,7 +581,7 @@ try {
               fail('atlas', 'coming back up did not reach the surface');
             else if (Math.abs(now.Z - before.Z) > 0.001 || Math.abs(now.x - before.x) > 0.001)
               fail('atlas', 'coming back up did not restore the view it left');
-            else console.log('  atlas: ' + mouths.length + ' ways down from Cademia; the Sewers ' +
+            else console.log('  atlas: ' + mouths.length + ' ways down from Cademia. The Sewers ' +
                              'are a step through a mouth and back to the same view');
           }
         }
@@ -588,7 +591,7 @@ try {
 
     /* People are drawn on whichever node they stand on. charactersOnLevel is
        written against the open map, so the atlas lends it one -- and has to
-       put it back, or the panel finds a map it never opened. */
+       put it back, or in the panel there is a map it never opened. */
     {
       const before = peek('CUR_MAP');
       const cadN = peek('atlasScene')().nodes.find(n => n.resid === 0x8002);   // Odemia
@@ -597,8 +600,9 @@ try {
       const spy = ctx.document.createElement('canvas').getContext('2d');
       const realDraw = spy.drawImage;
       spy.drawImage = function () { painted++; return realDraw.apply(this, arguments); };
-      // The render the people stand on, made now: the tab makes it a slice
-      // at a time over frames (atlasRenderStep), which is not what this pins.
+      // The render the people stand on, made now: on the tab it is made a
+      // slice at a time over frames (atlasRenderStep), which is not the
+      // subject of this pin.
       ctx.mapRenderFor(0x8002, true);
       peek('atlasPeople')(spy, cadN, { x: 0, y: 0, w: 2000, h: 2000 }, 40);
       if (!painted) fail('atlas', 'nobody was drawn on a populated node');
@@ -613,8 +617,8 @@ try {
        the Zones view). Its time row has the hour and nothing else; with the
        day walking in Zones its people stand at the whole hour reached, so a
        walker is where the same hour shows them with the walk off; and with
-       the barks on, painting its people draws none. Putting the barks back
-       in atlasPeople fails the last, a walk tick back the first. */
+       the barks on, painting its people draws none. With the barks back in
+       atlasPeople the last fails, with a walk tick back the first. */
     {
       const cadW = peek('atlasScene')().nodes.find(n => n.resid === 0x8008);
       const avW = peek('atlasView');
@@ -645,12 +649,12 @@ try {
       peek('atlasPaintFolk')();
       ctx.drawBarks = realBarks;
       const drawn = (ctx.ATLAS_DRAWN || []).some(d => d.node.resid === 0x8008);
-      if (controls.length) fail('world walk', 'the World tab still has ' + controls.join(', '));
-      else if (ticker) fail('world walk', 'the World tab still has a walk tick');
+      if (controls.length) fail('world walk', 'still on the World tab are ' + controls.join(', '));
+      else if (ticker) fail('world walk', 'there is still a walk tick on the World tab');
       else if (walking !== null) fail('world walk', 'with the day walking in Zones, Cademia\'s people are not at their posts at ' + (walking - 0.1));
       else if (!drawn) fail('world walk', 'Cademia was not drawn, so the barks were not tried');
       else if (barks) fail('world walk', 'painting the World tab\'s people drew barks ' + barks + ' times');
-      else console.log('  world walk: the World tab has the hour alone; a day walking in Zones shows its people at their posts, and no barks are drawn');
+      else console.log('  world walk: the hour is alone on the World tab. In Zones people are at their posts for a day of walking, with no barks');
     }
 
     /* The largest place's render is made ahead of the tap (29 September
@@ -689,17 +693,18 @@ try {
       for (let i = 0; i < 50 && ctx.ATLAS_RENDER_JOB; i++) drainRaf();
       ctx.atlasWhenStill = realStill;
       if (!inUse || whileInUse) fail('atlas', 'the largest place\'s render was started while a town on screen drew from its render (' + inUse + ', ' + whileInUse + ')');
-      else if (!freeNow || atRest !== 0x8008) fail('atlas', 'with the whole world in view the largest place\'s render was not started: ' + atRest);
+      else if (!freeNow || atRest !== 0x8008) fail('atlas', 'with the whole world in view the largest place\'s render was not started. Found ' + atRest);
       else if (!cache.has(0x8008)) fail('atlas', 'the largest place\'s render was started and not kept');
       else console.log('  atlas: Cademia\'s render is made ahead of the tap with the world in view, and not while a town draws from its render');
     }
 
-    /* The panel needs its rules as much as its markup.
+    /* For the panel its rules are as necessary as its markup.
 
      A sweep that deleted an old full-bleed CSS block ran from one comment to
      the next and took the atlas panel's rules with it. Nothing failed: the
      markup was there, the script was there, every id resolved and the suite
-     stayed green -- but #atlasViewport had no height, so the World tab
+     stayed green -- but the height was gone from #atlasViewport, so the
+     World tab
      collapsed to a zoom slider and an empty box. Style is not checkable the
      way script is, so the rules the panel cannot live without are checked the
      only way they can be: by looking for them. */
@@ -708,7 +713,7 @@ try {
     if (requiredPatterns.some(re => !re.test(html)))
       fail('atlas', 'the atlas panel has lost its stylesheet rules — ' +
                     'a viewport with no height shows nothing');
-    else console.log('  atlas: the panel retains the rules it needs');
+    else console.log('  atlas: the rules for the panel are all there');
   }
 
   /* The atlas has a separate container, and that is the fix for the seam that
@@ -723,7 +728,7 @@ try {
       ctx.showCategory('WORLD');
       const ap = ctx.document.getElementById('atlasPanel');
       const sheet = ctx.document.getElementById('tabSheet');
-      if (!ap || ap.style.display !== 'block') fail('atlas', 'the atlas panel did not open');
+      if (!ap || ap.style.display !== 'block') fail('atlas', 'the atlas panel is not open');
       else if (!sheet || sheet.style.display !== 'none')
         fail('atlas', 'the sheet did not step aside for the atlas');
       else {
@@ -731,11 +736,11 @@ try {
         const after = snapRegions();
         const diff = after.filter((v, i) => v !== regionsBefore[i]);
         if (diff.length)
-          fail('atlas', 'the atlas left residue in Regions: ' + diff.join(', '));
+          fail('atlas', 'the atlas left residue in Regions. Found ' + diff.join(', '));
         else if (ctx.document.getElementById('atlasPanel').style.display !== 'none')
           fail('atlas', 'the atlas panel outstayed the tab');
         else if (ctx.document.getElementById('tabSheet').style.display === 'none')
-          fail('atlas', 'the sheet did not come back');
+          fail('atlas', 'the sheet is not back');
         else {
           /* The panel must be gone from EVERY other tab, not just the one
              checked above. It has a zoom slider, and a stray zoom slider
@@ -761,11 +766,11 @@ try {
        answer that comes back is about the wrong thing. */
     {
       // The tuning strip is gone (v1.35.0); the numbers are consts, but
-      // they still have to be the ones the renderer reads.
+      // they still have to be the ones in the renderer.
       {
         // and moving one has to change what is drawn. A town is drawn from
-        // its miniature and from nothing else below 448 px (v1.37.1), so
-        // the miniatures are built here first; the page builds them on idle.
+        // its miniature and from nothing else below 448 px (v1.37.1), so the
+        // miniatures are built here first; on the page that is done on idle.
         for (const gw of ctx.worldGateways().slice(0, 8)) { try { ctx.buildThumbsFor(gw, [peek('THUMB_LEVELS')[0]]); } catch (e) {} }
         const before = peek('atlasScene')().nodes.filter(n => n.depth).length;
         ctx.ATLAS_TUNE.nodeFadeFrom = 1;
@@ -782,7 +787,7 @@ try {
       }
     }
 
-    // Painting must not throw, and must reach the canvas.
+    // Painting must not throw. It must reach the canvas.
     peek('paintAtlas')();
     const cvA = REGISTRY.get('atlasCanvas');
     if (!cvA || !cvA.width) fail('atlas', 'the scene painted nothing');
@@ -809,7 +814,7 @@ try {
     // frames after it make the tiles; and once made they are what a small
     // pan draws. Painting art inside the paint again fails the second;
     // making tiles with a finger down fails the first. Cademia's render is
-    // made now, since the tab makes one a slice at a time.
+    // made now, since on the tab one is made a slice at a time.
     ctx.mapRenderFor(0x8008, true);
     const av2 = peek('atlasView');
     const cad2 = peek('atlasScene')().nodes.find(n => n.resid === 0x8008);
@@ -854,7 +859,7 @@ try {
       const folkKeys = peek('atlasFolkCache').size;
       peek('paintAtlas')();
       if (peek('atlasFolkCache').size !== folkKeys) fail('atlas', 'a repaint recomputed the schedules');
-    } else console.log('  note: could not magnify Cademia past its render in a 300px panel; native art not exercised' +
+    } else console.log('  note: could not magnify Cademia past its render in a 300px panel. Native art not exercised' +
                        ` (Z ${av2.Z.toFixed(2)}, s ${cad2.s}, ppt ${peek('atlasNodePpt')(cad2, av2).toFixed(1)}, ts ${cad2.ts}, maxZ ${peek('atlasMaxZ')().toFixed(1)}, below ${(peek('DERIVED').ATLAS_BELOW || []).length})`);
     // The world itself, at the closest zoom: the art's native 32 px a square.
     {
@@ -876,19 +881,21 @@ try {
       ctx.__peek('atlasMovedAt = 0');
       peek('paintAtlas')(); drainRaf();
     }
-    // Where the zoom stops. Over open ground, the world's ceiling (maxPpt,
+    // The end of the zoom. Over open ground, the world's ceiling (maxPpt,
     // 64 px a square); over a town, the town's, far past it. Until
-    // 16 October 2026 every zoom stopped at the deepest town's ceiling,
-    // some 1,700 px a world square, so open country zoomed on into a wash
+    // 16 October 2026 the end of every zoom was the deepest town's
+    // ceiling, some 1,700 px a world square, so open country zoomed on
+    // into a wash
     // of magnified grass. A pinch already past the ceiling is held, never
-    // pulled back. Tried against the old ceiling: the first line fails.
+    // pulled back. Tried against the old ceiling: a failure on the
+    // first line.
     {
       const was = { x: av2.x, y: av2.y, Z: av2.Z };
       const cap = ctx.ATLAS_TUNE.maxPpt;
       const vpz = REGISTRY.get('atlasViewport');
       const W = (vpz && vpz.clientWidth) || 300, H = (vpz && vpz.clientHeight) || 300;
       const climb = (x, y) => { for (let k = 0; k < 40; k++) peek('atlasZoomAround')(av2.Z * 2, x, y); return av2.Z; };
-      // A point of the fitted view no town's map covers.
+      // A point of the fitted view outside every town's map.
       peek('atlasFit')();
       let open = null;
       for (let y = H * 0.3; y < H * 0.7 && !open; y += 7) for (let x = W * 0.3; x < W * 0.7; x += 7)
@@ -898,8 +905,8 @@ try {
       peek('atlasFit')();
       const r = peek('atlasRect')(cad2, av2);
       const townZ = climb(r.x + r.w / 2, r.y + r.h / 2);
-      // Inside the town, past the open ground's ceiling, a pinch centred just
-      // outside the town's map goes no further in and is not pulled back to 64.
+      // Inside the town, past the open ground's ceiling, a pinch centered just
+      // outside the town's map does not zoom further in, nor back to 64.
       const r2 = peek('atlasRect')(cad2, av2);
       const offX = r2.x - 4, offY = r2.y - 4;
       const held = av2.Z;
@@ -907,10 +914,11 @@ try {
       const heldZ = peek('atlasMaxZAt')(offX, offY) === cap ? av2.Z : NaN;
       if (!open || Math.abs(openZ - cap) > 1e-6 || !(townZ > cap * 4) || heldZ !== held)
         fail('atlas', `zoom ceiling: open ground stopped at ${openZ}, Cademia at ${townZ}, a pinch off the town past its ceiling ${held} -> ${heldZ} (want ${cap}, past ${cap * 4}, unchanged)`);
-      else console.log(`  atlas: the zoom stops at ${cap} px a square over open ground and at ${townZ.toFixed(0)} over Cademia, and is held off the town`);
+      else console.log(`  atlas: the end of the zoom is ${cap} px a square over open ground and ${townZ.toFixed(0)} over Cademia, held off the town`);
       // Past the world's art the world is not drawn, and the town is drawn
-      // with its margin and the game's border round it, not the world's one
-      // square for it blown up (the maintainer, 16 October 2026, the red at
+      // with its margin and the game's border on all sides, not the world's
+      // one square for it blown up (the maintainer, 16 October 2026, the
+      // red at
       // 133 px a square). Then a drag that leaves the town backs out to the
       // ceiling there. Tried: with the world drawn at any zoom the first
       // half fails, and with no back-out the second.
@@ -921,7 +929,7 @@ try {
       const worldDrawn = drawnNow.some(n => !n.depth);
       // Through a hole the world is drawn at any zoom: the fall into a
       // cave goes into the mouth's sprite (the maintainer, 17 October 2026:
-      // it turned grey too early). Tried: without the flag this fails.
+      // it turned gray too early). Tried: without the flag this fails.
       ctx._atlasHole = true; peek('paintAtlas')(); drainRaf();
       const worldInHole = (ctx.ATLAS_DRAWN || []).some(d => !d.node.depth);
       ctx._atlasHole = false; peek('paintAtlas')(); drainRaf();
@@ -933,7 +941,7 @@ try {
       ctx.ATLAS_NO_ANIM = true; peek('atlasSettleZoom')(); ctx.ATLAS_NO_ANIM = false;
       const backZ = av2.Z;
       if (worldDrawn || !(borderOn > 0.9) || Math.abs(backZ - cap) > 1e-6)
-        fail('atlas', `past the world's art: world drawn ${worldDrawn}, Cademia's border at ${borderOn}, a drag off the town left the zoom at ${backZ} (want false, 1, ${cap})`);
+        fail('atlas', `past the world's art the world drawn is ${worldDrawn}, Cademia's border at ${borderOn}, a drag off the town left the zoom at ${backZ} (want false, 1, ${cap})`);
       else console.log(`  atlas: past ${cap} px a square the world is not drawn and Cademia's border is, and a drag off the town backs out to ${cap}`);
       // The circle hint waits for a circle on the screen (none at the whole
       // island's zoom), and a tap into a town makes its render on the way
@@ -964,16 +972,16 @@ try {
         for (const n of others) peek('mapRenderFor')(n.resid, true);
         const kept = cache.has(cad2.resid) && cache.has(peek('WORLD_MAP_RESID'));
         peek('atlasFit')(); peek('paintAtlas')(); drainRaf();
-        if (atFit || !nearer) fail('atlas', `the circle hint at the whole island: ${atFit}; with circles on screen: ${nearer} (want false, true)`);
+        if (atFit || !nearer) fail('atlas', `the circle hint is ${atFit} at the whole island and ${nearer} with circles on screen (false and true expected)`);
         else if (!madeInFlight) fail('atlas', 'a fly-in to Cademia did not make its render on the way');
         else if (!kept) fail('atlas', 'rendering five other places evicted Cademia\'s render or the world\'s');
-        else console.log('  atlas: the circle hint waits for a circle on the screen; a fly-in makes the town\'s render on the way, and Cademia\'s is kept');
+        else console.log('  atlas: the circle hint waits for a circle on the screen. A fly-in makes the town\'s render on the way, and Cademia\'s is kept');
       }
       // On a screen taller than the island, the circle hint is shown from
       // the start in the sea below the land (the maintainer, 17 October
-      // 2026); on one the island fills, it stays hidden. Tried: with
-      // atlasEnterHintAtFit returning at once the first part fails, and
-      // with its room test dropped the second.
+      // 2026); on one the island fills, it stays hidden. Tried: with an
+      // immediate return in atlasEnterHintAtFit the first part fails,
+      // and without its room test the second.
       {
         const vpH = REGISTRY.get('atlasViewport'), hint = REGISTRY.get('atlasEnterHint');
         const atFit = (h) => {
@@ -989,8 +997,8 @@ try {
         const tall = atFit(640), square = atFit(308);
         peek('atlasEnterHintHide')(); hint.classList.remove('inGap'); hint.style.top = ''; hint.style.bottom = '';
         if (!tall.shown || !(tall.top > tall.land && tall.top < 640) || square.shown)
-          fail('atlas', `the circle hint at the start: on a 308 by 640 map shown ${tall.shown} at ${tall.top} (land ends at ${tall.land}); on a 308 by 308 map shown ${square.shown} (want true below the land, false)`);
-        else console.log(`  atlas: on a 308 by 640 map the circle hint opens at ${tall.top} px, below the land's ${Math.round(tall.land)}; on a square map it waits`);
+          fail('atlas', `the wrong circle hint at the start. On a 308 by 640 map it is ${tall.shown} at ${tall.top} (land ends at ${tall.land}). On a 308 by 308 map it is ${square.shown} (true below the land and false expected)`);
+        else console.log(`  atlas: on a 308 by 640 map the circle hint opens at ${tall.top} px, below the land's ${Math.round(tall.land)}. On a square map it waits`);
       }
       Object.assign(av2, was);
       ctx.__peek('atlasMovedAt = 0');
@@ -1016,7 +1024,7 @@ try {
       const touchCard = ctx.squareCard(ode.resid & 0xFF, eO, bare.x, bare.y, ode.name, true);
       if (quiet) fail('square card', 'a passing pointer got a card over bare ground');
       else if (!touchCard || !/hvWhat/.test(touchCard.html)) fail('square card', 'a held finger got no ground');
-      else console.log('  square card: names ' + someone.name + '; quiet over bare ground; a held finger shows the ground');
+      else console.log('  square card: names ' + someone.name + '. Quiet over bare ground. A held finger shows the ground');
     }
     const propSq = (eO.result.props || []).find(p => p.cells.length && !folk.some(c => Math.round(c.x) === p.cells[0][0] && Math.round(c.y) === p.cells[0][1]));
     if (propSq) {
@@ -1025,7 +1033,7 @@ try {
     }
 
     // Full screen, in a browser with no element full screen: the panel is
-    // pinned over the page and the button shows how to leave.
+    // pinned over the page, with the way out on the button.
     ctx.atlasToggleFull();
     const fullOn = ctx.document.body.classList.contains('atlasFull') && /Full screen off/.test(REGISTRY.get('atlasFullBtn').textContent);
     ctx.atlasToggleFull();
@@ -1040,10 +1048,10 @@ try {
       ctx.landingGateAnswer('own');
       const ans = await pr;
       const hidden = REGISTRY.get('landingGate').style.display === 'none';
-      if (!shown || !hidden || ans !== 'own') fail('gate', 'the landing gate did not show, hide, or answer: ' + JSON.stringify([shown, hidden, ans]));
+      if (!shown || !hidden || ans !== 'own') fail('gate', 'the landing gate did not show, hide, or answer. Found ' + JSON.stringify([shown, hidden, ans]));
       else console.log('  gate: stands before the download, and answers with the button pressed');
-      // The gate explains why it is the whole installer and not the one file the
-      // page reads: Ambrosia's licence allows the work to be passed on only
+      // The gate explains why it is the whole installer and not the one file in
+      // use here: Ambrosia's license allows the work to be passed on only
       // complete and unmodified (NOTICE quotes it). Read off the markup, since
       // the stub does not populate innerHTML from the page source.
       const gateSrc = html.slice(html.indexOf('id="landingGate"'), html.indexOf('id="atlasPanel"'));
@@ -1058,11 +1066,11 @@ try {
       const wm = peek('atlasMouths')(sc2.root);
       const lkh = wm.find(m => m.dest.resid === 0x8003);
       const names = sc2.nodes.map(n => n.name).concat(wm.map(m => m.name));
-      if (!lkh || lkh.name !== 'Land King Hall' || names.some(n => /\bLKH\b/.test(n))) fail('atlas', 'the world still reads LKH: ' + (lkh && lkh.name));
+      if (!lkh || lkh.name !== 'Land King Hall' || names.some(n => /\bLKH\b/.test(n))) fail('atlas', 'the world still reads LKH. Found ' + (lkh && lkh.name));
       // (This section runs without the fork -- the deep-link check above
       // re-opened the data fork alone -- so the editor's name is only
       // expected when the fork is there.)
-      else if (!sc2.nodes.some(n => n.name === (peek('window.CYTHERA_RSRC') ? 'Headwater Ruins' : 'Ruins')) || names.some(n => / · /.test(n))) fail('atlas', 'a shared name is doubled up, or the editor’s does not stand in for it: ' + names.join(', '));
+      else if (!sc2.nodes.some(n => n.name === (peek('window.CYTHERA_RSRC') ? 'Headwater Ruins' : 'Ruins')) || names.some(n => / · /.test(n))) fail('atlas', 'a shared name is doubled up, or the editor’s does not stand in for it. Found ' + names.join(', '));
       else {
         // Through the arch into the hall, then zoomed onto the hole at
         // (50,5) at 24 px a square -- nowhere near the last notch of the
@@ -1095,11 +1103,11 @@ try {
         let rose = null;
         if (upRing) { ctx.atlasTakeMouth(upRing.m, upRing.node); rose = peek('atlasBelowTop')(); }
         if (!stayedUp) fail('atlas', 'a zoom onto the hole went through it by itself');
-        else if (!q || !inHall || inHall.resid !== 0x8003) fail('atlas', 'tapping the ring into the hall did not go in: ' + (inHall && inHall.resid.toString(16)));
-        else if (Math.abs(arrivedZ - 20) > 0.5) fail('atlas', 'did not land at half the zoom it fell in at: ' + arrivedZ);
-        else if (!hole || !arch || !arch.m.up || hole.m.up) fail('atlas', 'the hall’s rings are not one gold down and one blue up: ' + JSON.stringify(rings.map(r => [r.m.name, !!r.m.up])));
-        else if (!top || top.resid !== 0x8009) fail('atlas', 'tapping the hole did not go down: ' + (top && top.resid.toString(16)));
-        else if (!upRing || !rose || rose.resid !== 0x8003) fail('atlas', 'tapping the blue ring did not rise to the hall: ' + (rose && rose.resid.toString(16)));
+        else if (!q || !inHall || inHall.resid !== 0x8003) fail('atlas', 'tapping the ring into the hall did not go in. Found ' + (inHall && inHall.resid.toString(16)));
+        else if (Math.abs(arrivedZ - 20) > 0.5) fail('atlas', 'did not land at half of its zoom on the way in. Found ' + arrivedZ);
+        else if (!hole || !arch || !arch.m.up || hole.m.up) fail('atlas', 'the hall’s rings are not one gold down and one blue up. Found ' + JSON.stringify(rings.map(r => [r.m.name, !!r.m.up])));
+        else if (!top || top.resid !== 0x8009) fail('atlas', 'tapping the hole did not go down. Found ' + (top && top.resid.toString(16)));
+        else if (!upRing || !rose || rose.resid !== 0x8003) fail('atlas', 'tapping the blue ring did not rise to the hall. Found ' + (rose && rose.resid.toString(16)));
         // back down for the overlay check
         if (hole && rose && rose.resid === 0x8003) { const r2 = peek('atlasScene')().root; const h2 = peek('atlasMouths')(r2).find(m => m.dest.resid === 0x8009); if (h2) ctx.atlasTakeMouth(h2, r2); }
         const top2 = peek('atlasBelowTop')();
@@ -1107,14 +1115,14 @@ try {
         ctx.atlasToggleFull();
         const where = REGISTRY.get('atlasFullWhere').textContent;
         ctx.atlasToggleFull();
-        if (!top || top.resid !== 0x8009) fail('atlas', 'zooming onto the hole in Land King Hall did not go down: at ' + (top && top.resid.toString(16)) + ', mouths ' + holes.join(' '));
-        else if (where !== 'Underground') fail('atlas', 'the full-screen overlay does not say where you are: ' + JSON.stringify(where));
-        else console.log('  atlas: the world reads Land King Hall, not LKH; a zoom goes nowhere, a tap on a gold ring falls in at half the zoom, a tap on a blue ring rises; full screen shows the place');
+        if (!top || top.resid !== 0x8009) fail('atlas', 'zooming onto the hole in Land King Hall did not go down. Found the place ' + (top && top.resid.toString(16)) + ', mouths ' + holes.join(' '));
+        else if (where !== 'Underground') fail('atlas', 'the full-screen overlay does not say where you are. Found ' + JSON.stringify(where));
+        else console.log('  atlas: the world reads Land King Hall, not LKH. A zoom goes nowhere, a tap on a gold ring falls in at half the zoom, a tap on a blue ring rises. Full screen shows the place');
         // Below ground, a zoom out that begins at the floor and goes on out
         // rises one level, to the hall; one that begins above the floor
         // stops at it (the maintainer, 17 October 2026). Tried: with the
-        // rise taken out of atlasGestureEnd the first half fails, and with
-        // the floor test dropped the second.
+        // rise taken out of atlasGestureEnd the first half fails, and
+        // without the floor test the second.
         {
           const g = peek('atlasGesture'), cxr = vw / 2, cyr = vh / 2;
           peek('atlasFit')();
@@ -1124,8 +1132,8 @@ try {
           const atFloor = Math.abs(av.Z - floorZ) < floorZ * 0.01;
           ctx.atlasGestureBegin(); peek('atlasZoomAround')(av.Z * 0.8, cxr, cyr); ctx.atlasGestureEnd();
           const after = peek('atlasBelowTop')();
-          if (!stayed || stayed.resid !== 0x8009 || !atFloor) fail('atlas', `a zoom out from above the floor below ground left the level or missed the floor: ${stayed && stayed.resid.toString(16)}, Z ${av.Z} against ${floorZ}`);
-          else if (!after || after.resid !== 0x8003) fail('atlas', 'a zoom out past the floor below ground did not rise to the hall: ' + (after ? after.resid.toString(16) : 'the surface'));
+          if (!stayed || stayed.resid !== 0x8009 || !atFloor) fail('atlas', `a zoom out from above the floor below ground left the level or missed the floor. Found ${stayed && stayed.resid.toString(16)}, Z ${av.Z} against ${floorZ}`);
+          else if (!after || after.resid !== 0x8003) fail('atlas', 'a zoom out past the floor below ground did not rise to the hall. Found ' + (after ? after.resid.toString(16) : 'the surface'));
           else console.log('  atlas: below ground a zoom out stops at the floor, and one more rises to the map above');
           void g;
         }
@@ -1146,9 +1154,9 @@ try {
           peek('atlasPickUnder')(vw / 2 + 2, vh / 2); const s2 = ctx.ATLAS_SEL && { ...ctx.ATLAS_SEL };
           peek('atlasPickUnder')(vw / 2 + 60, vh / 2); const s3 = ctx.ATLAS_SEL && { ...ctx.ATLAS_SEL };
           ctx.ATLAS_SEL = null; ctx.atlasFitAndPaint();
-          if (!inside) fail('atlas', `a drag took the view's middle off the island: ${mx.toFixed(1)}, ${my.toFixed(1)} against ${JSON.stringify(land)}`);
+          if (!inside) fail('atlas', `a drag took the view's middle off the island. Found ${mx.toFixed(1)}, ${my.toFixed(1)} against ${JSON.stringify(land)}`);
           else if (!s1 || !s2 || s2.tx !== s1.tx || s2.ty !== s1.ty || !s3 || (s3.tx === s1.tx && s3.ty === s1.ty))
-            fail('atlas', 'a held finger did not move the pick: ' + JSON.stringify([s1, s2, s3]));
+            fail('atlas', 'a held finger did not move the pick. Found ' + JSON.stringify([s1, s2, s3]));
           else console.log('  atlas: a drag stops with the view over the island, and a held finger moves the pick');
         }
       }

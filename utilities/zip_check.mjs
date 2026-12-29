@@ -14,8 +14,8 @@
 // 1. Node's zlib, which is the reference DEFLATE implementation, compresses
 //    payloads chosen to reach every block type -- stored, fixed and dynamic
 //    Huffman, matches at distance 1 and near the edge of the window -- at
-//    several levels and every strategy. This file writes the container around
-//    them, so it runs on any machine and tests the inflater hardest.
+//    several levels and every strategy. The container around them is written
+//    here, so it runs on any machine and tests the inflater hardest.
 // 2. The same container, written with the things a real zip does and a
 //    reader can trip on: a data descriptor, a local extra field that differs
 //    from the directory's, a comment after the end record, a UTF-8 name with
@@ -124,7 +124,7 @@ function readAll(zipBytes) {
   sandbox.__z = new Uint8Array(zipBytes);
   return ev(`(() => {
     try {
-      if (!looksLikeZip(__z)) return {error: 'not recognised as a zip'};
+      if (!looksLikeZip(__z)) return {error: 'not recognized as a zip'};
       const arc = parseZipArchive(__z);
       return arc.entries.filter(e => !e.isFolder).map(e => ({path: e.path, data: zipFork(__z, e, 'data'),
         rsrc: zipFork(__z, e, 'rsrc'), type: e.type, creator: e.creator}));
@@ -223,7 +223,7 @@ function expectFiles(label, zipBytes, expected) {
   for (const [what, bytes, expected] of refusals) {
     const actual = readAll(bytes);
     if (!actual.error) missed.push(what + ' was read');
-    else if (!expected.test(actual.error)) missed.push(what + ' was rejected for the wrong reason: ' + actual.error);
+    else if (!expected.test(actual.error)) missed.push(what + ' was rejected for the wrong reason, ' + actual.error);
   }
   if (missed.length) fail('the negative controls', missed.join('; '));
   else ok('the negative controls', refusals.map(r => r[0]).join(', ') + ': each rejected, and for its reason');
@@ -253,15 +253,17 @@ function expectFiles(label, zipBytes, expected) {
   const good = expectFiles('a zip in parts, joined', marked, expected) &&
     expectFiles('its first part alone', parts[0], expected.slice(0, 1)) &&
     expectFiles('its last part alone', parts[2], expected.slice(3));
-  if (good) ok('a zip in parts', 'joined, every entry and a data descriptor\'s; each part alone, the entries it contains whole');
+  if (good) ok('a zip in parts', 'joined, every entry and a data descriptor\'s. Each part alone, the entries it contains whole');
 }
 
 // ---- 2c. a ZipIt self-extractor ------------------------------------------------
-// ZipIt's self-extracting archive has a zip in its data fork after a PowerPC
-// program ('Joy!', a PEF), its offsets counted from the start of the fork, and
+// In the data fork of ZipIt's self-extracting archive there is a zip after a
+// PowerPC program ('Joy!', a PEF), its offsets counted from the start of the
+// fork, and
 // eight bytes after the end record ('TIPZ' and a version): Mr.T's Paint and
 // More in archive.org's EV Nova collection, 14 October 2026. Read as a zip
-// when the fork opens with 'Joy!' and the directory ends where the end record
+// when the first bytes of the fork are 'Joy!' and the directory ends where
+// the end record
 // begins; the same bytes after anything else are not a zip.
 {
   const pay = n => Buffer.from(Array.from({length: n}, (_, i) => (i * 61 + (i >> 3)) & 255));
@@ -278,9 +280,9 @@ function expectFiles(label, zipBytes, expected) {
   const other = Buffer.concat([Buffer.from('Fun!'), sea.subarray(4)]);
   sandbox.__s = new Uint8Array(sea); sandbox.__o = new Uint8Array(other);
   const expected = files.filter(f => f.data.length || !f.name.toString().endsWith('/')).map(f => ({path: f.name.toString(), data: f.data}));
-  if (!ev('looksLikeZip(__s)')) fail('a ZipIt self-extractor', 'not recognised as a zip');
+  if (!ev('looksLikeZip(__s)')) fail('a ZipIt self-extractor', 'not recognized as a zip');
   else if (ev('looksLikeZip(__o)')) fail('a ZipIt self-extractor', 'the same bytes after something other than a PEF taken for a zip all the same');
-  else if (expectFiles('a ZipIt self-extractor', sea, expected)) ok('a ZipIt self-extractor', 'its zip read after the program, every entry; the same zip after anything else, not taken');
+  else if (expectFiles('a ZipIt self-extractor', sea, expected)) ok('a ZipIt self-extractor', 'its zip read after the program, every entry. The same zip after anything else, not taken');
 }
 
 // ---- 3. Info-ZIP and ditto --------------------------------------------------
@@ -331,10 +333,10 @@ function expectFiles(label, zipBytes, expected) {
     const bytes = readFileSync(addon);
     sandbox.__z = new Uint8Array(bytes);
     const opened = ev(`(() => { try { const x = extractDelverArchive(__z); return {via: x.via, name: x.forks.name, type: x.forks.type, creator: x.forks.creator, player: x.info.player, data: x.bytes, rsrc: x.forks.rsrc}; } catch (e) { return {error: e.message}; } })()`);
-    if (opened.error) fail('the add-on', 'extractDelverArchive rejected it: ' + opened.error);
+    if (opened.error) fail('the add-on', 'it was rejected in extractDelverArchive. The error was ' + opened.error);
     else if (opened.via !== 'zip archive' || opened.type !== 'DelP' || opened.creator !== 'Delv' || !opened.player)
       fail('the add-on', `opened as ${JSON.stringify({via: opened.via, name: opened.name, type: opened.type, creator: opened.creator, player: opened.player})}`);
-    else if (!haveUnar) ok('the add-on', `"${opened.name}" opens as a saved game; unar is not installed, so not compared`);
+    else if (!haveUnar) ok('the add-on', `"${opened.name}" opens as a saved game. Unar is not installed, so not compared`);
     else {
       const out = join(TMP, 'unar');
       execFileSync('unar', ['-q', '-f', '-o', out, addon], {stdio: 'ignore'});

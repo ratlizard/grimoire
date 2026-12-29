@@ -9,7 +9,8 @@
 //   node utilities/viewer_smoke.mjs index.html "$TMPDIR/Cythera Data.data" [category] [installers] [saved game] [part ...]
 //
 // The drive is in six parts, smoke_<part>.mjs, cut from the one file on
-// 18 September 2026 at the points where the open file changes: galleries,
+// 18 September 2026 at the points where another file is opened:
+// galleries,
 // views, atlas, rules, edits, saves, installer. Named parts run in this process in
 // the order given; none named runs all six, which is the four-minute drive
 // of old in one process. check_all.mjs runs one part per row so the six run

@@ -30,7 +30,7 @@
    another stage made first, and the three known are in js/delv-datafixes.js.
 
    `--control` leaves the found fixes out of the chain and in the
-   comparison, and must fail: the run then names Ake's To Do line, sleep,
+   comparison. It must fail: the run then names Ake's To Do line, sleep,
    eating and the rest as changed alone and not in the chain.
 
    Writes "<name>", "<name>.bin" and the patched "Cythera Data.data" into
@@ -48,7 +48,7 @@ if (!dataPath || !collDir || !outDir) { console.error('usage: combined_patch.mjs
 const NAME = 'Cythera All Fixes';
 // A patch's description is a Pascal string of 255 bytes at most, which
 // writeDelverPatch cuts without a word, so a longer one stops the build.
-const DESCRIPTION = 'Every fix in one: Cythera Found Fixes, Cythera Community Fixes, Bryce Schroeder’s unofficial bugfixes, Cythera Further Fixes, Cythera Text Fixes, Cythera Community Text Fixes and Cythera Map Fixes, built in that order and checked against each alone.';
+const DESCRIPTION = 'Every fix in one patch (Cythera Found Fixes, Cythera Community Fixes, Bryce Schroeder’s unofficial bugfixes, Cythera Further Fixes, Cythera Text Fixes, Cythera Community Text Fixes and Cythera Map Fixes), built in that order and checked against each alone.';
 if (DESCRIPTION.length > 255) throw new Error('the description is ' + DESCRIPTION.length + ' characters, and a patch has room for 255');
 
 const {ctx} = pageContext(htmlPath, dataPath);
@@ -77,8 +77,8 @@ const res = vm.runInContext(`(() => {
   const merged = mergeDelverPatch(__a, w.bytes);
   const same = !!(merged && merged.bytes && eq(merged.bytes, patched));
   // The page's name for a resource where it has one without a file open
-  // (a character's script does; a spell's needs the tables the page derives
-  // on opening a file, and throws for want of them).
+  // (there is one for a character's script; for a spell's, tables from an
+  // open file are necessary, with an exception when there are none).
   const named = id => { try { return typeof labelFor === 'function' ? labelFor(id) : ''; } catch (e) { return ''; } };
   const label = id => '0x' + id.toString(16).toUpperCase() + (named(id) ? ' ' + named(id) : '');
   return { patch: Array.from(w.bytes), bin: Array.from(bin), patched: Array.from(patched), count: chain.changed.length, same, stages,
@@ -91,8 +91,8 @@ writeFileSync(join(outDir, NAME), Buffer.from(res.patch));
 writeFileSync(join(outDir, NAME + '.bin'), Buffer.from(res.bin));
 writeFileSync(join(outDir, 'Cythera Data.data'), Buffer.from(res.patched));
 for (const l of res.perStage) console.log('  ' + l);
-console.log(`  ${NAME}: ${res.count} resources, ${res.patch.length} bytes; merged onto the shipped file it ${res.same ? 'gives the chained file byte for byte' : 'does NOT give the chained file'}`);
-console.log(`  changed by more than one stage (${res.shared.length}): ` + res.shared.join('; '));
-if (res.wrong.length) console.log('  NOT as its one stage makes it alone: ' + res.wrong.join(', '));
-if (res.missing.length) console.log('  changed by a stage alone and not in the chain: ' + res.missing.join(', '));
+console.log(`  ${NAME}: ${res.count} resources, ${res.patch.length} bytes. Merged onto the shipped file it ${res.same ? 'gives the chained file byte for byte' : 'does NOT give the chained file'}`);
+console.log(`  ${res.shared.length} changed by more than one stage, ` + res.shared.join(', '));
+if (res.wrong.length) console.log('  NOT as its one stage makes it alone, ' + res.wrong.join(', '));
+if (res.missing.length) console.log('  changed by a stage alone and not in the chain, ' + res.missing.join(', '));
 process.exit(res.same && !res.wrong.length && !res.missing.length ? 0 : 1);

@@ -126,18 +126,19 @@ function scenario(name, baseVersion, mainEdits, frontEdits, driver = true) {
   expect('two commits', versionOf(s.dir), '1.344.4');
   expectTrue('two commits: a change is missing', ['main one', 'main two', 'front one', 'front two'].every(t => has(s.dir, t)));
 }
-// A conflict that is not the version line stops the rebase, markers and all.
+// On a conflict that is not the version line the rebase is stopped, markers
+// and all.
 {
   const s = scenario('real-conflict', '1.344.0',
     [[both(setVersion('1.344.1'), setLine(10, 'main wording')), 'main']],
     [[both(setVersion('1.344.1'), setLine(10, 'front wording')), 'front']]);
   expectTrue('real conflict: the rebase finished', !s.rebase.ok);
-  expectTrue('real conflict: the file has no markers', has(s.dir, '<<<<<<<') && has(s.dir, '>>>>>>>'));
+  expectTrue('real conflict: there are no markers in the file', has(s.dir, '<<<<<<<') && has(s.dir, '>>>>>>>'));
 }
 
 rmSync(root, {recursive: true, force: true});
 if (failures.length) {
-  console.log(`version merge FAIL, ${failures.length} of ${cases} checks failed`);
+  console.log(`version merge FAIL, ${failures.length} failure(s) in ${cases} checks`);
   for (const f of failures) console.log('  ' + f);
   process.exit(1);
 }

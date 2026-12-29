@@ -7,8 +7,9 @@
 //
 // WHY THIS EXISTS. Every other number the Mechanics sheet shows is read off
 // the archive, so delvmod and the disassembly checks stand behind it. The
-// probabilities are different: nothing in the file states how often a blow
-// lands, and a closed form that computes the wrong thing draws a perfectly
+// probabilities are different: there is nothing in the file on how often a
+// blow lands, and a closed form that computes the wrong thing draws a
+// perfectly
 // plausible curve. Left alone it would be the one part of the sheet with no
 // evidence behind it at all.
 //
@@ -21,8 +22,8 @@
 // third-party implementation of Cythera's combat maths to borrow.
 //
 // It is worth being clear about what agreement proves and what it leaves open.
-// It proves the two match on the rule as the sheet states it; it shows
-// nothing about whether the sheet reads the bytecode rightly, which is the
+// It proves the two match on the rule as it is on the sheet; it is no
+// proof that the bytecode is read rightly for the sheet, which is the
 // disassembler's job and the archaeology's. Where the prose is ambiguous both
 // implementations take the same documented reading, each with a comment
 // naming the alternative -- that is a shared assumption, not a shared check,
@@ -73,12 +74,12 @@ function exactly(what, actual, expected) {
   if (actual !== expected) fail(what, `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
 }
 
-// The shipped file's numbers, as the page reads them off the scripts. The
+// The shipped file's numbers, as read off the scripts on the page. The
 // model has no copy since 11 September 2026 -- it is handed
 // what is in the open archive, as on the sheet -- so the check hands it the
 // shipped archive's figures here, and mech_ref.mjs states the same rules
 // with its constants, written from the prose. The blow words are the
-// reference's names for the thresholds, which is what they are compared by.
+// reference's names for the thresholds, the key in the comparison.
 const SHIPPED = {
   dice: { faces: [6, 6, 6], matchPay: 2, skillFaces: 6 },           // 0x812
   combat: { roll: 30, rollDefender: 30, dmgAdd: 1 },                   // 0xE88, 0xE87
@@ -241,7 +242,8 @@ exactly('levels: the threshold doubles', [1, 2, 3, 4, 5].map(l => ctx.mechLevelT
 // 100 x 2^10 is 102,400 and experience stops at 65,535, so the eleventh
 // level is the last one the game can reach and the twelfth threshold is
 // unreachable by construction. That is a fact about the rule worth pinning:
-// it is the kind of thing a chart makes obvious and a table never does.
+// it is the kind of thing that is obvious in a chart and never in a
+// table.
 exactly('levels: the eleventh is the last reachable', ctx.mechLevelThreshold(10, SHIPPED.level.base) < SHIPPED.level.cap && ctx.mechLevelThreshold(11, SHIPPED.level.base) > SHIPPED.level.cap, true);
 exactly('healing: the rate by level', [1, 2, 3, 4, 5, 6, 7, 8, 9].map(l => ctx.mechHealRate(l, SHIPPED.clock)).join(','), '1,2,2,3,3,4,4,5,5');
 exactly('healing: the period by level', [1, 2, 4, 6, 8].map(l => ctx.mechHealPeriodMinutes(l, SHIPPED.clock)).join(','), '60,30,20,15,12');

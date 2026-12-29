@@ -12,13 +12,13 @@
 // because the number has to exceed the deployed one. On 28 October 2026 the
 // sessions landing together each changed the number by hand and landed again.
 //
-// The rule applies the bump the commit made to the version already on main. If
+// By the rule the commit's bump is applied to the version already on main. If
 // the commit moved the middle number, main's middle number moves and the last
 // number goes to zero. If it moved only the last number, main's last number
 // goes up by one. A commit that left the number alone leaves main's number as
-// it is. Any conflict that is more than the version line stays a conflict with
-// its markers, and the exit status reports it, as git expects of a merge
-// driver. The version line is the only thing this changes, and
+// it is. After any conflict that is more than the version line there is still
+// a conflict with its markers, with the exit status of one, as is usual for a
+// merge driver in git. The version line is the only thing this changes, and
 // version_merge_check.mjs runs it on a scratch repository, with the
 // conflicting and the same-bump cases among them.
 //
@@ -51,7 +51,7 @@ export function bumped(base, ours, theirs) {
 export function mergeFiles(basePath, oursPath, theirsPath) {
   const run = spawnSync('git', ['merge-file', '-p', '-L', 'ours', '-L', 'base', '-L', 'theirs', oursPath, basePath, theirsPath],
     {encoding: 'utf8', maxBuffer: 1 << 28});
-  if (run.status === null || run.status < 0 || run.status > 127) throw new Error('git merge-file failed: ' + run.stderr);
+  if (run.status === null || run.status < 0 || run.status > 127) throw new Error('no result from git merge-file. The error was ' + run.stderr);
   let unresolved = 0;
   // A conflict whose two sides are each the version line alone is main's.
   let text = run.stdout.replace(/<<<<<<< ours\n([\s\S]*?)=======\n([\s\S]*?)>>>>>>> theirs\n/g, (hunk, mine, theirs) => {

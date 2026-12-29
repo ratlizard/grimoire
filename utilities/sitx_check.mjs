@@ -21,16 +21,16 @@
 // 2. The English dictionary, js/mac-stuffitx-english.js: a CRC-32 of
 //    0xFB1DCFD5 over its 881,863 bytes and 100,366 words, as XADMaster's
 //    StuffItXEnglishHandle.m states.
-// 3. extractDelverArchive opens the three saved games, each as `unar`
-//    extracts it, data and resource fork.
+// 3. The three saved games, opened in extractDelverArchive, are each
+//    the same as from `unar`, data and resource fork.
 // 4. StuffIt X's Deflate, which none of the add-ons uses: RFC 1951 with the
 //    count of distance codes in six bits, not five (XADMaster's
 //    XADStuffItXDeflateVariant). A stream Node's zlib writes, its count
 //    widened by a bit, must inflate to what zlib was given with six bits
 //    and must not with five. StarGrimoire checks a real one against `unar`.
 //
-// THE NEGATIVE CONTROLS. A byte changed in a compressed stream must be
-// rejected (the CRC-32, or the decoder itself), not handed back; a
+// THE NEGATIVE CONTROLS. A compressed stream with a changed byte must
+// be rejected (the CRC-32, or the decoder itself), not handed back; a
 // dictionary a word short must be rejected; and an archive whose
 // compression this page does not read must say which.
 
@@ -119,12 +119,12 @@ else {
     for (const line of execFileSync('lsar', ['-L', file]).toString().split('\n')) { const m = /Compression type:\s*(.+)/.exec(line); if (m) methods.add(m[1].trim()); }
     archives++;
   }
-  ok('the archives', `${forksChecked} fork(s) in ${archives} archive(s) byte identical to unar, each stream to its CRC-32; ${[...methods].sort().join(', ')}${unread.length ? '; not read: ' + unread.join('; ') : ''}`);
+  ok('the archives', `${forksChecked} fork(s) in ${archives} archive(s) byte identical to unar, each stream to its CRC-32. The methods are ${[...methods].sort().join(', ')}${unread.length ? '. Not read are ' + unread.join(', ') : ''}`);
 }
 
 // ---- the negative controls -------------------------------------------------
 const tele = join(addons, '618_Teleporter.sitx');
-if (!existsSync(tele)) skip('a byte changed', 'the Teleporter add-on is not here');
+if (!existsSync(tele)) skip('a changed byte', 'the Teleporter add-on is not here');
 else {
   const bytes = new Uint8Array(readFileSync(tele));
   sandbox.__z = bytes;
@@ -133,9 +133,9 @@ else {
   broken[where + 200] ^= 0x10;
   sandbox.__z = broken;
   const msg = ev(`(() => { try { const a = parseStuffItXArchive(__z); stuffItXFork(__z, a.entries.find(x => x.dataLen > 100000), 'data'); return 'handed back'; } catch (e) { return e.message; } })()`);
-  if (msg === 'handed back') fail('a byte changed in a compressed stream', 'the fork was handed back');
-  else ok('a byte changed in a compressed stream', 'rejected: ' + msg);
-  // a method this page does not read, named: the Teleporter's stream marked as Darkhorse
+  if (msg === 'handed back') fail('a changed byte in a compressed stream', 'the fork was handed back');
+  else ok('a changed byte in a compressed stream', 'rejected: ' + msg);
+  // a method not read on this page, named: the Teleporter's stream marked as Darkhorse
   sandbox.__z = bytes;
   const named = ev(`(() => { const a = parseStuffItXArchive(__z); const e = a.entries.find(x => x.dataLen > 100000); const el = e.sitx.elements.get(e.sitx.forks.data.stream); el.alglist[0] = 2; el.decoded = null; try { stuffItXFork(__z, e, 'data'); return 'handed back'; } catch (er) { return er.message; } })()`);
   if (!/Darkhorse/.test(named)) fail('a method not read', named);
@@ -168,7 +168,7 @@ else {
     const six = ev(`(() => { try { return inflateRaw(__w, __n, 8, 6); } catch (e) { return e.message; } })()`);
     const five = ev(`(() => { try { return inflateRaw(__w, __n, 8, 5); } catch (e) { return e.message; } })()`);
     if (typeof six === 'string' || !same(six, text)) fail('StuffIt X\'s Deflate', 'six bits: ' + (typeof six === 'string' ? six : 'not what zlib was given'));
-    else if (typeof five !== 'string' && same(five, text)) fail('StuffIt X\'s Deflate', 'read with five bits all the same: the width is not what is tested');
+    else if (typeof five !== 'string' && same(five, text)) fail('StuffIt X\'s Deflate', 'read with five bits all the same, so this is no test of the width');
     else ok('StuffIt X\'s Deflate', `a zlib stream of ${text.length} bytes, its distance count widened to six bits, inflates with six and not with five`);
   }
 }

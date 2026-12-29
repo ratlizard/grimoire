@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Are a method's members in its pseudo-code (exeMembers, exeThisClass and
 // the member printing in exePseudoLines, js/page-views.js) the program's
-// object, named only by what the program gives?
+// object, named only by what is in the program?
 //
 //   node utilities/pseudo_members_check.mjs index.html "$TMPDIR/Cythera.data"
 //   node utilities/pseudo_members_check.mjs index.html "$TMPDIR/Cythera.data" --controls
 //
-// WHY. The program has no member names (its symbols are the routines'
-// mangled names), and the maintainer's word of 29 November 2026 is that a
-// member is named only by what the program gives: a getter's or a
+// WHY. There are no member names in the program (its symbols are the
+// routines' mangled names), and the maintainer's word of 29 November 2026
+// is that a member is named only by what is in the program: a getter's or
+// a
 // setter's name, a type from a mangled argument, never a word made up or
 // typed into a table. Every other member prints as its offset from `this`
 // and links to the routine page's Members part, which shows the sentences
@@ -19,7 +20,7 @@
 // shown as the object's.
 //
 // THE ASSERTIONS.
-//   lines    a few routines print what they print: TRunStart's constructor
+//   lines the output of a few routines is pinned: TRunStart's constructor
 //            stores into `word[this + 148]` and tests it; THeapList::Append
 //            reads `this->Length()` (the getter THeapList::Length);
 //            TApp::HandleIdle sets a register to `(TWindow*) word[this + 48]`;
@@ -49,14 +50,16 @@
 //            the object's +4, and is the object's for the second.
 //
 // THE CONTROLS, with --controls, each in a fresh page:
-//   this   exeThisClass gives null, so no method has `this`; lines must fail;
-//   base   no constructor is read for a base; program must fail;
+//   this null from exeThisClass, so there is no `this` in any method; a
+//   failure in lines;
+//   base no constructor is read for a base; a failure in program;
 //   of     an offset followed by "of" something else is cited anyway; notes
 //          must fail;
-//   obj    no argument is read as an object of its type; lines must fail;
+//   obj no argument is read as an object of its type; a failure in lines;
 //   held   a load of a typed member sets no `objm|T` fact, so no register
-//          loaded from one is read as an object; lines must fail;
-//   array  no indexed access is read as an array member; lines must fail.
+//          loaded from one is read as an object; a failure in lines;
+//   array no indexed access is read as an array member; a failure in
+//   lines.
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { pageSource } from './page_scripts.mjs';
@@ -88,10 +91,10 @@ function run(control) {
   if (c && c.code) vm.runInContext(c.code, ctx);
   ctx.APP_DATA = appBytes;
   const pef = ctx.appPef();
-  if (!pef || !pef.routines || !pef.routines.length) return { fatal: 'the application has no routines' };
+  if (!pef || !pef.routines || !pef.routines.length) return { fatal: 'there are no routines in the application' };
   const bad = { lines: [], program: [], notes: [] };
   const M = ctx.exeMembers();
-  if (!M) return { fatal: 'exeMembers gives nothing' };
+  if (!M) return { fatal: 'there is nothing from exeMembers' };
   // ---- the lines ----
   const text = name => { const r = ctx.exeRoutineNamed(name); return r ? ctx.exePseudo(r).lines.map(l => l.text).join('\n') : ''; };
   const pins = [

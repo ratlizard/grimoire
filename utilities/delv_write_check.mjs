@@ -78,8 +78,8 @@ window.__propListIdentityFor = (archiveB64, resid) => {
    comes back byte for byte except the squares requested, which read back as
    requested. Both halves matter -- a writer that reshaped the resource would take
    the roof block and the twelve bytes of padding this project has not decoded
-   with it, and one that wrote the wrong offset would corrupt a square it was
-   never pointed at. */
+   with it, and one with the wrong offset would corrupt another square than
+   its target. */
 window.__charRecordIdentity = (archiveB64) => {
   const arch = new Uint8Array(Buffer.from(archiveB64, 'base64'));
   const spec = delverArchiveSpec(arch);
@@ -89,7 +89,7 @@ window.__charRecordIdentity = (archiveB64) => {
   const back = writeDelverCharacterRecords(records);
   const same = back.length === res.data.length && back.every((b, i) => b === res.data[i]);
   // And an edit touches only the bytes the edit is about: give record 1 a
-  // level of 7 and nothing else in the table may move.
+  // level of 7 and everything else in the table must be the same.
   const edited = parseDelverCharacterRecords(res.data);
   edited[1].level = 7; edited[1].health = 99;
   const out = writeDelverCharacterRecords(edited);
@@ -100,7 +100,7 @@ window.__charRecordIdentity = (archiveB64) => {
     ok: same, detail: same ? '' : (res.data.length + 'B in, ' + back.length + 'B out'),
     count: records.length, inUse: records.filter(delverCharacterInUse).length,
     moved, level: readBack.level, health: readBack.health,
-    // 32+19 and 32+14 are the two bytes changed; a third means a field is
+    // 32+19 and 32+14 are the two changed bytes; a third means a field is
     // being written from somewhere it was not read.
     where: [32 + 19, 32 + 14].every(k => out[k] !== res.data[k])
   };
@@ -148,7 +148,7 @@ window.__dcgDecodeJs = (b64, w, h) => {
   return Buffer.from(decompressDCG(enc, w, h)).toString('base64');
 };
 window.__ditherProbe = (w, h) => {
-  // A deterministic full-colour gradient, dithered; hashed by the caller so
+  // A deterministic full-color gradient, dithered; hashed by the caller so
   // an accidental change to the ditherer is visible.
   const rgba = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -207,7 +207,8 @@ for (const c of REF.cases) {
 
 // ---- the prop-list writer --------------------------------------------------
 // writeDelverPropList claims parse -> write is the identity. Prove it on a
-// synthetic record with every field loaded, then over EVERY prop list in the
+// synthetic record with a value in every field, then over EVERY prop list in
+// the
 // real archive when it is present -- 14,485 records across the shipped maps,
 // including the carried/contained records whose location word is a holder
 // link rather than coordinates.
@@ -223,8 +224,8 @@ for (const c of REF.cases) {
 // ---- the map editor's terrain patch ---------------------------------------
 // Over every map in the shipped archive: four corners rewritten, everything
 // else byte for byte. A synthetic map is not enough here -- the roof block is
-// what a whole-map serializer would get wrong, and only the real maps have
-// one.
+// what a whole-map serializer would get wrong, found only in the real
+// maps.
 if (REF.real && REF.real.bytes) {
   let done = 0, bad = 0;
   for (let n = 0; n < 256; n++) {
@@ -239,8 +240,8 @@ if (REF.real && REF.real.bytes) {
 
 
 // ---- the character records ------------------------------------------------
-// 0xF009 is what a saved game is made of, so its parser needs the same
-// evidence the prop list's has: the table it came from, written back byte for
+// 0xF009 is what a saved game is made of, so for its parser the same evidence
+// is necessary as for the prop list's: its table, written back byte for
 // byte. And, because the record is only two thirds identified, that an edit
 // moves ONLY the bytes it names -- the eleven unexplained ones ride through
 // on the record's copy of its 32 bytes.
@@ -265,7 +266,7 @@ if (REF.real && REF.real.bytes) {
 // encodeDCGLiterals claims any indexed image it emits decodes back exactly, in
 // BOTH implementations of the format. Prove it on the dithered gradient the
 // viewer's ditherizer produces -- which also pins the ditherer itself: the
-// probe is deterministic, so its pixels changing means the tool changed.
+// probe is deterministic, so with other pixels it is another tool.
 {
   const pixels = ctx.__ditherProbe(64, 64);
   const enc = ctx.__dcgEncode(pixels);
@@ -278,7 +279,7 @@ if (REF.real && REF.real.bytes) {
       {maxBuffer: 16 << 20, stdio: ['ignore', 'pipe', 'ignore']}).toString().trim();
     if (pyBack !== pixels) fail('dcg encode: delvmod decodes the literal encoding differently');
     else ok('dcg encode: delvmod\'s DelvImage decodes it to the same pixels');
-  } catch (e) { fail('dcg encode: delvmod decode run failed: ' + e.message); }
+  } catch (e) { fail('dcg encode: delvmod decode run failed. The error was ' + e.message); }
 }
 
 if (REF.real) {
@@ -295,7 +296,7 @@ if (REF.real) {
 
 if (REF.real) {
   const rt = ctx.__roundTrip(REF.real.bytes);
-  if (!rt) fail('real archive: delverArchiveSpec rejected it');
+  if (!rt) fail('real archive: rejected in delverArchiveSpec');
   else if (rt.out !== REF.real.bytes) {
     const a = Buffer.from(rt.out, 'base64'), b = Buffer.from(REF.real.bytes, 'base64');
     let i = 0; while (i < Math.min(a.length, b.length) && a[i] === b[i]) i++;

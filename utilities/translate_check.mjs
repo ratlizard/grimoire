@@ -7,29 +7,30 @@
 // WHY. js/delv-translate.js replaces every piece of script text and adds
 // Spanish stems to every keyword list, and the splice checks its
 // arithmetic (every jump read back where it should be). What it cannot see is
-// whether the game still answers. A highlighted word is a question the
+// whether there is still an answer in the game. A highlighted word is a
+// question the
 // player asks by clicking it: the program sends the word's letters, and the
 // character's keyword lists are tried in order, the first whose keyword
-// begins the word answering. A translated "@lazo" answers only if some list
-// has "lazo" or a stem of it, and answers the right topic only if no
-// earlier list has a stem the word also begins with. Neither shows in a
+// begins the word answering. For a translated "@lazo" there is an answer
+// only if "lazo" or a stem of it is in some list, and the right one only if
+// there is no stem of the word in an earlier list. Neither shows in a
 // build; both show in play as a character saying "I don't know about that".
 //
 // WHAT IS CHECKED.
-//   1. The table covers the file: every piece of text has an entry and no
+//   1. The whole file is in the table: every piece of text has an entry
+//   and no
 //      entry matches nothing (a stale hash is a sentence that changed under
 //      it, or a typo in one).
-//   2. Every script resource of the translated file disassembles as its
-//      English one does, and its keyword lists are the ones the table requested
-//      for, in the same order.
+//   2. Every script resource of the translated file disassembles as its English
+//      one does, and its keyword lists are the table's, in the same order.
 //   3. Every highlighted word, clicked, reaches the same answer in Spanish
 //      as the English word at the same place does: the character's own
 //      topic chains first, then its groups in the order its catch-all calls
 //      them, as convJumpWord in the page resolves one. A highlight is taken
 //      from the pieces joined where they touch, since a word can be built of
 //      two ("@hero" + "ine").
-//   4. A highlighted Spanish word never runs into an accent: the program's "@"
-//      scan accepts A to Z and a to z only, so the highlight would stop there
+//   4. A highlighted Spanish word never runs into an accent: in the program's
+//      "@" scan are A to Z and a to z only, so the highlight would stop there
 //      and the click would say a word cut short.
 //
 // THE MATCH is the interpreter's: a keyword is copied to the next comma and
@@ -38,8 +39,9 @@
 // also matches the other way round, for the four-letter stubs; that would
 // hide exactly the shadowing this looks for, so it is not used here.
 //
-//   5. Argos's family width table gives each added letter its base letter's
-//      width, where the shipped table gives none; and the Geneva strikes
+//   5. In Argos's family width table each added letter has its base
+//      letter's width, with none in the shipped table; and the Geneva
+//      strikes
 //      (js/mac-geneva.js) measure as Geneva does at 9 and 10 points and draw
 //      the Geneva 9 font's letters, where the font's widths are not
 //      Geneva 10's (the control).
@@ -111,14 +113,14 @@ const runResult = vm.runInContext(`(() => {
     const places = translatePlaces(bEn, resid, T, rep);
     const placeAt = new Map(places.map(p => [p.at, p.bytes]));
     if (A.out.length !== B.out.length) { fails.push(hex(resid) + ': ' + A.out.length + ' keyword lists in English, ' + B.out.length + ' translated'); continue; }
-    const kwsAt = new Map();   // English offset of a list -> the words the table requested
+    const kwsAt = new Map(); // English offset of a list -> the words from the table
     A.out.forEach((q, i) => {
       const expected = placeAt.has(q.at + 1) ? placeAt.get(q.at + 1) : q.list;
-      if (B.out[i].list !== expected) fails.push(hex(resid) + ': keyword list ' + i + ' is ' + JSON.stringify(B.out[i].list) + ', the table requested ' + JSON.stringify(expected));
+      if (B.out[i].list !== expected) fails.push(hex(resid) + ': keyword list ' + i + ' is ' + JSON.stringify(B.out[i].list) + ' and not ' + JSON.stringify(expected));
       kwsAt.set(q.at, expected);
     });
-    // Chains: a list's "next" is the list tried after it. A head is a list no
-    // other list leads to; a top-level head is one in no response.
+    // Chains: a list's "next" is the list tried after it. A head is a list
+    // that is no other list's next; a top-level head is one in no response.
     const resp = A.out.map((q, i) => ({ at: q.at, next: q.next, en: q.list.split(','), es: kwsAt.get(q.at).split(','), ord: i }));
     const byAt = new Map(resp.map(q => [q.at, q]));
     const heads = resp.filter(q => !resp.some(p => p.next === q.at));
@@ -128,8 +130,8 @@ const runResult = vm.runInContext(`(() => {
     const inner = heads.filter(h => holder(h.at)).map(h => ({ in: holder(h.at), chain: chainFrom(h) }));
     let groups = [];
     try { const c = dvmConversation(bEn, resid); if (c) groups = c.groups; } catch (e) { quiet(e); }
-    // The English text as it is and as the table has it, pieces joined where
-    // they touch.
+    // The English text as it is and as it is in the table, pieces joined
+    // where they touch.
     const { text } = dvmTextSites(bEn, resid);
     const runs = [];
     for (const u of text) {
@@ -177,7 +179,7 @@ const runResult = vm.runInContext(`(() => {
       words += a.length;
       // A highlight the English leaves unanswered (the vineyard's "viny" is
       // not how "Vineyard" begins) and the Spanish answers is shown, not
-      // failed: there is no English answer for it to differ from. So every
+      // failed: without an English answer there is no difference. So every
       // English answer must be among the Spanish ones, and what is left over
       // is where the English reached nothing.
       const left = actualAll.slice();
@@ -268,12 +270,13 @@ const runResult = vm.runInContext(`(() => {
 })()`, ctx);
 
 // THE PROGRAM, when its forks are given: translateProgram's result held to
-// what it is for. (6) Nothing the table has not decided is left: a string
+// its purpose. (6) Nothing the table has not decided is left: a string
 // the program pools, or a piece of a menu, dialog, window, string list or
 // TEXT. (7) Every load of every pooled string reaches the text it should:
 // followed through the branch a moved string's load became and the
 // addis/addi (or addic) after it, to the string there, which is the
-// Spanish, or the English where the table retains it, or the piece of a
+// Spanish, or the English where it is retained in the table, or the
+// piece of a
 // string whose tail is pointed at; the control is the English program, in
 // which no load reaches the Spanish. (8) The resources keep their shape:
 // each menu its items and their command keys, each dialog its items and
@@ -380,10 +383,10 @@ ok('disassembly', `${runResult.disasm} script resources`);
 ok('face', runResult.fontNote);
 if (runResult.widthFails.length) fail('family widths', runResult.widthFails.join('; '));
 else if (runResult.widthControl !== 32) fail('family widths', 'the shipped FOND already has the width at ' + (32 - runResult.widthControl) + ' of the 32 codes, so the control proves nothing');
-else ok('family widths', 'the 16 letters at their 32 codes take their base letter\'s width; the shipped table has none of them');
+else ok('family widths', 'the 16 letters at their 32 codes take their base letter\'s width. The shipped table has none of them');
 if (runResult.strikeFails.length) fail('Geneva strikes', runResult.strikeFails.slice(0, 12).join('; '));
 else if (!runResult.strikeControl) fail('Geneva strikes', "the font's widths are already Geneva's, so the control proves nothing");
-else ok('Geneva strikes', `${runResult.strikeGlyphs} ASCII glyphs at Geneva's widths and frame, each the font's letter, the accents at their letters' widths; the font's widths differ at ${runResult.strikeControl}`);
+else ok('Geneva strikes', `${runResult.strikeGlyphs} ASCII glyphs at Geneva's widths and frame, each the font's letter, the accents at their letters' widths. The font's widths differ at ${runResult.strikeControl}`);
 for (const f of runResult.fails) fail('conversation', f);
 for (const n of runResult.notes) console.log('  note ' + n);
 if (!runResult.fails.length) ok('highlights', `${runResult.reached} of ${runResult.words} highlighted words reach the English word's answer`);
@@ -393,10 +396,10 @@ if (runResult.control < runResult.words / 2) fail('negative control', `only ${ru
 else ok('negative control', `${runResult.control} of ${runResult.words} miss without the Spanish stems`);
 
 if (prog) {
-  if (prog.missing.length) fail('program coverage', prog.missing.length + ' pieces of the program have no entry: ' + prog.missing.slice(0, 8).join(', '));
+  if (prog.missing.length) fail('program coverage', prog.missing.length + ' pieces of the program have no entry. Found ' + prog.missing.slice(0, 8).join(', '));
   else ok('program coverage', prog.done + ' pieces of the program decided');
   for (const f of prog.fails.slice(0, 20)) fail('program', f);
-  if (!prog.fails.length) ok('program', `${prog.loads} loads of its strings followed, ${prog.spanish} reaching the Spanish; ${prog.shapes} resources keep their shape; ${prog.withArt} names have their article`);
+  if (!prog.fails.length) ok('program', `${prog.loads} loads of its strings followed, ${prog.spanish} reaching the Spanish. ${prog.shapes} resources keep their shape. ${prog.withArt} names have their article`);
   if (prog.control) fail('program control', prog.control + ' loads reach the Spanish in the English program');
   else if (!prog.spanish) fail('program control', 'no load reaches the Spanish, so the control proves nothing');
   else ok('program control', 'no load reaches the Spanish in the English program');

@@ -6,13 +6,13 @@
 //
 // Structural by itself: the container parses, the loader's counts match
 // with the tables it names, every imported symbol has a name from the
-// string table, the routines come out in address order without overlap,
-// and a handful of routines the sheets cite by name are found. With the
+// string table, the routines are in address order without overlap, and
+// a handful of routines cited by name on the sheets are found. With the
 // workbench's cythera_symbols.txt beside it -- a list of the same routines
 // recovered independently, with a Python reader, from the same traceback
 // tables -- every line of that list must be found here at the same offset,
 // with the same length and the same mangled name, which is the oracle half.
-// That list writes each address four bytes past the entry (a `bl` lands
+// In that list each address is four bytes past the entry (a `bl` lands
 // four bytes before it, as the workbench's notes say), and the comparison
 // allows for exactly that and nothing else. Prints a hash of the routine
 // list so a change to the walk is visible.
@@ -20,13 +20,14 @@
 // THE LOADER'S HALF (pefLoad, since September 2026, when the Mechanics sheet
 // began reading figures out of the code and needed the data section and the
 // TOC as the loader lays them out). There is no independent second
-// implementation to hold it to -- the workbench's relocation simulator read
-// one instruction's fields the other way round until this loader showed it,
-// and was made to match, so its agreement is not evidence for that field --
-// so it is held to what a correct loader must produce in this particular
+// implementation to hold it to -- in the workbench's relocation simulator
+// one instruction's fields were the other way round until this loader, and
+// then it was made to match, so its agreement is not evidence for that
+// field --
+// so it is held to the right result for a loader in this particular
 // program:
 //
-//   - the pattern-initialised data section expands to exactly its unpacked
+//   - the pattern-initialized data section expands to exactly its unpacked
 //     size, consuming exactly its packed size, and the relocations run to
 //     their end with nothing left unexplained;
 //   - the TOC, the second word of main's transition vector, is inside the
@@ -61,17 +62,17 @@ const ld = pef.loader;
 if (!ld) fail('no loader section');
 else {
   const counted = ld.libraries.reduce((n, L) => n + L.importedSymbolCount, 0);
-  if (counted !== ld.symbols.length) fail(`libraries account for ${counted} symbols, the table has ${ld.symbols.length}`);
+  if (counted !== ld.symbols.length) fail(`the count of symbols is ${counted} by library and ${ld.symbols.length} in the table`);
   if (ld.symbols.some(y => !y.name)) fail('an imported symbol has no name');
   if (ld.libraries.some(L => !L.name)) fail('an imported library has no name');
   if (ld.exports.length !== ld.exportedSymbolCount) fail(`exports: ${ld.exports.length} read of ${ld.exportedSymbolCount}`);
 }
 const rs = ctx.pefTracebacks(pef, bytes);
-if (rs.length < 100) fail('only ' + rs.length + ' routines found');
+if (rs.length < 100) fail('only ' + rs.length + ' routines in all');
 for (let i = 1; i < rs.length; i++) if (rs[i].offset < rs[i - 1].offset + rs[i - 1].length) { fail(`routines overlap at ${rs[i].offset.toString(16)}`); break; }
 for (const routinePrefix of ['TGameViewer::DoTicks(', 'TBark::SetBark(', 'TMapWindow::KeyRoutine(', 'TCachedSegFiles::SaveEncryptedSegment('])
   if (!rs.some(r => r.name.startsWith(routinePrefix))) fail('routine not found: ' + routinePrefix);
-// The demangler on shapes the file has.
+// The demangler on shapes from the file.
 const dm = ctx.pefDemangle;
 for (const [m, expected] of [['SetFont__9TApWidgetFss', 'TApWidget::SetFont(short, short)'], ['__ct__5TBarkFv', 'TBark::TBark()'], ['__dt__5TBarkFv', 'TBark::~TBark()'], ['main', 'main'], ['Foo__FPCcRi', 'Foo(const char*, int&)'], ['__opPc__8TSegLoadFv', 'TSegLoad::operator char*()']])
   if (dm(m) !== expected) fail(`demangle ${m}: ${dm(m)}`);
@@ -81,18 +82,18 @@ const lx = vm.createContext({});
 new vm.Script(readFileSync(jsPath, 'utf8')).runInContext(lx);
 const img = lx.pefLoad(bytes);
 let loaderNote = '';
-if (!img) fail('pefLoad rejected the container');
+if (!img) fail('the container was rejected in pefLoad');
 else {
   const u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
   const ci = img.pef.sections.findIndex(x => x.kind === 0), di = img.pef.sections.findIndex(x => x.kind === 2);
   const codeB = ci >= 0 ? img.contents[ci].bytes : null, dataB = di >= 0 ? img.contents[di] : null;
-  if (!codeB || !dataB) fail('no code section or no pattern-initialised data section');
+  if (!codeB || !dataB) fail('no code section or no pattern-initialized data section');
   else {
     const ds = img.pef.sections[di];
     if (dataB.problem || dataB.produced !== ds.unpackedSize || dataB.consumed !== ds.packedSize)
       fail(`the data section expanded to ${dataB.produced} of ${ds.unpackedSize} bytes from ${dataB.consumed} of ${ds.packedSize}` + (dataB.problem ? ': ' + dataB.problem : ''));
     if (img.relocs.problems.length) fail('relocations: ' + img.relocs.problems.slice(0, 3).join('; '));
-    if (!img.toc || img.toc.section !== di || img.toc.offset >= ds.totalSize) fail('the TOC is not in the data section: ' + JSON.stringify(img.toc));
+    if (!img.toc || img.toc.section !== di || img.toc.offset >= ds.totalSize) fail('the TOC is not in the data section. Found ' + JSON.stringify(img.toc));
     else {
       const toc = img.toc.offset;
       let glue = 0, named = 0;
@@ -126,7 +127,7 @@ else {
       if (!v.n || v.astray.length || v.entry * 2 < v.n)
         fail(`transition vectors: ${v.entry} on named entries, ${v.loose} outside named routines, ${v.astray.length} astray of ${v.n}` + (v.astray.length ? ', e.g. 0x' + v.astray[0].toString(16) : ''));
       else if (!control.astray.length) fail('the negative control: code pointers read four bytes early still all land on entries');
-      else loaderNote = `; the loader: data section expanded exactly, TOC at 0x${toc.toString(16)}, ${named} glue stubs named, ${v.entry} of ${v.n} transition vectors on named entries and ${v.loose} on unnamed code, none astray (${control.astray.length} astray read four bytes early)`;
+      else loaderNote = `. The loader: data section expanded exactly, TOC at 0x${toc.toString(16)}, ${named} glue stubs named, ${v.entry} of ${v.n} transition vectors on named entries and ${v.loose} on unnamed code, none astray (${control.astray.length} astray read four bytes early)`;
     }
   }
 }
@@ -139,11 +140,11 @@ if (symPath && existsSync(symPath)) {
   let missing = 0, wrong = 0;
   for (const r of ref) { const t = pageRelocs.get(r.addr); if (!t) missing++; else if (t.length !== r.bytes || t.mangled !== r.mangled) wrong++; }
   if (!ref.length) fail('the symbol list is empty');
-  if (missing || wrong) { fail(`against the workbench's list: ${missing} missing, ${wrong} differ, of ${ref.length}`); oracle = `${missing} of the workbench's ${ref.length} routines missing and ${wrong} differ`; }
-  else oracle = `all ${ref.length} of the workbench's routines found at the same offset, length and name; ${rs.length - ref.length} more here`;
+  if (missing || wrong) { fail(`against the workbench's list ${missing} are missing and ${wrong} differ, of ${ref.length}`); oracle = `${missing} of the workbench's ${ref.length} routines missing and ${wrong} differ`; }
+  else oracle = `all ${ref.length} of the workbench's routines are at the same offset, length and name, with ${rs.length - ref.length} more here`;
 } else if (symPath) oracle = 'symbol list not found at ' + symPath;
 
 const hash = createHash('sha256').update(rs.map(r => r.offset + ' ' + r.length + ' ' + r.mangled).join('\n')).digest('hex').slice(0, 12);
-console.log(`${pef.sections.length} sections, ${ld ? ld.libraries.length : 0} libraries, ${ld ? ld.symbols.length : 0} imports, ${rs.length} routines named; ${oracle}${loaderNote}; ROUTINES ${hash}`);
+console.log(`${pef.sections.length} sections, ${ld ? ld.libraries.length : 0} libraries, ${ld ? ld.symbols.length : 0} imports, ${rs.length} routines named. ${oracle}${loaderNote}. ROUTINES ${hash}`);
 if (failed) { console.log(`FAIL — ${failed} problem(s)`); process.exit(1); }
 console.log('pef: clean');

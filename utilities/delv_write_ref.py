@@ -7,8 +7,8 @@
 This is the reference half of utilities/delv_write_check.mjs, and the writing
 counterpart of delv_graphics_ref.py: delvmod's Archive.to_file() is the
 implementation of record for the archive container, and the viewer's
-writeDelverArchive() is a separate port of the same layout. The check fails
-if the two ever emit a different byte for the same logical content.
+writeDelverArchive() is a separate port of the same layout. There is a
+failure if the two ever emit a different byte for the same logical content.
 
 Without a second argument it builds a handful of synthetic archives -- clear,
 encrypted, mixed, gappy, accented-title, empty -- and prints each one as
@@ -101,8 +101,8 @@ def main():
 
     # Decode mode: base64 DCG bytes on argv, base64 pixels out. Used by the
     # write check to prove the viewer's literal-opcode DCG encoder against
-    # delvmod's decompressor, the same oracle the graphics check uses for
-    # the other direction.
+    # delvmod's decompressor, the same oracle as in the graphics check
+    # for the other direction.
     if len(sys.argv) > 3 and sys.argv[2] == 'decode':
         sys.path.insert(0, delv_path)
         install_shims()

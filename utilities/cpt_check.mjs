@@ -6,19 +6,20 @@
 // WHY. js/mac-compactpro.js is a port of The Unarchiver's XADMaster, and
 // `unar` is the same code, so holding the port to `unar` shows it faithful,
 // not the format understood. What does not come from that code is the
-// archive's word: the catalog's CRC-32, which looksLikeCompactPro checks
-// it against, and the CRC-32 of a file with one fork, which cptFork checks.
+// archive's word: the catalog's CRC-32, compared with it in
+// looksLikeCompactPro, and the CRC-32 of a file with one fork, compared in
+// cptFork.
 //
 // 1. Every fork of the Cythera Makeover kit (608_Cythera_Makeover.sea, the
 //    one add-on that is Compact Pro: a self-extractor, its archive in the
 //    data fork of a MacBinary copy) byte for byte against what `unar`
 //    extracts, resource forks from the AppleDouble `unar -k visible` writes.
-// 2. extractDelverArchive reads it, and reports that it has no Cythera Data or
-//    saved game.
+// 2. It is read in extractDelverArchive, with a report that there is no
+//    Cythera Data or saved game in it.
 //
-// THE NEGATIVE CONTROLS. A byte changed in a compressed fork must be rejected
-// (its CRC-32), not handed back; a byte changed in the catalog must leave
-// the archive unrecognised.
+// THE NEGATIVE CONTROLS. With a changed byte in a compressed fork the fork
+// must be rejected (its CRC-32), not handed back; with one in the catalog the
+// archive must be unrecognized.
 
 import {readFileSync, existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
@@ -58,7 +59,7 @@ if (!existsSync(kit)) skip('the Makeover kit', 'the add-ons are not here');
 else {
   sandbox.__z = new Uint8Array(readFileSync(kit));
   ev(`__c = sniffMacContainer(__z).data`);
-  if (!ev(`looksLikeCompactPro(__c)`)) fail('the Makeover kit', 'its data fork is not recognised as Compact Pro');
+  if (!ev(`looksLikeCompactPro(__c)`)) fail('the Makeover kit', 'its data fork is not recognized as Compact Pro');
   // ---- 1. every fork against unar ------------------------------------------
   else if (!haveUnar) skip('the Makeover kit', 'no unar (brew install unar)');
   else {
@@ -88,17 +89,17 @@ else {
   else ok('extractDelverArchive', 'reads the kit and reports that it has no Cythera Data or saved game');
   // ---- the negative controls -----------------------------------------------
   const where = ev(`(() => { const e = parseCompactProArchive(__c).entries.find(x => !x.isFolder && x.rsrcLen > 10000 && !x.dataLen); return e ? [e.path, e.offset] : null; })()`);
-  if (!where) fail('a byte changed in a fork', 'the kit has no large file with only a resource fork to change');
+  if (!where) fail('a changed byte in a fork', 'there is no large file with only a resource fork to change in the kit');
   else {
     sandbox.__p = where[0];
     ev(`__b = __c.slice(); __b[${where[1] + 500}] ^= 0x10`);
     const changed = ev(`(() => { try { parseCompactProArchive(__b).entries.find(x => x.path === __p).read('rsrc'); return 'handed back'; } catch (e) { return e.message; } })()`);
-    if (changed === 'handed back') fail('a byte changed in a fork', 'the fork was handed back');
-    else ok('a byte changed in a fork', 'rejected: ' + changed);
+    if (changed === 'handed back') fail('a changed byte in a fork', 'the fork was handed back');
+    else ok('a changed byte in a fork', 'rejected: ' + changed);
   }
   const catalog = ev(`(() => { const b = __c.slice(); const at = u32be(b, 4); b[at + 9] ^= 0x01; return looksLikeCompactPro(b); })()`);
-  if (catalog) fail('a byte changed in the catalog', 'still recognised');
-  else ok('a byte changed in the catalog', 'not recognised: the catalog fails its CRC-32');
+  if (catalog) fail('a changed byte in the catalog', 'still recognized');
+  else ok('a changed byte in the catalog', 'not recognized, by the CRC-32 of the catalog');
 }
 
 console.log(`\n  ${forks} Compact Pro fork(s) read back byte identical`);

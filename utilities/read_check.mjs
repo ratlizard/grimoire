@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// read_check.mjs -- does the Read view say everything each function does?
+// read_check.mjs -- is everything in each function there in the Read
+// view?
 //
 //   node utilities/read_check.mjs index.html "$TMPDIR/Cythera Data.data" [--control=NAME]
 //
@@ -10,8 +11,8 @@
 //
 //   calls       every syscall and method the function's ops call is written, by
 //               its name taken apart the way the Read view splits it
-//               (dvmProseName) -- a call left out of a sentence is a thing the
-//               function does that the reader is not shown;
+//               (dvmProseName) -- without a call in a sentence a part of the
+//               function is not shown to the reader;
 //   conditions  every test in the recovered tree -- each if, if-else, while,
 //               for, do-while and each conditional jump left over -- is a
 //               separate clause that begins with "if", "while", "for each"
@@ -25,8 +26,8 @@
 //   helpers     a call to a helper written as what it returns or sets
 //               (dvmInlineHelper) still gives the helper's name, so no call is
 //               hidden by being read through;
-//   self        in a method -- a function its class's table reaches, which the
-//               engine calls with the object it is called on first -- that first
+//   self        in a method -- a function from its class's table, called from the
+//               engine with its object first -- that first
 //               argument is written "it" throughout, and "Arg00" appears nowhere.
 //
 // What it cannot see: whether the words chosen are the right words. A name
@@ -50,7 +51,7 @@ const controlArg = args.find(a => a.startsWith('--control'));
 const control = controlArg ? controlArg.split('=')[1] : null;
 const [htmlPath = 'index.html', dataPath] = args.filter(a => !a.startsWith('--'));
 if (!dataPath || !existsSync(dataPath)) {
-  console.log(`  (no archive at ${dataPath || '<none given>'}; this check needs one)`);
+  console.log(`  (no archive at ${dataPath || '<none given>'}, and one is necessary for this check)`);
   process.exit(0);
 }
 
@@ -77,7 +78,7 @@ const CONTROLS = {
     code: `(() => { const was = dvmProseTree; dvmProseTree = function (t, c, l) { return was(t, c, l).filter(x => !/^print /.test(x.text)); }; })();`},
 };
 if (control) {
-  if (!CONTROLS[control]) { console.error(`no control called ${control}; there are ${Object.keys(CONTROLS).join(', ')}`); process.exit(2); }
+  if (!CONTROLS[control]) { console.error(`no control called ${control}. There are ${Object.keys(CONTROLS).join(', ')}`); process.exit(2); }
   ev(CONTROLS[control].code);
   console.log(`  (control: ${CONTROLS[control].description})`);
 }
@@ -116,7 +117,8 @@ const stats = ev(`(() => {
           let name = null;
           if (/^sys /.test(mn)) name = dvmSyscallShown(mn.slice(4));
           else if (mn === 'method') name = dvmPlainName(dvmBareOperand(o[3]));
-          // A walk through a list reads "for each item in ..." with no
+          // For a walk through a list there is "for each item in ..."
+          // with no
           // iterator's name since 9 November 2026, so an iterator is written
           // where a "for each" clause is.
           const iter = /^sys \\w*Iterator$/.test(mn) && /(^|\\n)for each /.test(text);
@@ -153,7 +155,7 @@ for (const [what, list] of Object.entries(stats.fails)) {
   failures++;
   console.error(`FAIL ${what}: ${list.length} -- ${list.slice(0, 6).join('; ')}${list.length > 6 ? '; ...' : ''}`);
 }
-const line = `read ${stats.functions} functions: ${stats.calls} calls, ${stats.conditions} tests and ${stats.strings} strings written, ${stats.methods} methods written of "it", ${stats.inlined} helper calls read through and named; ` +
+const line = `read ${stats.functions} functions: ${stats.calls} calls, ${stats.conditions} tests and ${stats.strings} strings written, ${stats.methods} methods written of "it", ${stats.inlined} helper calls inlined and named. ` +
   `${stats.answers} of them conversations, every prompt a clause`;
 if (failures) { console.error(line); process.exit(1); }
 console.log(line);

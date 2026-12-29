@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Do pictReplacePixels and rsrcReplaceImage write resources that draw the pixels they were given?
+// Do pictReplacePixels and rsrcReplaceImage write resources with the right pixels in them when
+// drawn?
 //
 //   node utilities/image_write_check.mjs index.html "$TMPDIR/Cythera Data.rsrc" "$TMPDIR/Cythera.rsrc"
 //
@@ -7,8 +8,9 @@
 // with a PNG), and rsrcReplaceImage in js/mac-rsrc-types.js packs the PNG's
 // pixels in the same form as the resource it replaces. The decoder is the
 // only reader of the result here, so the check is a round trip through the
-// page's decoders (exportArtifacts, which draws an icl8 through its ICN#'s
-// mask as the page does), over every image resource of the two forks: the
+// page's decoders (exportArtifacts, with an icl8 drawn through its ICN#'s
+// mask, the same as on the page), over every image resource of the two
+// forks: the
 // twenty-one PICTs in their three forms (8-bit indexed, 16-bit packed by
 // the word, 32-bit packed by the plane), and the program's ICN#, ics#,
 // icl4, icl8, ics4, ics8, CURS, crsr, cicn and ppat.
@@ -17,9 +19,9 @@
 //     decoded again draws the same pixels; for every type but PICT the bytes
 //     are the same too, and an indexed PICT has the same index in every
 //     place, which is what the writer's rule of giving an unchanged pixel its
-//     old bits is for: one colour is at two indices in the game's table;
-//   - a block painted in a dark colour no table has comes back as the
-//     nearest colour of the table, or black in a black-and-white image,
+//     old bits is for: one color is at two indices in the game's table;
+//   - a block painted in a dark color no table has comes back as the
+//     nearest color of the table, or black in a black-and-white image,
 //     exact in a direct PICT, where it was shown, and the pixels around it
 //     are unchanged;
 //   - in the types that have a mask (ICN#, ics#, CURS, crsr, cicn), the
@@ -58,7 +60,7 @@ const counts = {};
 let images = 0, painted = 0, pictures = 0;
 for (const path of have) {
   const fork = G('openResourceFork')(new Uint8Array(readFileSync(path)));
-  // A resource drawn as the page draws it, with `data` in its place.
+  // A resource drawn the same as on the page, with `data` in its place.
   const drawWith = (type, entry, data) => {
     const was = fork.dataOf;
     fork.dataOf = (t, e) => (t === type && e === entry) ? data : was.call(fork, t, e);
@@ -91,8 +93,8 @@ for (const path of have) {
       const x0 = Math.floor((W - bw) / 2), y0 = Math.floor((H - bh) / 2);
       const inBlock = (x, y) => x >= x0 && x < x0 + bw && y >= y0 && y < y0 + bh;
       const paint = (alpha) => { const px = new Uint8ClampedArray(was.px); for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) { px.set(PAINT, (y * W + x) * 4); if (alpha !== undefined) px[(y * W + x) * 4 + 3] = alpha; } return px; };
-      // What the paint becomes: the nearest colour of the table the page drew
-      // the resource from, black in a black-and-white image, near-exact direct.
+      // What the paint becomes: the nearest color of the table for the resource
+      // on the page, black in a black-and-white image, near-exact direct.
       let expected = PAINT;
       if (type === 'PICT') {
         const L = G('pictImageLayout')(data);
@@ -119,7 +121,7 @@ for (const path of have) {
         ok = check('a block was made transparent', paint(0), () => [0, 0, 0, 0]) && ok;
         const P = G('rsrcImagePlanes')(type, data), hid = write(paint(0));
         // Only where the pixel was shown: a hidden pixel with its bit set is
-        // a cursor's inverted pixel (crsr 175 has some), and is left as it was.
+        // a cursor's inverted pixel (crsr 175 has some), to be left as it was.
         let set = false;
         if (P.ink) for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++)
           if (was.px[(y * W + x) * 4 + 3] && x < (P.ink.W || W) && y < (P.ink.H || H) && (hid[P.ink.off + y * P.ink.rb + (x >> 3)] >> (7 - (x & 7))) & 1) set = true;

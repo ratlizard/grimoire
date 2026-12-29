@@ -1,24 +1,25 @@
-// smoke_boot.mjs -- what every part of the UI smoke starts from: the page
+// smoke_boot.mjs -- the start of every part of the UI smoke: the page
 // loaded into a small DOM, the archive fed through parseArchiveBytes, and
-// the helpers the parts drive it with. viewer_smoke.mjs is the runner; the
+// the parts' helpers. viewer_smoke.mjs is the runner; the
 // parts are smoke_galleries.mjs, smoke_atlas.mjs, smoke_rules.mjs,
 // smoke_edits.mjs, smoke_saves.mjs and smoke_installer.mjs, cut out of the
 // one 4,100-line file on 18 September 2026 at the points where the open file
 // changes, so each can run as a separate process and the six run side by side.
 //
-// Importing this module does the boot: it reads the arguments, builds the
-// DOM, runs the page's scripts and opens the archive, once per process. A
+// The boot is done by importing this module, once per process: reading
+// the arguments, building the DOM, running the page's scripts and opening
+// the archive. A
 // part imports it and drives on; the runner imports it and then the parts.
 //
 // This is a stand-in, not a browser. It is deliberately strict where that
 // catches real mistakes (unknown getElementById targets are recorded,
-// appendChild(undefined) throws) and lax where the browser's behaviour does
+// appendChild(undefined) throws) and lax where the browser's behavior does
 // not change the outcome (layout, painting, fonts). browser_check.mjs is
 // the page in a real browser.
 //
 // The DOM below is a stand-in, not a browser. It is deliberately strict where
 // that catches real mistakes (unknown getElementById targets are recorded,
-// appendChild(undefined) throws) and lax where the browser's behaviour does
+// appendChild(undefined) throws) and lax where the browser's behavior does
 // not change the outcome (layout, painting, fonts).
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -77,8 +78,8 @@ class El {
     // className and classList are ONE set of classes, as they are in a
     // browser. They were once two: `cell.className = 'cell propCell'` left
     // classList empty, so anything that tested classList.contains('cell') --
-    // which is how the gallery finds its cells for sorting and filtering
-    // -- saw nothing at all and silently did nothing.
+    // the test for the gallery's cells in sorting and filtering -- saw
+    // nothing at all and silently did nothing.
     this.classList = {
       add: (...c) => c.forEach(x => x && this._classes.add(x)),
       remove: (...c) => c.forEach(x => this._classes.delete(x)),
@@ -110,7 +111,7 @@ class El {
   }
   get innerHTML() { return this._html; }
   appendChild(c) {
-    if (!c || !(c instanceof El)) throw new TypeError('appendChild called with ' + c);
+    if (!c || !(c instanceof El)) throw new TypeError('the wrong argument for appendChild, ' + c);
     // A node that already has a parent MOVES, as in a browser. Without this
     // applyGalleryArrangement, which re-appends the gallery's cells to
     // put them in order, left the grid holding every cell twice per pass --
@@ -169,7 +170,7 @@ class El {
     return this.tagName === sel.toUpperCase();
   }
   querySelectorAll(sel) {
-    // Only the shapes this file uses: "tag", ".class", "#id .class".
+    // Only the shapes in this file: "tag", ".class", "#id .class".
     const parts = String(sel).split(/\s+/).filter(Boolean);
     const last = parts[parts.length - 1];
     let scope = [this];
@@ -214,11 +215,11 @@ const documentStub = {
   getElementById(id) {
     // An id nobody has created yet returns null, as a browser would give: the
     // page's create-if-absent branches (ensureDetailLens, the map layers,
-    // the inspector boxes) have to run for the element to have the id, the
-    // inline style and the tag the page gives it. This used to hand back a
-    // placeholder div instead, which meant the lens under test was a bare
-    // div that had never been through ensureDetailLens -- so its cssText was
-    // empty and the max-width check failed on a page that was right.
+    // the inspector boxes) have to run for the element to have its id,
+    // inline style and tag from the page. With a placeholder div here
+    // instead, the lens under test was a bare div that had never been
+    // through ensureDetailLens -- so its cssText was empty, and there was a
+    // max-width failure on a page that was right.
     if (!REGISTRY.has(id)) { missingIds.add(id); return null; }
     return REGISTRY.get(id);
   },
@@ -292,7 +293,7 @@ try {
   new vm.Script(js + '\n;window.__peek = function(n){ return eval(n); };\n', { filename: htmlPath })
     .runInContext(ctx);
 } catch (e) {
-  console.error('FATAL: script body threw while loading: ' + e.message);
+  console.error('FATAL: script body threw while loading. The error was ' + e.message);
   process.exit(1);
 }
 const peek = n => ctx.__peek(n);
@@ -310,9 +311,9 @@ try {
 const status = REGISTRY.get('sourceStatus').textContent;
 console.log(`  parseArchiveBytes: ${Date.now() - t0} ms — status "${status.slice(0, 80)}"`);
 /* The application beside the data file, as the site's default path has it:
-   the installer has both, and adoptArchive opens the application out of
-   it. Since 24 September 2026 the names that the listings print (the syscalls,
-   the character flags) are read out of it, so a smoke without it would be
+   the installer has both, and in adoptArchive the application is opened out of
+   it. Since 24 September 2026 the names in the listings (the syscalls, the
+   character flags) are read out of it, so a smoke without it would be
    testing the fallback everywhere. SMOKE_NO_APP=1 leaves it out; the
    installer part checks the fallback by clearing it. */
 try {
@@ -333,9 +334,9 @@ export function withoutApp(fn) {
   ctx.APP_DATA = null; ctx.APP_RSRC = null; ctx.APP_RSRC_RAW = null; ctx.APP_PEF = null;
   try { return fn(); } finally { [ctx.APP_DATA, ctx.APP_RSRC, ctx.APP_RSRC_RAW, ctx.APP_PEF] = keep; }
 }
-if (!/Loaded:/.test(status)) fail('status line', 'did not report a load: ' + status);
+if (!/Loaded:/.test(status)) fail('status line', 'did not report a load. Found ' + status);
 if (!ctx.__peek('ARCHIVE.index').filter(m => m[0]).length) fail('master index', 'no subindexes');
-// The open archive, read afresh each time: parseArchiveBytes replaces the
+// The open archive, read each time: parseArchiveBytes replaces the
 // object, and every reload and edit below goes through it.
 const A = () => ctx.__peek('ARCHIVE');
 
@@ -379,9 +380,9 @@ export function blockTaker(url) {
 export function finish(parts) {
   while (rafQueue.length) { const cb = rafQueue.shift(); try { cb(0); } catch (e) { fail('rAF callback', e); } }
   const qf = peek('QUIET_FAILURES');
-  console.log(`  quiet failures over the drive: ${qf.size} distinct`);
+  console.log(`  quiet failures over the drive, ${qf.size} distinct`);
   for (const [m, v] of [...qf].sort((a, b) => b[1].count - a[1].count).slice(0, 12)) console.log(`    ${v.count}x ${m.slice(0, 110)}${v.where ? '  <- ' + v.where.replace(/^\s*at /, '').slice(-70) : ''}`);
-  if (missingIds.size) console.log('  ids looked up but not in the markup: ' + [...missingIds].join(', '));
+  if (missingIds.size) console.log('  ids looked up but not in the markup, ' + [...missingIds].join(', '));
   if (ctx.__alerts.length) console.log('  alert() calls: ' + ctx.__alerts.length);
   const which = parts.length ? parts.join(', ') : 'all parts';
   console.log(tally.failures ? `\nFAIL — ${tally.failures} problem(s) (${which})` : `\nviewer smoke (${which}): clean in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

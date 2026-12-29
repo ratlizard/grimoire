@@ -10,12 +10,12 @@
    Data.rsrc", and "Cythera Data/" as a file of this Mac with its resource
    fork and Finder type set, which is what the workbench's
    tools/infinite-mac-disk/rebuild.sh --add accepts to put it on a disk image.
-   It prints a line per resource changed and what the table did not reach,
-   by resource; --missing prints every piece left in English by its hash,
-   which is the list a translator works down. --program also writes the
-   program in Spanish (translateProgram) from its two forks, as "Cythera" beside
+   Its output is a line per changed resource and the pieces outside the table,
+   by resource; with --missing it is every piece left in English by its hash, a
+   translator's working list. With --program there is also the program in
+   Spanish (translateProgram) from its two forks, as "Cythera" beside
    the data file in the same three forms, and gives the names in the data file their
-   articles, which the translated program leaves to them; --fixes id,id
+   articles, left to them in the translated program; --fixes id,id
    applies those program fixes (js/delv-appfixes.js) in the same pass. What it writes is the
    game's data changed and goes in no repository. (29 September 2026.) */
 import {readFileSync, writeFileSync, mkdirSync, existsSync} from 'node:fs';
@@ -79,7 +79,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (out.program) { for (const l of out.program.log) console.log('  ' + l); console.log(`  the program: ${out.program.done} pieces, ${out.program.missing.length} left in English`); }
   const r = out.report, byRes = new Map();
   for (const m of r.missing) byRes.set(m.resid, (byRes.get(m.resid) || 0) + 1);
-  console.log(`  translated ${r.done} pieces and ${r.keys} keyword lists; ${r.missing.length} pieces left in English in ${byRes.size} resources; ${r.unused.length} entries of the table matched nothing`);
+  console.log(`  translated ${r.done} pieces and ${r.keys} keyword lists. ${r.missing.length} pieces left in English in ${byRes.size} resources. ${r.unused.length} entries of the table are for no piece`);
   for (const u of r.unused) console.log('  unused: ' + (typeof u.resid === 'number' ? '0x' + u.resid.toString(16).toUpperCase() : u.resid) + ' ' + u.hash);
   if (process.argv.includes('--missing')) for (const m of r.missing) console.log('  missing: ' + (typeof m.resid === 'number' ? '0x' + m.resid.toString(16).toUpperCase().padStart(4, '0') : m.resid) + ' ' + m.hash + ' ' + m.kind);
 }

@@ -3,10 +3,11 @@
    One of the fourteen js/page-*.js files that were index.html's inline
    script until 16 September 2026, cut at the section banners it had and
    nowhere else, so every function is where it was in the one file. The
-   page's furniture is in this tier: js/mac-*.js have nothing of Cythera in
-   them, js/delv-*.js cover the formats but not the page, and these cover
-   both. They are classic scripts, never modules, because the page has to
-   work from a file:// origin, and they share one global scope, so a name
+   page's furniture is in this tier: js/mac-*.js are the general Mac
+   formats with nothing of Cythera in them, js/delv-*.js are Cythera's
+   formats without the page, and these are both. They are classic scripts,
+   never modules, because the page is also for a file:// origin, and they
+   share one global scope, so a name
    declared in any of them is reachable from all. The order matters only to
    a statement that runs at load time, which sees what loaded before it; the
    one such statement that needed a later file, the brand line, stayed in
@@ -15,15 +16,14 @@
 /* ---------------------------------------------------------------------------
    Bulk export
    ---------------------------------------------------------------------------
-   Everything decoded here could be saved one resource at a time and only one
-   resource at a time: 160 tile sheets meant 160 clicks. This writes the whole
-   open gallery as a .zip -- PNG for art, WAV for sound, MIDI for music, the
-   decoded listing plus the raw bytes for everything else, and an index.txt
-   that describes each file.
+   The whole open gallery as a .zip -- PNG for art, WAV for sound, MIDI for
+   music, the decoded listing plus the raw bytes for everything else, and an
+   index.txt with a line about each file. Saved one resource at a time, 160
+   tile sheets would be 160 clicks.
 
    Store-only (no compression): the PNGs and WAVs are already compressed or
-   near-incompressible, a stored archive needs no deflate implementation, and
-   the CRC-32 it does need is the one the PNG writer above already has.
+   near-incompressible, a stored archive is possible without a deflate
+   implementation, and its CRC-32 is the one in the PNG writer above.
 --------------------------------------------------------------------------- */
 // buildZip, dlBlob and safeFileName are in js/mac-export.js: the resource
 // fork browser grew the same store-only ZIP writer, field for field.
@@ -115,8 +115,8 @@ async function exportGallery() {
 
    A tile is the right shape for artwork and the wrong shape for a hundred
    near-identical rows of text, which is what the script and dialogue galleries
-   are. The list gives each entry a line, the name at reading size and its id
-   and facts beside it.
+   are. In the list an entry is one line, with the name at reading size and
+   its id and facts beside it.
 --------------------------------------------------------------------------- */
 window.GALLERY_SORT = 'archive';
 
@@ -150,7 +150,7 @@ function applyGalleryArrangement() {
 
   const cells = Array.from(grid.children).filter(c => c.classList && c.classList.contains('cell'));
   if (!cells.length) return;
-  // The order the gallery built, captured once so "as the file has them"
+  // The gallery's first order, captured once so that the file's order
   // can be restored exactly, headings and all.
   if (!grid._origOrder || grid._origOrder.length !== grid.children.length ||
       grid._origOrder[0] !== grid.children[0]) {
@@ -200,8 +200,8 @@ function applyGalleryArrangement() {
 }
 
 // --- Tile-sheet shapes and grid lines ---------------------------------
-// The sheet is stored as one 32x512 column; the 4x4 grid the gallery draws
-// is already a presentation choice, so the choice is now the reader's:
+// The sheet is stored as one 32x512 column, and the 4x4 grid in the
+// gallery is already a presentation choice, so the choice is the reader's:
 // grid, the native column, one row, or the sixteen tiles set apart.
 window.SHEET_SHAPE = 'grid';
 window.SHEET_GRIDLINES = false;
@@ -232,12 +232,12 @@ function drawSheetGridlines(canvas, W, H, mode) {
 // with a separate indexed-PNG download. The overlay is one div; clicking
 // anywhere on it, or Escape, puts it away.
 /* What a tile is to the file, under its picture: the sheet it is cut from,
-   the prop type whose base it is, and every class that draws it at an aspect
-   -- a class at aspect n draws its base tile + n, on its sheet -- with how
-   often the file places that class at that aspect. A chip opens the item at
-   that aspect, where the prop record shows the picture, or the prop type's
-   page. A picture no class owns (orphanItemArt) is marked as owned by no
-   class. */
+   the prop type whose base it is, and every class with this picture at an
+   aspect -- a class's picture at aspect n is its base tile + n, on its sheet
+   -- with how often that class is in the file at that aspect. A chip is a
+   link to the item at that aspect, with the picture on its prop record, or
+   to the prop type's page. A picture no class owns (orphanItemArt) is marked
+   as owned by no class. */
 function tileFactsHTML(tileId, opts) {
   const rows = [];
   const sheet = 0x8E00 + (tileId >> 4);
@@ -265,8 +265,9 @@ function tileFactsHTML(tileId, opts) {
   try { orphan = orphanItemArt().some(o => o.tile === tileId); } catch (e) { orphan = false; }
   if (orphan) rows.push('<div class="partsNote" style="color:#f0ede4">This picture is in no class and on no map.</div>');
   // The index is built on the first zoom of a visit, from every map and
-  // script. That zoom opens with a "Reading" line in place of the answer,
-  // and showSpriteZoom fills the facts in a frame later (`ready` false).
+  // script. In that zoom there is a "Reading" line in place of the
+  // answer, and the facts are filled in a frame later in showSpriteZoom
+  // (`ready` false).
   let used = null;
   const ready = !!DERIVED.TILE_USES || !!opts && !!opts.build;
   if (ready) try { used = tileUsesHTML(tileId, baseOf.concat(atAspect)); } catch (e) { quiet(e, 'the routes of tile ' + tileId); }
@@ -275,17 +276,19 @@ function tileFactsHTML(tileId, opts) {
   return opts && opts.withState ? { html, ready } : html;
 }
 
-/* Where one tile is in the file (buildTileUses has every route and why),
-   as a line above the zoom's links and a strip a route under them. The
-   line is the answer to "is this tile used?": a count for each route, as
-   field labels, or that the file has the tile on no route. Each count is
+/* Where one tile is in the file (every route, and the reasons, are at
+   buildTileUses), as a line above the zoom's links and a strip a route
+   under them. The line is about whether the tile is in use at all: a
+   count for each route, as field labels, or that the tile is on no route
+   in the file. Each count is
    of the concepts on that route, never of copies (the maintainer, 14
    December 2026): maps, not squares; an item or prop class, not each
    record of it in the zones; scripts, not lines. For a tile on some route
    out of the index's reach (a creature's walk frames, a class with an
    aspect change in its script, a New with an aspect from a calculation),
-   the line gives that route in place of "none", since the index cannot
-   rule it out. `classes` are the classes with this tile at some aspect,
+   that route is in the line in place of "none", since it cannot be
+   ruled out from the index. `classes` are the classes with this tile at
+   some aspect,
    from tileFactsHTML. */
 function tileUsesHTML(tileId, classes) {
   const { byTile, newByClass } = buildTileUses();
@@ -298,8 +301,9 @@ function tileUsesHTML(tileId, classes) {
   if (u.squares.length) rows.push(partsStrip('Maps', u.squares.map(squareChip)));
   field('Roofs', u.roofs.length);
   if (u.roofs.length) rows.push(partsStrip('Roofs', u.roofs.map(squareChip)));
-  // An item or prop chip opens the first square of its class with this
-  // tile, or its prop list where the only ones are carried.
+  // The chip of an item or a prop is a link to the first square of its
+  // class with this tile, or to its prop list where the only ones are
+  // carried.
   const classChip = e => relChip({ js: e.x !== null ? 'showSquareOnMap(' + (e.resid - 0x100) + ',' + e.x + ',' + e.y + ')' : 'jumpToResource(' + e.resid + ')',
     main: propDisplayName(e.pt) || 'prop type ' + e.pt, sub: 'aspect ' + e.aspect, icon: relIconURL({ icon: e.pt }), title: trailForResid(e.resid) });
   field('Items', u.items.length);
@@ -382,7 +386,8 @@ function showSpriteZoom(tileId, label) {
     f.innerHTML = facts.html;
     ov.appendChild(f);
     // Two frames, so the browser paints the zoom and its "Reading" line
-    // before the index build starts. A zoom closed in between builds nothing.
+    // before the index is built. If the visitor closes the zoom in between,
+    // nothing is built.
     if (!facts.ready) {
       const raf = window.requestAnimationFrame || (cb => setTimeout(cb, 16));
       raf(() => raf(() => {
@@ -394,9 +399,10 @@ function showSpriteZoom(tileId, label) {
   const gif = document.createElement('button');
   gif.className = 'secondary';
   gif.textContent = 'Download GIF';
-  /* A tile that moves, moving: the eight phases of the map's clock, each
-     the tile's picture for that phase (0xF001's frames, animatedTile) in
-     the palette as it stands then (cycledPalette), on the map's 140 ms.
+  /* A moving tile, in motion: the eight phases of the map's clock, each
+     with the tile's picture for that phase (0xF001's frames,
+     animatedTile) in the palette as it stands then (cycledPalette), on
+     the map's 140 ms.
      The panel showed and saved the resting picture alone (the maintainer,
      6 October 2026). The PNG is the phase on screen when it is pressed. */
   const moves = !!window.PALETTE_ANIM && tileIsAnimated(tileId);
@@ -535,11 +541,11 @@ let _ditherSrc = null;      // the loaded Image, kept so sliders re-render
 /* To the canvas page and back. The picture on screen goes over as a PNG
    through localStorage under one key, and canvas.html opens it on load;
    its file menu's "Send back to Grimoire" puts the result under another,
-   which the storage event delivers here and the ditherizer uses as its
-   source, aimed at the resource it came from. Two pages of one origin,
-   no server, no clipboard. A portrait comes back into its resource; any
-   other picture comes back into the ditherizer, which writes portraits
-   only. */
+   which the storage event delivers here, as the source for the
+   ditherizer, aimed at its first resource. Two pages of one origin, no
+   server, no clipboard. A portrait comes back into its resource, and
+   any other picture comes back into the ditherizer, which writes
+   portraits only. */
 /* The picture as it is in the file: a tile sheet as its 128×128 grid whatever
    the shape on screen, with no lines over it and the animated colors at their
    first step. Until 28 December 2026 the picture on screen went over. A
@@ -570,7 +576,7 @@ function sendToCanvas() {
     if (rest) st.getContext('2d').putImageData(new ImageData(rest.rgba, rest.W, rest.H), 0, 0);
     else st.getContext('2d').drawImage(canvas, 0, 0);
     localStorage.setItem('grimoire.handoff', JSON.stringify({ resid, subn: window.CUR_SUBN, name: labelFor(resid) || ('0x' + resid.toString(16).toUpperCase()), png: st.toDataURL('image/png'), idx: rest ? window.btoa(Array.from(rest.image, v => String.fromCharCode(v)).join('')) : null, w: st.width, at: Date.now() }));
-  } catch (e) { setStatus('The page could not hand the picture over: ' + e.message, true); return; }
+  } catch (e) { setStatus('Unsent picture: ' + e.message, true); return; }
   window.open('canvas.html', 'colorcyclecanvas');
 }
 function receiveFromCanvas() {
@@ -598,14 +604,13 @@ function receiveFromCanvas() {
 }
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', e => { if (e.key === 'grimoire.return') receiveFromCanvas(); });
 
-/* Whether a picture stays off the colour-cycling ramps. Only a tile sheet
-   does, and only by choice (a tile is where water and lava are drawn on
-   purpose); on by default, and the last choice stays for the rest of the
-   visit (the maintainer, 22 September 2026). Every other kind used to keep
-   off them too, on the reasoning that a portrait on a cycling ramp would
-   shimmer with the sea; the maintainer said on 3 October 2026 that only a
-   tile sheet needs to, so a portrait, a strip, an icon or a free graphic
-   has the whole palette. */
+/* Whether a picture stays off the color-cycling ramps. That is only for a
+   tile sheet, and only by choice (a tile is where water and lava are drawn
+   on purpose). It is on by default, and the last choice stays for the rest
+   of the visit (the maintainer, 22 September 2026). A portrait on a
+   cycling ramp would shimmer with the sea, but the maintainer said on 3
+   October 2026 that this matters for a tile sheet alone, so a portrait, a
+   strip, an icon or a free graphic has the whole palette. */
 window.DITHER_SUBST = true;
 function ditherAllowAnimated() { return ditherKind() !== 'sheet' || !window.DITHER_SUBST; }
 function openDitherTool() {
@@ -670,10 +675,10 @@ function openDitherTool() {
 }
 
 /* The items a frame can be built of (itemFramePixels in
-   js/delv-graphics.js lays them out): every tile of every item the
-   Items sheet lists, from its prop type's base tile to the next type's,
-   the first tile of each name the tile-name table gives them, so the
-   food type offers its bread, cheese and grapes and a creature its
+   js/delv-graphics.js lays them out): every tile of every item on the
+   Items sheet, from its prop type's base tile to the next type's, as
+   the first tile of each of its names in the tile-name table. So the
+   food type is its bread, cheese and grapes, and a creature is its
    first frame. Named with the file's names, with the tile, since three
    swords share a name. */
 DERIVED.DITHER_ITEM_TILES = null;
@@ -719,9 +724,9 @@ function ditherSharedFrames() {
 }
 // Whose portraits wear a frame, by the file's names for them.
 function ditherFrameOwners(members) {
-  // characterName never comes back empty ("Character 206" for a slot with
-  // no name), so the fallback has to be chosen here: a portrait whose slot
-  // is empty is no one's and goes by its number.
+  // characterName is never empty ("Character 206" for a slot with no
+  // name), so the fallback has to be chosen here: a portrait whose slot is
+  // empty is no one's and goes by its number.
   const names = members.map(r => characterRecord(r - 0x87FF) ? characterName(r - 0x87FF) : '0x' + r.toString(16).toUpperCase());
   if (names.length > 4) return names.slice(0, 2).join(', ') + ' and ' + (names.length - 2) + ' more';
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
@@ -730,7 +735,7 @@ function ditherFrameOwners(members) {
    frames drawn empty: the hole is the run of index 0 (white, the cut-out
    slot) that does not touch the outside. 0x887E, Ur-Sylph's framed
    portrait, had a separate rule until 3 October 2026, its middle cleared
-   from the first ring of background colour in; it is one of a family with
+   from the first ring of background color in; it is one of a family with
    Ignae and Omen, whose shared frame is found by comparing the three like
    every other family's, which the maintainer asked for. The picture is
    cover-cropped into the hole's box and the frame painted over it. */
@@ -750,7 +755,7 @@ function ditherFrameMask(resid) {
   const d = decodeResource(ARCHIVE, b, 135, resid);
   const W = d.W, H = d.H, img = d.image;
   const hole = new Uint8Array(W * H);
-  // The hole is the largest run of one colour that does not touch the
+  // The hole is the largest run of one color that does not touch the
   // border: index 0 in 0x88A2, but 0x88F2 fills its window with index 17,
   // and looking for 0 there found nothing (the maintainer, 9 September
   // 2026). Each uniform region is flooded in one pass, and the biggest inner
@@ -782,14 +787,14 @@ function ditherFrameMask(resid) {
 }
 /* The ramp the five Seldane portraits are drawn in, read off them.
 
-   Reading every colour they hold brought the frames' browns and the walls'
-   greys with it, ninety indices (the maintainer, 9 September 2026), so the
+   Reading every color they hold brought the frames' browns and the walls'
+   grays with it, ninety indices (the maintainer, 9 September 2026), so the
    list was typed in instead: the green and blue ramps with the two cyans,
-   matched by colour. That was "too stepped" (22 September 2026), because a
-   photograph's colours landed on whichever green or blue was nearest. The
+   matched by color. That was "too stepped" (22 September 2026), because a
+   photograph's colors landed on whichever green or blue was nearest. The
    faces are one ramp of lightness in one family: black, the dark blues and
-   the grey-blues in the shadows, cyan 3 in the middle and cyan 11 in the
-   light. So the ramp is the colours the five use, inside the frame, in the
+   the gray-blues in the shadows, cyan 3 in the middle and cyan 11 in the
+   light. So the ramp is the colors the five use, inside the frame, in the
    blue-cyan hues (170 to 250 degrees, saturation from a tenth), with black,
    each used at least twenty times; the ditherer places a pixel on it by
    lightness (ditherByTone). */
@@ -825,7 +830,7 @@ function ditherDownloadGIF() {
   downloadGIF(d.W, d.H, frames, 140, 'cythera_dithered.gif');
 }
 
-/* Which resources a mode can write into. The kinds and their pages:
+/* The resources each mode can write. The kinds and their pages:
    portrait 135 (0x88xx, 64×64 DCG), landscape 131 (0x84xx, 288×32 DCG),
    icon 137 (0x8Axx, 32×16 raw indices), sheet 141 (0x8Exx, 32×512 DCG,
    sixteen tiles in a column), and a sized graphic 142 (0x8Fxx, a four-byte
@@ -855,8 +860,8 @@ function ditherFillTargets() {
    header is the decoder's read backwards: fourteen bits of width over four,
    two of the remainder, fifteen of height over two, one of its remainder,
    most significant first, and the DCG buffer is the width rounded up to
-   four. A sheet goes back from the 128×128 grid the page shows to the
-   32×512 column the file stores (reshapeTileSheetGrid's inverse). */
+   four. A sheet is turned back from the page's 128×128 grid into the
+   file's 32×512 column (reshapeTileSheetGrid's inverse). */
 function encodeGraphicResource(kind, W, H, indexed) {
   if (kind === 'icon') return indexed.slice(0, 32 * 16);
   if (kind === 'sheet') {
@@ -899,7 +904,7 @@ function renderDither() {
   }
   if (portrait) {
     W = H = 64;
-    // Cover crop: take the largest centred square.
+    // Cover crop: take the largest centered square.
     const side = Math.min(img.width, img.height);
     sx = (img.width - side) / 2; sy = (img.height - side) / 2;
     sw = sh = side;
@@ -1004,10 +1009,10 @@ function ditherReplace() {
 // Lockable is the class's marker for it since 19 September 2026: key 52
 // of its table, what `has_member Lockable` answers (classHasMember). A
 // name list stood here and differed from the file five times.
-// The key's prop type is still a number: nothing in a class table marks
-// "this is a key" -- the lock's side is UseLock (53), and the key class
-// has only ClassFlags 0x08, which it shares with the amulet and the
-// grimoire.
+// The key's prop type is still a number: there is no mark for "this is
+// a key" in a class table -- the lock's side is UseLock (53), and the
+// only thing in the key's class is ClassFlags 0x08, the same as for the
+// amulet and the grimoire.
 const KEY_PROPTYPE = 66;
 DERIVED.KEY_LOCK_INDEX = null;
 function buildKeyLockIndex() {
@@ -1067,26 +1072,24 @@ function lockLocationChip(l) {
     svEsc(l.name) + ', ' + svEsc(zone) + ' (' + l.rec.x + ',' + l.rec.y + ')</button>';
 }
 
-/* Open a map and land on one square: centred, ringed and inspected.
+/* Open a map and land on one square: centered, ringed and inspected.
 
-   Every link that points at a coordinate (a schedule's post, a passage's
-   destination, a teleporter, a key's door, "where X is") comes here. Two
-   of the three copies this replaces waited a fixed time after opening the
-   map -- 0 ms for the schedules, 900 ms for the rest -- and then set the
-   pan; the map's opening fit (restoreOrFitMap, on the frame after the
-   render) ran after the 0 ms one and undid it, and on a slow phone after
-   the 900 ms one too, which is why a link opened the zone and left the
-   reader at the fit. Now the opener stamps MAP_SETTLED when its fit or
-   restore has run, and the landing waits for that stamp, then zooms in to
-   a legible square if the fit left it smaller, centres, rings and
-   inspects. */
+   The landing for every link to a coordinate (a schedule's post, a
+   passage's destination, a teleporter, a key's door, "where X is"). A
+   fixed wait after opening the map before setting the pan is not enough:
+   at 0 ms the map's opening fit (restoreOrFitMap, on the frame after the
+   render) ran afterwards and undid it, and on a slow phone the same was
+   true at 900 ms, which left the reader at the fit. Instead MAP_SETTLED
+   is stamped when the opener's fit or restore has run. The landing waits
+   for that stamp, then zooms in to a legible square if the fit left it
+   smaller, centers, rings and inspects. */
 window.MAP_SETTLED = null;
 function whenMapSettled(mapResid, fn, tries) {
   const cm = window.CUR_MAP, vp = document.getElementById('mapViewport');
   const ready = cm && cm.resid === mapResid && vp && vp.clientWidth >= 40;
-  // The stamp makes the landing prompt; a map opened by a path that never
-  // stamps (already open, or a stub with no animation frame) still lands,
-  // after the old fixed wait.
+  // The stamp makes the landing prompt. On a path without a stamp
+  // (already open, or a stub with no animation frame) there is still a
+  // landing, after the fixed wait.
   if (ready && (window.MAP_SETTLED === mapResid || (tries || 0) >= 18)) { fn(cm, vp); return; }
   if ((tries || 0) < 100) setTimeout(() => whenMapSettled(mapResid, fn, (tries || 0) + 1), 50);
 }
@@ -1100,9 +1103,9 @@ function whenMapSettled(mapResid, fn, tries) {
    face beside it, which is small for its em.
    Left alone: anything already monospace by its element (pre, code, the
    listings' panes), form controls, whose text cannot contain a span, and a
-   node already inside .hex or .resid. textContent reads the same before
-   and after, which is what every check and every filter box reads. The
-   wrap is itself an insertion, and the walk skips it by its class. */
+   node already inside .hex or .resid. The textContent is the same
+   before and after, for every check and every filter box. The wrap is
+   itself an insertion, and the walk skips it by its class. */
 function installHexSweep() {
   if (typeof MutationObserver !== 'function' || !document.createTreeWalker || !document.body) return;
   const SKIP = 'pre, code, textarea, select, option, input, script, style, .hex, .resid, [contenteditable]';
@@ -1174,10 +1177,9 @@ function showSquareOnMap(mapResid, x, y) {
 }
 
 // --- An item's places, on the map itself ------------------------------
-// The zone chips on an item's detail used to open the map and leave the
-// finding to the reader. Now the map opens with every loose instance of
-// the item ringed and the view centred on the first, the same after-load
-// settle showCharacterOnMap uses.
+// The zone chips on an item's detail are links to the map with every
+// loose instance of the item ringed and the view centered on the first,
+// with the same after-load settle as in showCharacterOnMap.
 /* The squares a prop type is found on in one map's records: its square
    where it lies loose, and where it is inside something, the square of the
    container it is in (climbing through a pouch in a chest to the chest).
@@ -1238,7 +1240,8 @@ function updateGalleryTools() {
   if (exp) exp.style.display = galleryIsExportable() && currentMode === 'sheet' ? '' : 'none';
   const arr = document.getElementById('galleryArrange');
   if (arr) arr.style.display = inGallery ? 'flex' : 'none';
-  // Every gallery has the filter box, not just the three built from tables.
+  // The filter box is for every gallery, not just the three built from
+  // tables.
   const pw = document.getElementById('propFilterWrap');
   if (pw) pw.style.display = inGallery ? 'block' : 'none';
 
@@ -1246,10 +1249,10 @@ function updateGalleryTools() {
   if (sw) sw.style.display = (window.CUR_SUBN === 141 && inGallery) ? 'inline-flex' : 'none';
   const db = document.getElementById('ditherBtn');
   if (db) db.style.display = (window.CUR_SUBN === 135 && inGallery) ? '' : 'none';
-  // Edit bytes goes with any open resource, whatever it is shown as, a
-  // zone's map excepted: its bytes are a grid nobody edits as hex, and the
-  // maintainer took the button off the zone page on 6 October 2026. The
-  // prop list and the scripts the zone links to keep theirs.
+  // Edit bytes is for any open resource, whatever it is shown as, a zone's
+  // map excepted: its bytes are a grid nobody edits as hex, and the
+  // maintainer took the button off the zone page on 6 October 2026. It is
+  // still on the prop list and the scripts linked from the zone.
   const isZone = window.CUR_SUBN === 127;
   const eb = document.getElementById('editAnyBtn');
   if (eb) eb.style.display = (currentMode === 'single' && currentResid != null && !isZone) ? '' : 'none';
@@ -1258,7 +1261,7 @@ function updateGalleryTools() {
     const nb = document.getElementById(id);
     if (nb) nb.textContent = isZone ? zone : other;
   }
-  // Change code goes with a script, which is what it can relink.
+  // Change code is for scripts, the one kind it can relink.
   const cb = document.getElementById('editCodeBtn');
   if (cb) cb.style.display = (currentMode === 'single' && currentResid != null && window.LAST_DECODED && window.LAST_DECODED.isScript && window.LAST_DECODED.resid === currentResid) ? '' : 'none';
   // The undither preview goes with one picture of a kind the undither
@@ -1284,9 +1287,9 @@ function updateGalleryTools() {
    ---------------------------------------------------------------------------
    Every tile in a gallery was once decoded the moment the category changed:
    180 tile sheets, or 142 portraits, decompressed and drawn before anything
-   appeared. The retired resource fork browser had solved this with an
-   IntersectionObserver, and this is the same pattern with one observer for the
-   whole grid rather than one per tile (the map gallery had 42 of them).
+   appeared. The answer is an IntersectionObserver, as in the retired resource
+   fork browser, with one observer for the whole grid rather than one per tile
+   (42 of them in the map gallery).
 
    The observer is disconnected by stopAllViewActivity() when a view is torn
    down, so a gallery that is replaced does not leave its old tiles observed.
@@ -1327,7 +1330,7 @@ function updateSheetSummary() {
     (s.blank ? ', ' + s.blank + ' blank hidden' : '') +
     (pending > 0 ? ', ' + pending + ' still off screen' : '') +
     ' (' + s.total + ' total) in ' + (CATEGORY_NAMES[s.subn] || 'Unknown Category') + '.' +
-    (s.subn === 131 ? ' Each strip is a picture a script chooses for the status window (SetLandscapeImage), drawn over the sky for the time of day, or with no sky where the script gives a negative number. Each cell shows which zones and rooms use it.' : '');
+    (s.subn === 131 ? ' Each strip is a picture for the status window from a script (SetLandscapeImage). Behind it is the sky for the time of day. After a negative number in the script there is no sky. Its zones and rooms are in its cell.' : '');
 }
 
 function renderContactSheet() {
@@ -1447,11 +1450,12 @@ function renderContactSheet() {
       okCount++;
     }
     refreshLabelLegend();
-  out.textContent = "Gallery: " + okCount + " sound resources found. Click a tile to play.";
+  out.textContent = "Gallery: " + okCount + " sound resources. Click a tile to play.";
     return;
   } else if (isText) {
     /* A script read for its code (scriptPaneFor) is a row, not a tile: its
-       name, id and class, the first of its prose, and what its code calls.
+       name, id and class, the first of its prose, and the calls in its
+       code.
        The tile was 84 px square with the text at 10 or 11 px and cut after
        four lines, and for a script without strings it read "(binary, 153
        bytes)"; a hundred scripts of one class are a list to be read down,
@@ -1535,7 +1539,7 @@ function renderContactSheet() {
       okCount++;
     }
     refreshLabelLegend();
-  out.textContent = "Gallery: " + okCount + " text/data resources found.";
+  out.textContent = "Gallery: " + okCount + " text/data resources.";
     return;
   }
 
@@ -1563,13 +1567,12 @@ function renderContactSheet() {
     const metaDiv = document.createElement('div');
     metaDiv.className = 'listMeta'; metaDiv.textContent = fmtBytes(rlen);
     cell.appendChild(metaDiv);
-    // A landscape is chosen at run time: a zone's entry script picks its
-    // strip with SetLandscapeImage, and the game draws it in the status
-    // window. The zones that use this one are the cell's label, since the
-    // file gives a strip no name: until 6 October 2026 the label
-    // read "none" with the zones a third line under the id, set like an id
-    // and joined with semicolons, which the maintainer called oddly
-    // labelled. With or without a sky is on the strip's page.
+    // A landscape is chosen at run time, with SetLandscapeImage in a
+    // zone's entry script, for the status window. The zones that use this
+    // one are the cell's label, since a strip is without a name in the
+    // file. A label of "none" with the zones a third line under the id,
+    // set like an id and joined with semicolons, was oddly labeled to the
+    // maintainer. With or without a sky is on the strip's page.
     if (subn === 131) {
       let zones = [];
       try { zones = landscapeZones(resid); } catch (e) { zones = []; }
@@ -1615,7 +1618,7 @@ function renderContactSheet() {
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#500'; ctx.fillRect(0,0,32,32);
         canvas.style.width = '48px'; canvas.style.height = '48px';
-        cell.title = 'The page could not decode this: ' + err.message;
+        cell.title = 'Undecodable: ' + err.message;
         sheetStats.err++;
       }
       updateSheetSummary();
@@ -1637,11 +1640,11 @@ function renderContactSheet() {
 /* ---------------------------------------------------------------------------
    Keyboard
    ---------------------------------------------------------------------------
-   The file had no key handlers at all: every gallery tile was a <div> with an
-   onclick, so nothing in it could be reached, opened or stepped through
-   without a mouse. Rather than edit the seven functions that build tiles, the
-   grid is watched and any `.cell` that appears is given the button semantics
-   it always behaved like -- which also covers galleries added later.
+   Every gallery tile is a <div> with an onclick, so without key handlers
+   nothing in it can be reached, opened or stepped through except with a
+   mouse. Rather than edit the seven functions that build tiles, the grid is
+   watched and any `.cell` that appears is given the button semantics it
+   always behaved like -- which also covers galleries added later.
 --------------------------------------------------------------------------- */
 function enhanceCellsForKeyboard(root) {
   for (const cell of root.querySelectorAll('.cell')) {
@@ -1659,11 +1662,11 @@ function enhanceCellsForKeyboard(root) {
   }
 }
 
-/* Something that scrolls sideways shows it at its right edge while there is
-   more past it: the class is the whole of what the script sets, and the
-   stylesheet draws the fade (.ftabRow::after, .tableScroll.moreRight). A tab
-   row is watched when it is rendered (renderTabRow); a table wrapper when
-   the sheet that built it lands in the grid (the observer at boot). */
+/* Something that scrolls sideways is marked at its right edge while there is
+   more past it: only the class is set from the script, and the fade is in
+   the stylesheet (.ftabRow::after, .tableScroll.moreRight). A tab row is
+   watched when it is rendered (renderTabRow), and a table wrapper when its
+   sheet lands in the grid (the observer at boot). */
 function scrollHintUpdate(el) {
   const more = el.scrollWidth - el.clientWidth - el.scrollLeft > 2;
   if (el.classList.toggle('moreRight', more) !== more) el.classList.toggle('moreRight', more);
@@ -1734,20 +1737,20 @@ function tabRowMouseScroll(el) {
   el.addEventListener('click', e => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
-/* A sheet's table reads as cards on a phone. A wide table used to slide
-   sideways, so a bark's line or a rule's note started off the screen and a
-   reader scrolled a row at a time to see which column a cell was in (the
-   maintainer, 13 and 22 September and 2 October 2026). This gives each cell
-   its column's heading as data-label; the stylesheet, under 641px, sets a
-   row out as a card: the first cell its title, every other cell a line of
-   "heading  value" (table.asCards in index.html). Only the sheets' tables,
-   .mechTable and .vocabTable with a header row, and the Data tab's two of
-   prose (.cheatTable, the preferences record, and .cardTable, what a saved
-   game has): the Data tab's other byte and record tables (.forkTable) and
-   a table whose columns are mostly figures are read down a column, and keep
-   their grid and the sideways scroll. A
-   table is labelled once and again when its row count changes, since some
-   grow a page at a time. */
+/* A sheet's table is a set of cards on a phone. A wide table that slides
+   sideways puts a bark's line or a rule's note off the screen, and a reader
+   has to scroll a row at a time to see which column a cell is in (the
+   maintainer, 13 and 22 September and 2 October 2026). Here each cell is
+   given its column's heading as data-label. In the stylesheet, under 641px,
+   a row is a card: the first cell is its title, and every other cell is a
+   line of "heading  value" (table.asCards in index.html). Only the sheets'
+   tables, .mechTable and .vocabTable with a header row, and the Data tab's
+   two of prose (.cheatTable, the preferences record, and .cardTable, the
+   contents of a saved game). The Data tab's other byte and record tables
+   (.forkTable) and a table whose columns are mostly figures are read down a
+   column, and keep their grid and the sideways scroll. A table is labeled
+   once and again when its row count changes, since some grow a page at a
+   time. */
 function tableCardsLabel(table) {
   const rows = table.tBodies.length ? table.tBodies[0].rows : null;
   if (!rows) return;
