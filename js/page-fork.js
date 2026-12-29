@@ -853,7 +853,7 @@ function installDialogueBox() {
       b += A[n >> 18] + A[(n >> 12) & 63] + (i + 1 < png.length ? A[(n >> 6) & 63] : '=') + (i + 2 < png.length ? A[n & 63] : '=');
     }
     const t = top, w = side;
-    const css = rule + '.tabSheet { border-width:' + t + 'px ' + w + 'px. Border-image-source:url(data:image/png;base64,' + b + '). Border-image-slice:' + t + ' ' + w + '. Border-image-repeat:repeat; }\n';
+    const css = rule + '.tabSheet { border-width:' + t + 'px ' + w + 'px;border-image-source:url(data:image/png;base64,' + b + ');border-image-slice:' + t + ' ' + w + ';border-image-repeat:repeat; }\n';
     style.textContent = out.css = css;
     out.frame = true;
   }).catch(() => {});

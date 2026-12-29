@@ -421,7 +421,7 @@ if (take()) try {
   // The quest flag in Alaric's first condition opens the scripts with its
   // sets and tests, since there is no name for a flag in the files to
   // show instead.
-  else if (!(() => { const l = (ctx.COUNT_LISTS || []).find(c => /^Quest flag 0: \d+ scripts? sets? it/.test(c.title)); return l && l.chips.length && /showCountList\(/.test(cardHTML('sched-2')); })())
+  else if (!(() => { const l = (ctx.COUNT_LISTS || []).find(c => /^Quest flag 0: \d+ setting scripts?/.test(c.title)); return l && l.chips.length && /showCountList\(/.test(cardHTML('sched-2')); })())
     fail('schedules', 'Alaric\u2019s quest flag 0 links to nothing. Found ' + JSON.stringify((ctx.COUNT_LISTS || []).filter(c => /^Quest flag 0/.test(c.title)).map(c => c.title)));
   else if (!/if quest value 3 is 3[\s\S]*if a post above applies then none below do[\s\S]*off every map if Pelagon has flag 0/.test(pel))
     fail('schedules', 'Pelagon\u2019s schedule is not read as a program. Found ' + pel.slice(0, 300));

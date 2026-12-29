@@ -48,7 +48,7 @@ if (savePath && !onlyCat) {
       fail('saved game', 'the Finder identity for exports is ' + JSON.stringify(f) + ', expected DelP under “' + savedAs + '”');
     ctx.showCategory('WORLD');
     const bar = REGISTRY.get('atlasBar');
-    if (!bar || !/no world map/.test(bar.innerHTML)) fail('saved game', 'the World tab does not say there is no world map');
+    if (!bar || !/without a world map/.test(bar.innerHTML)) fail('saved game', 'the World tab does not say there is no world map');
     let bad = 0;
     for (const v of CATEGORY_VALUES) { try { if (!ctx.showCategory(v)) bad++; } catch (e) { bad++; if (bad <= 2) fail('saved game gallery ' + v, e); } }
     if (bad) fail('saved game', bad + ' galleries failed');

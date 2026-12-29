@@ -299,7 +299,7 @@ if (all) expectThrows('a program patched already', () => ctx.applyAppFixes({ dat
 // The 68K half rejects by itself: its program patched already, and a byte
 // of a site that is not the expected one, each naming the fix.
 const spec68 = rf => ctx.resourceForkSpec(ctx.openResourceFork(rf));
-if (all) expectThrows('a 68K program patched already', () => ctx.applyApp68kFixes(spec68(all.rsrc), names68), /not what the fix expects|gives an A5 world/);
+if (all) expectThrows('a 68K program patched already', () => ctx.applyApp68kFixes(spec68(all.rsrc), names68), /is not the expected code|gives an A5 world/);
 const site68 = T68.caves[0], bentR = spec68(rsrc);
 const segR = bentR.resources.find(r => r.type === 'CODE' && r.id === site68.seg);
 segR.data = Uint8Array.from(segR.data); segR.data[site68.site] ^= 1;

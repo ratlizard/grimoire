@@ -3240,7 +3240,7 @@ function basketEdits() {
 function basketDescription() {
   const bits = [];
   const chosen = dataFixChosen();
-  if (chosen.length) bits.push(dataFixDescription(chosen).replace(/^Fixes to Cythera chosen with Grimoire: /, 'fixes: ').replace(/\.$/, ''));
+  if (chosen.length) bits.push(dataFixDescription(chosen).replace(/^Cythera fixes: /, 'fixes: ').replace(/\.$/, ''));
   if (basketEdits().resids.length) bits.push('the edits on this site');
   for (const p of window.PATCH_BASKET.parts) bits.push(p.label);
   let d = 'Made with Grimoire: ' + bits.join(', ') + '.';

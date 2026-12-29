@@ -616,7 +616,7 @@ function buildCharacterLayer() {
   if (!ov) {
     ov = document.createElement('canvas');
     ov.id = 'charLayer';
-    ov.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:2;';
+    ov.style.cssText = 'position:absolute;top:0;left:0;image-rendering:pixelated;pointer-events:none;z-index:2;';
     wrap.appendChild(ov);
   } else if (ov.parentNode !== wrap) {
     wrap.appendChild(ov);
@@ -1636,7 +1636,7 @@ function ensureRoofLayer() {
     rc.id = 'roofLayer';
     // Above the terrain and the props, below the marks and the characters: a
     // roof hides what is under it, which is the point of being able to lift it.
-    rc.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:3;';
+    rc.style.cssText = 'position:absolute;top:0;left:0;image-rendering:pixelated;pointer-events:none;z-index:3;';
     wrap.appendChild(rc);
   } else if (rc.parentNode !== wrap) wrap.appendChild(rc);
   return rc;
@@ -1757,7 +1757,7 @@ function ensureMarkLayer() {
   if (!mc) {
     mc = document.createElement('canvas');
     mc.id = 'markLayer';
-    mc.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:4;';
+    mc.style.cssText = 'position:absolute;top:0;left:0;image-rendering:pixelated;pointer-events:none;z-index:4;';
     wrap.appendChild(mc);
   } else if (mc.parentNode !== wrap) wrap.appendChild(mc);
   return mc;
@@ -2340,7 +2340,7 @@ function ensureLightLayer() {
   if (!lc) {
     lc = document.createElement('canvas');
     lc.id = 'lightLayer';
-    lc.style.cssText = 'position:absolute. Top:0. Left:0. Image-rendering:pixelated. Pointer-events:none. Z-index:3;';
+    lc.style.cssText = 'position:absolute;top:0;left:0;image-rendering:pixelated;pointer-events:none;z-index:3;';
     wrap.appendChild(lc);
   } else if (lc.parentNode !== wrap) {
     wrap.appendChild(lc);
@@ -3764,9 +3764,9 @@ function ensureDetailLens() {
     // scale about the element's center would swing it off the map.
     // opacity + transition: the lens fades in over the budgeted base and
     // fades out again, rather than the map snapping between two resolutions.
-    lens.style.cssText = 'position:absolute. Top:0. Left:0. Pointer-events:none. Z-index:5; ' +
-                         'display:none. Image-rendering:pixelated. Max-width:none. Max-height:none; ' +
-                         'transform-origin:0 0. Opacity:0. Transition:opacity 1.5s ease;';
+    lens.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;z-index:5;' +
+                         'display:none;image-rendering:pixelated;max-width:none;max-height:none;' +
+                         'transform-origin:0 0;opacity:0;transition:opacity 1.5s ease;';
     vp.appendChild(lens);
   }
   return lens;

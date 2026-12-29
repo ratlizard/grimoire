@@ -318,7 +318,7 @@ const CHECKS = [
    grep: /css: [^\n]*/},
   {page: 'viewer', name: 'decoder snapshot', requiredInputs: [DATA],
    cmd: ['utilities/decoder_snapshot.mjs', 'index.html', DATA], grep: /SNAPSHOT \w+/,
-   expect: 'SNAPSHOT c534816b4b3c5dd8'},
+   expect: 'SNAPSHOT 894a512d06c58fe9'},
   // Synthetic on purpose: none of Cythera's twenty-one PICTs uses the
   // uncompressed 1-bit opcodes, so no snapshot over the game's resources can
   // notice this path breaking. The viewer opens any resource fork, not only

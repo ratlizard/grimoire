@@ -268,7 +268,7 @@ if (take()) try {
   {
     let threw = null;
     try { ctx.showCharacterDetail(999); } catch (e) { threw = e.message; }
-    const shownWords = /no character 999/i.test(REGISTRY.get('sheetGrid').textContent || '');
+    const shownWords = /Character 999 is not in this file/i.test(REGISTRY.get('sheetGrid').textContent || '');
     let gifRejected = '';
     try { ctx.encodeGIF(2, 2, [], {}); } catch (e) { gifRejected = e.message; }
     if (threw) fail('guards', 'an error for a character that is not in the file. The error was ' + threw);
@@ -312,7 +312,7 @@ if (take()) try {
   // The spells card moved to the Spells sheet on 13 September 2026; sphtml
   // is that sheet, captured above.
   else if (!/resist non-magical weapons \([^<]*lich/.test(sphtml)) fail('mechanics', 'the spells card does not show the monsters immune to non-magical damage')
-  else if (!/Prop Records: Type, Aspect, Data1, and Data2/.test(html) || !/Data1 on a melee weapon is its enchantment/.test(html) || !/extremely sharp edge/.test(html) || !/Placed with an enchantment/.test(html) || !/pass it to ChangeZone/.test(html)) fail('mechanics', 'the prop word section is missing or does not say what it read')
+  else if (!/Prop Records: Type, Aspect, Data1, and Data2/.test(html) || !/Data1 on a melee weapon is its enchantment/.test(html) || !/extremely sharp edge/.test(html) || !/Placed with an enchantment/.test(html) || !/have it as the destination for ChangeZone/.test(html)) fail('mechanics', 'the prop word section is missing or does not say what it read')
   else if (mechSecs < 15) fail('mechanics', `the sections are missing. Found ${mechSecs} sections`);
   // This run is without an application, so without its figures: the clock, the
   // balloon and the enemy table say where they come from and state nothing.
@@ -326,7 +326,7 @@ if (take()) try {
   else if (!(dice.faces.join() === '6,6,6' && dice.matchPay === 2 && dice.skillFaces === 6 && !dice.skillAlways && !dice.skillFree && dice.bytes.length === 7 &&
              dice.bytes.some(b => b.at === 0x0506 && b.now === 2) && dice.bytes.some(b => b.at === 0x0492 && b.target && b.next === 0x0494) && dice.bytes.some(b => b.at === 0x047C && b.target && b.next === 0x047E) && dice.bytes.some(b => b.at === 0x045E && b.now === 6)))
     fail('mechanics', 'the dice constants were not read off the script with their offsets. Found ' + JSON.stringify(dice && dice.bytes));
-  else if (!/What to edit/.test(html) || !/0x0506/.test(html) || !/a match pays nothing/.test(html) || !/very game played with the skill is then a match/.test(html))
+  else if (!/What to edit/.test(html) || !/0x0506/.test(html) || !/a match pays nothing/.test(html) || !/very game with the skill is then a match/.test(html))
     fail('mechanics', 'the dice section does not say what to edit');
   else if (!ctx.gearTable().some(r => r.name === 'axe' && r.damage === 22 && r.skill === 'Axe') || !ctx.gearTable().some(r => r.name === 'spear' && r.reach === 2) || !ctx.gearTable().some(r => r.name === 'bow' && r.ammoClass === 1 && r.reach === 5)) fail('mechanics', 'the gear table is without the axe’s damage and skill, the spear’s reach, or the bow’s ammunition and range');
   else if (!(ctx.combatRules() && ctx.combatRules().d30 && ctx.combatRules().parry && ctx.combatRules().words.length >= 8)) fail('mechanics', 'the combat rules were not read. Found ' + JSON.stringify(ctx.combatRules()));
@@ -341,7 +341,7 @@ if (take()) try {
   // over the listing, so each is required here, and the two throw figures
   // must come off the spear's class rather than a typed table.
   else if (!(function () { const ar = ctx.attackRules(); return ar && ar.squared && ar.lessOne && ar.reach && ar.range && ar.launcher && ar.meleeFirst && ar.beyondAdjacent && ar.flies && ar.lodges && ar.drops && ar.bodyRoll && ar.reflexRoll && ar.scale && ar.scale.sub === 12 && ar.scale.div === 4 && ar.bodyAddVal && ar.bodyAddVal.v === 1 && ar.ammoSpent; })()) fail('mechanics', 'the attack routine was not read. Found ' + JSON.stringify(ctx.attackRules()));
-  else if (!/knight’s move/.test(html) || !/hits or meets a parry/.test(html) || !/<span class="mechFrac"><span>body − (?:<button[^>]*>)?12(?:<\/button>)?<\/span><span>(?:<button[^>]*>)?4(?:<\/button>)?<\/span><\/span>/.test(html) || !/uses up one piece of ammunition per shot/.test(html)) fail('mechanics', 'the attack rules are not on the sheet');
+  else if (!/knight’s move/.test(html) || !/hits or meets a parry|hit or a parry/.test(html) || !/<span class="mechFrac"><span>body − (?:<button[^>]*>)?12(?:<\/button>)?<\/span><span>(?:<button[^>]*>)?4(?:<\/button>)?<\/span><\/span>/.test(html) || !/uses up one piece of ammunition per shot/.test(html)) fail('mechanics', 'the attack rules are not on the sheet');
   else if (!ctx.gearTable().some(r => r.name === 'spear' && r.reach === 2 && r.thrownDamage === 10 && r.thrownRange === 4) || !ctx.gearTable().some(r => r.name === 'mystic spear' && r.reach === 1 && r.thrownDamage === 25 && r.thrownRange === 8) || !ctx.gearTable().some(r => r.name === 'sword' && r.thrownDamage === null)) fail('mechanics', 'the throw figures were not read off the spear classes');
   else if (ctx.spellRules().spells.length < 35 || !ctx.spellRules().spells.some(x => /Fireball/.test(x.name) && x.level === 5 && x.cost === 20) || !(ctx.spellRules().rule && ctx.spellRules().rule.failure)) fail('mechanics', 'the spells were not read. Found ' + ctx.spellRules().spells.length);
   else if ((function () { const fx = ctx.spellEffects(); const sp = ctx.spellRules().spells; const by = n => fx.get((sp.find(x => x.name === n) || {}).resid); const fb = by('Fireball'), ds = by('Death Strike'), lh = by('Lesser Healing'), tr = by('Tremor'); return !(fb && fb.damage[0] && fb.damage[0].amount.base === 25 && fb.damage[0].amount.rolls[0][1] === 10 && fb.damage[0].type === 8 && /target square/.test(fb.damage[0].character)) || !(ds && ds.damage[0].amount.base === 200) || !(lh && lh.heals[0] && /health \+ 5 \+ a random number from 1 to 4/.test(lh.heals[0].text)) || !(tr && tr.damage[0].amount.rolls.length === 2 && tr.damage[0].character === 'every enemy'); })()) fail('mechanics', 'the spell effects were misread. Found ' + JSON.stringify([...ctx.spellEffects()].slice(0, 3)))
@@ -362,7 +362,7 @@ if (take()) try {
   // in no weapon class is there a read of the field at all.
   else if ((function () { const ar = ctx.aspectReaders(); const reads = [...ar.values()].filter(v => v.reads).length; return !(ar.size > 150 && reads >= 20 && reads < 60 && (ar.get(213) || {}).reads && (ar.get(0x1F) || {}).reads && !(ar.get(100) || {}).reads && !(ar.get(94) || {}).reads && ctx.gearTable().every(r => !(ar.get(r.pt) || {}).reads)); })()) fail('mechanics', 'the aspect readers were not counted as expected. Found ' + JSON.stringify([...ctx.aspectReaders()].filter(([, v]) => v.reads).map(([pt]) => pt)));
   else if ((function () { const f = ctx.foodRules().foods.find(f => f.pt === 213), b = ctx.foodRules().foods.find(f => f.pt === 69); return !(f && f.messagePerVariant && f.variants.length === 3 && f.variants[1].name === 'dried jellyfish' && f.variants[1].plus === 8 && f.variants[1].message === 'Yetch!' && f.variants[0].message === 'Not very good' && b && !b.messagePerVariant && b.variants.every(v => v.message === 'Tasty')); })()) fail('mechanics', 'the foods’ lines were not read. Found ' + JSON.stringify(ctx.foodRules().foods.filter(f => f.variants).map(f => [f.pt, f.messagePerVariant, f.variants.map(v => v.message)])));
-  else if (!/of 180<\/b> item classes also read it/.test(html) || !/It is not used for weapons or armor/.test(html) || !/0x0464/.test(html) || !/dried jellyfish<\/b> that feeds <button[^>]*jumpToScriptAt[^>]*>\+8<\/button> and says <button[^>]*jumpToScriptAt[^>]*>“Yetch!”<\/button>/.test(html) || !/<button[^>]*>“Not very good”<\/button>/.test(html)) fail('mechanics', 'the classes with a read of their aspect, or the spear and mushroom steak contrast, are missing from the prop record section, or its figures and lines are not links');
+  else if (!/of 180<\/b> item classes it is in the script too/.test(html) || !/It is not used for weapons or armor/.test(html) || !/0x0464/.test(html) || !/dried jellyfish<\/b> that feeds <button[^>]*jumpToScriptAt[^>]*>\+8<\/button> and says <button[^>]*jumpToScriptAt[^>]*>“Yetch!”<\/button>/.test(html) || !/<button[^>]*>“Not very good”<\/button>/.test(html)) fail('mechanics', 'the classes with a read of their aspect, or the spear and mushroom steak contrast, are missing from the prop record section, or its figures and lines are not links');
   else if (!(ctx.statusRules().applies.get('Sleep') || []).some(a => a.duration === 4096) || !(ctx.statusRules().cures.get('Poisoned') || new Set()).size) fail('mechanics', 'status effects were not read (sleep for 4096, poison cleared)');
   else if (!(ctx.lockRules().rule && ctx.lockRules().rule.formula && ctx.lockRules().requiresSkill) || !ctx.lockRules().classes.some(c => c.name === 'chest' && c.words[0] === 15)) fail('mechanics', 'the lock rule or the chest’s parameter was not read');
   else if (!ctx.shopRules().shops.some(sp => sp.character === 30 && sp.goods.some(g => g.name === 'Sword' && g.price === 45)) || !ctx.shopRules().haggling) fail('mechanics', 'Milcom’s sword at 45 or the haggling roll was not read');
@@ -992,7 +992,7 @@ if (take()) try {
      anything. */
   const holeEgg = ctx.atlasEggAt({ resid: 0x8009 }, 56, 92);
   const idleEgg = ctx.atlasEggAt({ resid: 0x801B }, 18, 12);
-  if (!/brings the one thing after it into view if quest flag 65 is set/.test(holeEgg))
+  if (!/brings the one thing after it into view if quest flag 65 is on/.test(holeEgg))
     fail('world tab', 'the card for the egg at 56,92 in zone 9 reads ' + JSON.stringify(holeEgg));
   else if (!/does nothing/.test(idleEgg))
     fail('world tab', 'the card for the egg at 18,12 in zone 27 reads ' + JSON.stringify(idleEgg));
@@ -1999,8 +1999,7 @@ if (take()) try {
 } catch (e) { fail('manborough', e); }
 
 /* The uses of a character flag without a name in the program, 8 October
-   2026
-   (charFlagUses, in a record's Edit form). The mistake to catch is a flag
+   2026 (charFlagUses, in a record's Edit form). The mistake to catch is a flag
    of byte 8 listed with every script that sets flag 0 on anybody, forty
    characters' private notes under one head: so a character whose script
    sets its flag 0 must show it with a link, a character whose script
@@ -2023,6 +2022,6 @@ if (take()) try {
   else if (!/^set in <button/.test(flagUses) && !/set in <button/.test(flagUses)) fail('flag uses', 'character ' + own + '’s flag 0 is without the place where it is set in a script. Found ' + flagUses.slice(0, 200));
   else if (ctx.charFlagUses(none, 0) !== '') fail('flag uses', 'character ' + none + ', whose script never mentions flag 0, is shown other characters’. Found ' + ctx.charFlagUses(none, 0).slice(0, 200));
   else if (!/the effect of /.test(ctx.charFlagUses(none, withEffect.flag))) fail('flag uses', 'flag ' + withEffect.flag + ' does not show the spell it is the effect of');
-  else if (!/The program has no name for these/.test(ctx.charEditHTML(own))) fail('flag uses', 'the record form does not have the uses');
+  else if (!/There is no name for these in the program/.test(ctx.charEditHTML(own))) fail('flag uses', 'the record form does not have the uses');
   else console.log(`  flag uses: character ${own}'s flag 0 is listed from its script, character ${none}'s is not listed, and flag ${withEffect.flag} shows its spell on any record`);
 } catch (e) { fail('flag uses', e); }

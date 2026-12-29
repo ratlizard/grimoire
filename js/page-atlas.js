@@ -881,8 +881,8 @@ function ensureAtlasFolkCanvas() {
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'atlasFolkCanvas';
-    cv.style.cssText = 'position:absolute. Top:0. Left:0. Z-index:3. Pointer-events:none; ' +
-                       'max-width:none. Max-height:none;';
+    cv.style.cssText = 'position:absolute;top:0;left:0;z-index:3;pointer-events:none;' +
+                       'max-width:none;max-height:none;';
     vp.appendChild(cv);
   }
   return cv;
@@ -2530,8 +2530,8 @@ function ensureAtlasCanvas() {
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'atlasCanvas';
-    cv.style.cssText = 'position:absolute. Top:0. Left:0. Z-index:2; ' +
-                       'max-width:none. Max-height:none;';
+    cv.style.cssText = 'position:absolute;top:0;left:0;z-index:2;' +
+                       'max-width:none;max-height:none;';
     vp.appendChild(cv);
   }
   // Hidden in renderMapResource when the panel is needed for Regions.
