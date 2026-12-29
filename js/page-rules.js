@@ -5295,7 +5295,7 @@ function exeBarkRules() {
    0, 60) followed by a digit d switches to base + 5 + 3d (addi -48, mulli
    3, add the base, addi 5); a "<" with no digit to base + 8; a ">" (cmpwi
    0, 62) back to base + 5. Neither is drawn, and no character escapes
-   them: the loop compares a byte with line breaks, "@", letters and space
+   them. In the loop a byte is compared with a line end, "@", letters and space
    after it, "<", digits, ">" and "&" and with nothing else. Both switches
    are read only where text is shown (r28, cleared by the flags' bit 0).
    The conversation's speech and narration (ShowTalking, ShowMessage) pass

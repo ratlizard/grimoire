@@ -737,7 +737,7 @@ function mechSkillsFigure(sk) {
    `mergeDelverPatch`, there since the browser player; what was missing
    here is
    the part that comes first, which is showing what a patch IS before anyone
-   has to trust it. So in this section is a reading of a patch and its effect
+   has to trust it. So this section is a reading of a patch and its effect
    on the open file: its description and its author, whether it is already in
    this file, and every replacement resource with the shipped one drawn
    beside it.
