@@ -5179,7 +5179,7 @@ function renderMechanicsSheet(value) {
     const applied = base ? delverInstalledPatchIds(base) : [];
     const named = applied.map(u => DELV_PATCH_AUTHORS[u]).filter(Boolean);
     add('patches', 'Patch Comparison', null, '',
-      'A Magpie patch is a set of replacements for specific resources in the original Cythera Data file. Add a patch file in the Patch in Progress to see its details and its resources here.',
+      'Magpie patches work by replacing specific resources in the original Cythera Data file. Add a patch file in the Patch in Progress to see its details and what resources it changes here.',
       [],
       // The patches the open file records, shown only when there are some
       // (the maintainer, 1 October 2026, who had the rest of the prose go).

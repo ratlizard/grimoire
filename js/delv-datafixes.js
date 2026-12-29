@@ -4012,7 +4012,7 @@ const DATA_FIX_TEXT_AMERICAN = [
   dataFixT('"saviour"', 0x1864, 'saviour', 'savior', 1),
   dataFixT('"Terrorisation"', 0x1A0E, 'Terrorisation', 'Terrorization', 1),
   dataFixT('"Mass Terrorisation"', 0x1A26, 'Terrorisation', 'Terrorization', 1),
-  dataFixT('"gray slime"', 0x021D, 'gray slime', 'gray slime', 1),
+  dataFixT('"grey slime"', 0x021D, 'grey slime', 'gray slime', 1),
   // As Alaric's cook has "specialty" and the Lost Cult of Scylla "worshiped" (the maintainer, 20 October 2026).
   dataFixT('"speciality"', 0x184A, 'speciality', 'specialty', 1),
   dataFixT('"worshipping"', 0x187F, 'worshipping', 'worshiping', 1),
