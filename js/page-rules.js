@@ -5524,6 +5524,47 @@ function exeAlignmentNames() {
   } catch (err) { quiet(err); }
   return (DERIVED.ALIGN_NAMES = out);
 }
+/* The words for how one alignment stands to another, by the value in the
+   enemy table (30 December 2026). They are entries 5 to 7 of the same list
+   of groups, ally, enemy and bystander. In CalculateObject the case for each
+   has a call of GetEnemyStatus and a comparison of the result with a
+   constant, so the word for a value is read here too. Null without the
+   application. */
+function exeRelationNames() {
+  if (!exeAlignmentNames()) return null;
+  if (DERIVED.RELATION_NAMES !== undefined) return DERIVED.RELATION_NAMES;
+  let out = null;
+  try {
+    const f = window.APP_RSRC, img = appImage();
+    const words = decodeSTRList(f.dataOf('STR#', (f.resourcesByType['STR#'] || []).find(x => x.name === 'Groups')));
+    const ops = exeOpsOf(exeRoutineNamed('SCombatAIEntry::CalculateObject'));
+    const off = exeTocOffset(ops[exeJumpTable(ops).at].d.imm), byValue = {};
+    for (let tok = 5; tok <= 7; tok++) {
+      const p = pefPointerAt(img, img.toc.section, off + 4 * tok);
+      if (!p || p.section !== img.codeIndex) continue;
+      const body = exeOpsOf({ offset: p.offset, length: 76, name: 'group ' + tok });
+      const call = body.findIndex(o => exeCalls(o, 'TActiveMonster::GetEnemyStatus'));
+      const ci = call >= 0 ? exeFind(body, call + 1, 3, d => d.mn === 'cmpwi' && d.ra === 3) : -1;
+      if (ci >= 0) byValue[body[ci].d.imm] = { name: words[tok - 1], at: exeVal(body[ci], body[ci].d.imm) };
+    }
+    if (Object.keys(byValue).length === 3) out = byValue;
+  } catch (err) { quiet(err); }
+  return (DERIVED.RELATION_NAMES = out);
+}
+// The alignment of whoever joins the party: the constant JoinParty stores in
+// byte 25 of the record. Null when it is not found.
+function exeJoinAlignment() {
+  const ops = exeOpsNamed('TActiveMonster::JoinParty');
+  const st = exeFind(ops, 0, ops.length, d => d.mn === 'stb' && d.d === 25);
+  const li = st >= 0 ? exeFindBack(ops, st - 1, 8, d => d.mn === 'li' && d.rd === ops[st].d.rt) : -1;
+  return li >= 0 ? exeVal(ops[li], ops[li].d.imm) : null;
+}
+// The word Alignment on a creature's or a character's page, a link to the
+// card for all four.
+function alignmentLabel() {
+  const g = mechGroupOf('alignment');
+  return g ? svLink('Alignment', "showCategory('" + g.value + "'); setTimeout(function(){ mechGo('alignment'); }, 60)") : 'Alignment';
+}
 // The name in brackets after the number, " (evil)", a link to the
 // comparison with its name; or nothing without the application. The unit
 // page put the name first, "evil 1", until the maintainer asked for "1

@@ -449,8 +449,9 @@ function mechKarmaFigure(km) {
     .filter(t => !isNaN(t.n)).filter((t, i, a) => a.findIndex(x => x.n === t.n) === i);
   const marks = thresholds.map(t => ({ v: t.n, label: String(t.n), below: true, color: MECH_INK.warm }));
   if (start) marks.push({ v: start.set, label: 'a new hero starts at ' + start.set, above: true });
+  const names = appImage() ? exeAlignmentNames() : null;
   const kills = (km.byAlignment || []).map((v, i) => ({
-    label: 'alignment ' + i, value: Math.abs(v), text: (v > 0 ? '+' : '') + v,
+    label: names && names.byValue[i] ? names.byValue[i].name : 'alignment ' + i, value: Math.abs(v), text: (v > 0 ? '+' : '') + v,
     color: v > 0 ? MECH_INK.leaf : v < 0 ? MECH_INK.lose : MECH_INK.dim
   }));
   return mechFig('Karma scale',
@@ -4363,6 +4364,56 @@ function renderMechanicsSheet(value) {
       ].filter(Boolean) : [],
       rows.length ? table(['thing', 'when struck', 'message'], rows.map(r => '<tr><td>' + propChip(r.pt, r.name) + '</td><td>' + damageRowWords(r) + ' ' + srcNum({ resid: r.resid, at: r.at }, 'script') + '</td><td>' +
         (r.message.filter(s => s !== r.spills)[0] ? srcQuoteText([r.resid, 0xE49, 0xE4A], r.message.filter(s => s !== r.spills)[0]) : '') + '</td></tr>')) : '', '');
+  }
+
+  // ---- alignments ----
+  /* How each side stands to the others (30 December 2026, at the
+     maintainer's request). The only place before was a line of the spells
+     card with sixteen bare numbers. The grid is the
+     program's enemy table (exeEnemyTable) in the words of the combat AI's
+     groups. The second table is who is on each side, by the unit records and
+     the character table. */
+  {
+    const et = appImage() ? exeEnemyTable() : null, an = appImage() ? exeAlignmentNames() : null, rel = appImage() ? exeRelationNames() : null;
+    const nameOf = a => an && an.byValue[a] ? an.byValue[a].name : String(a);
+    const kinds = new Map(), people = new Map();
+    const into = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+    for (const m of parseMonsterStats()) if (!m.blank && m.proptype) into(kinds, m.alignment, m.proptype);
+    loadCharacterTable().forEach((c, i) => { if (c && c.proptype && c.raw && c.raw.some(b => b)) into(people, c.raw[25], i); });
+    // The sides with enemies first, then neutral.
+    const sides = [2, 1, 3, 0].filter(a => kinds.has(a) || people.has(a));
+    const tint = { enemy: 'rgba(192,104,79,.38)', ally: 'rgba(158,194,84,.30)', bystander: 'transparent' };
+    const grid = et && et.table && rel ? mechFig('How a character on one side sees a character on another',
+      '<table class="alignGrid"><thead><tr><th></th>' + sides.map(b => '<th>' + svEsc(nameOf(b)) + '</th>').join('') + '</tr></thead><tbody>' +
+      sides.map(a => '<tr><th>' + svEsc(nameOf(a)) + '</th>' + sides.map(b => {
+        const r = rel[et.table.v[a * et.side + b]], w = r ? r.name : String(et.table.v[a * et.side + b]);
+        // A class apart from .mechTable, so that on a phone it is a grid and not a stack of cards.
+        return '<td style="background:' + (tint[w] || 'transparent') + '">' + svEsc(w) + '</td>';
+      }).join('') + '</tr>').join('') + '</tbody></table>', '') : '';
+    const join = appImage() ? exeJoinAlignment() : null, hero = characterRecord(1);
+    const unitLinks = a => {
+      const seen = new Map();
+      for (const pt of kinds.get(a) || []) { const n = unitDisplayName(pt) || 'prop type ' + pt; if (!seen.has(n)) seen.set(n, pt); }
+      return [...seen].map(([n, pt]) => svLink(n, 'showPropTypeDetail(' + pt + ')')).join(', ');
+    };
+    const peopleCell = a => {
+      const l = people.get(a) || [];
+      if (!l.length) return '';
+      const chips = l.map(i => chipOf(i) || svLink(characterName(i), 'showCharacterDetail(' + i + ')'));
+      return l.length <= 3 ? l.map(i => svLink(characterName(i), 'showCharacterDetail(' + i + ')')).join(', ')
+        : countLink(l.length + ' characters', 'The ' + l.length + ' characters on the ' + nameOf(a) + ' side', chips);
+    };
+    add('alignment', 'Alignments', null, src('the creatures', 0xF008) + src('the characters', 0xF009),
+      'Every character and creature is on one side. Whether two of them are enemies depends on their sides.' + (grid ? '' : ' ' + noApp),
+      grid ? [
+        'An attack on the strongest, weakest, or nearest character is only for an <b>' + srcNum(rel[et.enemy.v].at, rel[et.enemy.v].name) + '</b>. So is a spell on every enemy (such as Tremor).',
+        'The combat scripts can also choose from allies and bystanders.',
+        'A named character’s side can differ from the side of the same kind of creature.',
+        hero && an.byValue[hero.raw[25]] ? 'A new hero is <b>' + srcNum(an.byValue[hero.raw[25]].at, nameOf(hero.raw[25])) + '</b>.' +
+          (join && an.byValue[join.v] ? ' A character who joins the party becomes <b>' + srcNum(join, nameOf(join.v)) + '</b>.' : '') : '',
+        et.peace && et.peaceKey ? 'A cheat key ' + srcNum(et.peaceKey, 'makes every pair allies') + '.' : ''
+      ].filter(Boolean) : [],
+      grid + table(['side', 'creatures', 'named characters'], sides.map(a => '<tr><td>' + svEsc(nameOf(a)) + '</td><td>' + unitLinks(a) + '</td><td>' + peopleCell(a) + '</td></tr>')), '');
   }
 
   // ---- weapons and armour ----

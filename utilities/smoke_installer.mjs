@@ -168,6 +168,10 @@ if (visePath && existsSync(visePath) && !onlyCat) {
       // The alignment's names: the AI's groups by the value each compares.
       else if ((a => !a || ['neutral', 'evil', 'good', 'feral'].some((n, v) => !a.byValue[v] || a.byValue[v].name !== n || !inRoutine(a.byValue[v].at, 'SCombatAIEntry::CalculateObject')))(ctx.exeAlignmentNames()))
         fail('program figures', 'the alignments were misnamed. Found ' + JSON.stringify(ctx.exeAlignmentNames()));
+      // The words for a pair of alignments, by the three cases after the four
+      // groups, and the alignment JoinParty stores, for the Alignments card.
+      else if (((r, j) => !r || ['enemy', 'ally', 'bystander'].some((n, v) => !r[v] || r[v].name !== n || !inRoutine(r[v].at, 'SCombatAIEntry::CalculateObject')) || !j || j.v !== 2 || !inRoutine(j, 'TActiveMonster::JoinParty'))(ctx.exeRelationNames(), ctx.exeJoinAlignment()))
+        fail('program figures', 'wrong pairs of alignments ' + JSON.stringify([ctx.exeRelationNames(), ctx.exeJoinAlignment()]));
       // The files beside the game (exePatchFiles), which Patch Types, on the Patches tab,
       // states: Cythera Data and Cythera Patch by STR 129 and
       // 130 in PostInitMac, the patch list STR# 129 of nine names and User

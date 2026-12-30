@@ -4301,7 +4301,7 @@ function showMonsterDetail(idx) {
     '<div><b>' + statNames + '</b>' + stat(0, r.body) + ' \u00b7 ' + stat(1, r.reflex) + ' \u00b7 ' + stat(2, r.mind) + '</div>' +
     '<div><b>Health</b>' + stat(5, r.hp) + (r.armor ? ' &nbsp; <b>Armor</b> ' + stat(3, r.armor) : '') +
       (r.damage ? ' &nbsp; <b>Damage</b> ' + stat(4, r.damage) : '') +
-      ' &nbsp; <b>Alignment</b> ' + stat(6, r.alignment) + alignmentNameHTML(r.alignment) +
+      ' &nbsp; <b>' + alignmentLabel() + '</b> ' + stat(6, r.alignment) + alignmentNameHTML(r.alignment) +
       '<br><span style="font-size:0.6875rem;color:#dcd8cc">' + monsterByteNote() + '</span></div>' +
     '<div><b>Special flags</b>' +
       ' <span style="font-size:0.6875rem;color:#f0ede4">' + monsterFlagsHTML(r.flags, true) + '</span>' +

@@ -112,9 +112,7 @@ function spellsMechSection() {
       (function () {
         const et = appImage() ? exeEnemyTable() : null;
         if (!et || !et.alignmentByte || !et.enemy) return '';
-        const rows = [];
-        for (let a = 0; a < et.side; a++) rows.push(a + ': ' + et.table.v.slice(a * et.side, (a + 1) * et.side).join(' '));
-        return 'Who is an enemy comes from a ' + srcNum(et.table, et.side + '×' + et.side) + ' table of alignments (the caster’s down the side and the other character’s across). In it ' + srcNum(et.enemy) + ' means enemy: <b>' + rows.join(' · ') + '</b>.' +
+        return 'Who is an enemy depends on the alignments of the caster and the other character. ' + mechLink('alignment', 'Alignments') +
           (et.peace && et.peaceKey ? ' A cheat key ' + srcNum(et.peaceKey, 'makes nobody an enemy') + '.' : '');
       })(),
       'A spell with nothing in the last column is for something other than health. It is for a status, the light, a lock, a rune, or the map.',
@@ -307,7 +305,7 @@ const MECH_GROUPS = [
     ids: ['mazes', 'passwords', 'buttons', 'riddles', 'musiclocks', 'levers', 'bells', 'thinkadot', 'braziers', 'signals'] },
   { value: 'MECH_COMBAT', title: 'Combat', tile: 0x21E,
     note: 'What a blow does, who swings it, and what it does to a thing.',
-    ids: ['combat', 'combatai', 'damage', 'gear'] },
+    ids: ['combat', 'alignment', 'combatai', 'damage', 'gear'] },
   { value: 'MECH_ECONOMY', title: 'Economy', tile: 0x82E,
     note: 'What things cost and what a wager pays.',
     ids: ['shops', 'dice'] },
