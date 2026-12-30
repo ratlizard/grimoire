@@ -1212,25 +1212,75 @@ function searchNoteInput() { window._searchInputAt = Date.now(); }
    that runs out ends the tab and loads it again, which opens the file and
    starts the frame again, round and round: the likely reading of the
    maintainer's report that day of the page reloading over and over. So
-   there is a note in localStorage that the frame is reading, cleared when
-   it finishes, gives up, or the visitor leaves the page. A note still
-   there on a new visit is a sign that the last page ended while the frame
-   read, and from then on the pages are read in the panel in this browser,
-   one copy of the site. */
+   there is a note in localStorage for each page with a frame, cleared when
+   the frame finishes, gives up, or the visitor leaves the page. A note with
+   no page behind it is a sign that a page ended in the middle of the reading.
+
+   Until 30 December 2026 any note at all was that sign, and it was for good.
+   So a second tab opened during the reading, or Chrome quit during it, put
+   the reading in the panel in that browser from then on, with every tab
+   drawn in the visitor's page (the maintainer saw it on a Mac). Now each page
+   has a lock of the browser's (navigator.locks) for as long as its note is
+   there. The browser drops a lock with its page, so a note whose lock is held
+   is another open tab's. The count of ended pages is back to 0 after one
+   finished reading. On a touch screen, where memory is short, one ended page
+   is enough to stop the frames. Elsewhere it is three. */
 const SEARCH_FRAME_MARK = 'cythera.searchFrameReading', SEARCH_FRAME_DIED = 'cythera.searchFrameEnded';
+let _searchFrameNote = null, _searchFrameDrop = null;
+function searchFrameNotes() {
+  const v = JSON.parse(localStorage.getItem(SEARCH_FRAME_MARK) || '{}');
+  // A bare number is a note from before 30 December 2026.
+  return v && typeof v === 'object' ? v : { old: v };
+}
+function searchFrameNotesKeep(notes) {
+  if (Object.keys(notes).length) localStorage.setItem(SEARCH_FRAME_MARK, JSON.stringify(notes));
+  else localStorage.removeItem(SEARCH_FRAME_MARK);
+}
 function searchFrameMark(on) {
-  try { if (on) localStorage.setItem(SEARCH_FRAME_MARK, String(Date.now())); else localStorage.removeItem(SEARCH_FRAME_MARK); }
-  catch (e) { quiet(e, 'noting the search’s hidden reader'); }
+  try {
+    if (!on) {
+      if (_searchFrameNote) { const notes = searchFrameNotes(); delete notes[_searchFrameNote]; searchFrameNotesKeep(notes); }
+      _searchFrameNote = null;
+      if (_searchFrameDrop) _searchFrameDrop();
+      _searchFrameDrop = null;
+      return;
+    }
+    const id = SEARCH_FRAME_MARK + '.' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    _searchFrameNote = id;
+    const write = () => { const notes = searchFrameNotes(); notes[id] = Date.now(); searchFrameNotesKeep(notes); };
+    if (!navigator.locks) { write(); return; }
+    // The note is written once the lock is held, so there is never one without the other.
+    navigator.locks.request(id, () => new Promise(done => {
+      if (_searchFrameNote !== id) { done(); return; }
+      _searchFrameDrop = done;
+      write();
+    })).catch(e => quiet(e, 'the lock of the search’s hidden reader'));
+  } catch (e) { quiet(e, 'noting the search’s hidden reader'); }
 }
 function searchFrameDied() {
-  try { return localStorage.getItem(SEARCH_FRAME_DIED) === '1'; } catch (e) { quiet(e); return false; }
+  let touch = false;
+  try { touch = matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { quiet(e); }
+  try { return (parseInt(localStorage.getItem(SEARCH_FRAME_DIED), 10) || 0) >= (touch ? 1 : 3); } catch (e) { quiet(e); return false; }
 }
-// Once a page, before any frame starts: a note left from the last page.
+// Once a page, before any frame starts: the notes of pages that ended. Null
+// when there is no note, else a promise settled when they are counted.
+let _searchFrameCheck = null;
 if (!SEARCH_CRAWL) try {
-  if (localStorage.getItem(SEARCH_FRAME_MARK)) { localStorage.setItem(SEARCH_FRAME_DIED, '1'); localStorage.removeItem(SEARCH_FRAME_MARK); }
-} catch (e) { quiet(e, 'reading the search’s note of its hidden reader'); }
+  if (localStorage.getItem(SEARCH_FRAME_MARK)) (_searchFrameCheck = (async () => {
+    try {
+      const held = navigator.locks ? (await navigator.locks.query()).held.map(l => l.name) : [];
+      const notes = searchFrameNotes(), ended = Object.keys(notes).filter(id => !held.includes(id));
+      if (ended.length) {
+        for (const id of ended) delete notes[id];
+        searchFrameNotesKeep(notes);
+        localStorage.setItem(SEARCH_FRAME_DIED, String((parseInt(localStorage.getItem(SEARCH_FRAME_DIED), 10) || 0) + 1));
+      }
+    } catch (e) { quiet(e, 'reading the search’s notes of its hidden readers'); }
+  })()).then(() => { _searchFrameCheck = null; });
+} catch (e) { quiet(e, 'reading the search’s notes of its hidden readers'); }
 function searchCrawlInFrame(S) {
   if (_searchFrame || S.done || !/^https?:$/.test(location.protocol) || !browserDb()) return;
+  if (_searchFrameCheck) { _searchFrameCheck.then(() => { if (DERIVED.SITE_SEARCH === S) searchCrawlInFrame(S); }); return; }
   if (searchFrameDied()) { S.frameGaveUp = true; siteSearchResume(S); return; }
   if (!window._searchInputWatched) {
     window._searchInputWatched = true;
@@ -1256,6 +1306,7 @@ function searchCrawlInFrame(S) {
     const m = e.data.grimoireSearch;
     if (m.next !== undefined) { S.frame = { next: m.next, total: m.total }; quietFor(); drawSearchResults(); return; }
     end();
+    if (m.done) try { localStorage.removeItem(SEARCH_FRAME_DIED); } catch (err) { quiet(err, 'clearing the count of ended pages'); }
     if (m.done && m.key === S.key && DERIVED.SITE_SEARCH === S) siteSearchFromCache(S);
     else { S.frameGaveUp = true; siteSearchResume(S); }
   };
