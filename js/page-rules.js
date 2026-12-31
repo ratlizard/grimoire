@@ -4669,6 +4669,216 @@ function signalReceivers() {
   });
 }
 
+/* Who sends each signal (31 December 2026, at the maintainer's request for
+   linked documentation of signals). The other half of signalReceivers. There
+   are only a few places in the scripts with an EmitSignal, and each is one of
+   these.
+
+   - A number in the script. For a zone's script the signal is in that zone,
+     and for a character's it is in the zone of the character's record. For
+     an item's class it is wherever the hero is (zone null).
+   - Data1 or Data2 of the thing itself: one signal for each placed thing of
+     that class (a lever, a button, a loose board, a wire).
+   - A thing put on a pedestal or taken off one (methods 26 and 27, run with
+     the surface by TGameSys::DropCommand and TakeCommand). The test in the
+     script is of the pedestal's Data1, and the signal is from its Data2: the
+     number itself, a number plus it, or a row of a table.
+   - The pattern rooms' buttons, by the door number of puzzleRules.
+   - The strange device, by the patterns of thinkADotRules.
+   - An egg of a kind with a call of SendSignal in the program
+     (exeEggHandlers), whose signal is its prop type field.
+   - TGameSys::TakeCommand, for a theft.
+
+   0x0C48 has its signal as an argument and is left out: it is the script of
+   a queued behavior, and no script queues that one. */
+function signalSenders() {
+  return derivedTable(ARCHIVE, 'signalSenders', () => {
+    const out = [], lists = [], PEDESTAL = 184;
+    const push = (signal, zone, how, at, spot) => { if (signal > 0) out.push(Object.assign({ signal, zone, how, at }, spot || {})); };
+    for (let z = 0, count = subindexCount(ARCHIVE, 128); z < count; z++) {
+      try { const raw = getResourceBytes(ARCHIVE, 0x8100 + z); if (raw) lists.push({ z, recs: parseDelverPropList(smartDecrypt(raw, 0x8100 + z).data) }); } catch (e) { quiet(e, 'a prop list'); }
+    }
+    const placed = pt => lists.flatMap(l => l.recs.filter(r => r.proptype === pt && r.flags !== 0xFF && r.onMap && !(r.flags & 0x40)).map(r => ({ zone: l.z, r })));
+    const spotOf = r => ({ pt: r.proptype, x: r.x, y: r.y });
+    const chars = loadCharacterTable();
+    for (let subn = 0; subn < 256; subn++) {
+      const mi = ARCHIVE.index[subn];
+      if (!mi || !mi[0]) continue;
+      for (let ri = 0, n = subindexCount(ARCHIVE, subn); ri < n; ri++) {
+        const resid = ((subn + 1) << 8) | ri;
+        if (!refExists(resid)) continue;
+        let ops = null;
+        try { ops = dvmOpsOf(dvmScriptEntry(resid)); } catch (e) { continue; }
+        if (!ops) continue;
+        const bank = resid >> 8, pt = resid - 0x1000, isItem = resid >= 0x1000 && resid < 0x1200;
+        ops.forEach((o, i) => {
+          if (!/^sys EmitSignal$/.test(o.text || '')) return;
+          const at = { v: 0, resid, at: o.at }, a = ops.slice(i + 1, i + 7), v = dvmNum(a[0]);
+          if (v !== null && /^end$/.test(a[1].text)) {
+            const c = bank === 0x18 ? chars[resid - 0x1800] : null;
+            push(v, bank === 0x14 ? resid - 0x1400 : c ? c.zone : null, isItem ? 'item' : 'script', Object.assign(at, { v }), isItem ? { pt } : null);
+            return;
+          }
+          const own = /^arg Arg00$/.test(a[0].text) && /^get_field (data1|data2)\b/.exec(a[1].text || '');
+          if (own && isItem) {
+            for (const p of placed(pt)) push(own[1] === 'data1' ? p.r.d1 : p.r.d2, p.zone, 'placed', at, spotOf(p.r));
+            return;
+          }
+          if (!isItem) return;
+          // The pedestal's test, looking back from the EmitSignal.
+          const back = ops.slice(0, i), pi = back.map(x => x.text).lastIndexOf('arg Arg01');
+          const test = dvmSeqAll(back, [/^get_field obj_type\b/, DVM_NUM, /^eq$/, /^arg Arg01$/, /^get_field data1\b/, DVM_NUM, /^eq$/]).pop();
+          if (pi < 0 || !test || dvmNum(test[1]) !== PEDESTAL) return;
+          const from = placed(PEDESTAL).filter(p => p.r.d1 === dvmNum(test[5]));
+          const base = dvmNum(a[0]);
+          let rows = null;
+          if (/^local /.test(a[0].text)) {
+            try {
+              const b = smartDecrypt(getResourceBytes(ARCHIVE, resid), resid).data;
+              const blob = back.filter(x => /^data </.test(x.text)).pop();
+              rows = blob ? (dvmArrayWords(b, blob.at + 3) || []).map(w => dvmArrayWords(b, w & 0xFFFF) || []) : [];
+            } catch (e) { quiet(e, 'a table of signals'); return; }
+          }
+          for (const p of from)
+            for (const s of rows ? rows[p.r.d2] || [] : [(base || 0) + p.r.d2]) push(s, p.zone, 'pedestal', at, { pt, x: p.r.x, y: p.r.y });
+        });
+      }
+    }
+    const pz = puzzleRules(), bu = pz && pz.buttons;
+    if (bu && bu.rooms) for (const rm of bu.rooms) for (const b of rm.buttons) {
+      const e = dvmSeqFirst(dvmOpsOf(dvmScriptEntry(0x1104)), [/^sys EmitSignal$/]);
+      push(rm.door, bu.zone & 0xFF, 'placed', e ? { v: rm.door, resid: 0x1104, at: e[0].at } : null, { pt: 0x104, x: b.x, y: b.y });
+    }
+    let dots = null;
+    try { dots = thinkADotRules(); } catch (e) { quiet(e, 'the strange device'); }
+    if (dots) for (const p of dots.patterns) push(p.signal, null, 'item', p.sigAt, { pt: 0x175 });
+    if (appImage()) {
+      const eh = exeEggHandlers();
+      for (const h of eh ? eh.handlers : []) {
+        const call = (h.calls || []).find(c => /SendSignal/.test(c.name));
+        if (!call) continue;
+        for (const l of lists) for (const r of l.recs) if (r.flags === 0x42 && r.aspect === h.kind) push(r.proptype, l.z, 'egg', { v: r.proptype, exe: call.at }, { x: r.x, y: r.y });
+      }
+      const ops = exeOpsNamed('TGameSys::TakeCommand') || [];
+      const c = ops.findIndex(o => o.mn === 'bl' && /SendSignal/.test(exeTargetName(o.to) || ''));
+      const li = c >= 0 ? exeFindBack(ops, c - 1, 6, d => d.mn === 'li' && d.rd === 4) : -1;
+      if (li >= 0) push(ops[li].d.imm, null, 'theft', exeVal(ops[li], ops[li].d.imm));
+    }
+    return out;
+  });
+}
+
+/* What a character does on the signals of a theft and of an attack
+   (31 December 2026): the default GetMessage (0x3015) picks a script by the
+   alignment of the kind of creature, and the signals are compared in that
+   script. Each figure is the number compared, with its line. Null when the
+   scripts are not these. */
+function crimeRules() {
+  const at = (resid, pat, k) => { const e = dvmScriptEntry(resid), m = e ? dvmSeqFirst(dvmOpsOf(e), pat) : null; return m ? dvmVal(resid, m[k]) : null; };
+  const all = (resid, pat, k) => { const e = dvmScriptEntry(resid); return e ? dvmSeqAll(dvmOpsOf(e), pat).map(m => dvmVal(resid, m[k])).filter(Boolean) : []; };
+  const emit = resid => at(resid, [/^sys EmitSignal$/, DVM_NUM], 1);
+  const attack = emit(0x3043), theft = emit(0x0D06);
+  const tests = resid => all(resid, [/^arg Arg01$/, DVM_NUM, /^eq$/], 1);
+  const neutral = tests(0x0D06), good = tests(0x0D07), hero = tests(0x1801);
+  const karma = at(0x1801, [/^set_global Karma\b/, /^global Karma\b/, DVM_NUM, /^sub$/], 2);
+  if (!attack || !theft) return null;
+  const pick = (l, v) => l.find(x => x.v === v) || null;
+  return { attack, theft, karma, neutral, good, hero,
+           companionAttack: pick(neutral, attack.v), goodAttack: pick(good, attack.v), goodTheft: pick(good, theft.v),
+           stain: dvmStringVal(0x1801, /stain your soul/) };
+}
+
+/* The people who turn on the hero with the companions (31 December 2026): the
+   named characters whose kind of creature is of the alignment that goes to
+   0x0D07 in the default GetMessage. The hero is left out. The alignment is
+   the unit's, not byte 25 of the character. As links joined by "and", or an
+   empty string. */
+function goodPeople() {
+  const e = dvmScriptEntry(0x3015);
+  if (!e) return '';
+  const ops = dvmOpsOf(e), c = ops.findIndex(o => /^call_resource 0xD07\b/.test(o.text));
+  let v = null;
+  for (let i = c - 1; i > 0 && v === null; i--) if (ops[i].text === 'eq') v = dvmNum(ops[i - 1]);
+  if (v === null) return '';
+  const kinds = new Set(parseMonsterStats().filter(m => !m.blank && m.proptype && m.alignment === v).map(m => m.proptype));
+  return loadCharacterTable().map((r, i) => i > 1 && r && r.proptype && kinds.has(r.proptype) ? svLink(characterName(i), 'showCharacterDetail(' + i + ')') : '').filter(Boolean).join(' and ');
+}
+
+/* Theft (31 December 2026): the default Take (0x300F), run by TGameSys::TakeCommand on a thing whose flags are 0 or 8.
+   The result is one of three constants (set in __sinit_THeap_cp): False, the
+   thing is not taken; None, it is taken with no signal; True, it is taken and
+   the signal is sent. A good roll of Thievery returns None, so nobody
+   notices that theft. */
+function theftRules() {
+  const R = 0x300F, e = dvmScriptEntry(R);
+  if (!e) return null;
+  const ops = dvmOpsOf(e);
+  const skill = dvmSeqFirst(ops, [/^call_resource 0xEAC$/, /^global PlayerCharacter\b/, DVM_NUM]);
+  const sense = dvmSeqFirst(ops, [/^sys GetSkill$/, /^global PlayerCharacter\b/, DVM_NUM]);
+  const roll = dvmSeqFirst(ops, [/^sys Random$/, DVM_NUM, DVM_NUM, /^end$/, DVM_NUM, /^eq$/]);
+  if (!skill || !sense || !roll) return null;
+  const zones = [];
+  for (let z = 0; z < 256; z++) {
+    if (!refExists(0x1400 + z)) continue;
+    try { if ([...dvmSlotNames(smartDecrypt(getResourceBytes(ARCHIVE, 0x1400 + z), 0x1400 + z).data, 0x1400 + z).values()].includes('Weight')) zones.push(z); } catch (err) { quiet(err, 'a zone script'); }
+  }
+  const gate = dvmSeqFirst(ops, [/^has_member Weight\b/]);
+  let flags = [];
+  if (appImage()) {
+    const x = exeOpsNamed('TGameSys::TakeCommand') || [];
+    const m = x.findIndex(o => o.d && o.d.mn === 'li' && o.d.rd === 4 && o.d.imm === 15);
+    for (let i = Math.max(0, m - 30); i < m; i++) if (x[i].d && x[i].d.mn === 'cmplwi') flags.push(exeVal(x[i], x[i].d.imm));
+  }
+  return { resid: R, thievery: dvmVal(R, skill[2]), awareness: dvmVal(R, sense[2]),
+           sides: dvmNum(roll[2]) - dvmNum(roll[1]), rollAt: dvmVal(R, roll[2]),
+           warn: dvmStringVal(R, /belong to you/), watched: dvmStringVal(R, /watching you/),
+           gate: gate ? { v: 0, resid: R, at: gate[0].at } : null, zones, flags };
+}
+
+/* What changes the damage of a blow (31 December 2026): the default
+   ResistDamage (0x3040), read test by test in its order. A test is of one bit
+   of the unit's flags (field 0x32, or 0x33 for the top half) or of one of
+   the character's status flags, with bits of the damage type that must be
+   there (`needs`) and bits that must not (`not`). `factor` is 0, a half
+   or 2. */
+function resistRules() {
+  const R = 0x3040, e = dvmScriptEntry(R);
+  if (!e) return null;
+  const ops = dvmOpsOf(e), rules = [];
+  for (let i = 0; i < ops.length; i++) {
+    if (ops[i].text !== 'if_not') continue;
+    const t = ops.findIndex((o, k) => k > i && /^then\b/.test(o.text));
+    if (t < 0) break;
+    const seg = ops.slice(i + 1, t), r = { needs: [], not: [], field: null, mask: 0, status: null, factor: null, at: null };
+    for (let k = 0; k < seg.length; k++) {
+      const n = seg[k + 1] ? dvmNum(seg[k + 1]) : null;
+      if (n === null || !seg[k + 2]) continue;
+      const f = /^get_field (?:monster_flags \()?(0x3[23])\b/.exec(seg[k].text);
+      if (f && seg[k + 2].text === 'bitwise_and') { r.field = parseInt(f[1]); r.mask = n; r.at = dvmVal(R, seg[k + 1]); }
+      else if (/^arg Arg02$/.test(seg[k].text) && seg[k + 2].text === 'bitwise_and') (seg[k + 3] && seg[k + 3].text === 'not' ? r.not : r.needs).push(n);
+    }
+    const st = dvmSeqFirst(seg, [/^sys TestFlag$/, /^arg Arg00$/, DVM_NUM]);
+    if (st) { r.status = dvmNum(st[2]); r.at = dvmVal(R, st[2]); }
+    const act = ops.slice(t + 1, t + 5);
+    if (/^return$/.test(act[0].text) && dvmNum(act[1]) === 0) r.factor = 0;
+    else { const m = dvmSeqFirst(act, [/^arg Arg01$/, DVM_NUM, /^(mul|div)$/]); if (m) r.factor = m[2].text === 'mul' ? dvmNum(m[1]) : 1 / dvmNum(m[1]); }
+    if ((r.field !== null || r.status !== null) && r.factor !== null) rules.push(r);
+  }
+  return rules.length ? { resid: R, rules } : null;
+}
+// What is left of one point of damage of a type for a unit's flags (the
+// whole long), before armor.
+function resistFactor(rules, flags, type) {
+  let f = 1;
+  for (const r of rules) {
+    if (r.field === null || !((r.field === 0x33 ? flags >>> 16 : flags & 0xFFFF) & r.mask)) continue;
+    if (r.needs.some(b => !(type & b)) || r.not.some(b => type & b)) continue;
+    if (!r.factor) return 0;
+    f *= r.factor;
+  }
+  return f;
+}
+
 /* Who hands a prop over. sys Create is (recipient, aspect<<10|proptype,
    data1, data2), a signature delv-script.js records from the board and
    confirms against call sites -- Ennomus's tomb key is Create(you, 3<<10|66,

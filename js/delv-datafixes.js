@@ -2992,13 +2992,14 @@ const DATA_FIXES = [
   // the mod needs that program change and reaches saved games.
   // A character who is hit answers through the default method 0x3043, which
   // sets the attacker as target and its fighting behavior, and signals 321
-  // so that the good characters nearby turn on the attacker too (0xD07, and
+  // so that the good characters nearby turn on the hero too (0xD07, and
   // 0xD06 for the party). Both are skipped when the attacker is the hero, and
-  // 0xD07 ignores signals 320 and 321 altogether, which is how a companion's
-  // cry at a theft sets the guards on the hero.
+  // 0xD07 ignores signals 320 and 321 altogether. 320 is a companion's cry at a
+  // theft. Good is by the kind of creature, so it is Alaric and Magpie. The
+  // guards are of a neutral kind, with no answer in their script.
   { id: 'love-bellerophon', group: 'mods', stage: 'mods', name: 'Everybody loves Bellerophon', needsApp: ['hero-no-enemy'],
-    played: 'in part, fork, 68K, 31 October 2026, Hector attacked twice in Land King Hall and the turns passed, the hero losing 69 of 255 health to him on the shipped file and none with the fix. The guards’ answer to a theft is unplayed. Mac OS 8.5, 26 November 2026, the mod alone beside stock in a saved game. The hero attacked Hadrian twice and passed 24 turns, and Hadrian struck back about forty times on the shipped file, leaving 60 of 250 health, and never with the mod, leaving 250. The program’s enemy test in place of the hero’s alignment, hero-no-enemy, is played alone (its entry), and the mod with it is unplayed',
-    title: 'Nobody turns on the hero, whatever the hero does, instead of creatures hunting the hero and people fighting back or calling the guards',
+    played: 'in part, fork, 68K, 31 October 2026, Hector attacked twice in Land King Hall and the turns passed, the hero losing 69 of 255 health to him on the shipped file and none with the fix. Alaric’s and Magpie’s answer to a theft is unplayed. Mac OS 8.5, 26 November 2026, the mod alone beside stock in a saved game. The hero attacked Hadrian twice and passed 24 turns, and Hadrian struck back about forty times on the shipped file, leaving 60 of 250 health, and never with the mod, leaving 250. The program’s enemy test in place of the hero’s alignment, hero-no-enemy, is played alone (its entry), and the mod with it is unplayed',
+    title: 'Nobody turns on the hero, whatever the hero does, instead of creatures hunting the hero and people fighting back',
     plan: (s) => ({ edits: [
       dataFixInsert(s, 'a hit character answers the hero', 0x3043, ['set_field 0x2A', 'arg Arg00', 'end', 'arg Arg01', 'end', 'set_field behavior'], 0,
         ['if_not', 'arg Arg01', 'word Character.Hero', 'eq', 'then -> answers', 'return', 'byte 0x00', 'end', 'answers:'].join('\n')),

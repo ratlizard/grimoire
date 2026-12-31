@@ -4403,17 +4403,97 @@ function renderMechanicsSheet(value) {
       return l.length <= 3 ? l.map(i => svLink(characterName(i), 'showCharacterDetail(' + i + ')')).join(', ')
         : countLink(l.length + ' characters', 'The ' + l.length + ' characters on the ' + nameOf(a) + ' side', chips);
     };
+    /* Why companions turn on the hero (31 December 2026, the maintainer). It
+       is not in the enemy table. There is a signal in the default script for a
+       character under attack (0x3043), and the reply to it depends on the
+       alignment of the kind of creature. */
+    const cr = crimeRules();
+    const crime = cr ? '<div class="partsTitle">Attacking Someone Innocent</div><ul class="ruleList">' +
+      '<li>Every living character in the place receives signal ' + srcNum(cr.attack) + ' when someone in the party attacks a neutral or good creature. A miss counts.</li>' +
+      (cr.companionAttack && cr.goodAttack ? '<li>Each companion then ' + srcNum(cr.companionAttack, 'attacks the hero') + '.' + (goodPeople() ? ' So do ' + goodPeople() + '. They are the only other people of a ' + srcNum(cr.goodAttack, 'good kind') + '.' : '') + '</li>' : '') +
+      '<li>The victim attacks too. The rest of the party joins in when the victim is the hero or a companion.</li>' +
+      '<li>There is no signal for an attack on an evil or feral creature.</li><li>What matters here is the side of the kind of creature. The side of the named character has no effect.</li></ul><p>' + mechLink('signals', 'Signals') + ' ' + mechLink('theft', 'Theft') + '</p>' : '';
     add('alignment', 'Alignments', null, src('the creatures', 0xF008) + src('the characters', 0xF009),
       'Every character and creature is on one side. Whether two of them are enemies depends on their sides.' + (grid ? '' : ' ' + noApp),
       grid ? [
         'An attack on the strongest, weakest, or nearest character is only for an <b>' + srcNum(rel[et.enemy.v].at, rel[et.enemy.v].name) + '</b>. So is a spell on every enemy (such as Tremor).',
-        'The combat scripts can also choose from allies and bystanders.',
+        'Allies and bystanders differ only in the combat scripts. Of the game’s scripts only Healer treats them differently. It heals allies.',
         'A named character’s side can differ from the side of the same kind of creature.',
         hero && an.byValue[hero.raw[25]] ? 'A new hero is <b>' + srcNum(an.byValue[hero.raw[25]].at, nameOf(hero.raw[25])) + '</b>.' +
           (join && an.byValue[join.v] ? ' A character who joins the party becomes <b>' + srcNum(join, nameOf(join.v)) + '</b>.' : '') : '',
         et.peace && et.peaceKey ? 'A cheat key ' + srcNum(et.peaceKey, 'makes every pair allies') + '.' : ''
       ].filter(Boolean) : [],
-      grid + table(['side', 'creatures', 'named characters'], sides.map(a => '<tr><td>' + svEsc(nameOf(a)) + '</td><td>' + unitLinks(a) + '</td><td>' + peopleCell(a) + '</td></tr>')), '');
+      grid + table(['side', 'creatures', 'named characters'], sides.map(a => '<tr><td>' + svEsc(nameOf(a)) + '</td><td>' + unitLinks(a) + '</td><td>' + peopleCell(a) + '</td></tr>')) + crime, '');
+  }
+
+  // ---- theft ----
+  /* Taking what somebody else has (31 December 2026). The question on the
+     screen, the rolls and the zones are the default Take's (theftRules), and
+     the price of it is in the signals (crimeRules). */
+  {
+    const th = theftRules(), cr = crimeRules();
+    const pct = n => Math.round(100 * (1 - Math.pow(1 - 1 / th.sides, n))) + '%';
+    if (th) add('theft', 'Theft', null, src('taking a thing', th.resid),
+      'What happens when the hero picks up something that is not theirs.',
+      [
+        th.flags.length ? 'Only a thing that nobody has moved counts. Its flags are ' + th.flags.map(f => srcNum(f)).join(' or ') + '.' : '',
+        th.zones.length ? 'Nothing is theft in ' + countLink(th.zones.length + ' places', 'The ' + th.zones.length + ' places where nothing is theft', th.zones.map(z => svChip(0x1400 + z))) + '.' : '',
+        'A hero with neither ' + srcNum(th.awareness, 'Awareness') + ' nor ' + srcNum(th.thievery, 'Thievery') + ' has no warning. Somebody always notices.',
+        th.warn ? 'A hero with Awareness sees ' + srcQuote(th.warn) + ' first and can leave the thing alone.' : '',
+        th.watched ? 'A hero with Thievery sees ' + srcQuote(th.watched) + ' first. For each level there is a ' + srcNum(th.rollAt, '1 in ' + th.sides) + ' chance that nobody notices.' : '',
+        cr && cr.karma ? 'A theft that somebody notices costs ' + srcNum(cr.karma) + ' karma' + (cr.stain ? ' (' + srcQuote(cr.stain) + ')' : '') + '.' : '',
+        cr && cr.goodTheft ? 'Each companion then objects.' + (goodPeople() ? ' After that ' + goodPeople() + ' ' + srcNum(cr.goodTheft, 'attack') + ' the hero if they are in the same place.' : '') : ''
+      ].filter(Boolean),
+      table(['Thievery level', 'chance that nobody notices'], [1, 2, 3, 4, 5, 10].map(n => '<tr><td>' + n + '</td><td>' + pct(n) + '</td></tr>')) +
+      '<p>' + mechLink('signals', 'Signals') + ' ' + mechLink('alignment', 'Alignments') + '</p>');
+  }
+
+  // ---- resistances ----
+  /* What each creature resists (31 December 2026). The grid is the default
+     ResistDamage's tests (resistRules) worked out for the flags of each unit.
+     The types are bits, and a blow can have several, so a column is one bit
+     alone. Creatures with the same row share it. */
+  {
+    const rr = resistRules(), poison = monsterFlagSites().get(0x40);
+    const cols = [[0x01, 'edged'], [0x02, 'piercing'], [0x04, 'blunt'], [0x08, 'fire'], [0x20, 'electric'], [0x40, 'spell'], [0x80, 'enchanted']];
+    const groups = new Map(), rowsOf = new Map();
+    if (rr) for (const m of parseMonsterStats()) {
+      if (m.blank || !m.proptype) continue;
+      const f = cols.map(c => resistFactor(rr.rules, m.flags, c[0])).concat(m.flags & 0x40 ? 0 : 1), key = f.join();
+      const name = unitDisplayName(m.proptype) || 'prop type ' + m.proptype;
+      if (!groups.has(key)) groups.set(key, { f, names: new Map() });
+      if (!groups.get(key).names.has(name)) groups.get(key).names.set(name, m.proptype);
+      if (!rowsOf.has(name)) rowsOf.set(name, new Set());
+      rowsOf.get(name).add(key);
+    }
+    const word = f => f === 0 ? 'none' : f === 0.5 ? 'half' : f === 1 ? '' : f === 2 ? 'double' : '× ' + f;
+    const color = f => f < 1 ? 'rgba(158,194,84,' + (f ? '.16' : '.34') + ')' : f > 1 ? 'rgba(192,104,79,.38)' : 'transparent';
+    const link = ([n, pt]) => svLink(n, 'showPropTypeDetail(' + pt + ')') + (rowsOf.get(n).size > 1 ? ' (some)' : '');
+    const list = [...groups.values()], plain = list.find(g => g.f.every(x => x === 1));
+    const rows = list.filter(g => g !== plain).sort((a, b) => a.f.reduce((s, x) => s + x, 0) - b.f.reduce((s, x) => s + x, 0));
+    const nonMagic = rr && rr.rules.find(r => r.not.length && r.factor === 0), blunt = rr && rr.rules.find(r => r.not.length && r.factor && r.factor < 1), ward = rr && rr.rules.find(r => r.status !== null);
+    const withFlag = r => uniqNames(parseMonsterStats().filter(m => !m.blank && m.proptype && ((r.field === 0x33 ? m.flags >>> 16 : m.flags & 0xFFFF) & r.mask) && !((m.flags >>> 16) & 2)));
+    function uniqNames(l) { return [...new Map(l.map(m => [unitDisplayName(m.proptype) || 'prop type ' + m.proptype, m.proptype]))].map(link).join(' and the '); }
+    const gear = gearTable().filter(g => g.type !== null && g.type !== undefined && (g.damage !== null || g.thrownDamage !== null));
+    const spells = [...spellEffects()].flatMap(([resid, v]) => (v.damage || []).map(d => ({ resid, type: d.type })));
+    // One link for each name: there are four kinds of sword.
+    const uses = bit => [...new Set([...new Map(gear.filter(g => g.type & bit).map(g => [g.name, g.pt]))].map(([n, pt]) => svLink(n, 'showPropTypeDetail(' + pt + ')'))
+      .concat(spells.filter(s => s.type & bit).map(s => svLink(labelFor(s.resid) || 'a spell', 'jumpToResource(' + s.resid + ')'))))].join(', ');
+    if (rr) add('resist', 'Resistances', null, src('resisting damage', rr.resid) + src('the creatures', 0xF008),
+      'How much of each kind of damage a creature suffers.',
+      [
+        'An empty square is full damage. Armor then lowers it.',
+        nonMagic ? 'Only magic hurts the ' + withFlag(nonMagic) + '. A magical sword hurts them ' + srcNum(nonMagic.at, 'in full') + '.' : '',
+        blunt ? 'A blow that is blunt as well as edged or piercing ' + srcNum(blunt.at, 'hurts in full') + '.' : '',
+        ward ? 'Fire does nothing to a character with ' + srcNum(ward.at, dvmFlagName(ward.status) || 'status flag ' + ward.status) + '.' : ''
+      ].filter(Boolean),
+      mechFig('Damage to each creature',
+        '<div class="tableScroll"><table class="alignGrid resistGrid"><thead><tr><th></th>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '<th>' + (poison ? srcNum(Object.assign({ v: 0x40 }, poison), 'poison') : 'poison') + '</th></tr></thead><tbody>' +
+        rows.map(g => '<tr><th>' + [...g.names].map(link).join(', ') + '</th>' + g.f.map(x => '<td style="background:' + color(x) + '">' + word(x) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div>', '') +
+      (plain ? '<p>Every kind of damage hurts ' + countLink('the other ' + plain.names.size, 'Creatures with no resistance', [...plain.names].map(link)) + ' in full.</p>' : '') +
+      '<div class="partsTitle">What Does Each Kind of Damage</div>' +
+      table(['kind', 'weapons and spells'], cols.map(c => '<tr><td>' + c[1] + '</td><td>' + uses(c[0]) + '</td></tr>')));
   }
 
   // ---- weapons and armour ----
@@ -5664,8 +5744,77 @@ function renderMechanicsSheet(value) {
             (p.presses ? '. From the start: ' + presses(p.presses) + '.' : '. It is out of reach from the start.'))
         ], '');
     }
-    add('signals', 'What a Signal Reaches', null, '',
-      sig ? 'What receives the signal of a button, a bell, or an instrument.'
+    /* Every signal in the game, with its sender and what it reaches (31
+       December 2026, the maintainer's request for linked documentation of
+       signals). Two tables. The first is the signals from 256 up, which are
+       about what people do. The second is the wiring of each place, a row
+       for each number in each zone, since a number is used again in another
+       zone. Every sender links to its line or its square. */
+    {
+      const senders = signalSenders() || [], rx = signalReceivers(), cr = crimeRules();
+      const under = sig ? sig.under.v : 256;
+      const nameOfProp = pt => propDisplayName(pt) || 'prop type ' + pt;
+      // Things of one kind are listed as the name one time and then each
+      // square. Items is a list of {name, spot}, both HTML. Two with the same
+      // words are one, with the link of the first: a disk is on two lines of
+      // its script, for the pedestal's method 26 (put on) and 27 (off).
+      const grouped = items => {
+        const m = new Map();
+        for (const i of items) {
+          const k = i.name.replace(/<[^>]*>/g, '');
+          if (!m.has(k)) m.set(k, { n: i.name, s: new Set() });
+          if (i.spot) m.get(k).s.add(i.spot);
+        }
+        return [...m.values()].map(({ n, s }) => n + (s.size ? ' at ' + [...s].join(' and ') : '')).join(', ');
+      };
+      const spot = (z, x, y) => at(z, x, y, x + ', ' + y);
+      const sentBy = s => ({
+        name: s.how === 'egg' ? srcNum(s.at, 'someone standing') : s.how === 'pedestal' ? srcNum({ v: 0, resid: s.at.resid, at: s.at.at }, nameOfProp(s.pt)) + ' on the pedestal'
+          : s.how === 'script' ? (s.at.resid >> 8 === 0x14 ? srcNum(s.at, 'a visit to the place') : 'talk with ' + characterLink(s.at.resid - 0x1800)) : srcNum(s.at, nameOfProp(s.pt)),
+        spot: s.x !== undefined ? spot(s.zone, s.x, s.y) : '' });
+      const characterLink = i => svLink(characterName(i), 'showCharacterDetail(' + i + ')');
+      const people = v => (rx.scripts.get(v) || []).filter(r => r.rid >> 8 === 0x18).map(r => ({ name: characterLink(r.rid - 0x1800) }));
+      const rows = new Map();
+      const row = (z, v) => { const k = z * 65536 + v; if (!rows.has(k)) rows.set(k, { z, v, from: [], to: [] }); return rows.get(k); };
+      for (const s of senders) if (s.zone !== null && s.signal < under) row(s.zone, s.signal).from.push(sentBy(s));
+      for (const [v, l] of rx.props) for (const p of l) row(p.zone, v).to.push({ name: nameOfProp(p.pt), spot: spot(p.zone, p.x, p.y) });
+      for (const s of senders) if (s.zone === null && s.signal < under)
+        for (const r of rows.values()) if (r.v === s.signal && r.to.length) r.from.push(sentBy(s));
+      for (const r of rows.values()) {
+        const zs = (rx.scripts.get(r.v) || []).find(x => x.rid === 0x1400 + r.z);
+        if (zs) r.to.push({ name: svLink('the script of the place', 'jumpToResource(' + zs.rid + ')') });
+        r.to.push(...people(r.v));
+      }
+      const all = [...rows.values()].sort((a, b) => a.z - b.z || a.v - b.v), wired = all.filter(r => r.from.length), lone = all.filter(r => !r.from.length);
+      const zoneNames = [...new Set(all.map(r => r.z))].map(z => zoneDisplayName(z));
+      const placeName = z => { const n = zoneDisplayName(z); return !n ? 'zone ' + z : zoneNames.filter(x => x === n).length > 1 ? n + ' (zone ' + z + ')' : n; };
+      const big = [], good = goodPeople();
+      const thief = senders.find(s => s.how === 'theft');
+      if (cr) {
+        const hero = cr.hero.find(x => thief && x.v === thief.signal);
+        if (thief) big.push([srcNum(thief.at), 'Someone notices a theft by the hero.',
+          (hero && cr.karma ? 'The hero loses ' + srcNum(cr.karma) + ' karma. ' : '') + 'Each companion objects and sends signal ' + srcNum(cr.theft) + '.']);
+        big.push([srcNum(cr.theft), 'A companion objects to a theft.', cr.goodTheft && good ? good + ' ' + srcNum(cr.goodTheft, 'attack') + ' the hero.' : '']);
+        big.push([srcNum(cr.attack), 'Someone in the party attacks a neutral or good creature.',
+          cr.companionAttack && cr.goodAttack ? 'Each companion ' + srcNum(cr.companionAttack, 'attacks the hero') + '.' + (good ? ' So do ' + good + '.' : '') : '']);
+      }
+      signalsHtml = '<p>A signal is a number. It is how a lever opens a gate and how companions learn of a theft.</p>' + signalsHtml +
+        (big.length ? '<div class="partsTitle">Signals about Theft and Attacks</div>' +
+          table(['signal', 'when', 'effect'], big.map(b => '<tr>' + b.map(c => '<td>' + c + '</td>').join('') + '</tr>')) +
+          '<p>' + mechLink('theft', 'Theft') + ' ' + mechLink('alignment', 'Alignments') + '</p>' : '') +
+        '<div class="partsTitle">Signals in Each Place</div>' +
+        (senders.some(s => s.how === 'pedestal') ? '<p>Putting a disk on its pedestal sends the signal. Picking it up sends the signal again. With the coffer only picking it up sends one.</p>' : '') +
+        // A fold for each place, since one table was fourteen screens long
+        // on a phone. Two zones with one name have their number too.
+        [...new Set(wired.map(r => r.z))].map(z => {
+          const l = wired.filter(r => r.z === z);
+          return '<details class="sv"><summary>' + svEsc(placeName(z)) + ' (' + l.length + (l.length === 1 ? ' signal' : ' signals') + ')</summary>' +
+            table(['#signal', 'sent by', 'reaches'], l.map(r => '<tr>' + num(r.v) + '<td>' + grouped(r.from) + '</td><td>' + (grouped(r.to) || 'nothing') + '</td></tr>')) + '</details>';
+        }).join('') +
+        (lone.length ? '<p>There is no sender for these.</p><ul class="ruleList">' + lone.map(r => '<li>' + grouped(r.to) + ' in ' + svEsc(placeName(r.z)) + ' (signal ' + r.v + ')</li>').join('') + '</ul>' : '');
+    }
+    add('signals', 'Signals', null, '',
+      sig ? 'What sends each signal and what the signal does.'
           : 'The order of a signal’s travel is in the program. ' + MECH_NO_APP,
       [], signalsHtml);
   }

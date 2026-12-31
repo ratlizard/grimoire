@@ -493,6 +493,28 @@ if (visePath && existsSync(visePath) && !onlyCat) {
         else console.log('  program names: ' + syscallNames.size + ' syscalls, ' + Object.keys(pn.flags || {}).length + ' flags and ' + Object.keys(pn.bits || {}).length + ' bits read out of the application. Without it, delvmod\u2019s names and numbers');
       }
     } catch (e) { fail('program names', e); }
+    /* The senders of every signal, theft and the resistances, 31 December
+       2026. The signals from 256 up are in the scripts except for the theft's,
+       which is TakeCommand's, so all of it is read with the program open. The
+       lever's and the pedestal's signals are in the records of the map, the
+       egg's is by the kind with a call of SendSignal, and each of the five
+       ways of sending has a line here. */
+    try {
+      const s = ctx.signalSenders(), has = (zone, signal, how) => s.some(x => x.zone === zone && x.signal === signal && x.how === how);
+      const cr = ctx.crimeRules(), th = ctx.theftRules(), rr = ctx.resistRules();
+      const left = [[2, 1, 'placed'], [2, 1, 'script'], [9, 216, 'pedestal'], [19, 205, 'placed'], [25, 101, 'egg'], [25, 32, 'pedestal'], [null, 134, 'item'], [null, 256, 'theft'], [null, 321, 'script']].filter(k => !has(...k));
+      const gone = [...ctx.signalReceivers().props].flatMap(([v, l]) => l.filter(p => !s.some(x => x.signal === v && (x.zone === null || x.zone === p.zone))).map(p => p.zone + ':' + v)).sort().join();
+      if (left.length) fail('signal senders', 'not found ' + JSON.stringify(left));
+      else if (gone !== '11:200,24:1,25:13,25:14,25:4') fail('signal senders', 'the things with no sender are ' + gone);
+      else if (!cr || cr.attack.v !== 321 || cr.theft.v !== 320 || !cr.karma || cr.karma.v !== 1 || !cr.companionAttack || !cr.goodAttack || !cr.goodTheft) fail('signal senders', 'the replies to a theft or an attack were misread. Found ' + JSON.stringify(cr));
+      else if (!/Alaric.*and.*Magpie/.test(ctx.goodPeople())) fail('signal senders', 'the people of a good kind are ' + ctx.goodPeople());
+      else if (!th || th.thievery.v !== 214 || th.awareness.v !== 205 || th.sides !== 6 || th.zones.length !== 16 || th.flags.map(f => f.v).join() !== '0,8') fail('theft', 'misread. Found ' + JSON.stringify(th));
+      else if (!rr || rr.rules.map(r => r.factor).join() !== '0,0,0,0.5,2,0,0.5,0,0') fail('resistances', 'misread. Found ' + JSON.stringify(rr));
+      // A skeleton (0x8400) halves an edge, not one that is also blunt. A demon
+      // (0x0980) is hurt only by magic, and half by a spell.
+      else if ([[0x8400, 1], [0x8400, 5], [0x8400, 32], [0x980, 1], [0x980, 0x42], [0x980, 0x81], [0x200, 8]].map(([f, t]) => ctx.resistFactor(rr.rules, f, t)).join() !== '0.5,1,0,0,0.5,1,2') fail('resistances', 'the grid is worked out wrong');
+      else console.log('  signals, theft and resistances. ' + s.length + ' senders, ' + th.zones.length + ' places without theft, ' + rr.rules.length + ' rules for damage');
+    } catch (e) { fail('signal senders', e); }
     /* What a signal reaches, 12 September 2026. These figures are the
        APPLICATION's, so they are pinned here and not in the puzzles block.
        signalRules() returns null until the application is adopted, and the
