@@ -724,6 +724,10 @@ if (take()) try {
   else if (ctx.stateNoSaveKeeps().map(w => w.resource.toString(16) + ':' + w.offset.toString(16) + ':' + w.writers.map(x => x.resid.toString(16)).join('/')).join() !== '500:10:1801') fail('loose', 'the word written before there is a player file is not the hero\'s gender alone (the inn room, written in play, is saved). Found ' + JSON.stringify(ctx.stateNoSaveKeeps().map(w => [w.resource, w.offset, w.writers.length, w.readers.length])));
   else if (ctx.deletedAcrossZoneChange().map(d => d.pt.toString(16) + ':' + d.skill.toString(16) + ':' + d.zones.join('/')).join() !== '4b:1a00:3') fail('loose', 'the scroll deleting after Directed Nexus has moved the party is not the one found (' + JSON.stringify(ctx.deletedAcrossZoneChange()) + ')');
   else if (!/killing a townsperson raises karma by/.test(html)) fail('karma', 'the karma section does not say what killing an alignment-0 townsperson does, off the character table');
+  // Alaric and Magpie are of a good kind, by the unit records. By byte 25 of
+  // the character's record they are 0, which was the card's mistake until
+  // 2 January 2027.
+  else if (!/>Alaric<\/[a-z]+> and <[^>]*>Magpie<\/[a-z]+> are of a kind (that is|with alignment)/.test(html)) fail('karma', 'Alaric and Magpie are not the two characters of a good kind in the karma section');
   else if (le.unusedCast.map(u => u.task).sort((a, b) => a - b).join() !== '78,79,80') fail('loose', 'the use, use-on and use-at tasks were not found as exactly three. Found ' + JSON.stringify(le.unusedCast.map(u => u.task)));
   else if (!le.unusedCast.find(u => u.task === 79).queuedBy.some(s => s.resid === 0x1AD5)) fail('loose', 'task 79 is not joined to Lock Picking, which queues it for Aethon');
   else if (!bu || !bu.arrays || bu.arrays.length !== 7) fail('puzzles', 'the button tables were misread. Found ' + JSON.stringify(bu && bu.arrays && bu.arrays.length));

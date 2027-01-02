@@ -462,7 +462,7 @@ function mechKarmaFigure(km) {
       const n = Math.max.apply(null, low.map(r => r.n)), lowestNames = low.filter(r => r.n === n).map(r => labelFor(r.resid) || ('0x' + r.resid.toString(16).toUpperCase()));
       return lowestNames.slice(0, -1).join(', ') + (lowestNames.length > 1 ? ' and ' : '') + lowestNames[lowestNames.length - 1] + ' refuse' + (lowestNames.length === 1 ? 's' : '') + ' below <b>' + srcNum(low.find(r => r.n === n).val, n) + '</b>.';
     })()) +
-    (kills.length ? mechFig('Karma for a kill by the victim’s alignment', mechBars(kills),
+    (kills.length ? mechFig('Karma for a kill by the alignment of the victim’s kind', mechBars(kills),
       '') : '');
 }
 
@@ -4607,27 +4607,37 @@ function renderMechanicsSheet(value) {
     km.writes.length ? 'A number the game raises and lowers during play and checks at certain points.' : 'Changes to karma: 0',
     km.writes.length ? [
       start ? 'It starts at <b>' + srcNum(start.val, start.set) + '</b> for a new character.' : '',
-      km.byAlignment ? 'A kill ' + (km.heroOnly ? srcNum(km.heroOnly, 'by the hero') + ' ' : '') + 'changes it by the victim’s alignment, <b>' + srcNum(km.byAlignmentSrc, km.byAlignment.map(v => (v > 0 ? '+' : '') + v).join(', ')) + '</b> for alignments 0 to ' + (km.byAlignment.length - 1) + '.' +
+      km.byAlignment ? 'A kill ' + (km.heroOnly ? srcNum(km.heroOnly, 'by the hero') + ' ' : '') + 'changes it by the alignment of the victim’s kind of creature, <b>' + srcNum(km.byAlignmentSrc, km.byAlignment.map(v => (v > 0 ? '+' : '') + v).join(', ')) + '</b> for alignments 0 to ' + (km.byAlignment.length - 1) + '.' +
         (km.heroOnly ? ' A kill by a companion leaves it unchanged.' : '') : '',
-      /* Who has which alignment, off the character table (byte 25 of each
-         record, the byte the kill table indexes), so the sentence above can
-         say what a kill of a townsperson does. The board recorded killing
-         NPCs raising karma as a bug (topic 2023); this is why. The field is
-         in no script, and it is set by the application only when a
-         character is made and when one joins the party. */
+      /* The characters by the alignment of their kind of creature, so the
+         sentence above can say what a kill of a townsperson does. The board
+         recorded killing NPCs raising karma as a bug (topic 2023); this is
+         why. The index into the kill table is field 53, which is byte 6 of the
+         unit record with the character's prop type. Until 2 January 2027 the
+         groups here were by byte 25 of the character's record, which is a
+         different figure and is 2 for anyone in the party. Hector, killed in
+         the party, was +1 and not -10 (played in the fork, 1 January 2027).
+         A character with no prop type or no unit is left out, and so is the
+         hero. */
       km.byAlignment ? (() => {
-        const by = new Map();
+        const kindOf = new Map(), by = new Map();
+        for (const m of parseMonsterStats()) if (!m.blank && m.proptype && !kindOf.has(m.proptype)) kindOf.set(m.proptype, m.alignment);
         loadCharacterTable().forEach((c, i) => {
-          if (!c || !c.raw || c.raw.every(b => !b) || i === 0) return;
-          if (!by.has(c.raw[25])) by.set(c.raw[25], []);
-          by.get(c.raw[25]).push(i);
+          if (i < 2 || !c || !c.proptype || !kindOf.has(c.proptype)) return;
+          const a = kindOf.get(c.proptype);
+          if (!by.has(a)) by.set(a, []);
+          by.get(a).push(i);
         });
         const zero = by.get(0) || [], delta0 = km.byAlignment[0];
         if (!zero.length || delta0 === undefined) return '';
-        const others = [...by.keys()].filter(a => a !== 0).sort((a, b) => a - b)
-          .map(a => by.get(a).map(i => chipOf(i) || svEsc(characterName(i))).join(' ') + ' ' + (by.get(a).length === 1 ? 'has' : 'have') + ' ' + a);
-        return '<b>' + countLink(zero.length + ' characters', 'The ' + zero.length + ' characters with alignment 0', zero.map(i => chipOf(i) || svLink(characterName(i), 'showCharacterDetail(' + i + ')'))) + ' have alignment 0</b>, every townsperson among them' + (others.length ? ', while ' + others.join(' and ') : '') +
-          ', so <b>killing a townsperson ' + (delta0 > 0 ? 'raises karma by ' + srcNum(km.byAlignmentSrc, delta0) : delta0 < 0 ? 'lowers karma by ' + srcNum(km.byAlignmentSrc, -delta0) : 'leaves karma unchanged') + '</b>.';
+        const names = appImage() ? exeAlignmentNames() : null;
+        const kind = a => names && names.byValue[a] ? 'of a kind that is ' + svEsc(names.byValue[a].name) : 'of a kind with alignment ' + a;
+        const link = i => svLink(characterName(i), 'showCharacterDetail(' + i + ')');
+        const list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+        const others = [...by.keys()].filter(a => a !== 0).sort((a, b) => b - a)
+          .map(a => ' ' + list(by.get(a).map(link)) + (by.get(a).length === 1 ? ' is ' : ' are ') + kind(a) + '.');
+        return '<b>' + countLink(zero.length + ' characters', 'The ' + zero.length + ' characters of a kind with alignment 0', zero.map(i => chipOf(i) || link(i))) + '</b> are ' + kind(0) + '. Almost every townsperson is one of them. For those <b>killing a townsperson ' +
+          (delta0 > 0 ? 'raises karma by ' + srcNum(km.byAlignmentSrc, delta0) : delta0 < 0 ? 'lowers karma by ' + srcNum(km.byAlignmentSrc, -delta0) : 'leaves karma unchanged') + '</b>.' + others.join('');
       })() : '',
       km.reads.length ? 'In the scripts there are checks for <b>' + km.reads.filter((r, i, a) => a.findIndex(x => x.test === r.test) === i).map(r => (r.below ? 'below ' : 'above ') + srcNum(r.val, r.n)).join('</b> and <b>') + '</b>.' : ''
     ].filter(Boolean) : [],
