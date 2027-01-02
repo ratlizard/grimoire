@@ -386,7 +386,7 @@ if (take()) try {
   // pattern drops the sentence and fails here.
   else if ((function () { const xr = ctx.experienceRules().rule, km = ctx.karmaRules();
     return !(km.heroOnly && xr && xr.magicZero && xr.magicZero.v === 0 && xr.magicKept &&
-      new RegExp('A kill <button[^>]*jumpToScriptAt\\(' + 0xE8D + ',' + km.heroOnly.at + '\\)[^>]*>by the hero</button> changes it').test(html) && /A kill by a companion leaves it unchanged\./.test(html) &&
+      new RegExp('Only <button[^>]*jumpToScriptAt\\(' + 0xE8D + ',' + km.heroOnly.at + '\\)[^>]*>the hero’s kills</button> count\\.').test(html) &&
       /who already has some<\/button>\. A new level never gives a character magic\./.test(html) && /has maximum magic <button[^>]*>0<\/button>, whatever their mind\./.test(html) &&
       /The worn items that give a status are /.test(html) && !/The worn items that give a status are [^.]*poison trap/.test(html) &&
       /with no limit\. The game stores nutrition in one byte\. A total above 255 starts again from 0/.test(html) &&
@@ -723,11 +723,11 @@ if (take()) try {
   else if (ctx.highlightsUnanswered().map(h => h.resid.toString(16) + '@' + h.at.toString(16) + ':' + h.word + ':' + h.character.length).sort().join() !== '1802@171a:join:1,1820@36c:Hebe:1,1866@ef:Vineyard:1,186d@126e:hear:1,801@424:Magisterium:66,813@19:join:7') fail('loose', 'the highlighted words nobody answers are not the six known. Found ' + JSON.stringify(ctx.highlightsUnanswered().map(h => h.resid.toString(16) + '@' + h.at.toString(16) + ':' + h.word + ':' + h.character.length)));
   else if (ctx.stateNoSaveKeeps().map(w => w.resource.toString(16) + ':' + w.offset.toString(16) + ':' + w.writers.map(x => x.resid.toString(16)).join('/')).join() !== '500:10:1801') fail('loose', 'the word written before there is a player file is not the hero\'s gender alone (the inn room, written in play, is saved). Found ' + JSON.stringify(ctx.stateNoSaveKeeps().map(w => [w.resource, w.offset, w.writers.length, w.readers.length])));
   else if (ctx.deletedAcrossZoneChange().map(d => d.pt.toString(16) + ':' + d.skill.toString(16) + ':' + d.zones.join('/')).join() !== '4b:1a00:3') fail('loose', 'the scroll deleting after Directed Nexus has moved the party is not the one found (' + JSON.stringify(ctx.deletedAcrossZoneChange()) + ')');
-  else if (!/killing a townsperson raises karma by/.test(html)) fail('karma', 'the karma section does not say what killing an alignment-0 townsperson does, off the character table');
+  else if (!/Killing almost anyone in town <b>raises it by/.test(html)) fail('karma', 'the sentence on killing a neutral townsperson is not in the karma section');
   // Alaric and Magpie are of a good kind, by the unit records. By byte 25 of
   // the character's record they are 0, which was the card's mistake until
   // 2 January 2027.
-  else if (!/>Alaric<\/[a-z]+> and <[^>]*>Magpie<\/[a-z]+> are of a kind (that is|with alignment)/.test(html)) fail('karma', 'Alaric and Magpie are not the two characters of a good kind in the karma section');
+  else if (!/Killing <[^>]*>Alaric<\/[a-z]+> or <[^>]*>Magpie<\/[a-z]+> <b>lowers it by/.test(html)) fail('karma', 'Alaric and Magpie are not the two characters of a good kind in the karma section');
   else if (le.unusedCast.map(u => u.task).sort((a, b) => a - b).join() !== '78,79,80') fail('loose', 'the use, use-on and use-at tasks were not found as exactly three. Found ' + JSON.stringify(le.unusedCast.map(u => u.task)));
   else if (!le.unusedCast.find(u => u.task === 79).queuedBy.some(s => s.resid === 0x1AD5)) fail('loose', 'task 79 is not joined to Lock Picking, which queues it for Aethon');
   else if (!bu || !bu.arrays || bu.arrays.length !== 7) fail('puzzles', 'the button tables were misread. Found ' + JSON.stringify(bu && bu.arrays && bu.arrays.length));
